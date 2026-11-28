@@ -169,6 +169,7 @@
       }
       <footer>
         <button type="button" (click)="useManualEntry()">Enter details manually</button>
+        <button type="button" (click)="backToOcrUpload()">Choose another file</button>
         <button type="button" class="primary" (click)="retryOcr()" [disabled]="ocrInProgress()">
           Retry extraction
         </button>
@@ -360,21 +361,14 @@
         + Add another medicine
       </button>
 
-      @if (files().length > 0) {
-        <div class="evidence-summary">
-          <h3>Original evidence attached</h3>
-          <p>{{ files()[0].name }} · retained with this preview draft</p>
-        </div>
-      } @else {
-        <h3>Supporting evidence</h3>
-        <app-document-upload
-          inputId="prescription-evidence"
-          label="Prescription image or PDF (optional)"
-          [files]="files()"
-          (filesChange)="files.set($event)"
-        />
-        <p class="hint">Evidence selection is for preview only. It does not verify the prescription.</p>
-      }
+      <h3>Supporting evidence</h3>
+      <app-document-upload
+        inputId="prescription-evidence"
+        label="Prescription image or PDF (optional)"
+        [files]="files()"
+        (filesChange)="files.set($event)"
+      />
+      <p class="hint">Evidence selection is for preview only. It does not verify the prescription.</p>
 
       <label for="notes">Additional notes (optional)</label>
       <textarea id="notes" formControlName="notes" maxlength="1000" rows="3"></textarea>

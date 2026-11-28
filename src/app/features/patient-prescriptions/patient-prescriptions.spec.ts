@@ -99,6 +99,44 @@ describe('Patient-added prescriptions', () => {
     expect(page.view()).toBe('form');
     expect(fixture.nativeElement.textContent).toContain('Enter prescription details');
   });
+  it('keeps multiple manual evidence files removable or replaceable without losing entered details', () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    fill(page);
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('#prescription-evidence') as HTMLInputElement;
+    const selected = [
+      new File(['first'], 'supporting-one.pdf', { type: 'application/pdf' }),
+      new File(['second'], 'supporting-two.jpg', { type: 'image/jpeg' }),
+    ];
+    Object.defineProperty(input, 'files', { configurable: true, value: selected });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(page.files()).toEqual(selected);
+    expect(fixture.nativeElement.querySelector('#prescription-evidence')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('supporting-one.pdf');
+    expect(fixture.nativeElement.textContent).toContain('supporting-two.jpg');
+
+    const removeFirst = fixture.nativeElement.querySelector(
+      'button[aria-label="Remove supporting-one.pdf"]',
+    ) as HTMLButtonElement;
+    expect(removeFirst).not.toBeNull();
+    removeFirst.click();
+    fixture.detectChanges();
+    expect(page.files()).toEqual([selected[1]]);
+    expect(fixture.nativeElement.querySelector('#prescription-evidence')).not.toBeNull();
+
+    const replacement = new File(['replacement'], 'replacement.png', { type: 'image/png' });
+    Object.defineProperty(input, 'files', { configurable: true, value: [replacement] });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    fixture.detectChanges();
+    expect(page.files()).toEqual([replacement]);
+    expect(page.form.controls.prescriber.value).toBe('Dr Example');
+    expect(page.form.controls.clinic.value).toBe('Example clinic');
+    expect(page.medicines[0].controls.name.value).toBe('Example medicine');
+  });
   it('validates OCR files and keeps the original selection when a replacement is invalid', () => {
     const page = create().componentInstance;
     page.add();
@@ -162,6 +200,69 @@ describe('Patient-added prescriptions', () => {
     expect(page.view()).toBe('ocr-review');
     expect(ocrProcessor.extract).toHaveBeenCalledTimes(2);
     expect(page.files()).toEqual([original]);
+  });
+  it('returns focus to OCR upload after removing its file', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    const original = new File(['printed prescription'], 'original.pdf', {
+      type: 'application/pdf',
+    });
+    page.onOcrFileSelected({
+      target: { files: [original], value: 'original.pdf' },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    const remove = fixture.nativeElement.querySelector(
+      '.selected-file button',
+    ) as HTMLButtonElement;
+    remove.focus();
+    remove.click();
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(page.files()).toEqual([]);
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('#prescription-ocr-file'),
+    );
+  });
+  it('allows choosing a replacement after OCR extraction fails', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    const original = new File(['unreadable'], 'original.pdf', { type: 'application/pdf' });
+    const replacement = new File(['readable'], 'replacement.png', { type: 'image/png' });
+    page.onOcrFileSelected({
+      target: { files: [original], value: 'original.pdf' },
+    } as unknown as Event);
+    ocrProcessor.extract = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 'unreadable' })
+      .mockResolvedValueOnce(sampleOcrDraft);
+    await page.startOcr();
+    fixture.detectChanges();
+
+    const chooseAnother = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Choose another file'));
+    expect(chooseAnother).not.toBeNull();
+    chooseAnother?.click();
+    fixture.detectChanges();
+    expect(page.view()).toBe('ocr-upload');
+    expect(fixture.nativeElement.querySelector('#prescription-ocr-file')).not.toBeNull();
+
+    page.onOcrFileSelected({
+      target: { files: [replacement], value: 'replacement.png' },
+    } as unknown as Event);
+    fixture.detectChanges();
+    expect(page.files()).toEqual([replacement]);
+    expect(page.ocrError()).toBe('');
+    await page.startOcr();
+    expect(ocrProcessor.extract).toHaveBeenLastCalledWith(replacement);
+    expect(page.view()).toBe('ocr-review');
   });
   it('blocks incomplete, whitespace-only and future-dated submissions', () => {
     const fixture = create();

@@ -221,6 +221,10 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     this.files.set([]);
     this.ocrError.set('');
     this.releaseOriginalPreview();
+    // The Remove button leaves the DOM when its file is removed, so return focus to the uploader.
+    setTimeout(() =>
+      this.host.nativeElement.querySelector<HTMLInputElement>('#prescription-ocr-file')?.focus(),
+    );
   }
 
   private createOriginalPreview(file: File, mimeType: string): void {
