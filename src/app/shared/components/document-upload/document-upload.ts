@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, ElementRef, inject, input, output, signal } from '@angular/core';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
@@ -16,6 +16,8 @@ const FILE_TYPES: Record<string, readonly string[]> = {
   styleUrl: './document-upload.scss',
 })
 export class DocumentUpload {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   readonly inputId = input.required<string>();
   readonly label = input('Supporting documents');
   readonly files = input<readonly File[]>([]);
@@ -76,6 +78,10 @@ export class DocumentUpload {
 
     this.validationError.set('');
     this.filesChange.emit(this.files().filter((_, itemIndex) => itemIndex !== index));
+    // The focused remove button may be removed from the DOM; return focus to the file picker.
+    setTimeout(() =>
+      this.host.nativeElement.querySelector<HTMLInputElement>('input[type="file"]')?.focus(),
+    );
   }
 
   formatSize(bytes: number): string {

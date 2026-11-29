@@ -192,7 +192,9 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     if (!file) return;
 
     const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
-    const expectedType = prescriptionTypes[extension];
+    const expectedType = Object.hasOwn(prescriptionTypes, extension)
+      ? prescriptionTypes[extension]
+      : undefined;
     if (file.size === 0) {
       this.ocrError.set('This file is empty. Choose a readable prescription file.');
       return;

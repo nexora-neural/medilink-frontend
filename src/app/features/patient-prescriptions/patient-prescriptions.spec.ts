@@ -137,6 +137,28 @@ describe('Patient-added prescriptions', () => {
     expect(page.form.controls.clinic.value).toBe('Example clinic');
     expect(page.medicines[0].controls.name.value).toBe('Example medicine');
   });
+  it('returns focus to the evidence picker after removing the last manual attachment', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    fill(page);
+    const file = new File(['evidence'], 'supporting.pdf', { type: 'application/pdf' });
+    page.files.set([file]);
+    fixture.detectChanges();
+
+    const remove = fixture.nativeElement.querySelector(
+      'button[aria-label="Remove supporting.pdf"]',
+    ) as HTMLButtonElement;
+    remove.focus();
+    remove.click();
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(page.files()).toEqual([]);
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('#prescription-evidence'),
+    );
+  });
   it('validates OCR files and keeps the original selection when a replacement is invalid', () => {
     const page = create().componentInstance;
     page.add();
@@ -155,6 +177,27 @@ describe('Patient-added prescriptions', () => {
     } as unknown as Event);
     expect(page.files()).toEqual([accepted]);
     expect(page.ocrError()).toContain('PDF, JPEG or PNG');
+  });
+  it('rejects inherited extension names with an empty MIME type but accepts allowed empty-MIME files', () => {
+    const page = create().componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+
+    const accepted = new File(['prescription'], 'original.png', { type: '' });
+    page.onOcrFileSelected({
+      target: { files: [accepted], value: 'original.png' },
+    } as unknown as Event);
+    expect(page.files()).toEqual([accepted]);
+    expect(page.ocrError()).toBe('');
+
+    for (const name of ['constructor', 'toString', '__proto__']) {
+      const rejected = new File(['synthetic prescription'], `synthetic.${name}`, { type: '' });
+      page.onOcrFileSelected({
+        target: { files: [rejected], value: rejected.name },
+      } as unknown as Event);
+      expect(page.files()).toEqual([accepted]);
+      expect(page.ocrError()).toContain('PDF, JPEG or PNG');
+    }
   });
   it('shows processing, compares the original with editable OCR fields, and retains the evidence', async () => {
     const fixture = create();
