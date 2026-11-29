@@ -23,6 +23,14 @@ export const PRESCRIPTION_ROUTES: Routes = [
         title: 'Prescriptions | MediLink',
       },
       {
+        path: ':id/issue',
+        loadChildren: () =>
+          import('../doctors/pages/prescription-issue/prescription-issue.routes').then(
+            (module) => module.PRESCRIPTION_ISSUE_ROUTES,
+          ),
+        title: 'Review & issue prescription | MediLink',
+      },
+      {
         path: ':id/export',
         providers: [
           PrescriptionPdfExportPreviewStore,

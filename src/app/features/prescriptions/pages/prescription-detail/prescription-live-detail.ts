@@ -116,6 +116,11 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
               <a [routerLink]="['/workspace/doctor/prescriptions', result.prescription.id, 'edit']">
                 Open draft editor
               </a>
+              <a
+                [routerLink]="['/workspace/doctor/prescriptions', result.prescription.id, 'issue']"
+              >
+                Review &amp; issue
+              </a>
             </div>
           }
 

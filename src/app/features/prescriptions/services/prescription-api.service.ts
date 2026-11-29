@@ -42,6 +42,13 @@ export class PrescriptionApiService {
     );
   }
 
+  issue(prescriptionId: string, version: number): Promise<PrescriptionDetailResponse> {
+    return this.auth.postAuthorized<PrescriptionDetailResponse>(
+      `prescriptions/${encodeURIComponent(prescriptionId)}/issue?expected_version=${version}`,
+      null,
+    );
+  }
+
   deleteDraft(prescriptionId: string): Promise<void> {
     return this.auth.deleteAuthorized<void>(
       `prescriptions/${encodeURIComponent(prescriptionId)}/draft`,
