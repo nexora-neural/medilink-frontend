@@ -385,7 +385,12 @@ export class ReportCorrectionStore implements OnDestroy {
       if (!current()) return;
       this.setMessage(this.describe(error), 'error');
       // Preserve body, key and staged document for uncertain publication retries.
-      if (error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500) {
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status >= 400 &&
+        error.status < 500 &&
+        ![408, 429].includes(error.status)
+      ) {
         this.retryLocked = false;
         this.attempt = undefined;
         if ([401, 403, 404, 409].includes(error.status)) this.editable = false;

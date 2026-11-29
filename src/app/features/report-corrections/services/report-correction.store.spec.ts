@@ -151,6 +151,40 @@ describe('live report correction store', () => {
     finish(report({ id: 'replacement' }));
     await saving;
   });
+  it.each([408, 429])(
+    'retains the upload key after a lost response followed by HTTP %s',
+    async (status) => {
+      await prepare();
+      api.correct
+        .mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }))
+        .mockRejectedValueOnce(new HttpErrorResponse({ status }));
+      await store.correct();
+      const attempt = api.correct.mock.calls[0][0];
+      const key = attempt.key;
+      await store.correct();
+      expect(store.retryLocked).toBe(true);
+      expect(store.showConfirm).toBe(true);
+      expect(store.dirty).toBe(true);
+      expect(store.correctionReason).toBe('Correct result');
+      await store.correct();
+      expect(api.correct.mock.calls.map(([value]) => value)).toEqual([attempt, attempt, attempt]);
+      expect(api.correct.mock.calls.every(([value]) => value === attempt)).toBe(true);
+      expect(attempt.key).toBe(key);
+    },
+  );
+  it('retains the staged document when publication is rate limited', async () => {
+    await prepare();
+    api.correct.mockImplementationOnce(async (attempt) => {
+      attempt.documentId = 'already-staged';
+      throw new HttpErrorResponse({ status: 429 });
+    });
+    await store.correct();
+    const attempt = api.correct.mock.calls[0][0];
+    expect(store.retryLocked).toBe(true);
+    await store.correct();
+    expect(api.correct.mock.calls[1][0]).toBe(attempt);
+    expect(api.correct.mock.calls[1][0].documentId).toBe('already-staged');
+  });
   it.each(['patient', 'other lab', 'unverified', 'suspended membership'] as const)(
     'denies lab editing for %s',
     async (kind) => {
