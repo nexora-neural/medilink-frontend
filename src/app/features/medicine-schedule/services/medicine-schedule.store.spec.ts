@@ -33,6 +33,24 @@ describe('MedicineScheduleStore replaceTime', () => {
     expect(occurrence?.reminderSnoozedUntil).toBeNull();
   });
 
+  it('clears schedule confirmation when a dose time changes', () => {
+    expect(store.confirmSchedule('medicine-002')).toBe(true);
+    expect(store.isScheduleConfirmed('medicine-002')).toBe(true);
+
+    expect(store.replaceTime('medicine-002', 'dose-002', '21:00')).toBe(true);
+
+    expect(store.isScheduleConfirmed('medicine-002')).toBe(false);
+  });
+
+  it('preserves schedule confirmation when the dose time remains unchanged', () => {
+    expect(store.confirmSchedule('medicine-002')).toBe(true);
+    expect(store.isScheduleConfirmed('medicine-002')).toBe(true);
+
+    expect(store.replaceTime('medicine-002', 'dose-002', '20:00')).toBe(true);
+
+    expect(store.isScheduleConfirmed('medicine-002')).toBe(true);
+  });
+
   it('preserves reported dose occurrences when the schedule time changes', () => {
     expect(store.reportDose('occurrence-002', 'taken')).toBe(true);
 

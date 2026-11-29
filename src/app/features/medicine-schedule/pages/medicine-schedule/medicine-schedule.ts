@@ -23,8 +23,8 @@ export class MedicineSchedule {
   readonly confirmedSchedules = this.store.confirmedSchedules;
 
   readonly pageState = signal<PageState>('ready');
-  readonly selectedDate = signal(this.getLocalDate());
   readonly timezone = 'Asia/Colombo';
+  readonly selectedDate = signal(this.getLocalDate());
   readonly message = signal('');
   readonly error = signal('');
 

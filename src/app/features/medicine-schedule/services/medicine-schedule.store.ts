@@ -145,6 +145,9 @@ export class MedicineScheduleStore {
       return false;
     }
 
+    // Reset confirmation only when the dose time actually changes.
+    this.confirmedSchedulesState.update((items) => items.filter((id) => id !== medicineId));
+
     this.schedulesState.update((items) =>
       items.map((item) =>
         item.id === medicineId
