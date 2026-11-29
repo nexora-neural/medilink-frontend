@@ -98,6 +98,17 @@ export class ReportsLive {
     });
   }
 
+  sourceLabel(source: string | null | undefined): string {
+    switch (source) {
+      case 'patient':
+        return 'Patient';
+      case 'lab_staff':
+        return 'Laboratory staff';
+      default:
+        return source || 'Unknown source';
+    }
+  }
+
   private scope(): string {
     return `${this.roles.activeAccountId()}/${this.roles.activeRole()}/${this.organizations.activeOrganizationId()}`;
   }
