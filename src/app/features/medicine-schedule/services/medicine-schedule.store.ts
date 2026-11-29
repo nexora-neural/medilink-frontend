@@ -181,9 +181,16 @@ export class MedicineScheduleStore {
           return occurrence;
         }
 
+        const replacementIsFuture = this.isOccurrenceInFuture(
+          occurrence.scheduledDate,
+          newTime,
+          occurrence.timezone,
+        );
+
         return {
           ...occurrence,
           scheduledTime: newTime,
+          status: replacementIsFuture ? occurrence.status : 'due',
           reminderSnoozedUntil: null,
         };
       }),

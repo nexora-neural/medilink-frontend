@@ -1,5 +1,14 @@
-import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import {
+  AfterViewChecked,
+  Component,
+  ElementRef,
+  QueryList,
+  ViewChildren,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import { MedicineDoseResponse } from '../../models/medicine-schedule.model';
@@ -15,8 +24,16 @@ type PageState = 'ready' | 'loading' | 'empty' | 'error';
   templateUrl: './medicine-schedule.html',
   styleUrl: './medicine-schedule.scss',
 })
-export class MedicineSchedule {
+export class MedicineSchedule implements AfterViewChecked {
   private readonly store = inject(MedicineScheduleStore);
+
+  @ViewChildren('scheduleAction', { read: ElementRef })
+  private scheduleActionButtons!: QueryList<ElementRef<HTMLButtonElement>>;
+
+  private pendingFocus: {
+    medicineId: string;
+    action: 'pause' | 'resume';
+  } | null = null;
 
   readonly schedules = this.store.schedules;
   readonly occurrences = this.store.occurrences;
@@ -52,6 +69,28 @@ export class MedicineSchedule {
     () => this.selectedDateOccurrences().filter((item) => item.status === 'skipped').length,
   );
 
+  ngAfterViewChecked(): void {
+    const pendingFocus = this.pendingFocus;
+
+    if (!pendingFocus) {
+      return;
+    }
+
+    const target = this.scheduleActionButtons.find(({ nativeElement }) => {
+      return (
+        nativeElement.dataset['medicineId'] === pendingFocus.medicineId &&
+        nativeElement.dataset['action'] === pendingFocus.action
+      );
+    });
+
+    if (!target) {
+      return;
+    }
+
+    target.nativeElement.focus();
+    this.pendingFocus = null;
+  }
+
   confirmSchedule(id: string): void {
     const confirmed = this.store.confirmSchedule(id);
 
@@ -61,6 +100,7 @@ export class MedicineSchedule {
       return;
     }
 
+    this.pendingFocus = { medicineId: id, action: 'pause' };
     this.message.set('Schedule confirmation recorded in this demo.');
     this.error.set('');
   }
@@ -70,12 +110,14 @@ export class MedicineSchedule {
   }
 
   pause(id: string): void {
+    this.pendingFocus = { medicineId: id, action: 'resume' };
     this.store.pause(id);
     this.message.set('Medicine schedule paused in this demo.');
     this.error.set('');
   }
 
   resume(id: string): void {
+    this.pendingFocus = { medicineId: id, action: 'pause' };
     this.store.resume(id);
     this.message.set('Medicine schedule resumed in this demo.');
     this.error.set('');
@@ -134,7 +176,9 @@ export class MedicineSchedule {
   changeDate(event: Event): void {
     const input = event.target as HTMLInputElement;
 
-    if (!input.value) return;
+    if (!input.value) {
+      return;
+    }
 
     this.selectedDate.set(input.value);
     this.message.set('');

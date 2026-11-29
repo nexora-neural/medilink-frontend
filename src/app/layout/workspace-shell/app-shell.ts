@@ -43,6 +43,11 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
     },
     { label: 'Settings', icon: 'settings', path: '/workspace/patient/settings' },
     { label: 'Medications', icon: 'medication', path: '/workspace/patient/medications' },
+    {
+      label: 'Medicine schedule',
+      icon: 'schedule',
+      path: '/workspace/patient/medicine-schedule',
+    },
     { label: 'Prescriptions', icon: 'prescriptions', path: '/workspace/patient/prescriptions' },
     {
       label: 'Prescription sharing',

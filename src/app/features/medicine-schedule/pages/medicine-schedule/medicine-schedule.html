@@ -167,9 +167,13 @@
               }
             </div>
 
+
             <div class="medicine-actions">
               @if (medicine.status === 'active') {
                 <button
+                  #scheduleAction
+                  [attr.data-medicine-id]="medicine.id"
+                  data-action="pause"
                   type="button"
                   class="secondary-button pause-button"
                   (click)="pause(medicine.id)"
@@ -179,6 +183,9 @@
                 </button>
               } @else if (medicine.status === 'paused') {
                 <button
+                  #scheduleAction
+                  [attr.data-medicine-id]="medicine.id"
+                  data-action="resume"
                   type="button"
                   class="secondary-button resume-button"
                   (click)="resume(medicine.id)"
@@ -191,9 +198,9 @@
               @if (medicine.status === 'active') {
                 @if (isScheduleConfirmed(medicine.id)) {
                   <span class="confirmation-status" role="status">
-                    <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-                    Schedule reviewed
-                  </span>
+        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        Schedule reviewed
+      </span>
                 } @else {
                   <button
                     type="button"
@@ -205,6 +212,7 @@
                 }
               }
             </div>
+
           </article>
         }
       </div>

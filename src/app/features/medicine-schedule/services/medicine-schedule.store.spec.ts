@@ -80,4 +80,14 @@ describe('MedicineScheduleStore replaceTime', () => {
     expect(occurrence?.scheduledTime).toBe('20:00');
     expect(occurrence?.status).toBe('upcoming');
   });
+  it('marks a rescheduled occurrence as due when the replacement time has passed', () => {
+    vi.setSystemTime(new Date('2026-11-23T13:30:00Z'));
+
+    expect(store.replaceTime('medicine-002', 'dose-002', '18:00')).toBe(true);
+
+    const occurrence = store.occurrences().find((item) => item.id === 'occurrence-002');
+
+    expect(occurrence?.scheduledTime).toBe('18:00');
+    expect(occurrence?.status).toBe('due');
+  });
 });
