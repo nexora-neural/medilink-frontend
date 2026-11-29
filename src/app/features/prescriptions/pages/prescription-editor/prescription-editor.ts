@@ -8,8 +8,10 @@ import { ActiveRoleService } from '../../../../core/context/active-role.service'
 import { SAMPLE_DOCTOR_ID } from '../../data/prescription-draft.samples';
 import {
   canEditPrescriptionDraft,
+  DoctorFavorite,
   PrescriptionItem,
   PrescriptionPageState,
+  PrescriptionTemplate,
 } from '../../models/prescription-draft.model';
 import {
   draftProblems,
@@ -72,6 +74,17 @@ export class PrescriptionEditor {
   readonly previewMode = signal(false);
   readonly errors = signal<string[]>([]);
   readonly review = signal<PrescriptionDraftInput | null>(null);
+  readonly favorites = computed(() => {
+    const doctorId = this.roles.activeAccountId();
+    return doctorId ? this.store.listFavorites(doctorId) : [];
+  });
+  readonly templates = computed(() => {
+    const doctorId = this.roles.activeAccountId();
+    return doctorId ? this.store.listTemplates(doctorId) : [];
+  });
+  readonly templateName = signal('');
+  readonly libraryMessage = signal('');
+  readonly libraryError = signal('');
 
   readonly textFields = [
     { key: 'medicineName', label: 'Medicine name', max: 200 },
@@ -186,6 +199,108 @@ export class PrescriptionEditor {
     );
 
     this.form.markAsDirty();
+  }
+
+  addFavorite(favorite: DoctorFavorite): void {
+    if (!this.editable()) return;
+    this.items.push(
+      itemForm({ ...structuredClone(favorite.item), id: `sample-item-${crypto.randomUUID()}` }),
+    );
+    this.form.markAsDirty();
+    this.review.set(null);
+    this.libraryError.set('');
+    this.libraryMessage.set(`${favorite.item.medicineName} added to this editable draft.`);
+  }
+
+  addTemplate(template: PrescriptionTemplate): void {
+    if (!this.editable()) return;
+    for (const item of template.items) {
+      this.items.push(
+        itemForm({ ...structuredClone(item), id: `sample-item-${crypto.randomUUID()}` }),
+      );
+    }
+    this.form.markAsDirty();
+    this.review.set(null);
+    this.libraryError.set('');
+    this.libraryMessage.set(
+      `${template.name} added to the draft. Review and edit every item before saving.`,
+    );
+  }
+
+  isFavorite(item: PrescriptionItem): boolean {
+    return this.favorites().some(
+      (favorite) =>
+        favorite.item.medicineName.toLocaleLowerCase() ===
+          item.medicineName.trim().toLocaleLowerCase() &&
+        favorite.item.dose.toLocaleLowerCase() === item.dose.trim().toLocaleLowerCase() &&
+        favorite.item.route.toLocaleLowerCase() === item.route.trim().toLocaleLowerCase() &&
+        favorite.item.frequency.toLocaleLowerCase() === item.frequency.trim().toLocaleLowerCase(),
+    );
+  }
+
+  saveFavorite(index: number): void {
+    const doctorId = this.roles.activeAccountId();
+    if (!this.editable() || !doctorId || index < 0 || index >= this.items.length) return;
+    const raw = this.items.at(index).getRawValue();
+    const item: PrescriptionItem = {
+      ...raw,
+      durationDays: raw.durationDays ?? Number.NaN,
+      quantity: raw.quantity ?? Number.NaN,
+    };
+    this.libraryError.set('');
+    this.libraryMessage.set('');
+    try {
+      this.store.addFavorite(doctorId, item);
+      this.libraryMessage.set(`${item.medicineName.trim()} saved to your doctor favourites.`);
+    } catch (error) {
+      this.libraryError.set(
+        error instanceof Error ? error.message : 'Unable to save this sample favourite.',
+      );
+    }
+  }
+
+  removeFavorite(favorite: DoctorFavorite): void {
+    const doctorId = this.roles.activeAccountId();
+    if (!this.editable() || !doctorId || favorite.ownerDoctorId !== doctorId) return;
+    this.store.removeFavorite(doctorId, favorite.id);
+    this.libraryMessage.set(`${favorite.item.medicineName} removed from your favourites.`);
+    this.libraryError.set('');
+  }
+
+  saveTemplate(template?: PrescriptionTemplate): void {
+    const doctorId = this.roles.activeAccountId();
+    if (!this.editable() || !doctorId) return;
+    this.libraryError.set('');
+    this.libraryMessage.set('');
+    this.reviewDraft();
+    const input = this.review();
+    if (!input) {
+      this.libraryError.set('Complete all required fields and resolve validation errors first.');
+      return;
+    }
+
+    const name = template?.name ?? this.templateName();
+    try {
+      const saved = this.store.saveTemplate(doctorId, name, input.items, template?.id);
+      this.templateName.set(saved.name);
+      this.libraryMessage.set(
+        template
+          ? `${saved.name} updated from the reviewed editable draft.`
+          : `${saved.name} saved as a doctor-owned template in this local preview.`,
+      );
+    } catch (error) {
+      this.libraryError.set(
+        error instanceof Error ? error.message : 'Unable to save this sample template.',
+      );
+    }
+  }
+
+  removeTemplate(template: PrescriptionTemplate): void {
+    const doctorId = this.roles.activeAccountId();
+    if (!this.editable() || !doctorId || template.ownerDoctorId !== doctorId) return;
+    this.store.removeTemplate(doctorId, template.id);
+    this.libraryMessage.set(`${template.name} removed from your templates.`);
+    this.libraryError.set('');
   }
 
   removeMedicine(index: number): void {

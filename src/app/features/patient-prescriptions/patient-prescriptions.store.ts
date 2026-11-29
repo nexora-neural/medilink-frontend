@@ -56,12 +56,15 @@ export class PatientPrescriptionsStore {
     if (attempt.createUncertain)
       throw new Error('Check the prescription list for a saved draft before creating another.');
     if (draft.evidence[0] && !attempt.documentId) {
+      const uploadKey = await this.evidenceKey(patient, draft.evidence[0]);
+      this.ensurePatient(patient);
       const form = new FormData();
       form.set('file', draft.evidence[0]);
       form.set('document_type', 'prescription');
       const document = await this.auth.postAuthorizedForm<{ id: string }>(
         `patients/${encodeURIComponent(patient)}/documents`,
         form,
+        { 'Idempotency-Key': uploadKey },
       );
       this.ensurePatient(patient);
       attempt.documentId = document.id;
@@ -105,6 +108,24 @@ export class PatientPrescriptionsStore {
     const result = await this.api.confirmPatientDraft(id);
     this.ensurePatient(patient);
     return this.map(result);
+  }
+
+  private async evidenceKey(patient: string, file: File): Promise<string> {
+    // Bind retries (including a reselected file after reload) to the same private
+    // evidence bytes. No token, filename or clinical content is stored locally.
+    const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as ArrayBuffer);
+      reader.onerror = () => reject(new Error('Unable to read the evidence file.'));
+      reader.readAsArrayBuffer(file);
+    });
+    const hex = (digest: ArrayBuffer) =>
+      Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
+    const contentHash = hex(await crypto.subtle.digest('SHA-256', bytes));
+    const context = new TextEncoder().encode(
+      JSON.stringify([patient, file.name, file.type, contentHash]),
+    );
+    return 'ml164-evidence-v1:' + hex(await crypto.subtle.digest('SHA-256', context));
   }
 
   private patientId(): string {

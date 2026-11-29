@@ -69,6 +69,17 @@ describe('Patient-added prescriptions', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No patient-added prescriptions');
   });
+  it('explains that evidence is stored and remains clinically unverified', async () => {
+    const fixture = create();
+    await fixture.whenStable();
+    fixture.componentInstance.add();
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('uploaded and saved to your patient record');
+    expect(text).toContain('does not clinically verify the prescription');
+    expect(text).not.toContain('preview only');
+  });
+
   it('blocks incomplete, whitespace-only and future-dated submissions', () => {
     const fixture = create();
     const page = fixture.componentInstance;

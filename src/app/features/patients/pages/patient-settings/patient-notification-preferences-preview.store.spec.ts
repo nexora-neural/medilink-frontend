@@ -1,4 +1,5 @@
-import { TestBed } from '@angular/core/testing';
+﻿import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_PATIENT_NOTIFICATION_PREFERENCES,
   PatientNotificationPreferencesPreviewStore,
@@ -6,10 +7,32 @@ import {
 
 describe('PatientNotificationPreferencesPreviewStore', () => {
   let store: PatientNotificationPreferencesPreviewStore;
+  let storage: Storage;
 
   beforeEach(() => {
-    localStorage.clear();
-    TestBed.configureTestingModule({});
+    const values = new Map<string, string>();
+
+    storage = {
+      get length() {
+        return values.size;
+      },
+      clear: () => values.clear(),
+      getItem: (key: string) => values.get(key) ?? null,
+      key: (index: number) => [...values.keys()][index] ?? null,
+      removeItem: (key: string) => values.delete(key),
+      setItem: (key: string, value: string) => values.set(key, String(value)),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [{ provide: Storage, useValue: storage }],
+    });
+
+    TestBed.inject(Storage);
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: storage,
+    });
+
     store = TestBed.inject(PatientNotificationPreferencesPreviewStore);
   });
 
@@ -33,7 +56,7 @@ describe('PatientNotificationPreferencesPreviewStore', () => {
     expect(await store.resetFor('patient-a')).toEqual(DEFAULT_PATIENT_NOTIFICATION_PREFERENCES);
     expect(await store.loadFor('patient-a')).toEqual(DEFAULT_PATIENT_NOTIFICATION_PREFERENCES);
 
-    localStorage.setItem(
+    storage.setItem(
       'medilink.patient.notification-preferences.preview.v1:patient-a',
       JSON.stringify({ medication: 'yes', reports: true, account: true }),
     );

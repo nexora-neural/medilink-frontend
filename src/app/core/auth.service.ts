@@ -142,11 +142,17 @@ export class AuthService {
     };
   }
 
-  postAuthorizedForm<T>(path: string, body: FormData): Promise<T> {
-    return this.authorizationHeaders().then(({ url, headers }) =>
+  postAuthorizedForm<T>(
+    path: string,
+    body: FormData,
+    headers: Record<string, string> = {},
+  ): Promise<T> {
+    return this.authorizationHeaders().then(({ url, headers: authHeaders }) =>
       firstValueFrom(
         this.http
-          .post<T>(`${url}/${path.replace(/^\//, '')}`, body, { headers })
+          .post<T>(`${url}/${path.replace(/^\//, '')}`, body, {
+            headers: { ...headers, ...authHeaders },
+          })
           .pipe(timeout(30000)),
       ),
     );

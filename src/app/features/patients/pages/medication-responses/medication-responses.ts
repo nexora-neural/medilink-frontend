@@ -8,14 +8,17 @@ import {
   ViewChildren,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DoseOccurrences } from '../../../dose-occurrences/pages/dose-occurrences/dose-occurrences';
 
 type Choice = 'Taken' | 'Skipped';
+
 interface ResponseVersion {
   choice: Choice;
   reportedAt: string;
   enteredAt: string;
   reason: string;
 }
+
 interface Occurrence {
   id: number;
   medicine: string;
@@ -27,14 +30,17 @@ interface Occurrence {
 @Component({
   selector: 'app-medication-responses',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, DoseOccurrences],
   templateUrl: './medication-responses.html',
   styleUrl: './medication-responses.scss',
 })
 export class MedicationResponses implements AfterViewChecked {
   @ViewChild('scheduleHeading') scheduleHeading?: ElementRef<HTMLElement>;
   @ViewChild('viewHeading') viewHeading?: ElementRef<HTMLElement>;
-  @ViewChildren('scheduleAction') scheduleActions?: QueryList<ElementRef<HTMLButtonElement>>;
+
+  @ViewChildren('scheduleAction')
+  scheduleActions?: QueryList<ElementRef<HTMLButtonElement>>;
+
   private pendingFocus: 'view' | 'schedule' | 'schedule-heading' | null = null;
   private scheduleOrigin: 'response' | 'history' = 'response';
 
@@ -51,6 +57,7 @@ export class MedicationResponses implements AfterViewChecked {
           action.nativeElement.dataset['occurrence'] === String(this.selected?.id) &&
           action.nativeElement.dataset['action'] === this.scheduleOrigin,
       );
+
       if (target) {
         target.nativeElement.focus();
         this.pendingFocus = null;
@@ -70,7 +77,9 @@ export class MedicationResponses implements AfterViewChecked {
   }
 
   state: 'loading' | 'ready' | 'empty' | 'error' = 'ready';
+
   view: 'schedule' | 'form' | 'history' = 'schedule';
+
   occurrences: Occurrence[] = [
     {
       id: 1,
@@ -87,6 +96,7 @@ export class MedicationResponses implements AfterViewChecked {
       versions: [],
     },
   ];
+
   selected: Occurrence | null = null;
   choice: Choice | '' = '';
   reportedAt = '';
@@ -97,11 +107,16 @@ export class MedicationResponses implements AfterViewChecked {
   get current(): ResponseVersion | undefined {
     return this.selected?.versions[0];
   }
+
   get reportedCount(): number {
     return this.occurrences.filter((item) => item.versions.length > 0).length;
   }
+
   start(item: Occurrence): void {
-    if (this.view === 'schedule') this.scheduleOrigin = 'response';
+    if (this.view === 'schedule') {
+      this.scheduleOrigin = 'response';
+    }
+
     this.selected = item;
     this.choice = item.versions[0]?.choice ?? '';
     this.reportedAt = item.versions[0]?.reportedAt ?? this.localNow();
@@ -111,15 +126,21 @@ export class MedicationResponses implements AfterViewChecked {
     this.view = 'form';
     this.pendingFocus = 'view';
   }
+
   history(item: Occurrence): void {
-    if (this.view === 'schedule') this.scheduleOrigin = 'history';
+    if (this.view === 'schedule') {
+      this.scheduleOrigin = 'history';
+    }
+
     this.selected = item;
     this.notice = '';
     this.view = 'history';
     this.pendingFocus = 'view';
   }
+
   save(): void {
     this.submitted = true;
+
     if (
       !this.selected ||
       !this.choice ||
@@ -127,31 +148,38 @@ export class MedicationResponses implements AfterViewChecked {
       Number.isNaN(new Date(this.reportedAt).getTime()) ||
       new Date(this.reportedAt).getTime() > Date.now() ||
       (this.current && !this.reason.trim())
-    )
+    ) {
       return;
+    }
+
     this.selected.versions.unshift({
       choice: this.choice,
       reportedAt: this.reportedAt,
       enteredAt: new Date().toISOString(),
       reason: this.reason.trim(),
     });
+
     this.notice = 'Response recorded in this preview.';
     this.view = 'history';
     this.pendingFocus = 'view';
   }
+
   back(): void {
     this.view = 'schedule';
     this.pendingFocus = 'schedule';
     this.notice = '';
   }
+
   invalidDateMarker(): boolean {
     return (
       Number.isNaN(new Date(this.reportedAt).getTime()) ||
       new Date(this.reportedAt).getTime() > Date.now()
     );
   }
+
   private localNow(): string {
     const now = new Date();
+
     return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   }
 }

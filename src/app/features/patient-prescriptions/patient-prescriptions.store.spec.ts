@@ -63,6 +63,7 @@ describe('Patient prescription API workflow', () => {
     expect(auth.postAuthorizedForm).toHaveBeenCalledWith(
       'patients/self/documents',
       expect.any(FormData),
+      { 'Idempotency-Key': expect.stringMatching(/^ml164-evidence-v1:[a-f0-9]{64}$/) },
     );
     expect(auth.postAuthorizedForm.mock.calls[0][1].get('document_type')).toBe('prescription');
     expect(auth.postAuthorized).toHaveBeenNthCalledWith(
@@ -111,6 +112,51 @@ describe('Patient prescription API workflow', () => {
     await expect(store.add(draft, attempt)).rejects.toMatchObject({ status: 503 });
     await expect(store.add(draft, attempt)).rejects.toThrow('Check the prescription list');
     expect(auth.postAuthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('reuses the same upload key after a committed response is lost, even with a fresh attempt', async () => {
+    auth.postAuthorizedForm
+      .mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }))
+      .mockResolvedValueOnce({ id: 'doc' });
+    auth.postAuthorized.mockResolvedValue(saved);
+    const store = TestBed.inject(PatientPrescriptionsStore);
+    const evidence = new File(['committed evidence'], 'original.pdf', {
+      type: 'application/pdf',
+      lastModified: 1,
+    });
+    await expect(store.add({ ...draft, evidence: [evidence] }, {})).rejects.toMatchObject({
+      status: 0,
+    });
+    const reselected = new File(['committed evidence'], 'original.pdf', {
+      type: 'application/pdf',
+      lastModified: 2,
+    });
+    await expect(store.add({ ...draft, evidence: [reselected] }, {})).resolves.toMatchObject({
+      evidenceId: 'doc',
+    });
+    expect(auth.postAuthorizedForm.mock.calls[0][2]).toEqual(
+      auth.postAuthorizedForm.mock.calls[1][2],
+    );
+    expect(auth.postAuthorized).toHaveBeenCalledTimes(2); // one draft, one confirmation
+  });
+
+  it('binds upload keys to the patient, filename, type and actual evidence bytes', async () => {
+    auth.postAuthorizedForm.mockRejectedValue(new HttpErrorResponse({ status: 0 }));
+    const store = TestBed.inject(PatientPrescriptionsStore);
+    for (const [contents, name, type, account] of [
+      ['first', 'a.pdf', 'application/pdf', 'self'],
+      ['second', 'a.pdf', 'application/pdf', 'self'],
+      ['first', 'b.pdf', 'application/pdf', 'self'],
+      ['first', 'a.pdf', 'image/png', 'self'],
+      ['first', 'a.pdf', 'application/pdf', 'other'],
+    ]) {
+      TestBed.inject(ActiveRoleService).setAccountRoles(account, ['patient']);
+      await expect(
+        store.add({ ...draft, evidence: [new File([contents], name, { type })] }, {}),
+      ).rejects.toMatchObject({ status: 0 });
+    }
+    const keys = auth.postAuthorizedForm.mock.calls.map((call) => call[2]['Idempotency-Key']);
+    expect(new Set(keys).size).toBe(5);
   });
 
   it('reads persisted data again and filters other patients and clinical records', async () => {
