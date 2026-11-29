@@ -1,5 +1,5 @@
 import { Route, Routes } from '@angular/router';
-import { roleGuard } from './core/guards/role.guard';
+import { authenticatedRoleGuard, roleGuard } from './core/guards/role.guard';
 import { authGuard } from './core/auth.guard';
 import { ActiveRole } from './core/context/active-role.service';
 import { AppShell } from './layout/workspace-shell/app-shell';
@@ -10,13 +10,6 @@ import { PublicShell } from './features/public/public-shell';
 import { PublicHome } from './features/public/home/home';
 import { PublicInformational } from './features/public/informational/informational';
 import { SuperAdminShell } from './features/administration/super-admin-shell/super-admin-shell';
-import { Organizations } from './features/administration/organizations/organizations';
-import { OrganizationDetail } from './features/administration/organization-detail/organization-detail';
-import { MembershipRequest } from './features/administration/membership-request/membership-request';
-import { PatientProfile } from './features/patients/pages/patient-profile/patient-profile';
-import { ProfessionalVerification } from './features/professional-verification/professional-verification';
-import { DoctorDashboard } from './features/doctors/pages/doctor-dashboard/doctor-dashboard';
-import { DoctorPatientQueue } from './features/doctors/pages/doctor-patient-queue/doctor-patient-queue';
 import { DoctorPlaceholder } from './features/doctors/pages/doctor-placeholder/doctor-placeholder';
 import { AccountSupport } from './features/administration/account-support/account-support';
 import { AdminAccounts } from './features/administration/admin-accounts/admin-accounts';
@@ -24,7 +17,7 @@ import { PatientMeasurements } from './features/measurements/pages/patient-measu
 import { AdminDashboard } from './features/administration/admin-dashboard/admin-dashboard';
 import { DoctorMedicineSearch } from './features/doctors/pages/doctor-medicine-search/doctor-medicine-search';
 import { MedicineCatalogue } from './features/administration/medicine-catalogue/medicine-catalogue';
-import { ClinicalRecords } from './features/medical-records/pages/clinical-records/clinical-records';
+
 const rolePage = (
   path: string,
   allowedRoles: ActiveRole[],
@@ -39,6 +32,18 @@ const rolePage = (
 
 const rolePages: Route[] = [
   {
+    path: 'lab-staff/dashboard',
+    loadComponent: () =>
+      import('./features/lab-staff/pages/lab-dashboard/lab-dashboard').then(
+        (module) => module.LabDashboard,
+      ),
+    canActivate: [roleGuard],
+    title: 'Laboratory dashboard | MediLink',
+    data: {
+      allowedRoles: ['Lab Staff'],
+    },
+  },
+  {
     path: 'patient/prescription-shares',
     loadChildren: () =>
       import('./features/prescription-sharing/prescription-sharing.routes').then(
@@ -46,7 +51,10 @@ const rolePages: Route[] = [
       ),
     canActivate: [roleGuard],
     title: 'Share a prescription | MediLink',
-    data: { allowedRoles: ['Patient'], audience: 'patient' },
+    data: {
+      allowedRoles: ['Patient'],
+      audience: 'patient',
+    },
   },
   {
     path: 'pharmacist/prescription-shares',
@@ -56,7 +64,10 @@ const rolePages: Route[] = [
       ),
     canActivate: [roleGuard],
     title: 'Claim a prescription | MediLink',
-    data: { allowedRoles: ['Pharmacist'], audience: 'pharmacist' },
+    data: {
+      allowedRoles: ['Pharmacist'],
+      audience: 'pharmacist',
+    },
   },
   {
     path: 'doctor/prescriptions/:id/issue',
@@ -66,7 +77,9 @@ const rolePages: Route[] = [
       ),
     canActivate: [roleGuard],
     title: 'Review & issue prescription | MediLink',
-    data: { allowedRoles: ['Doctor'] },
+    data: {
+      allowedRoles: ['Doctor'],
+    },
   },
   {
     path: 'patient/lab-upload-requests',
@@ -95,14 +108,12 @@ const rolePages: Route[] = [
   {
     path: 'patient/medications',
     loadComponent: () =>
-      import('./features/dose-occurrences/pages/dose-occurrences/dose-occurrences').then(
-        (module) => module.DoseOccurrences,
+      import('./features/patients/pages/medication-responses/medication-responses').then(
+        (m) => m.MedicationResponses,
       ),
     canActivate: [roleGuard],
-    title: 'Dose reminders | MediLink',
-    data: {
-      allowedRoles: ['Patient'],
-    },
+    title: 'My medications | MediLink',
+    data: { allowedRoles: ['Patient'] },
   },
   {
     path: 'patient/prescriptions',
@@ -112,11 +123,16 @@ const rolePages: Route[] = [
       ),
     canActivate: [roleGuard],
     title: 'My prescriptions | MediLink',
-    data: { allowedRoles: ['Patient'] },
+    data: {
+      allowedRoles: ['Patient'],
+    },
   },
   {
     path: 'patient/history',
-    component: ClinicalRecords,
+    loadComponent: () =>
+      import('./features/medical-records/pages/clinical-records/clinical-records').then(
+        (module) => module.ClinicalRecords,
+      ),
     canActivate: [roleGuard],
     title: 'Medical history | MediLink',
     data: {
@@ -125,15 +141,26 @@ const rolePages: Route[] = [
     },
   },
   {
-    path: 'patient/reports',
+    path: 'patient/report-uploads',
     loadComponent: () =>
-      import('./features/reports/pages/patient-reports/patient-reports').then(
-        (module) => module.PatientReports,
+      import('./features/reports/pages/reports-live').then((module) => module.ReportsLive),
+    canActivate: [roleGuard],
+    title: 'Upload and download patient reports | MediLink',
+    data: {
+      reportAudience: 'patient',
+      allowedRoles: ['Patient'],
+    },
+  },
+  {
+    path: 'patient/reports',
+    loadChildren: () =>
+      import('./features/report-corrections/report-corrections.routes').then(
+        (m) => m.REPORT_CORRECTION_ROUTES,
       ),
     canActivate: [roleGuard],
-    title: 'Patient reports | MediLink',
     data: {
       allowedRoles: ['Patient'],
+      audience: 'patient',
     },
   },
   {
@@ -173,7 +200,10 @@ const rolePages: Route[] = [
   },
   {
     path: 'doctor/records',
-    component: ClinicalRecords,
+    loadComponent: () =>
+      import('./features/medical-records/pages/clinical-records/clinical-records').then(
+        (module) => module.ClinicalRecords,
+      ),
     canActivate: [roleGuard],
     title: 'Patient clinical records | MediLink',
     data: {
@@ -202,15 +232,26 @@ const rolePages: Route[] = [
     },
   },
   {
-    path: 'lab-staff/reports',
+    path: 'lab-staff/report-uploads',
     loadComponent: () =>
-      import('./features/reports/pages/lab-staff-reports/lab-staff-reports').then(
-        (module) => module.LabStaffReports,
-      ),
+      import('./features/reports/pages/reports-live').then((module) => module.ReportsLive),
     canActivate: [roleGuard],
-    title: 'Laboratory reports | MediLink',
+    title: 'Upload and download laboratory reports | MediLink',
     data: {
       allowedRoles: ['Lab Staff'],
+      reportAudience: 'lab',
+    },
+  },
+  {
+    path: 'lab-staff/reports',
+    loadChildren: () =>
+      import('./features/report-corrections/report-corrections.routes').then(
+        (m) => m.REPORT_CORRECTION_ROUTES,
+      ),
+    canActivate: [roleGuard],
+    data: {
+      allowedRoles: ['Lab Staff'],
+      audience: 'lab',
     },
   },
 ];
@@ -219,7 +260,12 @@ const doctorPreview = (path: string, title: string, description: string, qr = fa
   path,
   component: DoctorPlaceholder,
   canActivate: [roleGuard],
-  data: { allowedRoles: ['Doctor'], title, description, qr },
+  data: {
+    allowedRoles: ['Doctor'],
+    title,
+    description,
+    qr,
+  },
 });
 
 export const routes: Routes = [
@@ -258,23 +304,27 @@ export const routes: Routes = [
       })),
     ],
   },
-
   {
     path: 'account-suspended',
     component: StatusPage,
-    data: { code: 'suspended' },
+    data: {
+      code: 'suspended',
+    },
   },
   {
     path: 'access-denied',
     component: StatusPage,
-    data: { code: '403' },
+    data: {
+      code: '403',
+    },
   },
   {
     path: 'not-found',
     component: StatusPage,
-    data: { code: '404' },
+    data: {
+      code: '404',
+    },
   },
-
   {
     path: 'workspace',
     component: AppShell,
@@ -290,7 +340,10 @@ export const routes: Routes = [
       },
       {
         path: 'doctor/dashboard',
-        component: DoctorDashboard,
+        loadComponent: () =>
+          import('./features/doctors/pages/doctor-dashboard/doctor-dashboard').then(
+            (m) => m.DoctorDashboard,
+          ),
         canActivate: [roleGuard],
         data: {
           allowedRoles: ['Doctor'],
@@ -298,7 +351,10 @@ export const routes: Routes = [
       },
       {
         path: 'doctor/medicines',
-        component: DoctorMedicineSearch,
+        loadComponent: () =>
+          import('./features/doctors/pages/doctor-medicine-search/doctor-medicine-search').then(
+            (m) => m.DoctorMedicineSearch,
+          ),
         canActivate: [roleGuard],
         title: 'Medicine catalogue | MediLink',
         data: {
@@ -307,20 +363,30 @@ export const routes: Routes = [
       },
       {
         path: 'doctor/patients',
-        component: DoctorPatientQueue,
+        loadComponent: () =>
+          import('./features/doctors/pages/doctor-patient-queue/doctor-patient-queue').then(
+            (m) => m.DoctorPatientQueue,
+          ),
         canActivate: [roleGuard],
         title: 'Patient queue | MediLink',
         data: {
           allowedRoles: ['Doctor'],
         },
       },
-
-      doctorPreview(
-        'doctor/patients/:id',
-        'Patient details',
-        'Patient-specific records will be available after integration.',
-      ),
-
+      {
+        path: 'doctor/patients/:id',
+        loadComponent: () =>
+          import('./features/medical-records/pages/clinical-records/clinical-records').then(
+            (module) => module.ClinicalRecords,
+          ),
+        canActivate: [roleGuard],
+        title: 'Patient clinical records | MediLink',
+        data: {
+          allowedRoles: ['Doctor'],
+          audience: 'doctor',
+          livePatientRecords: true,
+        },
+      },
       {
         path: 'doctor/prescription-review',
         loadComponent: () =>
@@ -333,7 +399,6 @@ export const routes: Routes = [
           allowedRoles: ['Doctor'],
         },
       },
-
       {
         path: 'doctor/qr',
         loadComponent: () =>
@@ -350,30 +415,57 @@ export const routes: Routes = [
         pathMatch: 'full',
         redirectTo: '/workspace/professional-verification',
       },
-
       doctorPreview(
         'doctor/notifications',
         'Notifications',
         'Your notifications will appear here.',
       ),
-
       doctorPreview(
         'doctor/reports',
         'Laboratory reports',
         'Authorized laboratory reports will be available after integration.',
       ),
-
       {
         path: 'patient/profile',
-        component: PatientProfile,
+        loadComponent: () =>
+          import('./features/patients/pages/patient-profile/patient-profile').then(
+            (m) => m.PatientProfile,
+          ),
         canActivate: [roleGuard],
         data: {
           allowedRoles: ['Patient'],
         },
       },
       {
+        path: 'patient/notifications',
+        loadComponent: () =>
+          import('./features/patients/pages/patient-notifications/patient-notifications').then(
+            (module) => module.PatientNotifications,
+          ),
+        canActivate: [roleGuard],
+        title: 'Notifications | MediLink',
+        data: {
+          allowedRoles: ['Patient'],
+        },
+      },
+      {
+        path: 'patient/settings',
+        loadComponent: () =>
+          import('./features/patients/pages/patient-settings/patient-settings').then(
+            (module) => module.PatientSettings,
+          ),
+        canActivate: [roleGuard],
+        title: 'Settings | MediLink',
+        data: {
+          allowedRoles: ['Patient'],
+        },
+      },
+      {
         path: 'patient/measurements',
-        component: PatientMeasurements,
+        loadComponent: () =>
+          import('./features/measurements/pages/patient-measurements/patient-measurements').then(
+            (m) => m.PatientMeasurements,
+          ),
         canActivate: [roleGuard],
         data: {
           allowedRoles: ['Patient'],
@@ -381,11 +473,17 @@ export const routes: Routes = [
       },
       {
         path: 'professional-verification',
-        component: ProfessionalVerification,
+        loadComponent: () =>
+          import('./features/professional-verification/professional-verification').then(
+            (m) => m.ProfessionalVerification,
+          ),
       },
       {
         path: 'professional-verification/membership-request',
-        component: MembershipRequest,
+        loadComponent: () =>
+          import('./features/administration/membership-request/membership-request').then(
+            (m) => m.MembershipRequest,
+          ),
         canActivate: [roleGuard],
         data: {
           allowedRoles: ['Doctor', 'Pharmacist', 'Lab Staff'],
@@ -394,7 +492,10 @@ export const routes: Routes = [
       },
       {
         path: 'admin/dashboard',
-        component: AdminDashboard,
+        loadComponent: () =>
+          import('./features/administration/admin-dashboard/admin-dashboard').then(
+            (m) => m.AdminDashboard,
+          ),
         canActivate: [roleGuard],
         title: 'Admin dashboard | MediLink',
         data: {
@@ -427,7 +528,10 @@ export const routes: Routes = [
       },
       {
         path: 'admin/account-support',
-        component: AccountSupport,
+        loadComponent: () =>
+          import('./features/administration/account-support/account-support').then(
+            (m) => m.AccountSupport,
+          ),
         canActivate: [roleGuard],
         data: {
           allowedRoles: ['Admin', 'Super Admin'],
@@ -493,15 +597,38 @@ export const routes: Routes = [
           mode: 'history',
         },
       },
-
+      {
+        path: 'admin/audit',
+        loadComponent: () =>
+          import('./features/operations-activity/pages/operations-audit-page/operations-audit-page').then(
+            (m) => m.OperationsAuditPage,
+          ),
+        canActivate: [roleGuard],
+        title: 'Operations and audit | MediLink',
+        data: {
+          allowedRoles: ['Admin'],
+          auditAudience: 'admin',
+        },
+      },
+      {
+        path: 'patient/access-history',
+        loadComponent: () =>
+          import('./features/operations-activity/pages/patient-activity-page/patient-activity-page').then(
+            (m) => m.PatientActivityPage,
+          ),
+        canActivate: [roleGuard],
+        title: 'Access history | MediLink',
+        data: {
+          allowedRoles: ['Patient'],
+        },
+      },
       ...rolePages,
     ],
   },
-
   {
     path: 'super-admin',
     component: SuperAdminShell,
-    canActivate: [authGuard, roleGuard],
+    canActivate: [authenticatedRoleGuard],
     data: {
       allowedRoles: ['Super Admin'],
     },
@@ -552,11 +679,12 @@ export const routes: Routes = [
       {
         path: 'audit',
         loadComponent: () =>
-          import('./features/administration/super-admin-preview/super-admin-preview').then(
-            (m) => m.SuperAdminPreview,
+          import('./features/operations-activity/pages/operations-audit-page/operations-audit-page').then(
+            (m) => m.OperationsAuditPage,
           ),
+        title: 'Privileged audit and recovery | MediLink',
         data: {
-          previewPage: 'audit',
+          auditAudience: 'super-admin',
         },
       },
       {
@@ -571,11 +699,17 @@ export const routes: Routes = [
       },
       {
         path: 'organizations',
-        component: Organizations,
+        loadComponent: () =>
+          import('./features/administration/organizations/organizations').then(
+            (m) => m.Organizations,
+          ),
       },
       {
         path: 'organizations/:id',
-        component: OrganizationDetail,
+        loadComponent: () =>
+          import('./features/administration/organization-detail/organization-detail').then(
+            (m) => m.OrganizationDetail,
+          ),
       },
       {
         path: 'applications',
@@ -595,11 +729,17 @@ export const routes: Routes = [
       },
       {
         path: 'account-support',
-        component: AccountSupport,
+        loadComponent: () =>
+          import('./features/administration/account-support/account-support').then(
+            (m) => m.AccountSupport,
+          ),
       },
       {
         path: 'admin-accounts',
-        component: AdminAccounts,
+        loadComponent: () =>
+          import('./features/administration/admin-accounts/admin-accounts').then(
+            (m) => m.AdminAccounts,
+          ),
       },
       {
         path: 'integrations',
@@ -622,12 +762,14 @@ export const routes: Routes = [
       },
       {
         path: 'medicine-catalogue',
-        component: MedicineCatalogue,
+        loadComponent: () =>
+          import('./features/administration/medicine-catalogue/medicine-catalogue').then(
+            (m) => m.MedicineCatalogue,
+          ),
         title: 'Medicine catalogue | MediLink',
       },
     ],
   },
-
   {
     path: '**',
     redirectTo: 'not-found',

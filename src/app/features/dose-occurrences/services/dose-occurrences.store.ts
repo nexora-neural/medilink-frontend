@@ -28,6 +28,13 @@ export class DoseOccurrencesStore {
   );
 
   loadDemoData(): void {
+    // Preserve the existing preview-session data when Refresh is clicked.
+    if (this.occurrencesState().length > 0) {
+      this.loadingState.set(false);
+      this.errorState.set('');
+      return;
+    }
+
     this.loadingState.set(true);
     this.errorState.set('');
 

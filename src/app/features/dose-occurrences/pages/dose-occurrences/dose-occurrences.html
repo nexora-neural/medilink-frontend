@@ -176,6 +176,8 @@
             @if (isSnoozeEligible(occurrence.status)) {
               <div class="occurrence-actions">
                 <button
+                  #snoozeAction
+                  [attr.data-occurrence]="occurrence.id"
                   type="button"
                   class="snooze-toggle"
                   [attr.aria-expanded]="selectedOccurrenceId() === occurrence.id"

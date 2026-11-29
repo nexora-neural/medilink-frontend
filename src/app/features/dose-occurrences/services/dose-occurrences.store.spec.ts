@@ -63,4 +63,26 @@ describe('DoseOccurrencesStore', () => {
     expect(updated?.scheduledFor).toBe(originalScheduledFor);
     expect(updated?.status).toBe(originalStatus);
   });
+
+  it('should preserve snoozed values and scheduled times when demo data is refreshed', () => {
+    const original = store.occurrences().find((item) => item.id === 'dose-001');
+
+    expect(original).toBeDefined();
+
+    const originalScheduledFor = original!.scheduledFor;
+    const now = new Date();
+
+    const result = store.snoozeOccurrence('dose-001', 10, now);
+
+    expect(result.success).toBe(true);
+
+    const originalSnoozedUntil = result.occurrence!.snoozedUntil;
+
+    store.loadDemoData();
+
+    const refreshed = store.occurrences().find((item) => item.id === 'dose-001');
+
+    expect(refreshed?.scheduledFor).toBe(originalScheduledFor);
+    expect(refreshed?.snoozedUntil).toBe(originalSnoozedUntil);
+  });
 });
