@@ -1,12 +1,17 @@
 <section class="panel">
   <div class="eyebrow">REPORT DETAILS</div>
-  <h1>{{ report().type }} · v{{ report().version }}</h1>
+  <h1>
+    {{ report().type }}
+    @if (report().version) {
+      <span>· v{{ report().version }}</span>
+    }
+  </h1>
   <p>
     <span
       class="badge"
       [class.green]="report().status === 'Published'"
       [class.amber]="report().status !== 'Published'"
-      >{{ report().status }}</span
+    >{{ report().status }}</span
     >
   </p>
   <div class="record">
@@ -20,8 +25,28 @@
     ><span>{{ report().date }} · {{ report().reference }}</span>
   </div>
   <div class="record">
-    <strong>File</strong
-    ><a [href]="report().url" target="_blank" rel="noopener">{{ report().file }} ?</a>
+    <strong>File</strong>
+    <div>
+      <button
+        class="button secondary"
+        type="button"
+        [disabled]="pending() || report().status === 'Withdrawn' || downloadBlockedByWithdrawal()"
+        [attr.aria-describedby]="
+          report().status === 'Withdrawn' || downloadBlockedByWithdrawal()
+            ? 'report-download-reason'
+            : null
+        "
+        (click)="download.emit()"
+      >
+        Download report
+      </button>
+      @if (report().status === 'Withdrawn' || downloadBlockedByWithdrawal()) {
+        <p id="report-download-reason">
+          Downloads are unavailable because this report has been withdrawn.
+          This applies to all versions in its history.
+        </p>
+      }
+    </div>
   </div>
   <div class="record">
     <strong>Notes</strong><span>{{ report().notes || 'None' }}</span>
@@ -46,7 +71,7 @@
       }
       @if (canWithdraw()) {
         <a class="button secondary" [routerLink]="[base(), report().id, 'withdraw']"
-          >Withdraw report</a
+        >Withdraw report</a
         >
       }
     </div>

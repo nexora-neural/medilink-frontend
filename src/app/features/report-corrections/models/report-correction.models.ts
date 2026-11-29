@@ -12,7 +12,8 @@ export interface LabReport extends ReportDraft {
   patient: string;
   request: string;
   status: 'Published' | 'Superseded' | 'Withdrawn';
-  version: number;
+  version?: number;
+  documentId?: string;
   reason?: string;
   previous?: string;
 }

@@ -1,13 +1,41 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { ActiveRoleService } from '../../core/context/active-role.service';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ActiveRoleService } from '../../core/context/active-role.service';
+import { ActiveOrganizationService } from '../../core/context/active-organization.service';
 import { REPORT_CORRECTION_ROUTES } from './report-corrections.routes';
+import { ReportCorrectionApi } from './services/report-correction-api.service';
 import { ReportCorrectionStore } from './services/report-correction.store';
 
-describe('reference report layouts', () => {
-  beforeEach(() =>
+describe('live report routes', () => {
+  const row = {
+    id: 'saved',
+    patient_user_id: 'patient',
+    laboratory_id: 'lab',
+    document_id: 'file',
+    report_type: 'FBC',
+    status: 'active',
+    source: 'lab_staff',
+    report_date: null,
+    lab_reference: 'REF',
+    notes: null,
+    created_at: '',
+    upload_request_id: 'request',
+    supersedes_id: null,
+    correction_reason: null,
+    withdrawal_reason: null,
+  };
+  const member = {
+    id: 'm',
+    user_id: 'staff',
+    organization_id: 'lab',
+    role: 'lab_staff',
+    status: 'approved',
+    verified_at: null,
+    created_at: '',
+  };
+  beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -17,80 +45,59 @@ describe('reference report layouts', () => {
             children: REPORT_CORRECTION_ROUTES,
           },
         ]),
-      ],
-    }),
-  );
-  function existingUpload(): void {
-    TestBed.inject(ActiveRoleService).setAccountRoles('test-lab-user', ['lab_staff']);
-    TestBed.inject(ReportCorrectionStore).setReports(
-      [
         {
-          id: 'LR-1',
-          patient: 'Nadeesha Perera',
-          request: 'LAB-123',
-          type: 'Full blood count',
-          date: '2026-11-24',
-          reference: 'LAB-123',
-          notes: '',
-          file: 'report.pdf',
-          url: 'blob:original',
-          mime: 'application/pdf',
-          status: 'Published',
-          version: 1,
+          provide: ReportCorrectionApi,
+          useValue: {
+            list: vi.fn().mockResolvedValue({ items: [row], page: 1, total: 1 }),
+            get: vi.fn().mockResolvedValue(row),
+            history: vi.fn().mockResolvedValue({ items: [row], total: 1, page: 1 }),
+            me: vi.fn().mockResolvedValue({
+              user: { id: 'staff', status: 'active' },
+              roles: ['lab_staff'],
+              memberships: [member],
+              professional_profile: { role: 'lab_staff', verification_status: 'approved' },
+            }),
+          },
         },
       ],
-      { 'LR-1': { correct: true, withdraw: true } },
-    );
+    });
+    TestBed.inject(ActiveRoleService).setAccountRoles('staff', ['lab_staff']);
+    const organizations = TestBed.inject(ActiveOrganizationService);
+    organizations.setAccountMemberships('staff', [member]);
+    organizations.selectOrganization('lab');
+  });
+  async function route(path: string) {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(path);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    return harness;
   }
-  it('renders the reference empty list without invented reports or preview banners', async () => {
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/workspace/lab-staff/reports');
-    expect(harness.routeNativeElement?.textContent).toContain(
-      'No reports have been published yet.',
-    );
-    expect(harness.routeNativeElement?.querySelector('.patient-row')).toBeNull();
-    expect(harness.routeNativeElement?.textContent).not.toContain('UI preview');
+  it('loads a persisted list through the existing workspace URL', async () => {
+    const harness = await route('/workspace/lab-staff/reports');
+    expect(harness.routeNativeElement?.textContent).toContain('FBC');
+    expect(harness.routeNativeElement?.querySelectorAll('.patient-row')).toHaveLength(1);
   });
-  it('splits the correction fields and confirmation into separate components without adding fields', async () => {
-    existingUpload();
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/workspace/lab-staff/reports/LR-1/correct');
-    const host = harness.routeNativeElement!;
-    expect(host.querySelector('app-report-correction-fields')).not.toBeNull();
-    expect(host.querySelectorAll('input')).toHaveLength(4);
-    expect(host.querySelectorAll('textarea')).toHaveLength(2);
-    expect(Array.from(host.querySelectorAll('textarea')).map((el) => el.rows)).toEqual([2, 3]);
-    const store = TestBed.inject(ReportCorrectionStore);
-    store.correctionDraft.file = 'replacement.pdf';
-    store.correctionDraft.url = 'blob:new';
-    store.correctionReason = 'Correction';
-    store.reviewCorrection();
-    harness.detectChanges();
-    expect(host.querySelector('app-report-correction-confirmation')).not.toBeNull();
-    expect(host.querySelectorAll('.panel')).toHaveLength(1);
-    expect(host.querySelectorAll('.fields')).toHaveLength(1);
-    expect(host.querySelector('.tip')).toBeNull();
+  it('loads direct correction URLs and keeps the original laboratory reference read-only', async () => {
+    const harness = await route('/workspace/lab-staff/reports/saved/correct');
+    expect(
+      harness.routeNativeElement?.querySelector('app-report-correction-fields'),
+    ).not.toBeNull();
+    expect(
+      harness.routeNativeElement?.querySelector('input[readonly]')?.getAttribute('readonly'),
+    ).not.toBeNull();
+    expect(TestBed.inject(ReportCorrectionStore).correctionDraft.reference).toBe('REF');
   });
-  it('keeps the single withdrawal textarea and the original confirmation text', async () => {
-    existingUpload();
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/workspace/lab-staff/reports/LR-1/withdraw');
-    const host = harness.routeNativeElement!;
-    expect(host.querySelectorAll('textarea')).toHaveLength(1);
-    expect(host.querySelector('textarea')?.rows).toBe(3);
-    expect(host.querySelector('app-report-withdrawal-reason')).not.toBeNull();
-    const store = TestBed.inject(ReportCorrectionStore);
-    store.correctionReason = 'Incorrect upload';
-    store.reviewWithdrawal();
-    harness.detectChanges();
-    expect(host.querySelector('app-report-withdrawal-confirmation')?.textContent).toContain(
-      'Confirm withdrawal?',
-    );
+  it('renders saved history and uses a private-download action instead of a stored blob link', async () => {
+    const harness = await route('/workspace/lab-staff/reports/saved');
+    expect(harness.routeNativeElement?.textContent).toContain('Version history');
+    expect(harness.routeNativeElement?.textContent).toContain('Download report');
+    expect(harness.routeNativeElement?.querySelector('a[href^="blob:"]')).toBeNull();
   });
-  it('shows the reference missing state instead of inventing a selected report', async () => {
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/workspace/lab-staff/reports/missing/correct');
-    expect(harness.routeNativeElement?.textContent).toContain('Select an active report first');
-    expect(harness.routeNativeElement?.querySelector('input')).toBeNull();
+  it('shows an API failure on a direct URL and provides refresh', async () => {
+    vi.spyOn(TestBed.inject(ReportCorrectionApi), 'get').mockRejectedValue(new Error('offline'));
+    const harness = await route('/workspace/lab-staff/reports/saved');
+    expect(harness.routeNativeElement?.textContent).toContain('service is unavailable');
+    expect(harness.routeNativeElement?.textContent).toContain('Refresh reports');
   });
 });

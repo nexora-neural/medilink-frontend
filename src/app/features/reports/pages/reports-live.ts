@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../../core/context/active-role.service';
 import { ActiveOrganizationService } from '../../../core/context/active-organization.service';
 import {
@@ -23,7 +23,7 @@ import { ReportApi, ReportAttempt, SavedReport } from '../services/report-api.se
 @Component({
   selector: 'app-reports-live',
   standalone: true,
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, RouterLink],
   templateUrl: './reports-live.html',
   styleUrl: './reports-live.scss',
 })
