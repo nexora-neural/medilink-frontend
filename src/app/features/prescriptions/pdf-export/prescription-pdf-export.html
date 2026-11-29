@@ -49,7 +49,7 @@
         <div class="preview-toolbar">
           <div>
             <p class="eyebrow">PDF preview</p>
-            <h2 id="preview-heading">Doctor-issued prescription</h2>
+            <h2 id="preview-heading" #previewHeading tabindex="-1">Doctor-issued prescription</h2>
           </div>
           <span class="badge">Version {{ exportRecord.prescription.version ?? 1 }}</span>
         </div>
@@ -72,7 +72,10 @@
               <p class="eyebrow">MediLink / sample record</p>
               <h3>Prescription</h3>
             </div>
-            <span class="lifecycle-badge" [class.current]="exportRecord.prescription.status === 'active'">
+            <span
+              class="lifecycle-badge"
+              [class.current]="exportRecord.prescription.status === 'active'"
+            >
               {{ exportRecord.prescription.status }}
             </span>
           </header>
@@ -80,21 +83,72 @@
           <section class="document-section" aria-labelledby="identity-heading">
             <h4 id="identity-heading">Record and patient</h4>
             <dl class="metadata-grid">
-              <div><dt>Prescription ID</dt><dd>{{ exportRecord.prescription.id }}</dd></div>
-              <div><dt>Patient</dt><dd>{{ exportRecord.prescription.patientName }}</dd></div>
-              <div><dt>Patient reference</dt><dd>{{ exportRecord.prescription.patientReference }}</dd></div>
-              <div><dt>Consultation</dt><dd>{{ exportRecord.prescription.consultationId }}</dd></div>
-              <div><dt>Source</dt><dd>{{ exportRecord.prescription.source === 'doctor' ? 'Doctor-issued' : 'Patient-added' }}</dd></div>
-              <div><dt>Lifecycle status</dt><dd>{{ exportRecord.prescription.status }}</dd></div>
-              <div><dt>Issuer</dt><dd>{{ exportRecord.issuerName }}</dd></div>
-              <div><dt>Issuer verification</dt><dd>{{ exportRecord.issuerVerificationStatus }}</dd></div>
-              <div><dt>Review status</dt><dd>{{ exportRecord.reviewStatus }}</dd></div>
-              <div><dt>Current version</dt><dd>{{ exportRecord.prescription.version ?? 1 }}</dd></div>
-              <div><dt>Starts</dt><dd>{{ exportRecord.prescription.startsOn | date: 'mediumDate' }}</dd></div>
-              <div><dt>Ends</dt><dd>{{ exportRecord.prescription.endsOn | date: 'mediumDate' }}</dd></div>
-              <div><dt>Created</dt><dd>{{ exportRecord.prescription.createdAt | date: 'medium' }}</dd></div>
-              <div><dt>Last updated</dt><dd>{{ exportRecord.prescription.updatedAt | date: 'medium' }}</dd></div>
-              <div class="wide-field"><dt>Previous version</dt><dd>{{ exportRecord.prescription.previousPrescriptionId || 'None' }}</dd></div>
+              <div>
+                <dt>Prescription ID</dt>
+                <dd>{{ exportRecord.prescription.id }}</dd>
+              </div>
+              <div>
+                <dt>Patient</dt>
+                <dd>{{ exportRecord.prescription.patientName }}</dd>
+              </div>
+              <div>
+                <dt>Patient reference</dt>
+                <dd>{{ exportRecord.prescription.patientReference }}</dd>
+              </div>
+              <div>
+                <dt>Consultation</dt>
+                <dd>{{ exportRecord.prescription.consultationId }}</dd>
+              </div>
+              <div>
+                <dt>Source</dt>
+                <dd>
+                  {{
+                    exportRecord.prescription.source === 'doctor'
+                      ? 'Doctor-issued'
+                      : 'Patient-added'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>Lifecycle status</dt>
+                <dd>{{ exportRecord.prescription.status }}</dd>
+              </div>
+              <div>
+                <dt>Issuer</dt>
+                <dd>{{ exportRecord.issuerName }}</dd>
+              </div>
+              <div>
+                <dt>Issuer verification</dt>
+                <dd>{{ exportRecord.issuerVerificationStatus }}</dd>
+              </div>
+              <div>
+                <dt>Review status</dt>
+                <dd>{{ exportRecord.reviewStatus }}</dd>
+              </div>
+              <div>
+                <dt>Current version</dt>
+                <dd>{{ exportRecord.prescription.version ?? 1 }}</dd>
+              </div>
+              <div>
+                <dt>Starts</dt>
+                <dd>{{ exportRecord.prescription.startsOn | date: 'mediumDate' }}</dd>
+              </div>
+              <div>
+                <dt>Ends</dt>
+                <dd>{{ exportRecord.prescription.endsOn | date: 'mediumDate' }}</dd>
+              </div>
+              <div>
+                <dt>Created</dt>
+                <dd>{{ exportRecord.prescription.createdAt | date: 'medium' }}</dd>
+              </div>
+              <div>
+                <dt>Last updated</dt>
+                <dd>{{ exportRecord.prescription.updatedAt | date: 'medium' }}</dd>
+              </div>
+              <div class="wide-field">
+                <dt>Previous version</dt>
+                <dd>{{ exportRecord.prescription.previousPrescriptionId || 'None' }}</dd>
+              </div>
             </dl>
           </section>
 
@@ -104,15 +158,35 @@
               <article class="medicine-card">
                 <div class="medicine-heading">
                   <h5>Medicine {{ index + 1 }} · {{ item.medicineName }}</h5>
-                  <span class="badge" [class.warning-badge]="item.isPrn">{{ item.isPrn ? 'As needed (PRN)' : 'Scheduled' }}</span>
+                  <span class="badge" [class.warning-badge]="item.isPrn">{{
+                    item.isPrn ? 'As needed (PRN)' : 'Scheduled'
+                  }}</span>
                 </div>
                 <dl class="medicine-grid">
-                  <div><dt>Dose</dt><dd>{{ item.dose }}</dd></div>
-                  <div><dt>Route</dt><dd>{{ item.route }}</dd></div>
-                  <div><dt>Frequency</dt><dd>{{ item.frequency }}</dd></div>
-                  <div><dt>Duration</dt><dd>{{ item.durationDays }} day(s)</dd></div>
-                  <div><dt>Quantity</dt><dd>{{ item.quantity }} {{ item.quantityUnit }}</dd></div>
-                  <div class="wide-field"><dt>Instructions</dt><dd>{{ item.instructions || 'None provided' }}</dd></div>
+                  <div>
+                    <dt>Dose</dt>
+                    <dd>{{ item.dose }}</dd>
+                  </div>
+                  <div>
+                    <dt>Route</dt>
+                    <dd>{{ item.route }}</dd>
+                  </div>
+                  <div>
+                    <dt>Frequency</dt>
+                    <dd>{{ item.frequency }}</dd>
+                  </div>
+                  <div>
+                    <dt>Duration</dt>
+                    <dd>{{ item.durationDays }} day(s)</dd>
+                  </div>
+                  <div>
+                    <dt>Quantity</dt>
+                    <dd>{{ item.quantity }} {{ item.quantityUnit }}</dd>
+                  </div>
+                  <div class="wide-field">
+                    <dt>Instructions</dt>
+                    <dd>{{ item.instructions || 'None provided' }}</dd>
+                  </div>
                 </dl>
               </article>
             } @empty {
@@ -140,7 +214,8 @@
           </section>
 
           <footer class="document-footer">
-            Synthetic sample only · Not for clinical use · Updated {{ exportRecord.prescription.updatedAt | date: 'medium' }}
+            Synthetic sample only · Not for clinical use · Updated
+            {{ exportRecord.prescription.updatedAt | date: 'medium' }}
           </footer>
         </article>
       </section>
@@ -161,7 +236,9 @@
         @if (downloadError()) {
           <div class="error-message" role="alert">
             <p>{{ downloadError() }}</p>
-            <button type="button" class="button secondary" (click)="load()">Reload current version</button>
+            <button type="button" class="button secondary" (click)="load()">
+              Reload current version
+            </button>
           </div>
         }
 
@@ -175,7 +252,11 @@
           {{ downloading() ? 'Preparing PDF…' : 'Download sample PDF' }}
         </button>
         @if (!problems().length) {
-          <p class="fine-print">File name: prescription-{{ exportRecord.prescription.id }}-v{{ exportRecord.prescription.version ?? 1 }}.pdf</p>
+          <p class="fine-print">
+            File name: prescription-{{ exportRecord.prescription.id }}-v{{
+              exportRecord.prescription.version ?? 1
+            }}.pdf
+          </p>
         }
       </aside>
     </div>

@@ -1,5 +1,15 @@
 import { DatePipe, DOCUMENT } from '@angular/common';
-import { Component, computed, DestroyRef, effect, inject, signal } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -27,6 +37,7 @@ export class PrescriptionPdfExport {
   private readonly port = inject(PRESCRIPTION_PDF_EXPORT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  private readonly previewHeading = viewChild<ElementRef<HTMLHeadingElement>>('previewHeading');
   private request = 0;
   private destroyed = false;
 
@@ -52,6 +63,12 @@ export class PrescriptionPdfExport {
   );
 
   constructor() {
+    afterRenderEffect(() => {
+      if (this.state() === 'ready' && this.record()) {
+        this.previewHeading()?.nativeElement.focus();
+      }
+    });
+
     effect(() => {
       if (!this.permitted()) {
         this.request++;
@@ -154,6 +171,12 @@ export class PrescriptionPdfExport {
 
   retry(): void {
     if (!this.permitted() || this.state() !== 'error') return;
+
+    if (this.route.snapshot.queryParamMap.get('preview') === null) {
+      void this.load();
+      return;
+    }
+
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { preview: null },

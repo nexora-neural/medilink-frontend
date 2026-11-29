@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ActiveRoleService } from '../../../core/context/active-role.service';
+import { PRESCRIPTION_PDF_EXPORT } from './prescription-pdf-export.models';
 import { PrescriptionPdfExport } from './prescription-pdf-export';
 import { PRESCRIPTION_ROUTES } from '../prescription.routes';
 
@@ -44,7 +45,7 @@ describe('doctor prescription PDF export routing', () => {
     harness.detectChanges();
 
     expect(text()).toContain('PDF preview');
-    expect(text()).toContain('SourceDoctor-issued');
+    expect(text()).toMatch(/Source\s+Doctor-issued/);
     expect(text()).toContain('IssuerDr. Maya Perera');
     expect(text()).toContain('Issuer verificationVerified doctor · synthetic preview');
     expect(text()).toContain('Review statusIssued after review · synthetic preview');
@@ -105,6 +106,50 @@ describe('doctor prescription PDF export routing', () => {
 
     expect(TestBed.inject(Router).url).toBe(`${base}/sample-replacement-01/export`);
     expect(text()).toContain('PDF preview');
+  });
+
+  it('retries a failed load directly on the normal export URL', async () => {
+    await harness.navigateByUrl(
+      `${base}/sample-replacement-01/export?preview=loading`,
+      PrescriptionPdfExport,
+    );
+    const port = harness.routeDebugElement!.injector.get(PRESCRIPTION_PDF_EXPORT);
+    const load = vi.spyOn(port, 'load').mockRejectedValueOnce(new Error('Temporary network error'));
+
+    await harness.navigateByUrl(`${base}/sample-replacement-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(load).toHaveBeenCalledOnce();
+    expect(text()).toContain('Unable to load this prescription');
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.state-panel button')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(text()).toContain('PDF preview');
+  });
+
+  it('moves keyboard focus to the PDF preview heading after retry succeeds', async () => {
+    await harness.navigateByUrl(
+      `${base}/sample-replacement-01/export?preview=loading`,
+      PrescriptionPdfExport,
+    );
+    const port = harness.routeDebugElement!.injector.get(PRESCRIPTION_PDF_EXPORT);
+    vi.spyOn(port, 'load').mockRejectedValueOnce(new Error('Temporary network error'));
+
+    await harness.navigateByUrl(`${base}/sample-replacement-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.state-panel button')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(document.activeElement).toBe(
+      harness.routeNativeElement!.querySelector<HTMLElement>('#preview-heading'),
+    );
   });
 
   it('shows a reload action when PDF generation fails', async () => {
