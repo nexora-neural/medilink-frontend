@@ -196,7 +196,7 @@
                   <p>Laboratory reference: {{ report.lab_reference }}</p>
                 }
 
-                <p>Source: {{ report.source }}</p>
+                <p>Source: {{ sourceLabel(report.source) }}</p>
 
                 @if (lab) {
                   <p>Patient: {{ report.patient_user_id }}</p>
