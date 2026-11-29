@@ -53,7 +53,7 @@
       account() &&
       patientQueue?.kind === 'ready' &&
       view.kind !== 'expired'
-    ) {
+      ) {
       <div class="panel field">
         <label for="clinical-patient">Patient with record access</label>
         <select
@@ -264,6 +264,53 @@
             @for (entry of view.data.history.items; track entry.kind + entry.id) {
               <li>
                 <article class="entry-card">
+                  <nav aria-label="Record correction actions">
+                    @if (
+                      audience === 'patient' &&
+                      entry.source === 'doctor' &&
+                      entry.status === 'active'
+                      ) {
+                      <a
+                        routerLink="/workspace/patient/correction-request"
+                        [queryParams]="{ record: entry.id }"
+                      >
+                        Request correction
+                      </a>
+                    }
+
+                    <a
+                      [routerLink]="
+      audience === 'patient'
+        ? '/workspace/patient/correction-history'
+        : '/workspace/doctor/correction-history'
+    "
+                      [queryParams]="{ record: entry.id }"
+                    >
+                      View history
+                    </a>
+
+                    @if (
+                      audience === 'doctor' &&
+                      entry.source === 'doctor' &&
+                      entry.authorId === account()
+                      ) {
+                      <a
+                        routerLink="/workspace/doctor/correction-requests"
+                        [queryParams]="{ record: entry.id }"
+                      >
+                        Review requests
+                      </a>
+
+                      @if (entry.status === 'active') {
+                        <a
+                          routerLink="/workspace/doctor/corrections"
+                          [queryParams]="{ record: entry.id }"
+                        >
+                          Correct record
+                        </a>
+                      }
+                    }
+                  </nav>
                   <header class="entry-heading">
                     <div>
                       <span class="entry-kind">{{ labels[entry.kind] }}</span>
