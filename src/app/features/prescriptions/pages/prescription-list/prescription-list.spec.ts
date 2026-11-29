@@ -23,7 +23,7 @@ describe('PrescriptionList local favourites and renewal preview', () => {
   }
 
   beforeEach(async () => {
-    query = new BehaviorSubject(convertToParamMap({}));
+    query = new BehaviorSubject(convertToParamMap({ preview: 'ready' }));
     await TestBed.configureTestingModule({
       imports: [PrescriptionList],
       providers: [
@@ -71,7 +71,9 @@ describe('PrescriptionList local favourites and renewal preview', () => {
     expect(draft?.items).toEqual(original.items);
     expect(draft?.ownerDoctorId).toBe(original.ownerDoctorId);
     expect(store.find(original.id)?.status).toBe('active');
-    expect(navigate).toHaveBeenCalledWith(['/workspace/doctor/prescriptions', draft?.id, 'edit']);
+    expect(navigate).toHaveBeenCalledWith(['/workspace/doctor/prescriptions', draft?.id, 'edit'], {
+      queryParams: { preview: 'ready' },
+    });
   });
 
   it.each(['loading', 'empty', 'error', 'denied'])(

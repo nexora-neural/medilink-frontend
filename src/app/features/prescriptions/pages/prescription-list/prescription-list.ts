@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { PrescriptionLiveList } from './prescription-live-list';
 
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { SAMPLE_DOCTOR_ID } from '../../data/prescription-draft.samples';
@@ -16,7 +17,7 @@ import { PrescriptionDraftPreviewStore } from '../../services/prescription-draft
 @Component({
   selector: 'app-prescription-list',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, PrescriptionLiveList],
   templateUrl: './prescription-list.html',
   styleUrl: './prescription-list.scss',
 })
@@ -29,8 +30,14 @@ export class PrescriptionList {
   readonly pageState = signal<PrescriptionPageState>('ready');
   readonly searchTerm = signal('');
   readonly statusFilter = signal('all');
-  readonly favorites = computed(() => this.store.listFavorites(SAMPLE_DOCTOR_ID));
-  readonly templates = computed(() => this.store.listTemplates(SAMPLE_DOCTOR_ID));
+  readonly favorites = computed(() => {
+    const doctorId = this.roles.activeAccountId();
+    return doctorId ? this.store.listFavorites(doctorId) : [];
+  });
+  readonly templates = computed(() => {
+    const doctorId = this.roles.activeAccountId();
+    return doctorId ? this.store.listTemplates(doctorId) : [];
+  });
   readonly renewalId = signal('');
   readonly renewalReason = signal('');
   readonly renewalError = signal('');
@@ -45,6 +52,9 @@ export class PrescriptionList {
   };
 
   readonly permitted = computed(() => this.roles.activeRole() === 'Doctor');
+  readonly previewMode = computed(() => this.routePreview());
+
+  private readonly routePreview = signal(false);
 
   readonly prescriptions = computed(() => {
     if (!this.permitted() || this.pageState() !== 'ready') return [];
@@ -68,6 +78,13 @@ export class PrescriptionList {
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const preview = params.get('preview');
+      this.routePreview.set(
+        preview === 'ready' ||
+          preview === 'loading' ||
+          preview === 'empty' ||
+          preview === 'error' ||
+          preview === 'denied',
+      );
 
       this.pageState.set(
         preview === 'loading' || preview === 'empty' || preview === 'error' || preview === 'denied'
@@ -124,11 +141,10 @@ export class PrescriptionList {
     this.renewalError.set('');
     try {
       const draft = this.store.createLinkedDraft(prescription.id, 'renew', reason);
-      const navigated = await this.router.navigate([
-        '/workspace/doctor/prescriptions',
-        draft.id,
-        'edit',
-      ]);
+      const navigated = await this.router.navigate(
+        ['/workspace/doctor/prescriptions', draft.id, 'edit'],
+        { queryParams: { preview: 'ready' } },
+      );
       if (!navigated) {
         this.renewalError.set(
           'A sample draft was created. Open it from the prescription list to continue editing.',
@@ -144,13 +160,15 @@ export class PrescriptionList {
   }
 
   removeFavorite(id: string): void {
-    if (!this.permitted()) return;
-    this.store.removeFavorite(SAMPLE_DOCTOR_ID, id);
+    const doctorId = this.roles.activeAccountId();
+    if (!this.permitted() || !doctorId) return;
+    this.store.removeFavorite(doctorId, id);
   }
 
   removeTemplate(id: string): void {
-    if (!this.permitted()) return;
-    this.store.removeTemplate(SAMPLE_DOCTOR_ID, id);
+    const doctorId = this.roles.activeAccountId();
+    if (!this.permitted() || !doctorId) return;
+    this.store.removeTemplate(doctorId, id);
   }
 
   retry(): void {

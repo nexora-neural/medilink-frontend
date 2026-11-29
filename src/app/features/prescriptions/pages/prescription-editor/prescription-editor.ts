@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { PrescriptionLiveEditor } from './prescription-live-editor';
 
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { SAMPLE_DOCTOR_ID } from '../../data/prescription-draft.samples';
@@ -58,7 +59,7 @@ function itemForm(item: PrescriptionItem) {
 @Component({
   selector: 'app-prescription-editor',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PrescriptionLiveEditor],
   templateUrl: './prescription-editor.html',
   styleUrls: ['../prescription-list/prescription-list.scss', './prescription-editor.scss'],
 })
@@ -70,10 +71,17 @@ export class PrescriptionEditor {
 
   readonly prescriptionId = signal('');
   readonly pageState = signal<PrescriptionPageState>('ready');
+  readonly previewMode = signal(false);
   readonly errors = signal<string[]>([]);
   readonly review = signal<PrescriptionDraftInput | null>(null);
-  readonly favorites = computed(() => this.store.listFavorites(SAMPLE_DOCTOR_ID));
-  readonly templates = computed(() => this.store.listTemplates(SAMPLE_DOCTOR_ID));
+  readonly favorites = computed(() => {
+    const doctorId = this.roles.activeAccountId();
+    return doctorId ? this.store.listFavorites(doctorId) : [];
+  });
+  readonly templates = computed(() => {
+    const doctorId = this.roles.activeAccountId();
+    return doctorId ? this.store.listTemplates(doctorId) : [];
+  });
   readonly templateName = signal('');
   readonly libraryMessage = signal('');
   readonly libraryError = signal('');
@@ -122,6 +130,13 @@ export class PrescriptionEditor {
 
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       const preview = params.get('preview');
+      this.previewMode.set(
+        preview === 'ready' ||
+          preview === 'loading' ||
+          preview === 'empty' ||
+          preview === 'error' ||
+          preview === 'denied',
+      );
 
       this.pageState.set(
         preview === 'loading' || preview === 'empty' || preview === 'error' || preview === 'denied'
@@ -224,7 +239,8 @@ export class PrescriptionEditor {
   }
 
   saveFavorite(index: number): void {
-    if (!this.editable() || index < 0 || index >= this.items.length) return;
+    const doctorId = this.roles.activeAccountId();
+    if (!this.editable() || !doctorId || index < 0 || index >= this.items.length) return;
     const raw = this.items.at(index).getRawValue();
     const item: PrescriptionItem = {
       ...raw,
@@ -234,7 +250,7 @@ export class PrescriptionEditor {
     this.libraryError.set('');
     this.libraryMessage.set('');
     try {
-      this.store.addFavorite(SAMPLE_DOCTOR_ID, item);
+      this.store.addFavorite(doctorId, item);
       this.libraryMessage.set(`${item.medicineName.trim()} saved to your doctor favourites.`);
     } catch (error) {
       this.libraryError.set(
@@ -244,14 +260,16 @@ export class PrescriptionEditor {
   }
 
   removeFavorite(favorite: DoctorFavorite): void {
-    if (!this.editable() || favorite.ownerDoctorId !== SAMPLE_DOCTOR_ID) return;
-    this.store.removeFavorite(SAMPLE_DOCTOR_ID, favorite.id);
+    const doctorId = this.roles.activeAccountId();
+    if (!this.editable() || !doctorId || favorite.ownerDoctorId !== doctorId) return;
+    this.store.removeFavorite(doctorId, favorite.id);
     this.libraryMessage.set(`${favorite.item.medicineName} removed from your favourites.`);
     this.libraryError.set('');
   }
 
   saveTemplate(template?: PrescriptionTemplate): void {
-    if (!this.editable()) return;
+    const doctorId = this.roles.activeAccountId();
+    if (!this.editable() || !doctorId) return;
     this.libraryError.set('');
     this.libraryMessage.set('');
     this.reviewDraft();
@@ -263,7 +281,7 @@ export class PrescriptionEditor {
 
     const name = template?.name ?? this.templateName();
     try {
-      const saved = this.store.saveTemplate(SAMPLE_DOCTOR_ID, name, input.items, template?.id);
+      const saved = this.store.saveTemplate(doctorId, name, input.items, template?.id);
       this.templateName.set(saved.name);
       this.libraryMessage.set(
         template
@@ -278,8 +296,9 @@ export class PrescriptionEditor {
   }
 
   removeTemplate(template: PrescriptionTemplate): void {
-    if (!this.editable() || template.ownerDoctorId !== SAMPLE_DOCTOR_ID) return;
-    this.store.removeTemplate(SAMPLE_DOCTOR_ID, template.id);
+    const doctorId = this.roles.activeAccountId();
+    if (!this.editable() || !doctorId || template.ownerDoctorId !== doctorId) return;
+    this.store.removeTemplate(doctorId, template.id);
     this.libraryMessage.set(`${template.name} removed from your templates.`);
     this.libraryError.set('');
   }
@@ -341,7 +360,9 @@ export class PrescriptionEditor {
       const saved = this.store.save(current.id, input);
       this.form.markAsPristine();
 
-      void this.router.navigate(['/workspace/doctor/prescriptions', saved.id]);
+      void this.router.navigate(['/workspace/doctor/prescriptions', saved.id], {
+        queryParams: { preview: 'ready' },
+      });
     } catch {
       this.errors.set([
         'The sample draft could not be saved. Return to editing and review the fields.',

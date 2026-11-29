@@ -26,7 +26,7 @@ describe('PrescriptionEditor preview', () => {
 
   beforeEach(async () => {
     params = new BehaviorSubject(convertToParamMap({ id: 'sample-draft-01' }));
-    query = new BehaviorSubject(convertToParamMap({}));
+    query = new BehaviorSubject(convertToParamMap({ preview: 'ready' }));
 
     await TestBed.configureTestingModule({
       imports: [PrescriptionEditor],
@@ -100,7 +100,7 @@ describe('PrescriptionEditor preview', () => {
   it('saves a doctor-owned favourite and adds a fresh editable copy to the draft', () => {
     component.saveFavorite(0);
     expect(component.favorites()).toHaveLength(1);
-    expect(component.favorites()[0].ownerDoctorId).toBe('sample-doctor-01');
+    expect(component.favorites()[0].ownerDoctorId).toBe('sample-account');
 
     component.addFavorite(component.favorites()[0]);
     expect(component.items.length).toBe(3);
@@ -116,12 +116,42 @@ describe('PrescriptionEditor preview', () => {
     component.saveTemplate();
 
     expect(component.templates()).toHaveLength(1);
-    expect(component.templates()[0].ownerDoctorId).toBe('sample-doctor-01');
+    expect(component.templates()[0].ownerDoctorId).toBe('sample-account');
     expect(component.review()).not.toBeNull();
 
     component.addTemplate(component.templates()[0]);
     expect(component.items.length).toBe(4);
     expect(component.libraryMessage()).toContain('Review and edit every item');
+  });
+
+  it('keeps favourites and templates isolated when the signed-in doctor changes', () => {
+    component.saveFavorite(0);
+    component.templateName.set('Doctor one template');
+    component.saveTemplate();
+
+    expect(component.favorites()).toHaveLength(1);
+    expect(component.templates().map((template) => template.name)).toEqual(['Doctor one template']);
+
+    roles.setAccountRoles('doctor-account-two', ['doctor']);
+    render();
+
+    expect(component.favorites()).toEqual([]);
+    expect(component.templates()).toEqual([]);
+
+    component.saveFavorite(1);
+    component.templateName.set('Doctor two template');
+    component.saveTemplate();
+
+    expect(component.favorites()).toHaveLength(1);
+    expect(component.favorites()[0].ownerDoctorId).toBe('doctor-account-two');
+    expect(component.templates().map((template) => template.name)).toEqual(['Doctor two template']);
+
+    roles.setAccountRoles('sample-account', ['doctor', 'patient']);
+    render();
+
+    expect(component.favorites()).toHaveLength(1);
+    expect(component.favorites()[0].ownerDoctorId).toBe('sample-account');
+    expect(component.templates().map((template) => template.name)).toEqual(['Doctor one template']);
   });
 
   it('does not save an invalid draft as a template', () => {
@@ -191,7 +221,9 @@ describe('PrescriptionEditor preview', () => {
     expect(store.find('sample-draft-01')!.items[0].instructions).toBe(
       'Saved synthetic instructions.',
     );
-    expect(navigate).toHaveBeenCalledWith(['/workspace/doctor/prescriptions', 'sample-draft-01']);
+    expect(navigate).toHaveBeenCalledWith(['/workspace/doctor/prescriptions', 'sample-draft-01'], {
+      queryParams: { preview: 'ready' },
+    });
   });
 
   it.each(['sample-other-owner-01', 'sample-active-01'])('blocks editing and saving %s', (id) => {
