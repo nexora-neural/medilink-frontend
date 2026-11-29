@@ -1,7 +1,10 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
+import { PrescriptionDraftPreviewStore } from '../../../prescriptions/services/prescription-draft-preview.store';
+import { PrescriptionIssueLiveStore } from './prescription-issue-live.store';
 import { PrescriptionIssue } from './prescription-issue';
 import { IssueReview, issueProblems } from './prescription-issue.models';
 import {
@@ -18,9 +21,10 @@ describe('ML-117 doctor review and issue', () => {
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let query: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
   let port: { load: ReturnType<typeof vi.fn>; issue: ReturnType<typeof vi.fn> };
-  async function setup(preview = '', role = 'doctor') {
+  async function setup(preview = '', role = 'doctor', id = 'sample-order') {
     value = sampleReview();
-    params = new BehaviorSubject(convertToParamMap({ id: 'sample-order' }));
+    value = { ...value, id, version: 3 };
+    params = new BehaviorSubject(convertToParamMap({ id }));
     query = new BehaviorSubject(convertToParamMap(preview ? { preview } : {}));
     port = {
       load: vi.fn().mockImplementation(async () => structuredClone(value)),
@@ -33,6 +37,7 @@ describe('ML-117 doctor review and issue', () => {
       providers: [
         provideRouter([]),
         { provide: PRESCRIPTION_ISSUE, useValue: port },
+        { provide: PrescriptionIssueLiveStore, useValue: port },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -51,6 +56,38 @@ describe('ML-117 doctor review and issue', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   }
+  it('issues the reviewed live version only after confirmation and reloads the active order', async () => {
+    await setup('issue-error', 'doctor', 'live-draft');
+    acknowledge();
+    component.openConfirmation();
+    expect(port.issue).not.toHaveBeenCalled();
+
+    await component.confirmIssue();
+    expect(port.issue).toHaveBeenCalledExactlyOnceWith('live-draft', 3);
+    expect(component.message()).toBe('Prescription issued and active.');
+
+    value = { ...value, status: 'active' };
+    await component.load();
+    expect(component.review()?.status).toBe('active');
+    expect(component.canIssue()).toBe(false);
+  });
+
+  it.each([
+    [403, 'Issuance denied'],
+    [503, 'Issuance could not be confirmed'],
+  ])('keeps the live draft in review when issue returns HTTP %s', async (status, message) => {
+    await setup('', 'doctor', 'live-draft');
+    port.issue.mockRejectedValueOnce(new HttpErrorResponse({ status }));
+    acknowledge();
+    component.openConfirmation();
+
+    await component.confirmIssue();
+
+    expect(component.actionError()).toContain(message);
+    expect(component.review()?.status).toBe('draft');
+    expect(component.message()).toBe('');
+  });
+
   function acknowledge() {
     component.review()!.items.forEach((item) => component.markItem(item.id, true));
     component.acknowledged.set(true);
@@ -264,7 +301,7 @@ describe('ML-117 issue validation and sample state', () => {
     }
   });
   it('retains active preview state on reload and is idempotent for repeated issue', async () => {
-    const store = new PrescriptionIssuePreviewStore();
+    const store = new PrescriptionIssuePreviewStore(new PrescriptionDraftPreviewStore());
     expect(await store.load('unknown')).toBeNull();
     await expect(store.issue('unknown')).rejects.toThrow();
     expect((await store.issue('sample-order')).status).toBe('active');

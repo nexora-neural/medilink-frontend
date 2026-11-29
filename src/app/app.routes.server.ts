@@ -32,6 +32,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
+    path: 'workspace/doctor/prescriptions/:id/export',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: 'super-admin/dashboard',
     renderMode: RenderMode.Client,
   },

@@ -64,18 +64,6 @@ const rolePages: Route[] = [
     },
   },
   {
-    path: 'doctor/prescriptions/:id/issue',
-    loadChildren: () =>
-      import('./features/doctors/pages/prescription-issue/prescription-issue.routes').then(
-        (m) => m.PRESCRIPTION_ISSUE_ROUTES,
-      ),
-    canActivate: [roleGuard],
-    title: 'Review & issue prescription | MediLink',
-    data: {
-      allowedRoles: ['Doctor'],
-    },
-  },
-  {
     path: 'patient/lab-upload-requests',
     loadComponent: () =>
       import('./features/lab-upload-requests/pages/patient-lab-requests/patient-lab-requests-live').then(

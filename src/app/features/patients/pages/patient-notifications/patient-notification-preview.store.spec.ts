@@ -1,15 +1,18 @@
-import { TestBed } from '@angular/core/testing';
+﻿import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   PatientNotificationPreviewStore,
   SAMPLE_PATIENT_NOTIFICATIONS,
 } from './patient-notification-preview.store';
 
-function installLocalStorageMock(): void {
-  const values = new Map<string, string>();
+describe('PatientNotificationPreviewStore', () => {
+  let store: PatientNotificationPreviewStore;
+  let storage: Storage;
 
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    value: {
+  beforeEach(() => {
+    const values = new Map<string, string>();
+
+    storage = {
       get length() {
         return values.size;
       },
@@ -18,18 +21,17 @@ function installLocalStorageMock(): void {
       key: (index: number) => [...values.keys()][index] ?? null,
       removeItem: (key: string) => values.delete(key),
       setItem: (key: string, value: string) => values.set(key, String(value)),
-    } satisfies Storage,
-  });
-}
+    };
 
-describe('PatientNotificationPreviewStore', () => {
-  let store: PatientNotificationPreviewStore;
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: storage,
+    });
 
-  beforeEach(() => {
-    installLocalStorageMock();
-    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [{ provide: Storage, useValue: storage }],
+    });
 
-    TestBed.configureTestingModule({});
     store = TestBed.inject(PatientNotificationPreviewStore);
   });
 
@@ -75,7 +77,7 @@ describe('PatientNotificationPreviewStore', () => {
   });
 
   it('rejects malformed local read state rather than silently changing it', async () => {
-    localStorage.setItem('medilink.patient.notifications.preview.v1:patient-a', '{bad json');
+    storage.setItem('medilink.patient.notifications.preview.v1:patient-a', '{bad json');
 
     await expect(store.listFor('patient-a')).rejects.toThrow();
   });

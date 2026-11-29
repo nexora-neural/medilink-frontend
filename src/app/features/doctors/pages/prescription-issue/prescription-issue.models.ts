@@ -13,15 +13,16 @@ export interface PrescriptionItem {
 
 export interface IssueReview {
   id: string;
+  version?: number;
   patientName: string;
   patientReference: string;
   consultationId: string;
   verifiedDoctor: boolean;
   ownerDoctor: boolean;
-  consultationPermitted: boolean;
+  consultationPermitted: boolean | null;
   prescriptionGrant: boolean;
   source: 'doctor' | 'patient';
-  status: 'draft' | 'active';
+  status: string;
   startsOn: string;
   endsOn: string;
   warnings: string[];
@@ -31,10 +32,11 @@ export interface IssueReview {
 /** UI checks are guidance; the issue API must revalidate all authority and data. */
 export function issueProblems(review: IssueReview): string[] {
   const errors: string[] = [];
+  if (review.status !== 'draft') errors.push('Only a draft prescription can be issued.');
   if (!review.verifiedDoctor) errors.push('Doctor verification is required.');
   if (!review.ownerDoctor || review.source !== 'doctor')
     errors.push('Only the owner doctor can issue a doctor-source draft.');
-  if (!review.consultationId || !review.consultationPermitted || !review.prescriptionGrant)
+  if (!review.consultationId || review.consultationPermitted === false || !review.prescriptionGrant)
     errors.push('Current consultation permission and prescription access are required.');
   const dateValid = (value: string) =>
     /^\d{4}-\d{2}-\d{2}$/.test(value) &&

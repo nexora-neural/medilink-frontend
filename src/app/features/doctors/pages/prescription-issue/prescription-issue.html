@@ -7,10 +7,12 @@
     </div>
     <a class="back-link" routerLink="/workspace/doctor/prescriptions">← Back to prescriptions</a>
   </header>
-  <aside class="preview" role="note">
-    <strong>Sample preview — ML-117.</strong> Synthetic data only. Nothing is sent to a patient or
-    saved to a clinical record. Real API integration is ML-162.
-  </aside>
+  @if (isPreview) {
+    <aside class="preview" role="note">
+      <strong>Sample preview only.</strong> Synthetic data only. Confirming changes this local preview
+      only. Nothing is clinically verified, sent to a patient or saved to a clinical record.
+    </aside>
+  }
   @if (!permitted() || state() === 'denied') {
     <section class="panel" role="alert">
       <h2>Doctor access required</h2>
@@ -21,7 +23,7 @@
   } @else if (state() === 'error') {
     <section class="panel" role="alert">
       <h2>Unable to load prescription</h2>
-      <p>Try again when the preview is available.</p>
+      <p>Please try again.</p>
       <button (click)="load()">Retry</button>
     </section>
   } @else if (state() === 'empty') {
@@ -34,15 +36,15 @@
     <section class="panel">
       <div class="section-heading">
         <h2>Prescription summary</h2>
-        <span class="badge">{{
-          order.status === 'active' ? 'Active · sample' : 'Draft · sample'
-        }}</span>
+        <span class="badge">{{ statusLabel(order.status) }}</span>
       </div>
       <dl class="summary">
-        <div>
-          <dt>Patient</dt>
-          <dd>{{ order.patientName }}</dd>
-        </div>
+        @if (isPreview) {
+          <div>
+            <dt>Patient</dt>
+            <dd>{{ order.patientName }}</dd>
+          </div>
+        }
         <div>
           <dt>Patient reference</dt>
           <dd>{{ order.patientReference }}</dd>
@@ -69,15 +71,21 @@
         </div>
         <div>
           <dt>Doctor verification</dt>
-          <dd>{{ order.verifiedDoctor ? 'Verified (sample)' : 'Not verified' }}</dd>
+          <dd>
+            {{
+              order.verifiedDoctor ? (isPreview ? 'Verified (sample)' : 'Verified') : 'Not verified'
+            }}
+          </dd>
         </div>
         <div>
           <dt>Current permission</dt>
           <dd>
             {{
-              order.consultationPermitted && order.prescriptionGrant
-                ? 'Available (sample)'
-                : 'Unavailable'
+              !isPreview
+                ? 'Checked when you confirm'
+                : order.consultationPermitted && order.prescriptionGrant
+                  ? 'Available (sample)'
+                  : 'Unavailable'
             }}
           </dd>
         </div>
@@ -158,8 +166,8 @@
             [checked]="acknowledged()"
             [disabled]="saving()"
             (change)="acknowledged.set($any($event.target).checked)"
-          />I reviewed all items, dates and warnings and intend to issue this sample
-          prescription.</label
+          />I reviewed all items, dates and warnings and intend to issue this
+          {{ isPreview ? 'sample ' : '' }}prescription.</label
         >
         <p id="issue-help">
           Review every item and acknowledge the warnings. All validation and permission checks must
@@ -190,18 +198,27 @@
         (keydown.escape)="closeConfirmation(); $event.stopPropagation()"
         [attr.aria-busy]="saving()"
       >
-        <h2 id="confirm-title" tabindex="-1">Issue this sample prescription?</h2>
+        <h2 id="confirm-title" tabindex="-1">
+          Issue this {{ isPreview ? 'sample ' : '' }}prescription?
+        </h2>
         <p id="confirm-description">
-          Confirm all {{ review()?.items?.length }} items for {{ review()?.patientName }}. This
-          changes the preview from Draft to Active. No real prescription is issued.
+          Confirm all {{ review()?.items?.length }} items for {{ review()?.patientName }}.
+          @if (isPreview) {
+            This changes the preview from Draft to Active. No real prescription is issued.
+          } @else {
+            This will issue the prescription and mark it active.
+          }
         </p>
         @if (actionError()) {
           <p class="errors" role="alert" tabindex="-1">{{ actionError() }}</p>
         }
         <div class="buttons">
+          @if (!isPreview && actionError()) {
+            <button [disabled]="saving()" (click)="load()">Reload prescription</button>
+          }
           <button [disabled]="saving()" (click)="closeConfirmation()">Cancel</button
           ><button class="primary" [disabled]="!canIssue()" (click)="confirmIssue()">
-            {{ saving() ? 'Issuing…' : 'Confirm sample issue' }}
+            {{ saving() ? 'Issuing…' : isPreview ? 'Confirm sample issue' : 'Confirm issue' }}
           </button>
         </div>
       </section>
