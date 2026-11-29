@@ -179,6 +179,26 @@ describe('Patient-added prescriptions', () => {
     expect(fixture.nativeElement.textContent).toContain(original.name);
     expect(fixture.nativeElement.querySelector('#prescriber')).not.toBeNull();
   });
+  it('keeps OCR comparison evidence tied to the original prescription', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    const original = new File(['first prescription'], 'first.png', { type: 'image/png' });
+    page.onOcrFileSelected({
+      target: { files: [original], value: 'first.png' },
+    } as unknown as Event);
+
+    await page.startOcr();
+    fixture.detectChanges();
+
+    expect(page.view()).toBe('ocr-review');
+    expect(page.files()).toEqual([original]);
+    expect(fixture.nativeElement.textContent).toContain('Original prescription');
+    expect(fixture.nativeElement.textContent).toContain(original.name);
+    expect(fixture.nativeElement.querySelector('#prescription-evidence')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#prescriber')).not.toBeNull();
+  });
   it('shows extraction failure, retries, and keeps manual fallback attached to the original', async () => {
     const page = create().componentInstance;
     page.add();
