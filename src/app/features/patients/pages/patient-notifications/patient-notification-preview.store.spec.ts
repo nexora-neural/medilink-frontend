@@ -23,14 +23,13 @@ describe('PatientNotificationPreviewStore', () => {
       setItem: (key: string, value: string) => values.set(key, String(value)),
     };
 
-    TestBed.configureTestingModule({
-      providers: [{ provide: Storage, useValue: storage }],
-    });
-
-    TestBed.inject(Storage);
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       value: storage,
+    });
+
+    TestBed.configureTestingModule({
+      providers: [{ provide: Storage, useValue: storage }],
     });
 
     store = TestBed.inject(PatientNotificationPreviewStore);
@@ -44,6 +43,7 @@ describe('PatientNotificationPreviewStore', () => {
 
     const patientA = await store.listFor('patient-a');
     const patientB = await store.listFor('patient-b');
+
     expect(patientA.find((item) => item.id === 'medication-reminder')?.read).toBe(true);
     expect(patientB.find((item) => item.id === 'medication-reminder')?.read).toBe(false);
   });
@@ -64,6 +64,7 @@ describe('PatientNotificationPreviewStore', () => {
     expect(store.unreadCountFor('patient-b')).toBe(2);
 
     await store.markAllRead('patient-a');
+
     expect(store.unreadCountFor('patient-a')).toBe(0);
   });
 
@@ -71,11 +72,13 @@ describe('PatientNotificationPreviewStore', () => {
     await expect(store.markRead('patient-a', 'other-account-notice')).rejects.toThrow(
       'Unknown sample notification',
     );
+
     await expect(store.listFor(null)).rejects.toThrow('patient account could not be identified');
   });
 
   it('rejects malformed local read state rather than silently changing it', async () => {
     storage.setItem('medilink.patient.notifications.preview.v1:patient-a', '{bad json');
+
     await expect(store.listFor('patient-a')).rejects.toThrow();
   });
 });

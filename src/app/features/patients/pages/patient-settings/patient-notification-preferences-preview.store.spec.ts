@@ -23,14 +23,13 @@ describe('PatientNotificationPreferencesPreviewStore', () => {
       setItem: (key: string, value: string) => values.set(key, String(value)),
     };
 
-    TestBed.configureTestingModule({
-      providers: [{ provide: Storage, useValue: storage }],
-    });
-
-    TestBed.inject(Storage);
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
       value: storage,
+    });
+
+    TestBed.configureTestingModule({
+      providers: [{ provide: Storage, useValue: storage }],
     });
 
     store = TestBed.inject(PatientNotificationPreferencesPreviewStore);
@@ -39,7 +38,11 @@ describe('PatientNotificationPreferencesPreviewStore', () => {
   it('loads defaults and saves preferences per patient account in this browser', async () => {
     expect(await store.loadFor('patient-a')).toEqual(DEFAULT_PATIENT_NOTIFICATION_PREFERENCES);
 
-    const draft = { ...DEFAULT_PATIENT_NOTIFICATION_PREFERENCES, medication: false };
+    const draft = {
+      ...DEFAULT_PATIENT_NOTIFICATION_PREFERENCES,
+      medication: false,
+    };
+
     await store.saveFor('patient-a', draft);
 
     expect(await store.loadFor('patient-a')).toEqual(draft);
@@ -54,19 +57,29 @@ describe('PatientNotificationPreferencesPreviewStore', () => {
     });
 
     expect(await store.resetFor('patient-a')).toEqual(DEFAULT_PATIENT_NOTIFICATION_PREFERENCES);
+
     expect(await store.loadFor('patient-a')).toEqual(DEFAULT_PATIENT_NOTIFICATION_PREFERENCES);
 
     storage.setItem(
       'medilink.patient.notification-preferences.preview.v1:patient-a',
-      JSON.stringify({ medication: 'yes', reports: true, account: true }),
+      JSON.stringify({
+        medication: 'yes',
+        reports: true,
+        account: true,
+      }),
     );
+
     await expect(store.loadFor('patient-a')).rejects.toThrow('Saved preferences are invalid');
   });
 
   it('rejects incomplete or non-boolean preferences and unidentified accounts', async () => {
     await expect(
-      store.saveFor('patient-a', { medication: true, reports: false } as never),
+      store.saveFor('patient-a', {
+        medication: true,
+        reports: false,
+      } as never),
     ).rejects.toThrow('valid choices');
+
     await expect(store.loadFor(null)).rejects.toThrow('patient account could not be identified');
   });
 });
