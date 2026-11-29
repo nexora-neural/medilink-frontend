@@ -142,11 +142,13 @@ export class AuthService {
     };
   }
 
-  postAuthorizedForm<T>(path: string, body: FormData): Promise<T> {
+  postAuthorizedForm<T>(path: string, body: FormData, idempotencyKey?: string): Promise<T> {
     return this.authorizationHeaders().then(({ url, headers }) =>
       firstValueFrom(
         this.http
-          .post<T>(`${url}/${path.replace(/^\//, '')}`, body, { headers })
+          .post<T>(`${url}/${path.replace(/^\//, '')}`, body, {
+            headers: idempotencyKey ? { ...headers, 'Idempotency-Key': idempotencyKey } : headers,
+          })
           .pipe(timeout(30000)),
       ),
     );

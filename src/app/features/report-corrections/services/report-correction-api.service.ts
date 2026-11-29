@@ -59,6 +59,7 @@ export class ReportCorrectionApi {
       const document = await this.auth.postAuthorizedForm<{ id: string }>(
         `patients/${encodeURIComponent(attempt.report.patient_user_id)}/documents`,
         form,
+        attempt.key,
       );
       attempt.documentId = document.id;
     }

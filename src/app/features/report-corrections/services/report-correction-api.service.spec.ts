@@ -45,6 +45,7 @@ describe('report correction API', () => {
     expect(path).toBe('patients/patient/documents');
     expect(form.get('supersedes_id')).toBe('original-file');
     expect(form.get('stage_for_report')).toBe('true');
+    expect(auth.postAuthorizedForm.mock.calls[0][2]).toBe('same-key');
     expect(form.has('upload_request_id')).toBe(false);
     expect(form.has('correction_reason')).toBe(false);
     expect(auth.postAuthorizedWithKey).toHaveBeenCalledWith(
@@ -101,4 +102,34 @@ describe('report correction API', () => {
       reason: 'Wrong report',
     });
   });
+
+  it.each([true, false])(
+    'reuses the upload key after a lost upload response (lab=%s)',
+    async (lab) => {
+      const request = attempt(lab);
+
+      auth.postAuthorizedForm
+        .mockRejectedValueOnce(new Error('Upload response lost'))
+        .mockResolvedValueOnce({ id: 'committed-file' });
+
+      await expect(api.correct(request, () => true)).rejects.toThrow('Upload response lost');
+
+      expect(request.documentId).toBeUndefined();
+      expect(auth.postAuthorizedWithKey).not.toHaveBeenCalled();
+
+      await api.correct(request, () => true);
+
+      expect(auth.postAuthorizedForm).toHaveBeenCalledTimes(2);
+      expect(auth.postAuthorizedForm.mock.calls.map((call) => call[2])).toEqual([
+        'same-key',
+        'same-key',
+      ]);
+
+      expect(auth.postAuthorizedWithKey).toHaveBeenCalledWith(
+        'reports/report/versions',
+        { ...request.body, document_id: 'committed-file' },
+        'same-key',
+      );
+    },
+  );
 });
