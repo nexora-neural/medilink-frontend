@@ -141,12 +141,11 @@ const rolePages: Route[] = [
     },
   },
   {
-    path: 'patient/reports',
-    pathMatch: 'full',
+    path: 'patient/report-uploads',
     loadComponent: () =>
       import('./features/reports/pages/reports-live').then((module) => module.ReportsLive),
     canActivate: [roleGuard],
-    title: 'Patient reports | MediLink',
+    title: 'Upload and download patient reports | MediLink',
     data: {
       reportAudience: 'patient',
       allowedRoles: ['Patient'],

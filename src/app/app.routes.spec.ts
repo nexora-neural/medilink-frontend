@@ -10,6 +10,94 @@ import { AuthService } from './core/auth.service';
 import { OrganizationsService } from './features/administration/organizations/organizations.service';
 
 describe('workspace routing', () => {
+  it.each([
+    ['', 'app-report-list-page'],
+    ['/LR-1', 'app-report-detail-page'],
+    ['/LR-1/correct', 'app-report-correction-page'],
+    ['/LR-1/withdraw', 'app-report-withdrawal-page'],
+  ])('opens the Patient report screen through application routes: %s', async (suffix, selector) => {
+    TestBed.inject(ActiveRoleService).setAccountRoles('routing-patient', ['patient']);
+
+    const harness = await RouterTestingHarness.create();
+    const path = '/workspace/patient/reports' + suffix;
+
+    await harness.navigateByUrl(path);
+
+    expect(TestBed.inject(Router).url).toBe(path);
+    expect(harness.routeNativeElement?.querySelector(selector)).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-reports-live')).toBeNull();
+    expect(TestBed.inject(ReportCorrectionStore).base).toBe('/workspace/patient/reports');
+
+    if (!suffix) {
+      expect(harness.routeNativeElement?.textContent).toContain('Medical reports');
+      expect(harness.routeNativeElement?.textContent).not.toContain('Central Laboratory');
+      expect(
+        harness.routeNativeElement?.querySelector('a[href="/workspace/lab-staff/upload-requests"]'),
+      ).toBeNull();
+    }
+  });
+
+  it('opens live Patient uploads from the new report list', async () => {
+    TestBed.inject(ActiveRoleService).setAccountRoles('routing-patient', ['patient']);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/workspace/patient/reports');
+
+    const link = harness.routeNativeElement?.querySelector<HTMLAnchorElement>(
+      'a[href="/workspace/patient/report-uploads"]',
+    );
+    expect(link).toBeTruthy();
+
+    link!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(TestBed.inject(Router).url).toBe('/workspace/patient/report-uploads');
+    expect(harness.routeNativeElement?.querySelector('app-reports-live')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('My reports');
+    expect(harness.routeNativeElement?.textContent).toContain('Upload report');
+    expect(harness.routeNativeElement?.textContent).toContain('Saved reports');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Patient request token');
+  });
+
+  it('supports direct navigation to live Patient uploads', async () => {
+    TestBed.inject(ActiveRoleService).setAccountRoles('routing-patient', ['patient']);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/workspace/patient/report-uploads');
+
+    expect(TestBed.inject(Router).url).toBe('/workspace/patient/report-uploads');
+    expect(harness.routeNativeElement?.querySelector('app-reports-live')).not.toBeNull();
+    expect(
+      serverRoutes.find((route) => route.path === 'workspace/patient/report-uploads')?.renderMode,
+    ).toBe(RenderMode.Client);
+  });
+
+  it.each(['/workspace/patient/reports', '/workspace/patient/report-uploads'])(
+    'denies Lab Staff access to the Patient route: %s',
+    async (path) => {
+      TestBed.inject(ActiveRoleService).setAccountRoles('routing-lab-user', ['lab_staff']);
+
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(path);
+
+      expect(TestBed.inject(Router).url).toBe('/access-denied');
+    },
+  );
+
+  it.each(['/workspace/patient/reports', '/workspace/patient/report-uploads'])(
+    'redirects signed-out Patient report visitors to login: %s',
+    async (path) => {
+      TestBed.inject(ActiveRoleService).clear();
+      vi.mocked(TestBed.inject(AuthService).restoreSession).mockResolvedValue(false);
+
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(path);
+
+      expect(TestBed.inject(Router).url).toBe('/login');
+    },
+  );
+
   it('opens live lab upload and download from the ML-128 report list', async () => {
     TestBed.inject(ActiveRoleService).setAccountRoles('routing-lab-user', ['lab_staff']);
 

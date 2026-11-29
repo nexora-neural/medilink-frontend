@@ -11,6 +11,14 @@
     </p>
   </div>
 
+  <a
+    *ngIf="isPatient"
+    class="button secondary"
+    routerLink="/workspace/patient/report-uploads"
+  >
+    Upload / download reports
+  </a>
+
   <div *ngIf="!isPatient" class="actions" style="margin-top: 0">
     <a
       class="button secondary"
