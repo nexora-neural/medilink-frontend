@@ -1,4 +1,5 @@
-import { TestBed } from '@angular/core/testing';
+﻿import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   PatientNotificationPreviewStore,
   SAMPLE_PATIENT_NOTIFICATIONS,
@@ -6,10 +7,32 @@ import {
 
 describe('PatientNotificationPreviewStore', () => {
   let store: PatientNotificationPreviewStore;
+  let storage: Storage;
 
   beforeEach(() => {
-    localStorage.clear();
-    TestBed.configureTestingModule({});
+    const values = new Map<string, string>();
+
+    storage = {
+      get length() {
+        return values.size;
+      },
+      clear: () => values.clear(),
+      getItem: (key: string) => values.get(key) ?? null,
+      key: (index: number) => [...values.keys()][index] ?? null,
+      removeItem: (key: string) => values.delete(key),
+      setItem: (key: string, value: string) => values.set(key, String(value)),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [{ provide: Storage, useValue: storage }],
+    });
+
+    TestBed.inject(Storage);
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: storage,
+    });
+
     store = TestBed.inject(PatientNotificationPreviewStore);
   });
 
@@ -52,7 +75,7 @@ describe('PatientNotificationPreviewStore', () => {
   });
 
   it('rejects malformed local read state rather than silently changing it', async () => {
-    localStorage.setItem('medilink.patient.notifications.preview.v1:patient-a', '{bad json');
+    storage.setItem('medilink.patient.notifications.preview.v1:patient-a', '{bad json');
     await expect(store.listFor('patient-a')).rejects.toThrow();
   });
 });
