@@ -30,6 +30,13 @@ describe('AppShell', () => {
     const profileLink = element.querySelector('a[href="/workspace/patient/profile"]');
 
     expect(profileLink?.textContent).toContain('My profile');
+    expect(
+      element.querySelector('.sidebar a[href="/workspace/patient/notifications"]'),
+    ).not.toBeNull();
+    expect(element.querySelector('.sidebar a[href="/workspace/patient/settings"]')).not.toBeNull();
+    expect(
+      element.querySelector('.patient-notifications-link[href="/workspace/patient/notifications"]'),
+    ).not.toBeNull();
     expect(element.querySelector('a[href="/workspace/professional-verification"]')).not.toBeNull();
     expect(element.querySelector('nav[aria-label="Patient navigation"]')).not.toBeNull();
     expect(element.querySelector('nav a[href="/workspace/patient/medications"]')).not.toBeNull();
@@ -62,6 +69,19 @@ describe('AppShell', () => {
     },
   );
 
+  it('shows the vaccination entry link in the Doctor navigation', async () => {
+    roles.setAccountRoles('demo-doctor', ['doctor']);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const link = fixture.nativeElement.querySelector(
+      'a[href="/workspace/doctor/vaccinations"]',
+    ) as HTMLAnchorElement | null;
+
+    expect(link).not.toBeNull();
+    expect(link?.textContent).toContain('Vaccinations');
+  });
+
   it('keeps the mobile menu and role selection coordinated across child components', async () => {
     roles.setAccountRoles('demo-multi-role', ['patient', 'doctor']);
     fixture.detectChanges();
@@ -84,6 +104,7 @@ describe('AppShell', () => {
     expect(navigate).toHaveBeenCalledWith(['/workspace']);
     expect(element.querySelector('.user-summary')?.textContent).toContain('Doctor account');
   });
+
   it('closes the mobile navigation when the scrim is selected', () => {
     const element = fixture.nativeElement as HTMLElement;
     (element.querySelector('.menu-button') as HTMLButtonElement).click();

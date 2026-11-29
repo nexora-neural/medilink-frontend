@@ -9,6 +9,7 @@ import { PrescriptionDetail } from './pages/prescription-detail/prescription-det
 import { PrescriptionEditor } from './pages/prescription-editor/prescription-editor';
 import { PrescriptionList } from './pages/prescription-list/prescription-list';
 import { PRESCRIPTION_ROUTES } from './prescription.routes';
+import { PrescriptionDraftPreviewStore } from './services/prescription-draft-preview.store';
 
 @Component({
   standalone: true,
@@ -50,16 +51,18 @@ describe('Prescription preview routing', () => {
   });
 
   it('opens the list and shows the sample prescriptions', async () => {
-    await harness.navigateByUrl(base, PrescriptionList);
+    await harness.navigateByUrl(`${base}?preview=ready`, PrescriptionList);
 
     expect(text()).toContain('Sample patient A');
     expect(text()).toContain('Sample patient B');
     expect(text()).toContain('Sample patient C');
-    expect(text()).toContain('3 prescription(s) shown');
+    expect(text()).toContain('5 prescription(s) shown');
+    expect(text()).toContain('sample-superseded-01');
+    expect(text()).toContain('sample-replacement-01');
   });
 
   it('searches the list by patient reference', async () => {
-    await harness.navigateByUrl(base, PrescriptionList);
+    await harness.navigateByUrl(`${base}?preview=ready`, PrescriptionList);
 
     const input =
       harness.routeNativeElement!.querySelector<HTMLInputElement>('#prescription-search')!;
@@ -74,7 +77,7 @@ describe('Prescription preview routing', () => {
   });
 
   it('filters the list to active prescriptions', async () => {
-    await harness.navigateByUrl(base, PrescriptionList);
+    await harness.navigateByUrl(`${base}?preview=ready`, PrescriptionList);
 
     const select =
       harness.routeNativeElement!.querySelector<HTMLSelectElement>('#prescription-status')!;
@@ -89,7 +92,7 @@ describe('Prescription preview routing', () => {
   });
 
   it('opens a prescription directly with all medicine details', async () => {
-    await harness.navigateByUrl(`${base}/sample-draft-01`, PrescriptionDetail);
+    await harness.navigateByUrl(`${base}/sample-draft-01?preview=ready`, PrescriptionDetail);
 
     expect(text()).toContain('Sample patient A');
     expect(text()).toContain('Sample medicine A');
@@ -99,7 +102,10 @@ describe('Prescription preview routing', () => {
   });
 
   it('retains saved edits when navigating between editor, detail and list', async () => {
-    const editor = await harness.navigateByUrl(`${base}/sample-draft-01/edit`, PrescriptionEditor);
+    const editor = await harness.navigateByUrl(
+      `${base}/sample-draft-01/edit?preview=ready`,
+      PrescriptionEditor,
+    );
 
     editor.items
       .at(0)
@@ -112,27 +118,30 @@ describe('Prescription preview routing', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
 
-    expect(TestBed.inject(Router).url).toBe(`${base}/sample-draft-01`);
+    expect(TestBed.inject(Router).url).toBe(`${base}/sample-draft-01?preview=ready`);
     expect(text()).toContain('Updated synthetic instructions across routes.');
 
-    await harness.navigateByUrl(base, PrescriptionList);
+    await harness.navigateByUrl(`${base}?preview=ready`, PrescriptionList);
 
     expect(text()).toContain('Sample patient A');
 
-    await harness.navigateByUrl(`${base}/sample-draft-01`, PrescriptionDetail);
+    await harness.navigateByUrl(`${base}/sample-draft-01?preview=ready`, PrescriptionDetail);
 
     expect(text()).toContain('Updated synthetic instructions across routes.');
   });
 
   it('shows an unavailable message for an unknown prescription', async () => {
-    await harness.navigateByUrl(`${base}/unknown-prescription`, PrescriptionDetail);
+    await harness.navigateByUrl(`${base}/unknown-prescription?preview=ready`, PrescriptionDetail);
 
     expect(text()).toContain('Prescription unavailable');
     expect(text()).not.toContain('Sample patient A');
   });
 
   it('opens another doctor draft as read-only', async () => {
-    await harness.navigateByUrl(`${base}/sample-other-owner-01/edit`, PrescriptionEditor);
+    await harness.navigateByUrl(
+      `${base}/sample-other-owner-01/edit?preview=ready`,
+      PrescriptionEditor,
+    );
 
     expect(text()).toContain('This prescription is read-only');
     expect(harness.routeNativeElement!.querySelector('form')).toBeNull();
@@ -150,4 +159,86 @@ describe('Prescription preview routing', () => {
       expect(text()).not.toContain('Sample patient A');
     },
   );
+  it('clears lifecycle form state when navigating to another prescription', async () => {
+    const detail = await harness.navigateByUrl(
+      `${base}/sample-replacement-01?preview=ready`,
+      PrescriptionDetail,
+    );
+
+    detail.reason.set('Synthetic completion reason.');
+    detail.finishPrescription();
+    harness.detectChanges();
+
+    expect(text()).toContain('Sample prescription marked as completed.');
+
+    detail.action.set('cancel');
+    detail.reason.set('Reason belonging to the previous prescription.');
+    detail.selectLinkedAction('reissue');
+    detail.linkedReason.set('Linked reason belonging to the previous prescription.');
+
+    const previous = await harness.navigateByUrl(
+      `${base}/sample-superseded-01?preview=ready`,
+      PrescriptionDetail,
+    );
+    harness.detectChanges();
+
+    // Angular reuses the component when only the route ID changes.
+    expect(previous).toBe(detail);
+    expect(previous.action()).toBe('complete');
+    expect(previous.reason()).toBe('');
+    expect(previous.actionError()).toBe('');
+    expect(previous.actionMessage()).toBe('');
+    expect(previous.linkedAction()).toBe('correct');
+    expect(previous.linkedReason()).toBe('');
+    expect(previous.linkedError()).toBe('');
+    expect(text()).not.toContain('Sample prescription marked as completed.');
+  });
+
+  it('defaults to Renewal when opening a completed prescription', async () => {
+    await harness.navigateByUrl(`${base}?preview=ready`, PrescriptionList);
+
+    const store = harness.routeDebugElement!.injector.get(PrescriptionDraftPreviewStore);
+
+    store.finish('sample-active-01', 'complete', 'Synthetic completion before opening the page.');
+
+    const detail = await harness.navigateByUrl(
+      `${base}/sample-active-01?preview=ready`,
+      PrescriptionDetail,
+    );
+    harness.detectChanges();
+
+    const select = harness.routeNativeElement!.querySelector<HTMLSelectElement>('#linked-action')!;
+
+    expect(detail.linkedAction()).toBe('renew');
+    expect(select.value).toBe('renew');
+    expect(select.selectedOptions[0].disabled).toBe(false);
+    expect(select.querySelector<HTMLOptionElement>('option[value="correct"]')!.disabled).toBe(true);
+
+    detail.linkedReason.set('Synthetic renewal reason.');
+    await detail.createLinkedDraft();
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toMatch(/\/edit\?preview=ready$/);
+    expect(detail.linkedError()).toBe('');
+  });
+
+  it('switches Correction to Renewal after completing the current prescription', async () => {
+    const detail = await harness.navigateByUrl(
+      `${base}/sample-active-01?preview=ready`,
+      PrescriptionDetail,
+    );
+
+    expect(detail.linkedAction()).toBe('correct');
+
+    detail.reason.set('Synthetic completion reason.');
+    detail.finishPrescription();
+    harness.detectChanges();
+
+    const select = harness.routeNativeElement!.querySelector<HTMLSelectElement>('#linked-action')!;
+
+    expect(detail.prescription()?.status).toBe('completed');
+    expect(detail.linkedAction()).toBe('renew');
+    expect(select.value).toBe('renew');
+    expect(select.selectedOptions[0].disabled).toBe(false);
+  });
 });

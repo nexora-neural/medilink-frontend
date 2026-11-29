@@ -1,0 +1,65 @@
+<div class="lab-dashboard">
+  @if (state() === 'denied') {
+    <section class="state-panel" role="alert">
+      <h1>Dashboard unavailable</h1>
+      <p>
+        A verified Lab Staff account with an approved membership in an active laboratory is
+        required.
+      </p>
+      <a class="button secondary" routerLink="/workspace/professional-verification"
+      >View verification</a
+      >
+    </section>
+  } @else if (state() === 'expired') {
+    <section class="state-panel" role="alert">
+      <h1>Session expired</h1>
+      <p>Please sign in again to view your laboratory dashboard.</p>
+      <a class="button primary" routerLink="/login">Sign in</a>
+    </section>
+  } @else {
+    <header class="heading">
+      <div>
+        <div class="eyebrow">LAB WORKSPACE</div>
+        <h1>Welcome, {{ firstName() }}</h1>
+        <p>Report activity across all laboratories you are authorized to access.</p>
+      </div>
+
+      @if (state() === 'ready' || state() === 'empty') {
+        <div class="heading-actions">
+          <button type="button" class="button secondary" (click)="refresh()">Refresh</button>
+          <a class="button primary" routerLink="/workspace/lab-staff/upload-requests">
+            + Find upload request
+          </a>
+        </div>
+      }
+    </header>
+
+    <div [attr.aria-busy]="state() === 'loading'">
+      @switch (state()) {
+        @case ('loading') {
+          <section class="state-panel" role="status" aria-live="polite">
+            <h2>Loading laboratory dashboard</h2>
+            <p>Please wait while your report activity is loaded.</p>
+          </section>
+        }
+
+        @case ('error') {
+          <section class="state-panel error-panel" role="alert">
+            <h2>Unable to load dashboard</h2>
+            <p>The service is unavailable. Please try again.</p>
+            <button type="button" class="button secondary" (click)="refresh()">Try again</button>
+          </section>
+        }
+
+        @default {
+          <app-lab-summary-cards [summary]="summary()" />
+
+          <div class="dashboard-grid">
+            <app-lab-upload-requests-panel />
+            <app-lab-recent-reports-panel [reports]="reports()" />
+          </div>
+        }
+      }
+    </div>
+  }
+</div>

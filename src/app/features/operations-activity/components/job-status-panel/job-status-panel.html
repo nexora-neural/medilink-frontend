@@ -1,0 +1,56 @@
+<h2>Background jobs</h2>
+@for (job of jobs(); track job.id) {
+  <div class="record">
+    <div>
+      <strong>{{ job.name }}</strong>
+      <small
+        >{{ job.id }} · {{ job.status }} · Attempts {{ job.attempts }}
+        @if (job.maxAttempts) {
+          /{{ job.maxAttempts }}
+        }
+      </small>
+      @if (job.errorCode) {
+        <small>{{ job.errorCode }}</small>
+      }
+    </div>
+    <button
+      type="button"
+      [disabled]="busy() || !job.retryable || selectedId() !== null"
+      [attr.aria-label]="'Retry ' + job.name"
+      (click)="prepare(job)"
+    >
+      Retry
+    </button>
+  </div>
+  @if (job.maxAttempts && job.attempts >= job.maxAttempts) {
+    <p class="hint">Retry limit reached.</p>
+  }
+  @if (selectedId() === job.id) {
+    <form
+      class="confirm"
+      (ngSubmit)="confirm(job)"
+      [attr.aria-label]="'Confirm retry for ' + job.name"
+    >
+      <label [for]="'retry-reason-' + job.id">Reason for retry *</label>
+      <textarea
+        [id]="'retry-reason-' + job.id"
+        name="reason"
+        rows="3"
+        maxlength="1000"
+        [disabled]="busy()"
+        [ngModel]="reason()"
+        (ngModelChange)="reason.set($event)"
+        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-describedby]="error() ? 'retry-error-' + job.id : null"
+      ></textarea>
+      @if (error()) {
+        <p class="error" [id]="'retry-error-' + job.id" role="alert">{{ error() }}</p>
+      }
+      <p class="hint">The background worker processes accepted retries.</p>
+      <div class="actions">
+        <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+        <button type="submit" [disabled]="busy()">Confirm retry</button>
+      </div>
+    </form>
+  }
+}
