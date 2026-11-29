@@ -16,10 +16,10 @@ interface Dose {
 
 interface Schedule {
   schedule: { id: string; prescription_item_id: string };
-  prescription_source: string | null;
 }
 
 interface Prescription {
+  prescription: { source: string };
   items: { id: string; medicine_name_snapshot: string; dose_text: string }[];
 }
 
@@ -63,7 +63,11 @@ export class PatientDashboardApiService {
 
     const schedulesById = new Map(schedules.map((item) => [item.schedule.id, item]));
     const itemsById = new Map(
-      prescriptions.flatMap((record) => record.items.map((item) => [item.id, item] as const)),
+      prescriptions.flatMap((record) =>
+        record.items.map(
+          (item) => [item.id, { ...item, source: record.prescription.source }] as const,
+        ),
+      ),
     );
     const timeFormat = new Intl.DateTimeFormat('en-US', {
       hour: 'numeric',
@@ -76,7 +80,7 @@ export class PatientDashboardApiService {
       medicines: today.map((dose) => {
         const schedule = schedulesById.get(dose.schedule_id);
         const item = schedule && itemsById.get(schedule.schedule.prescription_item_id);
-        const source = schedule?.prescription_source;
+        const source = item?.source;
         return {
           id: dose.id,
           name: item?.medicine_name_snapshot ?? 'Medication reminder',

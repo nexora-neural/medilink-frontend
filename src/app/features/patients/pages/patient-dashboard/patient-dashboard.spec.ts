@@ -57,7 +57,7 @@ describe('PatientDashboard', () => {
           items: [
             {
               schedule: { id: 'schedule', prescription_item_id: 'item' },
-              prescription_source: 'doctor',
+              times: [],
             },
           ],
           total: 1,
@@ -66,7 +66,11 @@ describe('PatientDashboard', () => {
       if (path.startsWith('patients/self/prescriptions?'))
         return {
           items: [
-            { items: [{ id: 'item', medicine_name_snapshot: 'Medicine A', dose_text: '5 mg' }] },
+            {
+              prescription: { source: 'doctor' },
+              items: [{ id: 'item', medicine_name_snapshot: 'Medicine A', dose_text: '5 mg' }],
+              reviews: [],
+            },
           ],
           total: 1,
           page_size: 100,
@@ -80,6 +84,7 @@ describe('PatientDashboard', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Welcome, Patient A');
     expect(fixture.nativeElement.textContent).toContain('Medicine A');
+    expect(fixture.nativeElement.textContent).toContain('Doctor-issued');
     expect(fixture.nativeElement.textContent).toContain('New update');
     expect(fixture.componentInstance.responsePercent).toBe(100);
     expect(fixture.nativeElement.querySelector('.timeline-event').style.left).toBe('87.5%');
