@@ -45,6 +45,9 @@ export class PrescriptionIssue {
   readonly saving = signal(false);
   readonly actionError = signal('');
   readonly message = signal('');
+  statusLabel(status: IssueReview['status']): string {
+    return `${status.charAt(0).toUpperCase()}${status.slice(1)} · sample`;
+  }
   readonly problems = computed(() => (this.review() ? issueProblems(this.review()!) : []));
   readonly reviewedAll = computed(
     () =>
@@ -79,12 +82,17 @@ export class PrescriptionIssue {
       void this.load();
     });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(() => {
-      if (this.isPreview) void this.load();
+      void this.load();
     });
   }
 
   get isPreview(): boolean {
-    return this.route.snapshot.paramMap.get('id') === 'sample-order';
+    const { paramMap, queryParamMap } = this.route.snapshot;
+    const id = paramMap.get('id');
+    return (
+      id === 'sample-order' ||
+      (id?.startsWith('sample-') === true && queryParamMap.get('preview') === 'ready')
+    );
   }
 
   async load(): Promise<void> {
