@@ -1,0 +1,158 @@
+import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
+import { AuthService } from '../../core/auth.service';
+import { ActiveRoleService } from '../../core/context/active-role.service';
+import {
+  PatientPrescriptionsStore,
+  PrescriptionDraft,
+  SaveAttempt,
+} from './patient-prescriptions.store';
+
+describe('Patient prescription API workflow', () => {
+  const patient = 'self';
+  const id = 'saved-prescription';
+  const medicine = {
+    name: 'Sample tablet',
+    dose: '1 tablet',
+    frequency: 'Daily',
+    instructions: '',
+  };
+  const draft: PrescriptionDraft = {
+    prescribedOn: '2026-01-01',
+    prescriber: 'Example doctor',
+    medicines: [medicine],
+    evidence: [],
+  };
+  const saved = {
+    prescription: {
+      id,
+      patient_user_id: patient,
+      source: 'patient',
+      status: 'active',
+      starts_on: draft.prescribedOn,
+      claimed_prescriber: draft.prescriber,
+      original_document_id: 'doc',
+    },
+    items: [
+      {
+        medicine_name_snapshot: medicine.name,
+        dose_text: medicine.dose,
+        frequency: medicine.frequency,
+        instructions: null,
+      },
+    ],
+    reviews: [],
+  };
+  const auth = { getAuthorized: vi.fn(), postAuthorized: vi.fn(), postAuthorizedForm: vi.fn() };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: auth }] });
+    TestBed.inject(ActiveRoleService).setAccountRoles(patient, ['patient']);
+  });
+
+  it('uploads evidence, creates a patient draft and confirms with no request body', async () => {
+    auth.postAuthorizedForm.mockResolvedValue({ id: 'doc' });
+    auth.postAuthorized.mockResolvedValueOnce(saved).mockResolvedValueOnce(saved);
+    const file = new File(['sample'], 'evidence.pdf', { type: 'application/pdf' });
+
+    const result = await TestBed.inject(PatientPrescriptionsStore).add(
+      { ...draft, evidence: [file] },
+      {},
+    );
+    expect(auth.postAuthorizedForm).toHaveBeenCalledWith(
+      'patients/self/documents',
+      expect.any(FormData),
+    );
+    expect(auth.postAuthorizedForm.mock.calls[0][1].get('document_type')).toBe('prescription');
+    expect(auth.postAuthorized).toHaveBeenNthCalledWith(
+      1,
+      'patients/self/prescriptions',
+      expect.objectContaining({
+        original_document_id: 'doc',
+        consultation_id: null,
+        items: [expect.objectContaining({ dose_text: '1 tablet', frequency: 'Daily' })],
+      }),
+    );
+    expect(auth.postAuthorized).toHaveBeenNthCalledWith(
+      2,
+      'prescriptions/saved-prescription/confirm',
+      null,
+    );
+    expect(result).toMatchObject({
+      id,
+      status: 'active',
+      source: 'Patient-added',
+      verification: 'Not clinically verified',
+      evidenceId: 'doc',
+    });
+  });
+
+  it('recovers a confirmation failure by retrying only the saved draft ID', async () => {
+    auth.postAuthorized
+      .mockResolvedValueOnce(saved)
+      .mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }))
+      .mockResolvedValueOnce(saved);
+    const store = TestBed.inject(PatientPrescriptionsStore);
+    const attempt: SaveAttempt = {};
+    await expect(store.add(draft, attempt)).rejects.toMatchObject({ status: 503 });
+    await expect(store.add(draft, attempt)).resolves.toMatchObject({ id });
+    expect(auth.postAuthorized.mock.calls.map(([path]) => path)).toEqual([
+      'patients/self/prescriptions',
+      'prescriptions/saved-prescription/confirm',
+      'prescriptions/saved-prescription/confirm',
+    ]);
+  });
+
+  it('does not replay an uncertain draft creation', async () => {
+    auth.postAuthorized.mockRejectedValue(new HttpErrorResponse({ status: 503 }));
+    const store = TestBed.inject(PatientPrescriptionsStore);
+    const attempt: SaveAttempt = {};
+    await expect(store.add(draft, attempt)).rejects.toMatchObject({ status: 503 });
+    await expect(store.add(draft, attempt)).rejects.toThrow('Check the prescription list');
+    expect(auth.postAuthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads persisted data again and filters other patients and clinical records', async () => {
+    auth.getAuthorized
+      .mockResolvedValueOnce({
+        items: [
+          saved,
+          {
+            ...saved,
+            prescription: { ...saved.prescription, id: 'foreign', patient_user_id: 'other' },
+          },
+        ],
+        page_size: 2,
+        total: 3,
+      })
+      .mockResolvedValueOnce({
+        items: [
+          { ...saved, prescription: { ...saved.prescription, id: 'clinical', source: 'doctor' } },
+        ],
+        page_size: 2,
+        total: 3,
+      });
+    const records = await TestBed.inject(PatientPrescriptionsStore).list();
+    expect(auth.getAuthorized).toHaveBeenNthCalledWith(
+      1,
+      'patients/self/prescriptions?page=1&page_size=100&source=patient',
+    );
+    expect(auth.getAuthorized).toHaveBeenNthCalledWith(
+      2,
+      'patients/self/prescriptions?page=2&page_size=100&source=patient',
+    );
+    expect(records).toEqual([
+      expect.objectContaining({ id, medicines: [medicine], evidenceId: 'doc' }),
+    ]);
+  });
+
+  it('blocks API calls without a Patient role', async () => {
+    TestBed.inject(ActiveRoleService).setAccountRoles('doctor', ['doctor']);
+    const store = TestBed.inject(PatientPrescriptionsStore);
+    await expect(store.list()).rejects.toMatchObject({ status: 403 });
+    await expect(store.add(draft, {})).rejects.toMatchObject({ status: 403 });
+    expect(auth.getAuthorized).not.toHaveBeenCalled();
+    expect(auth.postAuthorized).not.toHaveBeenCalled();
+  });
+});

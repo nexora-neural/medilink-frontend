@@ -123,7 +123,7 @@ export class AuthService {
         ? this.http.get<T>(url, options)
         : method === 'PUT'
           ? this.http.put<T>(url, body ?? {}, options)
-          : this.http.post<T>(url, body ?? {}, options);
+          : this.http.post<T>(url, body === undefined ? {} : body, options);
 
     return firstValueFrom(request.pipe(timeout(10000)));
   }

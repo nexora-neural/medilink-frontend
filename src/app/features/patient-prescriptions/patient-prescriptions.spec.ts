@@ -4,22 +4,37 @@ import { routes } from '../../app.routes';
 import { roleGuard } from '../../core/guards/role.guard';
 import { PatientPrescriptions } from './patient-prescriptions';
 import {
-  PATIENT_PRESCRIPTIONS_STORE,
-  PatientPrescriptionsPreviewStore,
+  PatientPrescription,
+  PatientPrescriptionsStore,
+  PrescriptionDraft,
 } from './patient-prescriptions.store';
 
 describe('Patient-added prescriptions', () => {
-  let store: PatientPrescriptionsPreviewStore;
+  let store: {
+    list: () => Promise<PatientPrescription[]>;
+    add: (draft: PrescriptionDraft) => Promise<PatientPrescription>;
+  };
   beforeEach(async () => {
-    store = new PatientPrescriptionsPreviewStore();
+    const saved: PatientPrescription[] = [];
+    store = {
+      list: async () => [...saved],
+      add: async ({ evidence, ...draft }) => {
+        const record: PatientPrescription = {
+          ...draft,
+          id: 'saved-id',
+          source: 'Patient-added',
+          verification: 'Not clinically verified',
+          status: 'active',
+          evidenceId: evidence.length ? 'doc-id' : null,
+        };
+        saved.push(record);
+        return record;
+      },
+    };
     await TestBed.configureTestingModule({
       imports: [PatientPrescriptions],
-      providers: [provideRouter([]), { provide: PATIENT_PRESCRIPTIONS_STORE, useValue: store }],
-    })
-      .overrideComponent(PatientPrescriptions, {
-        set: { providers: [{ provide: PATIENT_PRESCRIPTIONS_STORE, useValue: store }] },
-      })
-      .compileComponents();
+      providers: [provideRouter([]), { provide: PatientPrescriptionsStore, useValue: store }],
+    }).compileComponents();
   });
   function create() {
     return TestBed.createComponent(PatientPrescriptions);
@@ -29,12 +44,12 @@ describe('Patient-added prescriptions', () => {
     page.form.patchValue({
       prescribedOn: '2026-01-01',
       prescriber: 'Dr Example',
-      clinic: 'Example clinic',
       confirmation: true,
     });
     page.medicines[0].patchValue({
       name: 'Example medicine',
-      strength: '10 mg',
+      dose: '10 mg',
+      frequency: 'Daily',
       instructions: 'As written on the prescription',
     });
   }
@@ -46,14 +61,13 @@ describe('Patient-added prescriptions', () => {
     expect(route?.canActivate).toContain(roleGuard);
     expect(route?.data?.['allowedRoles']).toEqual(['Patient']);
   });
-  it('shows loading then an empty preview with no invented clinical records', async () => {
+  it('shows loading then an empty list with no invented clinical records', async () => {
     const fixture = create();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Loading prescriptions');
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No patient-added prescriptions');
-    expect(fixture.nativeElement.textContent).toContain('Preview only');
   });
   it('blocks incomplete, whitespace-only and future-dated submissions', () => {
     const fixture = create();
@@ -100,12 +114,13 @@ describe('Patient-added prescriptions', () => {
     expect(page.view()).toBe('detail');
     expect(page.selected()?.source).toBe('Patient-added');
     expect(page.selected()?.verification).toBe('Not clinically verified');
-    expect(fixture.nativeElement.textContent).toContain('prescription.pdf');
+    expect(fixture.nativeElement.textContent).toContain('Original prescription document attached.');
     const actions = Array.from(fixture.nativeElement.querySelectorAll('button')).map(
       (b) => (b as HTMLButtonElement).textContent,
     );
     expect(actions.some((text) => /dispense|issue|verify/i.test(text ?? ''))).toBe(false);
     page.cancel();
+    await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('View details');
   });
@@ -143,7 +158,7 @@ describe('Patient-added prescriptions', () => {
     fill(page);
     page.review();
     page.edit();
-    expect(page.form.controls.clinic.value).toBe('Example clinic');
+    expect(page.form.controls.prescriber.value).toBe('Dr Example');
     page.cancel();
     expect(await store.list()).toEqual([]);
   });
@@ -157,7 +172,8 @@ describe('Patient-added prescriptions', () => {
     for (const [id, value] of Object.entries({
       'prescribed-on': '2026-01-01',
       prescriber: 'Native doctor',
-      clinic: 'Native clinic',
+      'dose-0': '10 mg',
+      'frequency-0': 'Daily',
       'medicine-0': 'First medicine',
       'instructions-0': 'Written directions',
     })) {
