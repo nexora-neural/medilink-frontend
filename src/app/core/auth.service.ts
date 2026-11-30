@@ -175,6 +175,14 @@ export class AuthService {
     return this.authorizedRequest<T>('POST', path, body, headers);
   }
 
+  postAuthorizedWithHeaders<T>(
+    path: string,
+    body: unknown,
+    headers: Record<string, string>,
+  ): Promise<T> {
+    return this.authorizedRequest<T>('POST', path, body, headers);
+  }
+
   postAuthorizedWithKey<T>(path: string, body: unknown, key: string): Promise<T> {
     return this.authorizedRequest<T>('POST', path, body, { 'Idempotency-Key': key });
   }

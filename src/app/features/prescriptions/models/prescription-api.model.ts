@@ -11,6 +11,7 @@ export interface PrescriptionItemInput {
   quantity: string | null;
   quantity_unit: PrescriptionQuantityUnit | null;
   is_prn: boolean;
+  suggested_reminder_times?: string[];
 }
 
 export interface PrescriptionInput {
@@ -58,6 +59,7 @@ export interface PrescriptionItemResponse {
   quantity: string | null;
   quantity_unit: string | null;
   is_prn: boolean;
+  suggested_reminder_times?: string[];
   created_at: string;
 }
 

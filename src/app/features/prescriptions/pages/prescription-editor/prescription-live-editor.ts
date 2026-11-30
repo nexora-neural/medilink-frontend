@@ -13,6 +13,7 @@ import {
 } from '../../models/prescription-api.model';
 import { PrescriptionApiService } from '../../services/prescription-api.service';
 import { createPrescriptionItemForm } from './prescription-live-form';
+import { dailyDoseCount } from '../../../../shared/utils/daily-dose-frequency';
 
 @Component({
   selector: 'app-prescription-live-editor',
@@ -57,6 +58,12 @@ export class PrescriptionLiveEditor {
     { key: 'route', label: 'Route', max: 100, required: false },
     { key: 'frequency', label: 'Frequency', max: 200, required: true },
   ] as const;
+
+  reminderSuggestionSlots(index: number): number[] {
+    const item = this.form.controls.items.at(index);
+    const count = dailyDoseCount(item.controls.frequency.value, item.controls.is_prn.value);
+    return count === null ? [] : Array.from({ length: count }, (_, slot) => slot + 1);
+  }
 
   readonly form = new FormGroup({
     starts_on: new FormControl('', { nonNullable: true }),
@@ -272,11 +279,39 @@ export class PrescriptionLiveEditor {
 
     value.items.forEach((item, index) => {
       const label = `Medicine ${index + 1}`;
+      const itemForm = this.form.controls.items.at(index);
       const name = item.medicine_name_snapshot.trim();
       const dose = item.dose_text.trim();
       const frequency = item.frequency.trim();
       const quantity = item.quantity.trim() || null;
       const unit = item.quantity_unit.trim();
+      const reminderControls = [
+        itemForm.controls.suggested_time_1,
+        itemForm.controls.suggested_time_2,
+        itemForm.controls.suggested_time_3,
+        itemForm.controls.suggested_time_4,
+      ];
+      const expectedReminderCount = dailyDoseCount(frequency, item.is_prn);
+      const visibleReminderControls = reminderControls.slice(0, expectedReminderCount ?? 0);
+      const hiddenReminderControls = reminderControls.slice(expectedReminderCount ?? 0);
+      hiddenReminderControls.forEach((control) => control.setValue('', { emitEvent: false }));
+      const suggestedReminderTimes = visibleReminderControls
+        .map((control) => control.value.trim())
+        .filter(Boolean)
+        .map((time) => `${time}:00`);
+
+      if (
+        suggestedReminderTimes.length > 0 &&
+        (expectedReminderCount === null || suggestedReminderTimes.length !== expectedReminderCount)
+      ) {
+        problems.push(
+          `${label}: enter every suggested reminder time for a supported daily frequency, or leave them all blank.`,
+        );
+      }
+
+      if (new Set(suggestedReminderTimes).size !== suggestedReminderTimes.length) {
+        problems.push(`${label}: suggested reminder times must be unique.`);
+      }
 
       if (!name || !dose || !frequency) {
         problems.push(`${label}: medicine name, dose and frequency are required.`);
@@ -311,6 +346,9 @@ export class PrescriptionLiveEditor {
         quantity,
         quantity_unit: unit === '' ? null : unit,
         is_prn: item.is_prn,
+        ...(suggestedReminderTimes.length > 0
+          ? { suggested_reminder_times: suggestedReminderTimes }
+          : {}),
       });
     });
 

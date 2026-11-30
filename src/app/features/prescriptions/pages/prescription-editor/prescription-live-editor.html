@@ -165,6 +165,16 @@
                   <dt>Instructions</dt>
                   <dd>{{ item.instructions ?? 'No additional instructions.' }}</dd>
                 </div>
+                <div>
+                  <dt>Optional reminder time suggestions</dt>
+                  <dd>
+                    {{
+                      item.suggested_reminder_times?.length
+                        ? item.suggested_reminder_times?.join(', ')
+                        : 'None supplied'
+                    }}
+                  </dd>
+                </div>
               </dl>
             </article>
           } @empty {
@@ -276,6 +286,35 @@
                   <input type="checkbox" formControlName="is_prn" />
                   As needed (PRN)
                 </label>
+
+                <div class="field reminder-suggestions">
+                  <h3>Optional reminder time suggestions</h3>
+                  <p>
+                    These are non-clinical reminders. They do not change the dose, frequency or
+                    instructions. The patient must review and confirm times before a schedule is
+                    saved.
+                  </p>
+                  @if (reminderSuggestionSlots(i).length > 0) {
+                    @for (slot of reminderSuggestionSlots(i); track slot) {
+                      <label [for]="'live-reminder-' + i + '-' + slot">
+                        Suggested daily reminder {{ slot }}
+                      </label>
+                      <input
+                        [id]="'live-reminder-' + i + '-' + slot"
+                        type="time"
+                        [formControlName]="'suggested_time_' + slot"
+                      />
+                    }
+                    <small
+                      >Leave all times blank if you do not wish to suggest reminder times.</small
+                    >
+                  } @else {
+                    <small>
+                      Suggestions are available only for supported daily fixed-time, non-PRN
+                      frequencies.
+                    </small>
+                  }
+                </div>
 
                 <button
                   type="button"

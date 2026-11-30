@@ -304,6 +304,16 @@ const lifecycleActions = [
                     <dt>Instructions</dt>
                     <dd>{{ item.instructions ?? 'No additional instructions.' }}</dd>
                   </div>
+                  <div>
+                    <dt>Optional reminder time suggestions</dt>
+                    <dd>
+                      {{
+                        item.suggested_reminder_times?.length
+                          ? item.suggested_reminder_times?.join(', ')
+                          : 'None supplied'
+                      }}
+                    </dd>
+                  </div>
                 </dl>
               </article>
             } @empty {
