@@ -5,7 +5,7 @@ import { IssueReview, issueProblems } from './prescription-issue.models';
 
 export interface PrescriptionIssuePort {
   load(id: string): Promise<IssueReview | null>;
-  issue(id: string): Promise<IssueReview>;
+  issue(id: string, version?: number): Promise<IssueReview>;
 }
 export const PRESCRIPTION_ISSUE = new InjectionToken<PrescriptionIssuePort>(
   'PrescriptionIssuePort',

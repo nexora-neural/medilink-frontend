@@ -4,7 +4,10 @@ import { routes } from '../../app.routes';
 import { roleGuard } from '../../core/guards/role.guard';
 import { PatientPrescriptions } from './patient-prescriptions';
 import {
+  PATIENT_PRESCRIPTION_OCR_PROCESSOR,
   PatientPrescription,
+  PatientPrescriptionOcrPreviewProcessor,
+  PrescriptionOcrResult,
   PatientPrescriptionsStore,
   PrescriptionDraft,
 } from './patient-prescriptions.store';
@@ -14,7 +17,25 @@ describe('Patient-added prescriptions', () => {
     list: () => Promise<PatientPrescription[]>;
     add: (draft: PrescriptionDraft) => Promise<PatientPrescription>;
   };
+  let ocrProcessor: { extract: (file: File) => Promise<PrescriptionOcrResult> };
+  const sampleOcrDraft: PrescriptionOcrResult = {
+    status: 'completed',
+    draft: {
+      prescribedOn: '2026-01-01',
+      prescriber: 'Example OCR prescriber',
+      clinic: 'Example OCR clinic',
+      notes: 'Check against the original.',
+      medicines: [
+        {
+          name: 'Sample medicine',
+          strength: 'As printed',
+          instructions: 'Review against original',
+        },
+      ],
+    },
+  };
   beforeEach(async () => {
+    ocrProcessor = { extract: vi.fn().mockResolvedValue(sampleOcrDraft) };
     const saved: PatientPrescription[] = [];
     store = {
       list: async () => [...saved],
@@ -34,13 +55,20 @@ describe('Patient-added prescriptions', () => {
     await TestBed.configureTestingModule({
       imports: [PatientPrescriptions],
       providers: [provideRouter([]), { provide: PatientPrescriptionsStore, useValue: store }],
-    }).compileComponents();
+    })
+      .overrideComponent(PatientPrescriptions, {
+        set: {
+          providers: [{ provide: PATIENT_PRESCRIPTION_OCR_PROCESSOR, useValue: ocrProcessor }],
+        },
+      })
+      .compileComponents();
   });
   function create() {
     return TestBed.createComponent(PatientPrescriptions);
   }
   function fill(page: PatientPrescriptions) {
     page.add();
+    page.startManualEntry();
     page.form.patchValue({
       prescribedOn: '2026-01-01',
       prescriber: 'Dr Example',
@@ -73,6 +101,7 @@ describe('Patient-added prescriptions', () => {
     const fixture = create();
     await fixture.whenStable();
     fixture.componentInstance.add();
+    fixture.componentInstance.startManualEntry();
     fixture.detectChanges();
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('uploaded and saved to your patient record');
@@ -80,10 +109,219 @@ describe('Patient-added prescriptions', () => {
     expect(text).not.toContain('preview only');
   });
 
+  it('requires real prescription fields before saving from the OCR preview', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    const add = vi.spyOn(store, 'add');
+    const original = new File(['printed original'], 'original.png', { type: 'image/png' });
+    ocrProcessor.extract = (file) => new PatientPrescriptionOcrPreviewProcessor().extract(file);
+    page.add();
+    page.chooseOcrUpload();
+    page.onOcrFileSelected({
+      target: { files: [original], value: original.name },
+    } as unknown as Event);
+    await page.startOcr();
+
+    page.review();
+    await page.save();
+    expect(page.view()).toBe('ocr-review');
+    expect(add).not.toHaveBeenCalled();
+
+    page.form.patchValue({
+      prescribedOn: '2026-01-01',
+      prescriber: 'Dr Example',
+      confirmation: true,
+    });
+    page.medicines[0].setValue({
+      name: 'Example medicine',
+      dose: '10 mg',
+      frequency: 'Daily',
+      instructions: '',
+    });
+    page.review();
+    page.edit();
+    expect(page.view()).toBe('ocr-review');
+    page.review();
+    await page.save();
+
+    expect(add).toHaveBeenCalledOnce();
+    expect(add.mock.calls[0][0]).toMatchObject({ prescriber: 'Dr Example', evidence: [original] });
+    expect(page.selected()?.evidenceId).toBe('doc-id');
+  });
+
+  it('validates OCR files and keeps the original selection when a replacement is invalid', () => {
+    const page = create().componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    const accepted = new File(['prescription'], 'original.pdf', { type: 'application/pdf' });
+    const input = { files: [accepted], value: 'original.pdf' } as unknown as HTMLInputElement;
+    page.onOcrFileSelected({ target: input } as unknown as Event);
+    expect(page.files()).toEqual([accepted]);
+    expect(input.value).toBe('');
+
+    const rejected = new File(['not a prescription'], 'replacement.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+    page.onOcrFileSelected({
+      target: { files: [rejected], value: 'replacement.docx' },
+    } as unknown as Event);
+    expect(page.files()).toEqual([accepted]);
+    expect(page.ocrError()).toContain('PDF, JPEG or PNG');
+  });
+  it('rejects inherited extension names with an empty MIME type but accepts allowed empty-MIME files', () => {
+    const page = create().componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+
+    const accepted = new File(['prescription'], 'original.png', { type: '' });
+    page.onOcrFileSelected({
+      target: { files: [accepted], value: 'original.png' },
+    } as unknown as Event);
+    expect(page.files()).toEqual([accepted]);
+    expect(page.ocrError()).toBe('');
+
+    for (const name of ['constructor', 'toString', '__proto__']) {
+      const rejected = new File(['synthetic prescription'], `synthetic.${name}`, { type: '' });
+      page.onOcrFileSelected({
+        target: { files: [rejected], value: rejected.name },
+      } as unknown as Event);
+      expect(page.files()).toEqual([accepted]);
+      expect(page.ocrError()).toContain('PDF, JPEG or PNG');
+    }
+  });
+  it('shows processing, compares the original with editable OCR fields, and retains the evidence', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    const original = new File(['printed prescription'], 'printed-prescription.pdf', {
+      type: 'application/pdf',
+    });
+    page.onOcrFileSelected({
+      target: { files: [original], value: 'printed-prescription.pdf' },
+    } as unknown as Event);
+    const processing = page.startOcr();
+    expect(page.view()).toBe('ocr-processing');
+    await processing;
+    fixture.detectChanges();
+    expect(page.view()).toBe('ocr-review');
+    expect(page.form.controls.prescriber.value).toBe('Example OCR prescriber');
+    expect(page.files()).toEqual([original]);
+    expect(fixture.nativeElement.textContent).toContain('Original prescription');
+    expect(fixture.nativeElement.textContent).toContain('Editable extracted draft');
+    expect(fixture.nativeElement.textContent).toContain(original.name);
+    expect(fixture.nativeElement.querySelector('#prescriber')).not.toBeNull();
+  });
+  it('keeps OCR comparison evidence tied to the original prescription', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    const original = new File(['first prescription'], 'first.png', { type: 'image/png' });
+    page.onOcrFileSelected({
+      target: { files: [original], value: 'first.png' },
+    } as unknown as Event);
+
+    await page.startOcr();
+    fixture.detectChanges();
+
+    expect(page.view()).toBe('ocr-review');
+    expect(page.files()).toEqual([original]);
+    expect(fixture.nativeElement.textContent).toContain('Original prescription');
+    expect(fixture.nativeElement.textContent).toContain(original.name);
+    expect(fixture.nativeElement.querySelector('#prescription-evidence')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#prescriber')).not.toBeNull();
+  });
+  it('shows extraction failure, retries, and keeps manual fallback attached to the original', async () => {
+    const page = create().componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    const original = new File(['printed prescription'], 'original.jpg', { type: 'image/jpeg' });
+    page.onOcrFileSelected({
+      target: { files: [original], value: 'original.jpg' },
+    } as unknown as Event);
+    ocrProcessor.extract = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 'unreadable' })
+      .mockResolvedValueOnce(sampleOcrDraft);
+
+    await page.startOcr();
+    expect(page.view()).toBe('ocr-error');
+    expect(page.ocrError()).toContain('could not read');
+    expect(page.files()).toEqual([original]);
+    await page.retryOcr();
+    expect(page.view()).toBe('ocr-review');
+    expect(ocrProcessor.extract).toHaveBeenCalledTimes(2);
+    expect(page.files()).toEqual([original]);
+  });
+  it('returns focus to OCR upload after removing its file', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    const original = new File(['printed prescription'], 'original.pdf', {
+      type: 'application/pdf',
+    });
+    page.onOcrFileSelected({
+      target: { files: [original], value: 'original.pdf' },
+    } as unknown as Event);
+    fixture.detectChanges();
+
+    const remove = fixture.nativeElement.querySelector(
+      '.selected-file button',
+    ) as HTMLButtonElement;
+    remove.focus();
+    remove.click();
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(page.files()).toEqual([]);
+    expect(document.activeElement).toBe(
+      fixture.nativeElement.querySelector('#prescription-ocr-file'),
+    );
+  });
+  it('allows choosing a replacement after OCR extraction fails', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    const original = new File(['unreadable'], 'original.pdf', { type: 'application/pdf' });
+    const replacement = new File(['readable'], 'replacement.png', { type: 'image/png' });
+    page.onOcrFileSelected({
+      target: { files: [original], value: 'original.pdf' },
+    } as unknown as Event);
+    ocrProcessor.extract = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 'unreadable' })
+      .mockResolvedValueOnce(sampleOcrDraft);
+    await page.startOcr();
+    fixture.detectChanges();
+
+    const chooseAnother = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Choose another file'));
+    expect(chooseAnother).not.toBeNull();
+    chooseAnother?.click();
+    fixture.detectChanges();
+    expect(page.view()).toBe('ocr-upload');
+    expect(fixture.nativeElement.querySelector('#prescription-ocr-file')).not.toBeNull();
+
+    page.onOcrFileSelected({
+      target: { files: [replacement], value: 'replacement.png' },
+    } as unknown as Event);
+    fixture.detectChanges();
+    expect(page.files()).toEqual([replacement]);
+    expect(page.ocrError()).toBe('');
+    await page.startOcr();
+    expect(ocrProcessor.extract).toHaveBeenLastCalledWith(replacement);
+    expect(page.view()).toBe('ocr-review');
+  });
   it('blocks incomplete, whitespace-only and future-dated submissions', () => {
     const fixture = create();
     const page = fixture.componentInstance;
     page.add();
+    page.startManualEntry();
     page.review();
     expect(page.view()).toBe('form');
     fill(page);
@@ -179,6 +417,8 @@ describe('Patient-added prescriptions', () => {
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     (root.querySelector('.page-heading button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (root.querySelector('.choice:last-child') as HTMLButtonElement).click();
     fixture.detectChanges();
     for (const [id, value] of Object.entries({
       'prescribed-on': '2026-01-01',

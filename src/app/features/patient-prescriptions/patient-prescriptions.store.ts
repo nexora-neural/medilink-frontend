@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, InjectionToken } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/auth.service';
 import { ActiveRoleService } from '../../core/context/active-role.service';
@@ -158,3 +158,36 @@ export class PatientPrescriptionsStore {
     };
   }
 }
+
+export interface PrescriptionOcrDraft {
+  prescribedOn: string;
+  prescriber: string;
+  clinic: string;
+  notes: string;
+  medicines: { name: string; strength: string; instructions: string }[];
+}
+export type PrescriptionOcrResult =
+  { status: 'completed'; draft: PrescriptionOcrDraft } | { status: 'unreadable' };
+export interface PatientPrescriptionOcrProcessor {
+  extract(file: File): Promise<PrescriptionOcrResult>;
+}
+/** ML-175 replaces this preview with the authenticated OCR API adapter. */
+@Injectable()
+export class PatientPrescriptionOcrPreviewProcessor implements PatientPrescriptionOcrProcessor {
+  async extract(_file: File): Promise<PrescriptionOcrResult> {
+    // Keep the processing screen visible in the local UI preview.
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    return {
+      status: 'completed',
+      draft: {
+        prescribedOn: '',
+        prescriber: '',
+        clinic: '',
+        notes: '',
+        medicines: [{ name: '', strength: '', instructions: '' }],
+      },
+    };
+  }
+}
+export const PATIENT_PRESCRIPTION_OCR_PROCESSOR =
+  new InjectionToken<PatientPrescriptionOcrProcessor>('PatientPrescriptionOcrProcessor');

@@ -7,7 +7,7 @@ import { ActiveRoleService } from '../../../core/context/active-role.service';
 import { ActiveOrganizationService } from '../../../core/context/active-organization.service';
 import { LabUploadRequestApi } from '../../lab-upload-requests/services/lab-upload-request-api.service';
 import { ReportApi } from '../services/report-api.service';
-import type { ReportAttempt } from '../services/report-api.service';
+import type { ReportAttempt, SavedReport } from '../services/report-api.service';
 import { ReportsLive } from './reports-live';
 
 describe('ReportsLive', () => {
@@ -41,6 +41,46 @@ describe('ReportsLive', () => {
         },
       ],
     });
+  });
+
+  it.each([
+    ['patient', 'Patient'],
+    ['lab_staff', 'Laboratory staff'],
+  ])('renders source %s as %s on a patient report card', async (source, label) => {
+    const report: SavedReport = {
+      id: 'report-1',
+      patient_user_id: 'patient-1',
+      laboratory_id: source === 'lab_staff' ? 'lab-1' : null,
+      document_id: 'document-1',
+      report_type: 'Synthetic test report',
+      report_date: '2026-01-01',
+      lab_reference: source === 'lab_staff' ? 'LAB-TEST-1' : null,
+      notes: null,
+      source,
+      status: 'active',
+      created_at: '2026-01-01T10:00:00Z',
+    };
+
+    api.list.mockResolvedValue({
+      items: [report],
+      page: 1,
+      total: 1,
+    });
+
+    const fixture = TestBed.createComponent(ReportsLive);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const card = (fixture.nativeElement as HTMLElement).querySelector('.report-card');
+    const sourceText = Array.from(card?.querySelectorAll('p') ?? [])
+      .map((paragraph) => paragraph.textContent?.replace(/\s+/g, ' ').trim())
+      .find((text) => text?.startsWith('Source:'));
+
+    expect(card).not.toBeNull();
+    expect(sourceText).toBe(`Source: ${label}`);
+    expect(sourceText).not.toBe(`Source: ${source}`);
+    expect(fixture.componentInstance.reports()[0].source).toBe(source);
   });
 
   it('reloads saved server results on refresh', async () => {

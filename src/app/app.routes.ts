@@ -11,12 +11,6 @@ import { PublicHome } from './features/public/home/home';
 import { PublicInformational } from './features/public/informational/informational';
 import { SuperAdminShell } from './features/administration/super-admin-shell/super-admin-shell';
 import { DoctorPlaceholder } from './features/doctors/pages/doctor-placeholder/doctor-placeholder';
-import { AccountSupport } from './features/administration/account-support/account-support';
-import { AdminAccounts } from './features/administration/admin-accounts/admin-accounts';
-import { PatientMeasurements } from './features/measurements/pages/patient-measurements/patient-measurements';
-import { AdminDashboard } from './features/administration/admin-dashboard/admin-dashboard';
-import { DoctorMedicineSearch } from './features/doctors/pages/doctor-medicine-search/doctor-medicine-search';
-import { MedicineCatalogue } from './features/administration/medicine-catalogue/medicine-catalogue';
 
 const rolePage = (
   path: string,
@@ -70,18 +64,6 @@ const rolePages: Route[] = [
     },
   },
   {
-    path: 'doctor/prescriptions/:id/issue',
-    loadChildren: () =>
-      import('./features/doctors/pages/prescription-issue/prescription-issue.routes').then(
-        (m) => m.PRESCRIPTION_ISSUE_ROUTES,
-      ),
-    canActivate: [roleGuard],
-    title: 'Review & issue prescription | MediLink',
-    data: {
-      allowedRoles: ['Doctor'],
-    },
-  },
-  {
     path: 'patient/lab-upload-requests',
     loadComponent: () =>
       import('./features/lab-upload-requests/pages/patient-lab-requests/patient-lab-requests-live').then(
@@ -109,10 +91,20 @@ const rolePages: Route[] = [
     path: 'patient/medications',
     loadComponent: () =>
       import('./features/patients/pages/medication-responses/medication-responses').then(
-        (m) => m.MedicationResponses,
+        (module) => module.MedicationResponses,
       ),
     canActivate: [roleGuard],
     title: 'My medications | MediLink',
+    data: { allowedRoles: ['Patient'] },
+  },
+  {
+    path: 'patient/medicine-schedule',
+    loadComponent: () =>
+      import('./features/medicine-schedule/pages/medicine-schedule/medicine-schedule').then(
+        (module) => module.MedicineSchedule,
+      ),
+    canActivate: [roleGuard],
+    title: 'Medicine schedule | MediLink',
     data: { allowedRoles: ['Patient'] },
   },
   {

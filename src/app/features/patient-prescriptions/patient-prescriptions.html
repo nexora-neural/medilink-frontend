@@ -76,114 +76,277 @@
       </div>
     }
   }
-  @if (view() === 'form') {
-    <form [formGroup]="form" (ngSubmit)="review()" novalidate class="card">
-      <h2 tabindex="-1">Add prescription details</h2>
-      <p>Enter the information as written on your prescription. Required fields are marked *.</p>
-      <div class="grid">
-        <div>
-          <label for="prescribed-on">Prescription date *</label
-          ><input
-            id="prescribed-on"
-            type="date"
-            formControlName="prescribedOn"
-            [max]="today"
-            [attr.aria-invalid]="fieldError(form.controls.prescribedOn)"
-            aria-describedby="date-error"
-          />
-          @if (fieldError(form.controls.prescribedOn)) {
-            <small id="date-error" class="error"
-              >Enter a valid date that is not in the future.</small
-            >
-          }
-        </div>
-        <div>
-          <label for="prescriber">Claimed prescriber name *</label
-          ><input
-            id="prescriber"
-            formControlName="prescriber"
-            maxlength="160"
-            [attr.aria-invalid]="fieldError(form.controls.prescriber)"
-            aria-describedby="prescriber-error"
-          />
-          @if (fieldError(form.controls.prescriber)) {
-            <small id="prescriber-error" class="error">Enter the prescriber name.</small>
-          }
-        </div>
+  @if (view() === 'intake') {
+    <article class="card workflow-card">
+      <button type="button" class="back" (click)="cancel()">← Back to prescriptions</button>
+      <h2 tabindex="-1">Choose how to add your prescription</h2>
+      <p>Use a typed or printed English prescription. Handwriting is not supported.</p>
+      <div class="choice-grid">
+        <button type="button" class="choice" (click)="chooseOcrUpload()">
+          <span class="material-symbols-outlined" aria-hidden="true">document_scanner</span>
+          <strong>Upload a prescription</strong>
+          <span>Review the original and an editable text draft.</span>
+        </button>
+        <button type="button" class="choice" (click)="startManualEntry()">
+          <span class="material-symbols-outlined" aria-hidden="true">edit_note</span>
+          <strong>Enter details manually</strong>
+          <span>Continue without text extraction.</span>
+        </button>
       </div>
-      <p class="hint">Prescriber details are patient-reported and have not been verified.</p>
-      <div>
-        <h3>Medicines</h3>
-        @for (group of medicines; track group; let i = $index) {
-          <fieldset [formGroup]="group">
-            <legend>Medicine {{ i + 1 }}</legend>
-            <div class="grid">
-              <div>
-                <label [for]="'medicine-' + i">Medicine name *</label
-                ><input
-                  [id]="'medicine-' + i"
-                  formControlName="name"
-                  maxlength="160"
-                  [attr.aria-invalid]="fieldError(group.controls.name)"
-                  [attr.aria-describedby]="'medicine-error-' + i"
-                />
-                @if (fieldError(group.controls.name)) {
-                  <small [id]="'medicine-error-' + i" class="error">Enter the medicine name.</small>
-                }
-              </div>
-              <div>
-                <label [for]="'dose-' + i">Dose as written *</label
-                ><input
-                  [id]="'dose-' + i"
-                  formControlName="dose"
-                  maxlength="200"
-                  [attr.aria-invalid]="fieldError(group.controls.dose)"
-                />
-              </div>
-              <div>
-                <label [for]="'frequency-' + i">Frequency as written *</label
-                ><input
-                  [id]="'frequency-' + i"
-                  formControlName="frequency"
-                  maxlength="200"
-                  [attr.aria-invalid]="fieldError(group.controls.frequency)"
-                />
-              </div>
-              <div class="wide">
-                <label [for]="'instructions-' + i">Additional directions (optional)</label
-                ><textarea
-                  [id]="'instructions-' + i"
-                  formControlName="instructions"
-                  maxlength="500"
-                  rows="2"
-                ></textarea>
-              </div>
-            </div>
-            <button
-              type="button"
-              (click)="removeMedicine(i)"
-              [disabled]="medicines.length === 1"
-              [attr.aria-label]="'Remove medicine ' + (i + 1)"
-            >
-              Remove medicine
-            </button>
-          </fieldset>
-        }
-      </div>
-      <button type="button" (click)="addMedicine()" [disabled]="medicines.length >= 20">
-        + Add another medicine
-      </button>
-      <h3>Supporting evidence</h3>
-      <app-document-upload
-        inputId="prescription-evidence"
-        label="One prescription image or PDF (optional)"
-        [multiple]="false"
-        [files]="files()"
-        (filesChange)="files.set($event)"
+    </article>
+  }
+
+  @if (view() === 'ocr-upload') {
+    <article class="card workflow-card">
+      <button type="button" class="back" (click)="backToIntake()">← Back</button>
+      <h2 tabindex="-1">Upload a prescription</h2>
+      <p>Upload one typed or printed English prescription to open the original for review.</p>
+      <aside class="notice" role="note">
+        Handwriting is not supported. The original stays attached while you enter and review the
+        prescription details.
+      </aside>
+      <label class="upload-label" for="prescription-ocr-file">Prescription image or PDF</label>
+      <p id="prescription-ocr-file-hint" class="hint">
+        PDF, JPEG or PNG · maximum 10 MiB. Choose a clear, typed or printed English document.
+      </p>
+      <input
+        id="prescription-ocr-file"
+        class="file-input"
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+        [attr.aria-describedby]="
+          'prescription-ocr-file-hint' + (ocrError() ? ' prescription-ocr-file-error' : '')
+        "
+        [attr.aria-invalid]="!!ocrError()"
+        (change)="onOcrFileSelected($event)"
       />
+      @if (ocrError()) {
+        <p id="prescription-ocr-file-error" class="error" role="alert">{{ ocrError() }}</p>
+      }
+      @if (files().length > 0) {
+        <div class="selected-file" role="status">
+          <div>
+            <strong>{{ files()[0].name }}</strong>
+            <span>{{ originalFileType() || 'Selected evidence' }}</span>
+          </div>
+          <button type="button" (click)="removeOcrFile()">Remove file</button>
+        </div>
+        @if (originalFileType().startsWith('image/') && originalImageUrl()) {
+          <img
+            class="original-image"
+            [src]="originalImageUrl()"
+            alt="Selected original prescription"
+          />
+        } @else if (originalFileType() === 'application/pdf' && originalPdfUrl()) {
+          <iframe
+            class="original-pdf"
+            [src]="originalPdfUrl()"
+            title="Selected original prescription PDF"
+          ></iframe>
+        }
+      }
+      <footer>
+        <button type="button" (click)="useManualEntry()">Enter details manually</button>
+        <button
+          type="button"
+          class="primary"
+          (click)="startOcr()"
+          [disabled]="files().length === 0"
+        >
+          Continue to text review
+        </button>
+      </footer>
+    </article>
+  }
+
+  @if (view() === 'ocr-processing') {
+    <section class="card processing" role="status" aria-live="polite" aria-busy="true">
+      <span class="material-symbols-outlined spinner" aria-hidden="true">progress_activity</span>
+      <h2 tabindex="-1">Preparing prescription review</h2>
+      <p>Keep this page open. Your original file remains selected for comparison.</p>
+      <button type="button" (click)="useManualEntry()" [disabled]="ocrInProgress()">
+        Enter details manually
+      </button>
+    </section>
+  }
+
+  @if (view() === 'ocr-error') {
+    <section class="card workflow-card" aria-labelledby="ocr-error-title">
+      <h2 id="ocr-error-title" tabindex="-1">Text extraction was not completed</h2>
+      <p class="error" role="alert">{{ ocrError() }}</p>
+      <p>
+        Your original file is still selected. Try a clearer typed or printed English copy, or enter
+        the details manually.
+      </p>
+      @if (files().length > 0) {
+        <p class="selected-file-name">
+          Original file: <strong>{{ files()[0].name }}</strong>
+        </p>
+      }
+      <footer>
+        <button type="button" (click)="useManualEntry()">Enter details manually</button>
+        <button type="button" (click)="backToOcrUpload()">Choose another file</button>
+        <button type="button" class="primary" (click)="retryOcr()" [disabled]="ocrInProgress()">
+          Retry extraction
+        </button>
+      </footer>
+    </section>
+  }
+
+  @if (view() === 'form' || view() === 'ocr-review') {
+    <form [formGroup]="form" (ngSubmit)="review()" novalidate class="card workflow-card">
+      @if (view() === 'ocr-review') {
+        <button type="button" class="back" (click)="backToOcrUpload()">← Back to upload</button>
+        <h2 tabindex="-1">Compare and review the prescription</h2>
+        <aside class="notice" role="note">
+          Text extraction is in preview. Enter the prescription details from the original before
+          saving.
+        </aside>
+      } @else {
+        <h2 tabindex="-1">Add prescription details</h2>
+        <p>Enter the information as written on your prescription. Required fields are marked *.</p>
+      }
+      <div [class.comparison]="view() === 'ocr-review'">
+        @if (view() === 'ocr-review') {
+          <section class="original-panel" aria-labelledby="original-prescription-heading">
+            <h3 id="original-prescription-heading">Original prescription</h3>
+            @if (files().length > 0) {
+              <p class="file-name">{{ files()[0].name }}</p>
+            }
+            @if (originalFileType().startsWith('image/') && originalImageUrl()) {
+              <img
+                class="original-image"
+                [src]="originalImageUrl()"
+                alt="Original prescription for comparison"
+              />
+            } @else if (originalFileType() === 'application/pdf' && originalPdfUrl()) {
+              <iframe
+                class="original-pdf"
+                [src]="originalPdfUrl()"
+                title="Original prescription PDF for comparison"
+              ></iframe>
+            } @else {
+              <p class="hint">
+                The original file remains attached. Preview is unavailable in this browser.
+              </p>
+            }
+          </section>
+        }
+        <div [class.draft-panel]="view() === 'ocr-review'">
+          @if (view() === 'ocr-review') {
+            <h3>Editable extracted draft</h3>
+            <p>Check the details against the original and complete all required fields.</p>
+          }
+          <div class="grid">
+            <div>
+              <label for="prescribed-on">Prescription date *</label
+              ><input
+                id="prescribed-on"
+                type="date"
+                formControlName="prescribedOn"
+                [max]="today"
+                [attr.aria-invalid]="fieldError(form.controls.prescribedOn)"
+                aria-describedby="date-error"
+              />
+              @if (fieldError(form.controls.prescribedOn)) {
+                <small id="date-error" class="error"
+                  >Enter a valid date that is not in the future.</small
+                >
+              }
+            </div>
+            <div>
+              <label for="prescriber">Claimed prescriber name *</label
+              ><input
+                id="prescriber"
+                formControlName="prescriber"
+                maxlength="160"
+                [attr.aria-invalid]="fieldError(form.controls.prescriber)"
+                aria-describedby="prescriber-error"
+              />
+              @if (fieldError(form.controls.prescriber)) {
+                <small id="prescriber-error" class="error">Enter the prescriber name.</small>
+              }
+            </div>
+          </div>
+          <p class="hint">Prescriber details are patient-reported and have not been verified.</p>
+          <div>
+            <h3>Medicines</h3>
+            @for (group of medicines; track group; let i = $index) {
+              <fieldset [formGroup]="group">
+                <legend>Medicine {{ i + 1 }}</legend>
+                <div class="grid">
+                  <div>
+                    <label [for]="'medicine-' + i">Medicine name *</label
+                    ><input
+                      [id]="'medicine-' + i"
+                      formControlName="name"
+                      maxlength="160"
+                      [attr.aria-invalid]="fieldError(group.controls.name)"
+                      [attr.aria-describedby]="'medicine-error-' + i"
+                    />
+                    @if (fieldError(group.controls.name)) {
+                      <small [id]="'medicine-error-' + i" class="error"
+                        >Enter the medicine name.</small
+                      >
+                    }
+                  </div>
+                  <div>
+                    <label [for]="'dose-' + i">Dose as written *</label
+                    ><input
+                      [id]="'dose-' + i"
+                      formControlName="dose"
+                      maxlength="200"
+                      [attr.aria-invalid]="fieldError(group.controls.dose)"
+                    />
+                  </div>
+                  <div>
+                    <label [for]="'frequency-' + i">Frequency as written *</label
+                    ><input
+                      [id]="'frequency-' + i"
+                      formControlName="frequency"
+                      maxlength="200"
+                      [attr.aria-invalid]="fieldError(group.controls.frequency)"
+                    />
+                  </div>
+                  <div class="wide">
+                    <label [for]="'instructions-' + i">Additional directions (optional)</label
+                    ><textarea
+                      [id]="'instructions-' + i"
+                      formControlName="instructions"
+                      maxlength="500"
+                      rows="2"
+                    ></textarea>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  (click)="removeMedicine(i)"
+                  [disabled]="medicines.length === 1"
+                  [attr.aria-label]="'Remove medicine ' + (i + 1)"
+                >
+                  Remove medicine
+                </button>
+              </fieldset>
+            }
+          </div>
+          <button type="button" (click)="addMedicine()" [disabled]="medicines.length >= 20">
+            + Add another medicine
+          </button>
+        </div>
+      </div>
+      @if (view() === 'form') {
+        <h3>Supporting evidence</h3>
+        <app-document-upload
+          inputId="prescription-evidence"
+          label="One prescription image or PDF (optional)"
+          [multiple]="false"
+          [files]="files()"
+          (filesChange)="files.set($event)"
+        />
+      }
       <p class="hint">
-        When you confirm, this file will be uploaded and saved to your patient record.
-        Supporting evidence does not clinically verify the prescription.
+        When you confirm, this file will be uploaded and saved to your patient record. Supporting
+        evidence does not clinically verify the prescription.
       </p>
       <label class="confirmation"
         ><input

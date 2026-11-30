@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { A11yModule } from '@angular/cdk/a11y';
 import {
   Component,
@@ -5,7 +6,6 @@ import {
   ElementRef,
   afterRenderEffect,
   computed,
-  effect,
   inject,
   signal,
   viewChild,
@@ -14,6 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { IssueReview, issueProblems } from './prescription-issue.models';
+import { PrescriptionIssueLiveStore } from './prescription-issue-live.store';
 import { PRESCRIPTION_ISSUE } from './prescription-issue.store';
 
 @Component({
@@ -24,7 +25,8 @@ import { PRESCRIPTION_ISSUE } from './prescription-issue.store';
   styleUrl: './prescription-issue.scss',
 })
 export class PrescriptionIssue {
-  private readonly port = inject(PRESCRIPTION_ISSUE);
+  private readonly previewPort = inject(PRESCRIPTION_ISSUE);
+  private readonly livePort = inject(PrescriptionIssueLiveStore, { optional: true });
   private readonly route = inject(ActivatedRoute);
   private readonly roles = inject(ActiveRoleService);
   private readonly destroyRef = inject(DestroyRef);
@@ -73,16 +75,8 @@ export class PrescriptionIssue {
       this.destroyed = true;
       this.request++;
     });
-    effect(() => {
-      if (!this.permitted()) {
-        this.request++;
-        this.review.set(null);
-        this.dialog.set(false);
-        this.resetReview();
-        this.message.set('');
-        this.actionError.set('');
-        this.state.set('denied');
-      }
+    this.roles.workspaceChanges$.pipe(takeUntilDestroyed()).subscribe(() => {
+      void this.load();
     });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(() => {
       void this.load();
@@ -90,6 +84,15 @@ export class PrescriptionIssue {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(() => {
       void this.load();
     });
+  }
+
+  get isPreview(): boolean {
+    const { paramMap, queryParamMap } = this.route.snapshot;
+    const id = paramMap.get('id');
+    return (
+      id === 'sample-order' ||
+      (id?.startsWith('sample-') === true && queryParamMap.get('preview') === 'ready')
+    );
   }
 
   async load(): Promise<void> {
@@ -104,12 +107,13 @@ export class PrescriptionIssue {
       return;
     }
     this.state.set('loading');
-    const preview = this.route.snapshot.queryParamMap.get('preview');
+    const preview = this.isPreview ? this.route.snapshot.queryParamMap.get('preview') : null;
     // Explicit synthetic QA scenarios; never use query parameters as real permissions.
     if (preview === 'loading') return;
     try {
       if (preview === 'error') throw new Error('Preview failure');
-      let result = await this.port.load(this.route.snapshot.paramMap.get('id') ?? 'sample-order');
+      const id = this.route.snapshot.paramMap.get('id') ?? '';
+      let result = this.isPreview ? await this.previewPort.load(id) : await this.livePort!.load(id);
       if (!this.current(request)) return;
       if (preview === 'empty') result = null;
       if (result) {
@@ -119,8 +123,12 @@ export class PrescriptionIssue {
       }
       this.review.set(result);
       this.state.set(result ? 'ready' : 'empty');
-    } catch {
-      if (this.current(request)) this.state.set('error');
+    } catch (error) {
+      if (!this.current(request)) return;
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      this.state.set(
+        status === 401 || status === 403 ? 'denied' : status === 404 ? 'empty' : 'error',
+      );
     }
   }
 
@@ -149,19 +157,37 @@ export class PrescriptionIssue {
     this.saving.set(true);
     this.actionError.set('');
     try {
-      if (this.route.snapshot.queryParamMap.get('preview') === 'issue-error')
+      if (this.isPreview && this.route.snapshot.queryParamMap.get('preview') === 'issue-error')
         throw new Error('Preview failure');
-      const result = await this.port.issue(id);
+      const result = this.isPreview
+        ? await this.previewPort.issue(id)
+        : await this.livePort!.issue(id, this.review()!.version);
       if (!this.current(request)) return;
       if (result.id !== id || result.source !== 'doctor' || result.status !== 'active')
         throw new Error('Invalid result');
       this.review.set(result);
       this.dialog.set(false);
       this.message.set(
-        'Sample prescription is active in this preview. No clinical order was issued.',
+        this.isPreview
+          ? 'Sample prescription is active in this preview. No clinical order was issued.'
+          : 'Prescription issued and active.',
       );
-    } catch {
-      if (this.current(request))
+    } catch (error) {
+      if (!this.current(request)) return;
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      if (!this.isPreview) {
+        const messages: Record<number, string> = {
+          401: 'Your session has expired. Sign in again to continue.',
+          403: 'Issuance denied. Current consultation permission and prescription access are required.',
+          404: 'This prescription is no longer available.',
+          409: 'This prescription has changed or cannot be issued. Reload and review the latest version.',
+          422: 'Complete the prescription details in the draft editor before issuing.',
+        };
+        this.actionError.set(
+          messages[status] ??
+            'Issuance could not be confirmed. Reload the prescription to check its saved status.',
+        );
+      } else
         this.actionError.set(
           'Unable to issue the sample prescription. No success has been confirmed. Try again or cancel.',
         );

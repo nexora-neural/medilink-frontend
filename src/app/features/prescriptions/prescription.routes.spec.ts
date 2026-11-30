@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ActiveRoleService } from '../../core/context/active-role.service';
+import { PrescriptionIssue } from '../doctors/pages/prescription-issue/prescription-issue';
 import { PrescriptionDetail } from './pages/prescription-detail/prescription-detail';
 import { PrescriptionEditor } from './pages/prescription-editor/prescription-editor';
 import { PrescriptionList } from './pages/prescription-list/prescription-list';
@@ -175,7 +176,21 @@ describe('Prescription preview routing', () => {
 
     expect(text()).toContain('Renewal draft only.');
     expect(text()).toContain('Review and issue preview');
-    expect(harness.routeNativeElement!.querySelector('a[href*="/issue"]')).not.toBeNull();
+    const issueLink =
+      harness.routeNativeElement!.querySelector<HTMLAnchorElement>('a[href*="/issue"]')!;
+    const issue = await harness.navigateByUrl(issueLink.getAttribute('href')!, PrescriptionIssue);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(issue.review()?.id).toBe(renewal.id);
+    expect(text()).toContain('Draft · sample');
+    for (const item of renewal.items) issue.markItem(item.id, true);
+    issue.acknowledged.set(true);
+    issue.openConfirmation();
+    expect(store.find(renewal.id)?.status).toBe('draft');
+
+    await issue.confirmIssue();
+    expect(store.find(renewal.id)?.status).toBe('active');
   });
 
   it.each(['', '/sample-draft-01', '/sample-draft-01/edit'])(
