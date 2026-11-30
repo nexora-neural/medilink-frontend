@@ -106,6 +106,7 @@ export class FhirExports implements OnInit, OnDestroy {
 
   async exportPatient(): Promise<void> {
     const context = ++this.contextVersion;
+    this.cancelBatchExport();
     this.patientResult.set(null);
     this.patientMessage.set('');
     const id = this.patientId().trim();
@@ -208,11 +209,11 @@ export class FhirExports implements OnInit, OnDestroy {
     } catch (error) {
       if (context !== this.contextVersion) return;
       const failure = fhirExportFailure(error);
-      this.itemResults.set({});
-      this.listMessage.set(failure.message);
       if (failure.state === 'denied' || failure.state === 'expired') {
-        this.prescriptions.set([]);
-        this.listState.set(failure.state);
+        this.clearForAccessFailure(failure.state, failure.message);
+      } else {
+        this.itemResults.set({});
+        this.listMessage.set(failure.message);
       }
     } finally {
       if (context === this.contextVersion) {
@@ -233,11 +234,19 @@ export class FhirExports implements OnInit, OnDestroy {
   private clearForAccessFailure(state: string, message: string): void {
     if (state !== 'denied' && state !== 'expired') return;
     this.contextVersion++;
+    this.cancelBatchExport();
     this.patientResult.set(null);
+    this.patientState.set(state as ExportState);
+    this.patientMessage.set(message);
     this.itemResults.set({});
+    this.itemMessages.set({});
     this.prescriptions.set([]);
     this.listState.set(state as ExportState);
     this.listMessage.set(message);
+  }
+
+  private cancelBatchExport(): void {
+    this.exportingEligibleItems.set(false);
     this.busyItemIds.set([]);
   }
 

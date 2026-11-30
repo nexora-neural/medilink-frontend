@@ -172,6 +172,60 @@ describe('FhirExports', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Synthetic medicine');
   });
 
+  it('clears all displayed FHIR resources when a batch export session expires', async () => {
+    await setup();
+    await vi.waitFor(() => expect(page.listState()).toBe('ready'));
+    await page.exportPatient();
+    page.itemResults.set({ [doctorItemId]: medicationResource });
+    page.itemMessages.set({ [doctorItemId]: 'A previous item error' });
+    api.medicationRequest.mockRejectedValueOnce(new HttpErrorResponse({ status: 401 }));
+
+    await page.exportAllEligible();
+
+    expect(page.patientResult()).toBeNull();
+    expect(page.patientState()).toBe('expired');
+    expect(page.patientMessage()).toContain('session expired');
+    expect(page.itemResults()).toEqual({});
+    expect(page.itemMessages()).toEqual({});
+    expect(page.prescriptions()).toEqual([]);
+    expect(page.listState()).toBe('expired');
+    expect(page.listMessage()).toContain('session expired');
+    expect(page.exportingEligibleItems()).toBe(false);
+    expect(page.busyItemIds()).toEqual([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Synthetic medicine');
+  });
+
+  it('recovers batch controls when Patient export starts during a batch', async () => {
+    await setup();
+    await vi.waitFor(() => expect(page.listState()).toBe('ready'));
+    let resolveBatch!: (resource: typeof medicationResource) => void;
+    api.medicationRequest.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveBatch = resolve;
+        }),
+    );
+
+    const batch = page.exportAllEligible();
+    expect(page.exportingEligibleItems()).toBe(true);
+    expect(page.busyItemIds()).toEqual([doctorItemId]);
+
+    await page.exportPatient();
+
+    expect(page.patientResult()).toEqual(patientResource);
+    expect(page.exportingEligibleItems()).toBe(false);
+    expect(page.busyItemIds()).toEqual([]);
+
+    resolveBatch(medicationResource);
+    await batch;
+
+    expect(page.patientResult()).toEqual(patientResource);
+    expect(page.itemResults()).toEqual({});
+    expect(page.exportingEligibleItems()).toBe(false);
+    expect(page.busyItemIds()).toEqual([]);
+  });
+
   it('clears a prior Patient resource after an export service failure', async () => {
     await setup();
     await page.exportPatient();
