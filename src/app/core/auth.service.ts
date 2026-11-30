@@ -169,6 +169,26 @@ export class AuthService {
     return this.authorizedRequest<T>('GET', path);
   }
 
+  getAuthorizedFhir<T>(path: string): Promise<T> {
+    return this.authorizationHeaders().then(({ url, headers }) => {
+      const apiPrefix = '/api/v1';
+      const apiBaseUrl = url.replace(/\/+$/, '');
+      if (!apiBaseUrl.endsWith(apiPrefix)) {
+        throw new Error('FHIR exports require an API base URL ending in /api/v1.');
+      }
+
+      const fhirBaseUrl = apiBaseUrl.slice(0, -apiPrefix.length);
+      const resourcePath = path.replace(/^\/+/, '');
+      return firstValueFrom(
+        this.http
+          .get<T>(`${fhirBaseUrl}/fhir/r4/${resourcePath}`, {
+            headers: { ...headers, Accept: 'application/fhir+json' },
+          })
+          .pipe(timeout(10000)),
+      );
+    });
+  }
+
   postAuthorized<T>(path: string, body: unknown): Promise<T> {
     return this.authorizedRequest<T>('POST', path, body);
   }

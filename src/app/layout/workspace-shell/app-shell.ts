@@ -49,6 +49,7 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
       path: '/workspace/patient/medicine-schedule',
     },
     { label: 'Prescriptions', icon: 'prescriptions', path: '/workspace/patient/prescriptions' },
+    { label: 'FHIR exports', icon: 'data_object', path: '/workspace/fhir-exports' },
     {
       label: 'Prescription sharing',
       icon: 'share',
@@ -85,6 +86,7 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
     { label: 'Overview', icon: 'dashboard', path: '/workspace/doctor/dashboard' },
     { label: 'Medicine catalogue', icon: 'medication', path: '/workspace/doctor/medicines' },
     { label: 'Patients', icon: 'group', path: '/workspace/doctor/patients' },
+    { label: 'FHIR exports', icon: 'data_object', path: '/workspace/fhir-exports' },
     { label: 'My QR code', icon: 'qr_code_2', path: '/workspace/doctor/qr' },
     { label: 'Verification', icon: 'verified_user', path: '/workspace/professional-verification' },
     { label: 'Notifications', icon: 'notifications', path: '/workspace/doctor/notifications' },

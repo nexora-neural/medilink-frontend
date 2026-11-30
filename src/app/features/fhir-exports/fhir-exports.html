@@ -1,0 +1,132 @@
+<main class="fhir-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">FHIR R4 · 4.0.1</p>
+      <h1>Limited FHIR exports</h1>
+      <p>
+        Load saved prescription items, then request the supported Patient and MedicationRequest
+        resources from the MediLink backend.
+      </p>
+    </div>
+    <span class="role-badge">{{ activeRole() }}</span>
+  </header>
+
+  <section class="panel" aria-labelledby="fhir-patient-heading">
+    <div class="section-heading">
+      <div>
+        <h2 id="fhir-patient-heading">Patient resource</h2>
+        <p>Patients can export their own record. Doctors need a current history grant.</p>
+      </div>
+    </div>
+
+    <label for="fhir-patient-id">Patient ID</label>
+    <input
+      id="fhir-patient-id"
+      name="patientId"
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+      [value]="patientId()"
+      [disabled]="listState() === 'loading' || patientState() === 'loading'"
+      (input)="patientId.set($any($event.target).value); patientChanged()"
+      placeholder="Patient UUID"
+    />
+
+    <div class="actions">
+      <button type="button" [disabled]="patientState() === 'loading'" (click)="exportPatient()">
+        {{ patientState() === 'loading' ? 'Loading…' : 'Export Patient' }}
+      </button>
+      <button
+        class="secondary"
+        type="button"
+        [disabled]="listState() === 'loading'"
+        (click)="loadPrescriptions()"
+      >
+        {{ listState() === 'loading' ? 'Loading items…' : 'Load saved prescription items' }}
+      </button>
+    </div>
+
+    @if (patientMessage()) {
+      <p class="status-message" [class.error]="patientState() === 'denied' || patientState() === 'expired' || patientState() === 'invalid' || patientState() === 'error'" role="status" aria-live="polite">
+        {{ patientMessage() }}
+      </p>
+    }
+
+    @if (patientResult(); as resource) {
+      <pre class="resource-json" aria-label="FHIR Patient JSON">{{ resource | json }}</pre>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="fhir-medication-heading" [attr.aria-busy]="listState() === 'loading'">
+    <div class="section-heading">
+      <div>
+        <h2 id="fhir-medication-heading">MedicationRequest resources</h2>
+        <p>Each prescription item is exported separately. Patient-source items remain unavailable.</p>
+      </div>
+      @if (prescriptions().length) {
+        <button
+          type="button"
+          [disabled]="exportingEligibleItems() || listState() === 'loading'"
+          (click)="exportAllEligible()"
+        >
+          {{ exportingEligibleItems() ? 'Exporting…' : 'Export all eligible items' }}
+        </button>
+      }
+    </div>
+
+    @if (listMessage()) {
+      <p class="status-message" [class.error]="listState() === 'denied' || listState() === 'expired' || listState() === 'invalid' || listState() === 'error'" role="status" aria-live="polite">
+        {{ listMessage() }}
+      </p>
+    }
+
+    @if (listState() === 'loading') {
+      <p role="status">Loading saved prescription items from the backend…</p>
+    } @else if (listState() === 'empty') {
+      <p>No saved prescription items were returned.</p>
+    } @else if (listState() === 'ready') {
+      @for (prescription of prescriptions(); track prescription.prescription.id) {
+        <article class="prescription-card">
+          <div class="prescription-heading">
+            <div>
+              <h3>{{ prescription.prescription.prescriber_user_id ? 'Prescription' : 'Saved prescription' }}</h3>
+              <p>{{ statusLabel(prescription.prescription.source) }} · {{ prescription.prescription.status }}</p>
+            </div>
+            <span>{{ prescription.items.length }} item(s)</span>
+          </div>
+
+          @for (item of prescription.items; track item.id) {
+            <div class="item-row">
+              <div class="item-details">
+                <strong>{{ item.medicine_name_snapshot }}</strong>
+                <span>{{ item.dose_text || 'Dose not specified' }} · {{ item.frequency || 'Frequency not specified' }}</span>
+                <small>Item ID: {{ item.id }}</small>
+              </div>
+              <button
+                class="secondary"
+                type="button"
+                [disabled]="busyItemIds().includes(item.id) || listState() === 'loading'"
+                (click)="exportMedicationRequest(item.id)"
+              >
+                {{ busyItemIds().includes(item.id) ? 'Loading…' : 'Export item' }}
+              </button>
+            </div>
+
+            @if (itemMessages()[item.id]) {
+              <p class="status-message error" role="status" aria-live="polite">{{ itemMessages()[item.id] }}</p>
+            }
+            @if (itemResults()[item.id]; as resource) {
+              <pre class="resource-json" [attr.aria-label]="'FHIR MedicationRequest ' + item.id">{{ resource | json }}</pre>
+            }
+          }
+        </article>
+      }
+    }
+  </section>
+
+  <p class="privacy-note">
+    Exports are fetched from saved backend data and kept only in the current page memory. Refreshing
+    reloads the account and prescription data; this client does not save FHIR payloads in browser
+    storage. The backend enforces ownership, doctor verification and current access grants.
+  </p>
+</main>
