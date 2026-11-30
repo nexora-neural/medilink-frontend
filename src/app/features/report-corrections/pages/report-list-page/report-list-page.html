@@ -2,43 +2,26 @@
   <div>
     <h1>{{ isPatient ? 'Medical reports' : 'Uploaded reports' }}</h1>
 
-    <p *ngIf="isPatient">
-      Find reports shared with you or added by you.
-    </p>
+    <p *ngIf="isPatient">Find reports shared with you or added by you.</p>
 
-    <p *ngIf="!isPatient">
-      Reports published by {{ s.laboratory }} in this session.
-    </p>
+    <p *ngIf="!isPatient">Reports published by {{ s.laboratory }}.</p>
   </div>
 
-  <a
-    *ngIf="isPatient"
-    class="button secondary"
-    routerLink="/workspace/patient/report-uploads"
-  >
+  <a *ngIf="isPatient" class="button secondary" routerLink="/workspace/patient/report-uploads">
     Upload / download reports
   </a>
 
   <div *ngIf="!isPatient" class="actions" style="margin-top: 0">
-    <a
-      class="button secondary"
-      routerLink="/workspace/lab-staff/report-uploads"
-    >
+    <a class="button secondary" routerLink="/workspace/lab-staff/report-uploads">
       Upload / download reports
     </a>
-    <a class="button primary" [routerLink]="requestRoute">
-      + Find request
-    </a>
+    <a class="button primary" [routerLink]="requestRoute"> + Find request </a>
   </div>
 </div>
 
 <section class="panel">
   <p class="empty" *ngIf="!s.reports.length">
-    {{
-      isPatient
-        ? 'No reports found.'
-        : 'No reports have been published yet.'
-    }}
+    {{ isPatient ? 'No reports found.' : 'No reports have been published yet.' }}
   </p>
 
   <button
@@ -50,7 +33,7 @@
     <span class="icon material-symbols-outlined">description</span>
 
     <span class="grow">
-      <strong>{{ report.type }} · v{{ report.version }}</strong>
+      <strong>{{ report.type }}</strong>
 
       <small *ngIf="isPatient">
         {{ report.date }}
@@ -72,3 +55,23 @@
     →
   </button>
 </section>
+
+<nav class="actions" aria-label="Report pages">
+  <button
+    class="button secondary"
+    type="button"
+    (click)="s.loadPage(s.page - 1)"
+    [disabled]="s.loading || s.pending || s.page <= 1"
+  >
+    Previous
+  </button>
+  <span>Page {{ s.page }} | {{ s.total }} reports</span>
+  <button
+    class="button secondary"
+    type="button"
+    (click)="s.loadPage(s.page + 1)"
+    [disabled]="s.loading || s.pending || s.page * 20 >= s.total"
+  >
+    Next
+  </button>
+</nav>

@@ -20,8 +20,7 @@ export class ReportWithdrawalPage {
     inject(ActivatedRoute)
       .paramMap.pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((params) => {
-        this.s.select(params.get('id') ?? '');
-        this.s.resetDraft();
+        void this.s.open(params.get('id') ?? '');
       });
   }
   canLeave(): boolean {
