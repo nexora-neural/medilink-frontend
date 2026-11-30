@@ -3,58 +3,46 @@
     <div>
       <p class="eyebrow">PATIENT WORKSPACE</p>
       <h1 id="schedule-title">Medicine schedule</h1>
-      <p class="subtitle">Review your prescribed medicines and daily dose times.</p>
+      <p class="subtitle">
+        Review clinician-entered reminder suggestions and confirm the daily times you want to use.
+      </p>
     </div>
   </header>
 
-  <div class="preview-notice" role="note">
+  <div class="information-notice" role="note">
     <span class="material-symbols-outlined" aria-hidden="true">info</span>
     <p>
-      Demonstration schedule using sample data. Changes are temporary and are not sent to your
-      doctor.
+      Reminder times are separate from your prescription. Confirming or changing them will not
+      change your prescribed dose, frequency or instructions.
     </p>
   </div>
 
-  <section class="date-panel" aria-labelledby="date-heading">
+  <section class="date-panel" aria-label="Schedule timezone">
     <div>
-      <h2 id="date-heading">Daily schedule</h2>
-      <p>Select a date to review your dose records.</p>
+      <h2>Your daily schedules</h2>
+      <p>Times are interpreted in {{ timezone }}.</p>
     </div>
-
-    <label for="schedule-date">Schedule date</label>
-    <input id="schedule-date" type="date" [value]="selectedDate()" (change)="changeDate($event)" />
-
-    <p class="timezone">
-      <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-      Timezone: {{ timezone }}
-    </p>
   </section>
 
-  <section class="summary-grid" aria-label="Schedule summary">
-    <article class="summary-card">
-      <span>Scheduled medicines</span>
-      <strong>{{ schedules().length }}</strong>
-      <small>Sample prescriptions</small>
-    </article>
-
-    <article class="summary-card">
-      <span>Active schedules</span>
-      <strong>{{ activeCount() }}</strong>
-      <small>Currently active</small>
-    </article>
-
-    <article class="summary-card">
-      <span>Paused schedules</span>
-      <strong>{{ pausedCount() }}</strong>
-      <small>Temporarily paused</small>
-    </article>
-
-    <article class="summary-card">
-      <span>Daily dose times</span>
-      <strong>{{ totalDoses() }}</strong>
-      <small>Across sample medicines</small>
-    </article>
-  </section>
+  @if (pageState() === 'ready') {
+    <section class="summary-grid" aria-label="Schedule summary">
+      <article class="summary-card">
+        <span>Prescription items</span>
+        <strong>{{ prescriptionItems().length }}</strong>
+        <small>Loaded from your account</small>
+      </article>
+      <article class="summary-card">
+        <span>Saved schedules</span>
+        <strong>{{ activeScheduleCount() }}</strong>
+        <small>Current reminder schedules</small>
+      </article>
+      <article class="summary-card">
+        <span>Awaiting confirmation</span>
+        <strong>{{ awaitingConfirmationCount() }}</strong>
+        <small>Daily fixed-time items</small>
+      </article>
+    </section>
+  }
 
   @if (message()) {
     <p class="success-message" role="status">{{ message() }}</p>
@@ -67,244 +55,296 @@
   @if (pageState() === 'loading') {
     <app-ui-state
       kind="loading"
-      title="Loading medicine schedule"
-      description="Please wait while the schedule is prepared."
+      title="Loading prescriptions and schedules"
+      description="The latest information is being retrieved from your account."
+    />
+  } @else if (pageState() === 'denied') {
+    <app-ui-state
+      kind="error"
+      title="Patient access required"
+      description="Sign in with your active patient account to view and confirm reminder schedules."
     />
   } @else if (pageState() === 'error') {
     <app-ui-state
       kind="error"
-      title="Schedule unavailable"
-      description="The schedule could not be displayed."
+      title="Schedule information unavailable"
+      description="No cached schedule is being shown. Check your connection and try again."
       actionLabel="Try again"
       (action)="retry()"
     />
-  } @else if (pageState() === 'empty' || schedules().length === 0) {
+  } @else if (prescriptionItems().length === 0) {
     <app-ui-state
       kind="empty"
-      title="No scheduled medicines"
-      description="There are no medicines in this demonstration schedule."
+      title="No prescription items found"
+      description="Active prescriptions will appear here after they have been issued to your account."
     />
   } @else {
     <section class="medicines-section" aria-labelledby="medicines-heading">
       <div class="section-heading">
         <div>
-          <h2 id="medicines-heading">Your medicines</h2>
-          <p>Review each medicine and its scheduled dose times.</p>
+          <h2 id="medicines-heading">Prescription items</h2>
+          <p>Clinical directions are displayed as issued and cannot be changed here.</p>
         </div>
+        <button type="button" class="secondary-button" (click)="retry()">Reload from server</button>
       </div>
 
       <div class="medicine-list">
-        @for (medicine of schedules(); track medicine.id) {
+        @for (entry of prescriptionItems(); track entry.item.id) {
+          @let item = entry.item;
+          @let schedule = currentSchedule(item.id);
+          @let key = selectionKey(item.id, schedule);
           <article class="medicine-card">
             <div class="medicine-header">
               <div class="medicine-title">
                 <span class="medicine-icon material-symbols-outlined" aria-hidden="true">
                   medication
                 </span>
-
                 <div>
-                  <h3>{{ medicine.medicineName }}</h3>
-                  <p>{{ medicine.strength }} · {{ medicine.dosage }}</p>
+                  <h3>{{ item.medicine_name_snapshot }}</h3>
+                  <p>{{ item.dose_text }}{{ item.route ? ' · ' + item.route : '' }}</p>
                 </div>
               </div>
-
               <span
                 class="status-pill"
-                [class.active]="medicine.status === 'active'"
-                [class.paused]="medicine.status === 'paused'"
+                [class.active]="entry.prescription.status === 'active'"
+                [class.paused]="entry.prescription.status !== 'active'"
               >
-                {{ medicine.status }}
+                {{ entry.prescription.status }} prescription
               </span>
             </div>
 
-            <div class="medicine-details">
+            <dl class="medicine-details">
               <div>
-                <span>Instructions</span>
-                <p>{{ medicine.instructions }}</p>
+                <dt>Prescribed frequency</dt>
+                <dd>{{ item.frequency }}{{ item.is_prn ? ' · As needed' : '' }}</dd>
               </div>
-
               <div>
-                <span>Prescribed by</span>
-                <p>{{ medicine.prescribedBy }}</p>
+                <dt>Course dates</dt>
+                <dd>
+                  {{ entry.prescription.starts_on ?? 'Start date not specified' }}
+                  @if (entry.prescription.ends_on) {
+                    to {{ entry.prescription.ends_on }}
+                  }
+                </dd>
               </div>
-
-              <div>
-                <span>Start date</span>
-                <p>{{ medicine.startDate | date: 'mediumDate' }}</p>
+              <div class="instructions-detail">
+                <dt>Clinical instructions</dt>
+                <dd>{{ item.instructions || 'No additional instructions.' }}</dd>
               </div>
+            </dl>
 
-              <div>
-                <span>End date</span>
-                <p>{{ medicine.endDate ? (medicine.endDate | date: 'mediumDate') : 'Ongoing' }}</p>
-              </div>
-            </div>
+            @if (schedule) {
+              <section class="saved-schedule" aria-label="Saved reminder schedule">
+                <div>
+                  <h4>Saved reminder times</h4>
+                  <p>{{ formatTimes(schedule) }} · {{ schedule.schedule.timezone }}</p>
+                  <small>Confirmed {{ schedule.schedule.confirmed_at | date: 'medium' }}</small>
+                </div>
+                <span class="status-pill" [class.active]="schedule.schedule.status === 'active'">
+                  {{ schedule.schedule.status }}
+                </span>
+              </section>
 
-            <div class="dose-section">
-              <h4>Scheduled dose times</h4>
-
-              @for (dose of medicine.doseTimes; track dose.id) {
-                <div class="dose-row">
-                  <div class="dose-time">
-                    <span class="material-symbols-outlined" aria-hidden="true"> schedule </span>
-
-                    <div>
-                      <strong>{{ dose.time }}</strong>
-                      <small>{{ dose.label }}</small>
-                    </div>
-                  </div>
-
-                  <label class="time-input-label" [for]="'time-' + dose.id"> Replace time </label>
-
-                  <input
-                    class="time-input"
-                    [id]="'time-' + dose.id"
-                    type="time"
-                    [value]="dose.time"
-                    [disabled]="medicine.status !== 'active'"
-                    (change)="replaceTime(medicine.id, dose.id, $any($event.target).value)"
-                  />
+              @if (!isEditing(schedule)) {
+                <div class="medicine-actions">
+                  @if (schedule.schedule.status === 'active') {
+                    <button
+                      type="button"
+                      class="secondary-button"
+                      (click)="beginStatusChange(schedule, 'paused')"
+                    >
+                      Pause reminders
+                    </button>
+                  } @else if (schedule.schedule.status === 'paused') {
+                    <button
+                      type="button"
+                      class="secondary-button"
+                      (click)="beginStatusChange(schedule, 'active')"
+                    >
+                      Resume reminders
+                    </button>
+                  }
                 </div>
               }
-            </div>
 
+              @if (pendingStatusAction()?.schedule?.schedule?.id === schedule.schedule.id) {
+                <section class="confirmation-panel" aria-label="Confirm schedule status change">
+                  <h4>
+                    {{ pendingStatusAction()?.status === 'paused' ? 'Pause reminders' : 'Resume reminders' }}
+                  </h4>
+                  <p>
+                    This changes reminder delivery only. Your confirmed times and prescription
+                    directions remain unchanged.
+                  </p>
+                  <label class="reason-field">
+                    Reason for this change
+                    <textarea
+                      rows="3"
+                      maxlength="1000"
+                      [value]="statusReason()"
+                      (input)="setStatusReason($any($event.target).value)"
+                    ></textarea>
+                  </label>
+                  <div class="medicine-actions">
+                    <button type="button" class="secondary-button" (click)="cancelStatusChange()">
+                      Keep current status
+                    </button>
+                    <button
+                      type="button"
+                      class="primary-button"
+                      [disabled]="!canConfirmStatusChange(schedule)"
+                      (click)="confirmStatusChange(schedule)"
+                    >
+                      @if (savingKeys().includes(key)) {
+                        Saving...
+                      } @else {
+                        Confirm status change
+                      }
+                    </button>
+                  </div>
+                </section>
+              }
 
-            <div class="medicine-actions">
-              @if (medicine.status === 'active') {
+              @if (schedule.schedule.status === 'active' && !isEditing(schedule)) {
                 <button
-                  #scheduleAction
-                  [attr.data-medicine-id]="medicine.id"
-                  data-action="pause"
                   type="button"
-                  class="secondary-button pause-button"
-                  (click)="pause(medicine.id)"
+                  class="secondary-button"
+                  (click)="beginReplacement(entry, schedule)"
                 >
-                  <span class="material-symbols-outlined" aria-hidden="true">pause</span>
-                  Pause schedule
-                </button>
-              } @else if (medicine.status === 'paused') {
-                <button
-                  #scheduleAction
-                  [attr.data-medicine-id]="medicine.id"
-                  data-action="resume"
-                  type="button"
-                  class="secondary-button resume-button"
-                  (click)="resume(medicine.id)"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>
-                  Resume schedule
+                  Change reminder times
                 </button>
               }
 
-              @if (medicine.status === 'active') {
-                @if (isScheduleConfirmed(medicine.id)) {
-                  <span class="confirmation-status" role="status">
-        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-        Schedule reviewed
-      </span>
+              @if (isEditing(schedule)) {
+                <div class="confirmation-panel">
+                  <h4>Choose replacement reminder times</h4>
+                  <p>These times will replace the reminder schedule after you confirm them.</p>
+                  <div class="time-grid">
+                    @for (slot of slots(entry); track slot) {
+                      <label [for]="'replace-' + item.id + '-' + slot">
+                        Daily reminder {{ slot + 1 }}
+                      </label>
+                      <input
+                        [id]="'replace-' + item.id + '-' + slot"
+                        type="time"
+                        [value]="selectedTime(key, slot)"
+                        (input)="setSelectedTime(key, slot, $any($event.target).value)"
+                      />
+                    }
+                  </div>
+                  <label class="confirm-check">
+                    <input
+                      type="checkbox"
+                      [checked]="confirmedTimes()[key] === true"
+                      (change)="setConfirmed(key, $any($event.target).checked)"
+                    />
+                    I confirm these reminder times. My prescription directions stay unchanged.
+                  </label>
+                  <div class="medicine-actions">
+                    <button
+                      type="button"
+                      class="secondary-button"
+                      (click)="cancelReplacement(schedule.schedule.id)"
+                    >
+                      Keep current times
+                    </button>
+                    <button
+                      type="button"
+                      class="primary-button"
+                      [disabled]="!canSubmit(entry, key)"
+                      (click)="replaceSchedule(entry, schedule)"
+                    >
+                      @if (savingKeys().includes(key)) {
+                        Saving...
+                      } @else {
+                        Confirm replacement
+                      }
+                    </button>
+                  </div>
+                </div>
+              }
+            } @else if (canStartSchedule(entry)) {
+              <section class="confirmation-panel" aria-label="Confirm daily reminder schedule">
+                <h4>Confirm daily reminder times</h4>
+                @if (item.suggested_reminder_times?.length) {
+                  <p class="suggestion-note">
+                    Suggested by the prescribing clinician. Review and adjust these times before
+                    confirming.
+                  </p>
                 } @else {
-                  <button
-                    type="button"
-                    class="primary-button"
-                    (click)="confirmSchedule(medicine.id)"
-                  >
-                    Confirm schedule
-                  </button>
+                  <p class="suggestion-note">
+                    No times were suggested by the prescriber. Choose reminder times that work for
+                    you; this will not change the prescription.
+                  </p>
                 }
-              }
-            </div>
+                <div class="time-grid">
+                  @for (slot of slots(entry); track slot) {
+                    <label [for]="'new-' + item.id + '-' + slot">
+                      Daily reminder {{ slot + 1 }}
+                    </label>
+                    <input
+                      [id]="'new-' + item.id + '-' + slot"
+                      type="time"
+                      [value]="selectedTime(key, slot)"
+                      (input)="setSelectedTime(key, slot, $any($event.target).value)"
+                    />
+                  }
+                </div>
+                <label class="confirm-check">
+                  <input
+                    type="checkbox"
+                    [checked]="confirmedTimes()[key] === true"
+                    (change)="setConfirmed(key, $any($event.target).checked)"
+                  />
+                  I reviewed and confirm these reminder times. They do not change my prescribed
+                  dose, frequency or instructions.
+                </label>
+                <button
+                  type="button"
+                  class="primary-button"
+                  [disabled]="!canSubmit(entry, key)"
+                  (click)="confirmNewSchedule(entry)"
+                >
+                  @if (savingKeys().includes(key)) {
+                    Saving...
+                  } @else {
+                    Confirm reminder schedule
+                  }
+                </button>
+              </section>
+            } @else if (entry.prescription.status === 'active' && item.is_prn) {
+              <p class="unavailable-note">
+                Fixed-time reminders are not available for as-needed (PRN) directions.
+              </p>
+            } @else if (
+              entry.prescription.status === 'active' && entry.requiredDailyTimes === null
+            ) {
+              <p class="unavailable-note">
+                This instruction is not a supported daily fixed-time schedule. The prescription has
+                not been changed.
+              </p>
+            } @else if (entry.prescription.status !== 'active') {
+              <p class="unavailable-note">
+                A reminder schedule can be confirmed only for an active issued prescription.
+              </p>
+            } @else {
+              <p class="unavailable-note">This prescription course has ended.</p>
+            }
 
+            @if (scheduleHistory(item.id).length > 0) {
+              <details class="schedule-history">
+                <summary>Previous reminder schedules</summary>
+                @for (previous of scheduleHistory(item.id); track previous.schedule.id) {
+                  <p>
+                    {{ formatTimes(previous) }} · {{ previous.schedule.status }} ·
+                    {{ previous.schedule.confirmed_at | date: 'medium' }}
+                  </p>
+                }
+              </details>
+            }
           </article>
         }
       </div>
     </section>
   }
-
-  <section class="occurrences-section" aria-labelledby="occurrences-heading">
-    <div class="section-heading">
-      <div>
-        <h2 id="occurrences-heading">Dose records</h2>
-        <p>Patient-reported dose information for {{ selectedDate() }}.</p>
-      </div>
-    </div>
-
-    <div class="dose-summary" aria-label="Dose report summary">
-      <span
-        >Reported taken: <strong>{{ takenCount() }}</strong></span
-      >
-      <span
-        >Reported skipped: <strong>{{ skippedCount() }}</strong></span
-      >
-    </div>
-
-    @if (selectedDateOccurrences().length === 0) {
-      <app-ui-state
-        kind="empty"
-        title="No dose records for this date"
-        description="There are no sample dose occurrences for the selected date."
-      />
-    } @else {
-      <div class="occurrence-list">
-        @for (occurrence of selectedDateOccurrences(); track occurrence.id) {
-          <article class="occurrence-card">
-            <div class="occurrence-info">
-              <strong>{{ occurrence.scheduledTime }}</strong>
-              <span>{{ occurrence.timezone }}</span>
-              <span class="occurrence-status" [attr.data-status]="occurrence.status">
-                {{ occurrence.status }}
-              </span>
-            </div>
-
-            @if (occurrence.reminderSnoozedUntil) {
-              <p class="snooze-info">
-                Reminder snoozed until
-                {{ occurrence.reminderSnoozedUntil | date: 'shortTime' }}
-              </p>
-            }
-
-            @if (
-              occurrence.status !== 'taken' &&
-              occurrence.status !== 'skipped' &&
-              occurrence.status !== 'cancelled'
-            ) {
-              <div class="occurrence-actions">
-                <button
-                  type="button"
-                  class="secondary-button"
-                  (click)="snoozeOccurrence(occurrence.id)"
-                >
-                  Snooze 10 minutes
-                </button>
-
-                <button
-                  type="button"
-                  class="primary-button"
-                  (click)="reportDose(occurrence.id, 'taken')"
-                >
-                  Report taken
-                </button>
-
-                <button
-                  type="button"
-                  class="secondary-button"
-                  (click)="reportDose(occurrence.id, 'skipped')"
-                >
-                  Report skipped
-                </button>
-              </div>
-            }
-
-            @if (occurrence.reportedAt) {
-              <p class="reported-time">Reported at {{ occurrence.reportedAt | date: 'short' }}</p>
-            }
-          </article>
-        }
-      </div>
-    }
-  </section>
-
-  <p class="safety-note">
-    Schedule information is for demonstration only. Pausing or changing a displayed time does not
-    modify a prescription or notify your healthcare professional. Dose statuses are patient-reported
-    and do not independently verify that medicine was taken. Follow your prescriber's instructions.
-  </p>
 </section>

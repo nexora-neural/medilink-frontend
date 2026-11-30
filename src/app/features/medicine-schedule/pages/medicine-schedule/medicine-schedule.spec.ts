@@ -1,90 +1,379 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HttpErrorResponse } from '@angular/common/http';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  MedicationScheduleDetail,
+  SchedulePrescriptionItem,
+} from '../../models/medicine-schedule.model';
+import { MedicineScheduleApiService } from '../../services/medicine-schedule-api.service';
 import { MedicineSchedule } from './medicine-schedule';
 
-describe('MedicineSchedule', () => {
-  let component: MedicineSchedule;
+describe('MedicineSchedule live confirmation workflow', () => {
   let fixture: ComponentFixture<MedicineSchedule>;
+  let api: {
+    load: ReturnType<typeof vi.fn>;
+    create: ReturnType<typeof vi.fn>;
+    replace: ReturnType<typeof vi.fn>;
+    changeStatus: ReturnType<typeof vi.fn>;
+  };
 
-  beforeEach(async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-11-22T23:00:00Z'));
+  const patientId = '11111111-1111-4111-8111-111111111111';
+  const itemId = '22222222-2222-4222-8222-222222222222';
 
+  function entry(): SchedulePrescriptionItem {
+    return {
+      item: {
+        id: itemId,
+        prescription_id: '33333333-3333-4333-8333-333333333333',
+        medicine_id: null,
+        medicine_name_snapshot: 'Synthetic medicine',
+        dose_text: '1 tablet',
+        route: 'oral',
+        frequency: 'once daily',
+        duration_days: null,
+        instructions: 'Synthetic instruction; test data only.',
+        quantity: '10',
+        quantity_unit: 'tablet',
+        is_prn: false,
+        suggested_reminder_times: ['08:00:00'],
+        created_at: '2026-11-20T10:00:00Z',
+      },
+      prescription: {
+        id: '33333333-3333-4333-8333-333333333333',
+        patient_user_id: patientId,
+        consultation_id: null,
+        prescriber_user_id: '44444444-4444-4444-8444-444444444444',
+        source: 'doctor',
+        claimed_prescriber: 'Synthetic clinician',
+        review_status: 'not_reviewed',
+        reviewed_by: null,
+        reviewed_at: null,
+        status: 'active',
+        issued_at: '2026-11-20T10:00:00Z',
+        starts_on: '2026-11-20',
+        ends_on: '2026-12-20',
+        previous_prescription_id: null,
+        original_document_id: null,
+        created_by: '44444444-4444-4444-8444-444444444444',
+        created_at: '2026-11-20T10:00:00Z',
+        updated_at: '2026-11-20T10:00:00Z',
+        version: 1,
+        status_reason: null,
+      },
+      requiredDailyTimes: 1,
+    };
+  }
+
+  function savedSchedule(
+    time = '08:00:00',
+    id = '55555555-5555-4555-8555-555555555555',
+    previousScheduleId: string | null = null,
+  ): MedicationScheduleDetail {
+    return {
+      schedule: {
+        id,
+        prescription_item_id: itemId,
+        patient_user_id: patientId,
+        timezone: 'Asia/Colombo',
+        starts_at: '2026-11-20T10:00:00Z',
+        ends_at: '2026-12-20T18:30:00Z',
+        confirmed_at: '2026-11-20T10:00:00Z',
+        status: 'active',
+        created_at: '2026-11-20T10:00:00Z',
+        version: 1,
+        previous_schedule_id: previousScheduleId,
+      },
+      times: [
+        {
+          id: '66666666-6666-4666-8666-666666666666',
+          schedule_id: '55555555-5555-4555-8555-555555555555',
+          time_of_day: time,
+        },
+      ],
+      prescription_source: 'doctor',
+    };
+  }
+
+  async function createPage(schedules: MedicationScheduleDetail[] = []) {
+    api = {
+      load: vi.fn().mockResolvedValue({
+        patientId,
+        prescriptionItems: [entry()],
+        schedules,
+      }),
+      create: vi.fn().mockResolvedValue(savedSchedule()),
+      replace: vi.fn().mockResolvedValue(savedSchedule('09:00:00')),
+      changeStatus: vi.fn(),
+    };
     await TestBed.configureTestingModule({
       imports: [MedicineSchedule],
+      providers: [{ provide: MedicineScheduleApiService, useValue: api }],
     }).compileComponents();
-
     fixture = TestBed.createComponent(MedicineSchedule);
-    component = fixture.componentInstance;
     fixture.detectChanges();
-  });
+    await vi.waitFor(() => expect(fixture.componentInstance.pageState()).toBe('ready'));
+    fixture.detectChanges();
+    return fixture.componentInstance;
+  }
 
   afterEach(() => {
-    vi.useRealTimers();
     TestBed.resetTestingModule();
+    vi.useRealTimers();
   });
 
-  it('initializes the selected date using the configured timezone', () => {
-    expect(component.timezone).toBe('Asia/Colombo');
-    expect(component.selectedDate()).toBe('2026-11-23');
-  });
-
-  it('restores keyboard focus after Pause and Resume actions', () => {
+  it('loads server prescriptions and leaves clinician suggestions unconfirmed', async () => {
+    const component = await createPage();
     const root = fixture.nativeElement as HTMLElement;
 
-    const pauseButton = root.querySelector<HTMLButtonElement>('.pause-button');
-
-    expect(pauseButton).not.toBeNull();
-
-    const medicineId = pauseButton!.dataset['medicineId'];
-
-    expect(medicineId).toBeTruthy();
-
-    pauseButton!.focus();
-    pauseButton!.click();
-    fixture.detectChanges();
-
-    const resumeButton = root.querySelector<HTMLButtonElement>(
-      `button[data-medicine-id="${medicineId}"][data-action="resume"]`,
-    );
-
-    expect(resumeButton).not.toBeNull();
-    expect(document.activeElement).toBe(resumeButton);
-
-    resumeButton!.click();
-    fixture.detectChanges();
-
-    const restoredPauseButton = root.querySelector<HTMLButtonElement>(
-      `button[data-medicine-id="${medicineId}"][data-action="pause"]`,
-    );
-
-    expect(restoredPauseButton).not.toBeNull();
-    expect(document.activeElement).toBe(restoredPauseButton);
+    expect(api.load).toHaveBeenCalledOnce();
+    expect(root.textContent).toContain('Synthetic medicine');
+    expect(root.textContent).toContain('Synthetic instruction; test data only.');
+    expect(root.textContent).toContain('Suggested by the prescribing clinician');
+    expect(component.confirmedTimes()[`${itemId}:new`]).toBeUndefined();
+    expect(root.textContent).not.toContain('Demonstration schedule');
+    expect(root.querySelector('.occurrence-actions')).toBeNull();
   });
 
-  it('restores keyboard focus to Pause after confirming a schedule', () => {
-    const root = fixture.nativeElement as HTMLElement;
+  it('requires explicit confirmation and saves the selected time through the API', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-24T10:00:00Z'));
+    const component = await createPage();
+    const key = `${itemId}:new`;
 
-    const pauseButton = root.querySelector<HTMLButtonElement>('.pause-button');
+    expect(component.canSubmit(entry(), key)).toBe(false);
+    component.setConfirmed(key, true);
+    expect(component.canSubmit(entry(), key)).toBe(true);
 
-    expect(pauseButton).not.toBeNull();
+    await component.confirmNewSchedule(entry());
 
-    const medicineId = pauseButton!.dataset['medicineId'];
+    expect(api.create).toHaveBeenCalledOnce();
+    expect(api.create.mock.calls[0][0]).toBe(patientId);
+    expect(api.create.mock.calls[0][1]).toMatchObject({
+      prescription_item_id: itemId,
+      times: ['08:00:00'],
+      timezone: 'Asia/Colombo',
+      confirmed: true,
+    });
+    expect(component.schedules()).toEqual([savedSchedule()]);
+    expect(component.message()).toContain('saved by the server');
+  });
 
-    expect(medicineId).toBeTruthy();
+  it('replaces saved times using the current server version', async () => {
+    const existing = savedSchedule();
+    const component = await createPage([existing]);
+    const replacement = savedSchedule(
+      '09:00:00',
+      '77777777-7777-4777-8777-777777777777',
+      existing.schedule.id,
+    );
+    api.replace.mockResolvedValue(replacement);
+    component.beginReplacement(entry(), existing);
+    const key = `${itemId}:${existing.schedule.id}`;
+    component.setSelectedTime(key, 0, '09:00');
+    component.setConfirmed(key, true);
 
-    pauseButton!.focus();
+    await component.replaceSchedule(entry(), existing);
 
-    component.confirmSchedule(medicineId!);
+    expect(api.replace).toHaveBeenCalledOnce();
+    expect(api.replace).toHaveBeenCalledWith(
+      existing.schedule.id,
+      existing.schedule.version,
+      expect.objectContaining({ times: ['09:00:00'], confirmed: true }),
+    );
+    expect(component.schedules()[0].schedule.previous_schedule_id).toBe(existing.schedule.id);
+    expect(component.schedules()[0].schedule.id).toBe(replacement.schedule.id);
+    expect(component.schedules()[1].schedule.status).toBe('cancelled');
+  });
+
+  it('pauses and resumes from server responses with a reason and current version', async () => {
+    const active = savedSchedule();
+    const paused = {
+      ...active,
+      schedule: { ...active.schedule, status: 'paused' as const, version: 2 },
+    };
+    const resumed = {
+      ...active,
+      schedule: { ...active.schedule, status: 'active' as const, version: 3 },
+    };
+    const component = await createPage([active]);
+    api.changeStatus.mockResolvedValueOnce(paused).mockResolvedValueOnce(resumed);
+
+    component.beginStatusChange(active, 'paused');
+    expect(component.canConfirmStatusChange(active)).toBe(false);
+    component.setStatusReason('Temporary reminder pause');
+    expect(component.canConfirmStatusChange(active)).toBe(true);
+    await component.confirmStatusChange(active);
+
+    expect(api.changeStatus).toHaveBeenNthCalledWith(
+      1,
+      active.schedule.id,
+      active.schedule.version,
+      'paused',
+      'Temporary reminder pause',
+    );
+    expect(component.currentSchedule(itemId)?.schedule.status).toBe('paused');
+    expect(component.message()).toContain('paused by the server');
+
+    component.beginStatusChange(paused, 'active');
+    component.setStatusReason('Resume the usual reminders');
+    await component.confirmStatusChange(paused);
+
+    expect(api.changeStatus).toHaveBeenNthCalledWith(
+      2,
+      paused.schedule.id,
+      paused.schedule.version,
+      'active',
+      'Resume the usual reminders',
+    );
+    expect(component.currentSchedule(itemId)?.schedule.status).toBe('active');
+    expect(component.message()).toContain('resumed by the server');
+  });
+
+  it('clears the schedule when pause access is denied by the server', async () => {
+    const active = savedSchedule();
+    const component = await createPage([active]);
+    api.changeStatus.mockRejectedValueOnce(new HttpErrorResponse({ status: 403 }));
+
+    component.beginStatusChange(active, 'paused');
+    component.setStatusReason('Synthetic test reason');
+    await component.confirmStatusChange(active);
+
+    expect(component.pageState()).toBe('denied');
+    expect(component.prescriptionItems()).toEqual([]);
+    expect(component.schedules()).toEqual([]);
+    expect(component.message()).toBe('');
+    expect(component.error()).toContain('session or access is no longer valid');
+  });
+
+  it('reloads the server schedule after a status version conflict', async () => {
+    const active = savedSchedule();
+    const latest = {
+      ...active,
+      schedule: { ...active.schedule, version: 2 },
+    };
+    const component = await createPage([active]);
+    api.changeStatus.mockRejectedValueOnce(new HttpErrorResponse({ status: 409 }));
+    api.load.mockResolvedValueOnce({
+      patientId,
+      prescriptionItems: [entry()],
+      schedules: [latest],
+    });
+
+    component.beginStatusChange(active, 'paused');
+    component.setStatusReason('Synthetic conflict test');
+    await component.confirmStatusChange(active);
+
+    expect(component.pageState()).toBe('ready');
+    expect(component.currentSchedule(itemId)?.schedule.version).toBe(2);
+    expect(component.pendingStatusAction()).toBeNull();
+    expect(component.error()).toContain('changed on the server');
+  });
+
+  it('reloads persisted schedule state instead of using a local confirmation flag', async () => {
+    const component = await createPage();
+    api.load.mockResolvedValueOnce({
+      patientId,
+      prescriptionItems: [entry()],
+      schedules: [savedSchedule()],
+    });
+
+    await component.load();
     fixture.detectChanges();
 
-    const restoredPauseButton = root.querySelector<HTMLButtonElement>(
-      `button[data-medicine-id="${medicineId}"][data-action="pause"]`,
+    expect(component.currentSchedule(itemId)?.times[0].time_of_day).toBe('08:00:00');
+    expect(fixture.nativeElement.textContent).toContain('Saved reminder times');
+    expect(fixture.nativeElement.textContent).toContain('Synthetic instruction; test data only.');
+  });
+
+  it('clears data and denies access when the patient session expires', async () => {
+    api = {
+      load: vi.fn().mockRejectedValue(new HttpErrorResponse({ status: 401 })),
+      create: vi.fn(),
+      replace: vi.fn(),
+      changeStatus: vi.fn(),
+    };
+    await TestBed.configureTestingModule({
+      imports: [MedicineSchedule],
+      providers: [{ provide: MedicineScheduleApiService, useValue: api }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(MedicineSchedule);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.pageState()).toBe('denied'));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.prescriptionItems()).toEqual([]);
+    expect(fixture.nativeElement.textContent).toContain('Patient access required');
+  });
+
+  it('clears stale schedule data after access is revoked during a reload', async () => {
+    const component = await createPage([savedSchedule()]);
+    api.load.mockRejectedValueOnce(new HttpErrorResponse({ status: 403 }));
+
+    await component.load();
+
+    expect(component.pageState()).toBe('denied');
+    expect(component.prescriptionItems()).toEqual([]);
+    expect(component.schedules()).toEqual([]);
+    expect(component.error()).toContain('active patient account');
+  });
+
+  it('shows a retryable unavailable state without retaining stale server data', async () => {
+    const component = await createPage([savedSchedule()]);
+    api.load.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+
+    await component.load();
+    fixture.detectChanges();
+
+    expect(component.pageState()).toBe('error');
+    expect(component.prescriptionItems()).toEqual([]);
+    expect(component.schedules()).toEqual([]);
+    expect(component.error()).toContain('latest prescription and schedule data');
+    expect(fixture.nativeElement.textContent).toContain('Try again');
+  });
+
+  it('does not claim success or keep stale state when the save response is unavailable', async () => {
+    const component = await createPage();
+    const item = entry();
+    const key = `${itemId}:new`;
+    component.setConfirmed(key, true);
+    api.create.mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }));
+
+    await component.confirmNewSchedule(item);
+
+    expect(api.create).toHaveBeenCalledOnce();
+    expect(api.load).toHaveBeenCalledTimes(2);
+    expect(component.message()).toBe('');
+    expect(component.schedules()).toEqual([]);
+    expect(component.error()).toContain('could not be confirmed');
+  });
+
+  it('blocks invalid time input and duplicate submission while a save is pending', async () => {
+    const component = await createPage();
+    const item = entry();
+    const key = `${itemId}:new`;
+    component.setSelectedTime(key, 0, '24:00');
+    component.setConfirmed(key, true);
+    expect(component.canSubmit(item, key)).toBe(false);
+    await component.confirmNewSchedule(item);
+    expect(api.create).not.toHaveBeenCalled();
+
+    component.setSelectedTime(key, 0, '08:00');
+    component.setConfirmed(key, true);
+    let resolveCreate!: (value: MedicationScheduleDetail) => void;
+    api.create.mockReturnValueOnce(
+      new Promise<MedicationScheduleDetail>((resolve) => {
+        resolveCreate = resolve;
+      }),
     );
 
-    expect(restoredPauseButton).not.toBeNull();
-    expect(document.activeElement).toBe(restoredPauseButton);
-    expect(component.isScheduleConfirmed(medicineId!)).toBe(true);
+    const firstSave = component.confirmNewSchedule(item);
+    await vi.waitFor(() => expect(api.create).toHaveBeenCalledOnce());
+    await component.confirmNewSchedule(item);
+    expect(api.create).toHaveBeenCalledOnce();
+
+    resolveCreate(savedSchedule());
+    await firstSave;
+    expect(component.message()).toContain('saved by the server');
   });
 });
