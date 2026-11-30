@@ -19,6 +19,7 @@ interface ClinicalRecord {
   supersedes_id: string | null;
   correction_reason: string | null;
 }
+
 interface CorrectionRequest {
   id: string;
   reason: string;
@@ -27,6 +28,7 @@ interface CorrectionRequest {
   replacement_record_id: string | null;
   created_at: string;
 }
+
 interface Page<T> {
   items: T[];
   page: number;
@@ -45,9 +47,11 @@ export class ClinicalCorrections {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
   private readonly changeDetector = inject(ChangeDetectorRef);
+
   get mode(): 'request' | 'decision' | 'correction' | 'history' {
     return this.route.snapshot.data['mode'];
   }
+
   recordId = this.route.snapshot.queryParamMap?.get('record') ?? '';
   reason = '';
   decision = '';
@@ -57,23 +61,28 @@ export class ClinicalCorrections {
   clinicalCode = '';
   consultationId = '';
 
-  constructor() {
-    if (this.recordId && this.mode !== 'request') void this.load();
-  }
   record: ClinicalRecord | null = null;
   requests: CorrectionRequest[] = [];
   recordHistory: ClinicalRecord[] = [];
   requestId = '';
   loading = false;
   submitted = false;
+  loadAttempted = false;
+  loadCompleted = false;
   error = '';
   success = '';
+
   private loadedRecordId = '';
   private pending: { signature: string; key: string } | null = null;
+
+  constructor() {
+    if (this.recordId && this.mode !== 'request') void this.load();
+  }
 
   get isValid(): boolean {
     if (!this.recordId.trim() || !this.reason.trim() || this.reason.trim().length > 1000)
       return false;
+
     if (this.mode === 'decision')
       return (
         !!this.requestId &&
@@ -81,9 +90,12 @@ export class ClinicalCorrections {
         this.requests.some((r) => r.id === this.requestId && r.request_status === 'open') &&
         this.loadedRecordId === this.recordId.trim()
       );
+
     if (this.mode === 'correction') return !!this.record && !!this.title.trim();
+
     return this.mode === 'request';
   }
+
   private message(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
       if (error.status === 401) return 'Please sign in again.';
@@ -94,18 +106,26 @@ export class ClinicalCorrections {
       if (error.status === 422)
         return 'Some information is invalid. Check the fields and try again.';
     }
+
     return 'The service could not complete this action. Please try again.';
   }
+
   private async allPages<T>(path: string): Promise<T[]> {
     const items: T[] = [];
+
     for (let page = 1; ; page++) {
       const result = await this.auth.getAuthorized<Page<T>>(`${path}?page=${page}&page_size=100`);
+
       items.push(...result.items);
+
       if (items.length >= result.total || !result.items.length) return items;
     }
   }
+
   async load(): Promise<void> {
-    this.submitted = true;
+    this.submitted = false;
+    this.loadAttempted = true;
+    this.loadCompleted = false;
     this.error = '';
     this.success = '';
     this.record = null;
@@ -114,10 +134,14 @@ export class ClinicalCorrections {
     this.requestId = '';
     this.decision = '';
     this.replacementId = '';
+
     const id = this.recordId.trim();
+
     if (!id) return;
+
     this.loadedRecordId = '';
     this.loading = true;
+
     try {
       if (this.mode === 'history')
         this.recordHistory = await this.allPages<ClinicalRecord>(
@@ -131,13 +155,16 @@ export class ClinicalCorrections {
         const record = await this.auth.getAuthorized<ClinicalRecord>(
           `clinical-records/${encodeURIComponent(id)}`,
         );
+
         this.record = record;
         this.title = record.title;
         this.details = record.description ?? '';
         this.clinicalCode = record.clinical_code ?? '';
         this.consultationId = record.consultation_id ?? '';
       }
+
       this.loadedRecordId = id;
+      this.loadCompleted = true;
     } catch (e) {
       this.error = this.message(e);
     } finally {
@@ -145,19 +172,24 @@ export class ClinicalCorrections {
       this.changeDetector.markForCheck();
     }
   }
+
   async submit(): Promise<void> {
     this.submitted = true;
     this.error = '';
     this.success = '';
+
     if (!this.isValid) return;
+
     const id = encodeURIComponent(this.recordId.trim());
     let path: string;
     let body: object;
+
     if (this.mode === 'request') {
       path = `clinical-records/${id}/correction-requests`;
       body = { reason: this.reason.trim() };
     } else if (this.mode === 'decision') {
       path = `correction-requests/${encodeURIComponent(this.requestId)}/decision`;
+
       body = {
         request_status: this.decision,
         reason: this.reason.trim(),
@@ -169,7 +201,9 @@ export class ClinicalCorrections {
         this.error = 'Load the record again before saving.';
         return;
       }
+
       path = `clinical-records/${id}/versions`;
+
       body = {
         type: this.record.type,
         title: this.title.trim(),
@@ -180,24 +214,33 @@ export class ClinicalCorrections {
         reason: this.reason.trim(),
       };
     }
+
     const signature = JSON.stringify([path, body]);
+
     if (!this.pending || this.pending.signature !== signature)
       this.pending = { signature, key: crypto.randomUUID() };
+
     this.loading = true;
+
     try {
       const result = await this.auth.postAuthorizedWithKey<{ id: string }>(
         path,
         body,
         this.pending.key,
       );
+
       this.pending = null;
       this.success = `Saved successfully. ID: ${result.id}`;
       this.reason = '';
+      this.submitted = false;
+
       if (this.mode === 'decision') {
         this.requests = [];
         this.requestId = '';
         this.loadedRecordId = '';
+        this.loadCompleted = false;
       }
+
       if (this.mode === 'correction') this.record = null;
       this.loadedRecordId = id;
     } catch (e) {
