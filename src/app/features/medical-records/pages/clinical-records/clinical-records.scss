@@ -332,3 +332,10 @@ textarea {
 .entry-metadata dd {
   overflow-wrap: anywhere;
 }
+
+nav[aria-label='Record correction actions'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
