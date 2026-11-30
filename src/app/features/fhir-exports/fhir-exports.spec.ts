@@ -226,6 +226,37 @@ describe('FhirExports', () => {
     expect(page.busyItemIds()).toEqual([]);
   });
 
+  it('prevents batch export while a Patient export is running', async () => {
+    await setup();
+    await vi.waitFor(() => expect(page.listState()).toBe('ready'));
+    let resolvePatient!: (resource: typeof patientResource) => void;
+    api.patient.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolvePatient = resolve;
+      }),
+    );
+
+    const patientExport = page.exportPatient();
+    fixture.detectChanges();
+
+    const batchButton = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.includes('Export all eligible items'));
+    expect(batchButton?.disabled).toBe(true);
+
+    await page.exportAllEligible();
+
+    expect(api.medicationRequest).not.toHaveBeenCalled();
+    expect(page.exportingEligibleItems()).toBe(false);
+
+    resolvePatient(patientResource);
+    await patientExport;
+    fixture.detectChanges();
+
+    expect(page.patientResult()).toEqual(patientResource);
+    expect(batchButton?.disabled).toBe(false);
+  });
+
   it('clears a prior Patient resource after an export service failure', async () => {
     await setup();
     await page.exportPatient();

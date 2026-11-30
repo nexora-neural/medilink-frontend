@@ -166,6 +166,8 @@ export class FhirExports implements OnInit, OnDestroy {
   }
 
   async exportAllEligible(): Promise<void> {
+    if (this.patientState() === 'loading') return;
+
     const eligibleItems = this.prescriptions()
       .filter(
         (prescription) =>
