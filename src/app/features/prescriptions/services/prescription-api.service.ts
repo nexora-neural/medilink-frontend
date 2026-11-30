@@ -4,6 +4,8 @@ import {
   PrescriptionDetailPageResponse,
   PrescriptionDetailResponse,
   PrescriptionInput,
+  PrescriptionStatusAction,
+  PrescriptionVersionAction,
 } from '../models/prescription-api.model';
 
 @Injectable({ providedIn: 'root' })
@@ -46,6 +48,33 @@ export class PrescriptionApiService {
     return this.auth.postAuthorized<PrescriptionDetailResponse>(
       `prescriptions/${encodeURIComponent(prescriptionId)}/issue?expected_version=${version}`,
       null,
+    );
+  }
+
+  history(prescriptionId: string, page = 1): Promise<PrescriptionDetailPageResponse> {
+    return this.auth.getAuthorized<PrescriptionDetailPageResponse>(
+      `prescriptions/${encodeURIComponent(prescriptionId)}/history?page=${page}`,
+    );
+  }
+
+  lifecycle(
+    prescriptionId: string,
+    version: number,
+    action: PrescriptionStatusAction | PrescriptionVersionAction,
+    payload: { reason: string } | (PrescriptionInput & { reason: string }),
+  ): Promise<PrescriptionDetailResponse> {
+    return this.auth.postAuthorized<PrescriptionDetailResponse>(
+      `prescriptions/${encodeURIComponent(prescriptionId)}/${action}`,
+      payload,
+      { 'If-Match': String(version) },
+    );
+  }
+
+  discardLinkedDraft(prescriptionId: string, version: number, reason: string): Promise<void> {
+    return this.auth.postAuthorized<void>(
+      `prescriptions/${encodeURIComponent(prescriptionId)}/discard`,
+      { reason },
+      { 'If-Match': String(version) },
     );
   }
 

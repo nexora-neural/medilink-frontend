@@ -100,7 +100,7 @@
       </ul>
       <p>This screen does not provide an allergy or interaction clearance.</p>
     </section>
-    @if (problems().length) {
+    @if (order.status === 'draft' && problems().length) {
       <section class="panel errors" role="alert">
         <h2>Issuance blocked</h2>
         <ul>

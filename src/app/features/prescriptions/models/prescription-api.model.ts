@@ -70,7 +70,20 @@ export interface PrescriptionReviewResponse {
   reviewed_at: string;
 }
 
+export type PrescriptionStatusAction = 'complete' | 'cancel' | 'discontinue';
+export type PrescriptionVersionAction = 'versions' | 'renewals' | 'reissues';
+
+export interface PrescriptionLifecycleEvent {
+  id: string;
+  related_prescription_id: string | null;
+  action: string;
+  reason: string;
+  status: string;
+  created_at: string;
+}
+
 export interface PrescriptionDetailResponse {
+  lifecycle_events?: PrescriptionLifecycleEvent[];
   prescription: PrescriptionRecordResponse;
   items: PrescriptionItemResponse[];
   reviews: PrescriptionReviewResponse[];
