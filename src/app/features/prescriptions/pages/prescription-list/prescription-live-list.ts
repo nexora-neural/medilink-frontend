@@ -87,6 +87,7 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
                 </dl>
                 <a
                   [routerLink]="['/workspace/doctor/prescriptions', detail.prescription.id]"
+                  [queryParams]="{ consultationId: consultationId() || null }"
                   [attr.aria-label]="'View prescription ' + detail.prescription.id"
                 >
                   View details

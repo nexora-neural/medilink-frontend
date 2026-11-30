@@ -46,34 +46,46 @@
       }
     </section>
     @if (!creating()) {
-      <section class="panel" aria-labelledby="delete-draft-heading">
-        <h2 id="delete-draft-heading">Delete draft</h2>
+      @if (detail()?.prescription?.previous_prescription_id) {
+        <section class="panel">
+          <a [routerLink]="['/workspace/doctor/prescriptions', detail()?.prescription?.id]">
+            View linked draft details
+          </a>
+        </section>
+      } @else {
+        <section class="panel" aria-labelledby="delete-draft-heading">
+          <h2 id="delete-draft-heading">Delete draft</h2>
 
-        @if (deleteRequested()) {
-          <p role="alert">
-            Delete this prescription draft? Unsaved changes will also be lost. This action cannot be
-            undone.
-          </p>
+          @if (deleteRequested()) {
+            <p role="alert">
+              Delete this prescription draft? Unsaved changes will also be lost. This action cannot
+              be undone.
+            </p>
 
-          <div class="actions">
-            <button type="button" [disabled]="saving()" (click)="deleteRequested.set(false)">
-              Keep draft
+            <div class="actions">
+              <button type="button" [disabled]="saving()" (click)="deleteRequested.set(false)">
+                Keep draft
+              </button>
+
+              <button
+                type="button"
+                [disabled]="saving() || needsReload()"
+                (click)="confirmDelete()"
+              >
+                {{ saving() ? 'Deleting...' : 'Yes, delete draft' }}
+              </button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              [disabled]="saving() || needsReload()"
+              (click)="deleteRequested.set(true)"
+            >
+              Delete draft
             </button>
-
-            <button type="button" [disabled]="saving() || needsReload()" (click)="confirmDelete()">
-              {{ saving() ? 'Deleting...' : 'Yes, delete draft' }}
-            </button>
-          </div>
-        } @else {
-          <button
-            type="button"
-            [disabled]="saving() || needsReload()"
-            (click)="deleteRequested.set(true)"
-          >
-            Delete draft
-          </button>
-        }
-      </section>
+          }
+        </section>
+      }
     }
 
     @if (errors().length > 0) {

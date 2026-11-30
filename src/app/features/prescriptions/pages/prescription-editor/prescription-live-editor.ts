@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../../core/auth.service';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
@@ -18,7 +18,7 @@ import { createPrescriptionItemForm } from './prescription-live-form';
   selector: 'app-prescription-live-editor',
   standalone: true,
   styleUrls: ['../prescription-list/prescription-list.scss', './prescription-editor.scss'],
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './prescription-live-editor.html',
 })
 export class PrescriptionLiveEditor {
@@ -436,6 +436,7 @@ export class PrescriptionLiveEditor {
 
     if (
       !detail ||
+      detail.prescription.previous_prescription_id ||
       this.creating() ||
       this.state() !== 'ready' ||
       this.roles.activeRole() !== 'Doctor' ||
