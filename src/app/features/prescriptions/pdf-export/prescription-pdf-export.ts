@@ -84,7 +84,20 @@ export class PrescriptionPdfExport {
       this.request++;
     });
 
+    this.roles.workspaceChanges$.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.request++;
+      this.record.set(null);
+      this.downloading.set(false);
+      this.downloadError.set('');
+      this.downloadMessage.set('');
+      this.state.set('denied');
+    });
+
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(() => void this.load());
+  }
+
+  get consultationId(): string | null {
+    return this.route.snapshot.queryParamMap.get('consultationId');
   }
 
   async load(): Promise<void> {
@@ -161,7 +174,13 @@ export class PrescriptionPdfExport {
       this.saveBlob(artifact.blob, artifact.filename);
       this.downloadMessage.set(`PDF downloaded: ${artifact.filename}`);
     } catch (error) {
-      if (this.current(request)) this.downloadError.set(downloadFailureMessage(error));
+      if (this.current(request)) {
+        if (isDenied(error)) {
+          this.record.set(null);
+          this.state.set('denied');
+        }
+        this.downloadError.set(downloadFailureMessage(error));
+      }
     } finally {
       if (this.current(request)) this.downloading.set(false);
     }

@@ -4,7 +4,10 @@
     <h1 id="export-heading">Export prescription PDF</h1>
     <p>Review the saved prescription details before downloading its current PDF.</p>
     @if (record(); as exportRecord) {
-      <a [routerLink]="['/workspace/doctor/prescriptions', exportRecord.prescription.id]">
+      <a
+        [routerLink]="['/workspace/doctor/prescriptions', exportRecord.prescription.id]"
+        [queryParams]="{ consultationId: consultationId }"
+      >
         Back to prescription details
       </a>
     } @else {
@@ -85,7 +88,11 @@
             <div>
               <dt>Issuer account</dt>
               <dd>
-                {{ exportRecord.prescription.prescriber_user_id || exportRecord.prescription.claimed_prescriber || 'Not recorded' }}
+                {{
+                  exportRecord.prescription.prescriber_user_id ||
+                    exportRecord.prescription.claimed_prescriber ||
+                    'Not recorded'
+                }}
               </dd>
             </div>
             <div>
@@ -112,7 +119,9 @@
             </div>
             <div>
               <dt>Issued at</dt>
-              <dd>{{ (exportRecord.prescription.issued_at | date: 'medium') ?? 'Not recorded' }}</dd>
+              <dd>
+                {{ (exportRecord.prescription.issued_at | date: 'medium') ?? 'Not recorded' }}
+              </dd>
             </div>
             <div>
               <dt>Starts on</dt>
@@ -179,13 +188,19 @@
                 <div>
                   <dt>Duration</dt>
                   <dd>
-                    {{ item.duration_days === null ? 'Not recorded' : item.duration_days + ' day(s)' }}
+                    {{
+                      item.duration_days === null ? 'Not recorded' : item.duration_days + ' day(s)'
+                    }}
                   </dd>
                 </div>
                 <div>
                   <dt>Quantity</dt>
                   <dd>
-                    {{ item.quantity === null ? 'Not recorded' : item.quantity + ' ' + (item.quantity_unit || '') }}
+                    {{
+                      item.quantity === null
+                        ? 'Not recorded'
+                        : item.quantity + ' ' + (item.quantity_unit || '')
+                    }}
                   </dd>
                 </div>
                 <div>
@@ -245,7 +260,9 @@
       <aside class="panel action-card" aria-labelledby="download-heading">
         <p class="eyebrow">PRIVATE DOWNLOAD</p>
         <h2 id="download-heading">Download current version</h2>
-        <p>The PDF endpoint checks your current access and generates the file from the saved record.</p>
+        <p>
+          The PDF endpoint checks your current access and generates the file from the saved record.
+        </p>
 
         @if (downloadMessage()) {
           <p class="success-message" role="status">{{ downloadMessage() }}</p>

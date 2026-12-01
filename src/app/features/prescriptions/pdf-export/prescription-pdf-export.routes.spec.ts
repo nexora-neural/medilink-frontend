@@ -142,6 +142,51 @@ describe('doctor prescription PDF export workflow', () => {
     harness = await RouterTestingHarness.create();
   });
 
+  it('invalidates a pending download when the account changes', async () => {
+    let finish!: (value: { blob: Blob; filename: string }) => void;
+    api.downloadPdf.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    const create = vi.spyOn(URL, 'createObjectURL');
+    const component = harness.routeDebugElement!.componentInstance as PrescriptionPdfExport;
+    const pending = component.downloadPdf();
+    await vi.waitFor(() => expect(api.downloadPdf).toHaveBeenCalledOnce());
+    roles.setAccountRoles('other-doctor', ['doctor']);
+    finish({ blob: new Blob(['pdf']), filename: 'old.pdf' });
+    await pending;
+    harness.detectChanges();
+    expect(create).not.toHaveBeenCalled();
+    expect(text()).not.toContain('Synthetic medicine one');
+  });
+
+  it('clears clinical details if access is denied during the download check', async () => {
+    api.get.mockResolvedValueOnce(prescription()).mockRejectedValueOnce(httpError(403));
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    const component = harness.routeDebugElement!.componentInstance as PrescriptionPdfExport;
+    await component.downloadPdf();
+    harness.detectChanges();
+    expect(text()).toContain('Export access unavailable');
+    expect(text()).not.toContain('Synthetic medicine one');
+    expect(component.canDownload()).toBe(false);
+  });
+
+  it('preserves consultation context in the back link', async () => {
+    await harness.navigateByUrl(
+      `${base}/synthetic-prescription-01/export?consultationId=consultation-1`,
+      PrescriptionPdfExport,
+    );
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const link = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('a');
+    expect(link?.getAttribute('href')).toContain('consultationId=consultation-1');
+  });
+
   it('loads persisted prescription details and all items from the API', async () => {
     await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
     await harness.fixture.whenStable();
