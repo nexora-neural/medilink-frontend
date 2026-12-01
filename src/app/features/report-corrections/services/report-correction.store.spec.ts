@@ -1,505 +1,307 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveRoleService } from '../../../core/context/active-role.service';
-import { LabReport } from '../models/report-correction.models';
+import { ActiveOrganizationService } from '../../../core/context/active-organization.service';
+import { MeResponse } from '../../../core/auth.service';
+import { CorrectionReport, ReportCorrectionApi } from './report-correction-api.service';
 import { ReportCorrectionStore } from './report-correction.store';
 
-// Test-only record. Production stores are not seeded with this report.
-const uploadedReport = (): LabReport => ({
-  id: 'LR-1',
-  patient: 'Nadeesha Perera',
-  request: 'LAB-123',
-  type: 'Full blood count',
-  date: '2026-11-24',
-  reference: 'LAB-123',
-  notes: '',
-  file: 'original.pdf',
-  url: 'blob:original',
-  mime: 'application/pdf',
-  status: 'Published',
-  version: 1,
+const report = (values: Partial<CorrectionReport> = {}): CorrectionReport => ({
+  id: 'original',
+  patient_user_id: 'patient',
+  laboratory_id: 'lab',
+  document_id: 'original-file',
+  report_type: 'FBC',
+  report_date: null,
+  lab_reference: 'REF',
+  notes: null,
+  source: 'lab_staff',
+  status: 'active',
+  created_at: '2026-11-29T00:00:00Z',
+  upload_request_id: 'expired-request',
+  supersedes_id: null,
+  correction_reason: null,
+  withdrawal_reason: null,
+  ...values,
 });
+const member = {
+  id: 'membership',
+  user_id: 'staff',
+  organization_id: 'lab',
+  role: 'lab_staff',
+  status: 'approved',
+  verified_at: null,
+  created_at: '',
+};
+const staff = (): MeResponse =>
+  ({
+    user: { id: 'staff', status: 'active' },
+    roles: ['lab_staff'],
+    memberships: [member],
+    professional_profile: { role: 'lab_staff', verification_status: 'approved' },
+  }) as MeResponse;
 
-describe('report correction store', () => {
+describe('live report correction store', () => {
   let store: ReportCorrectionStore;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [provideRouter([])],
-    });
-
-    store = TestBed.inject(ReportCorrectionStore);
-
-    TestBed.inject(ActiveRoleService).setAccountRoles('test-lab-user', ['lab_staff']);
-
-    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    store.ngOnDestroy();
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
-  const prepare = () => {
-    store.setReports([uploadedReport()], {
-      'LR-1': { correct: true, withdraw: true },
-    });
-
-    store.select('LR-1');
-    store.resetDraft();
-
-    store.correctionDraft = {
-      ...store.correctionDraft,
-      file: 'replacement.pdf',
-      url: 'blob:replacement',
-      mime: 'application/pdf',
-    };
-
-    store.correctionReason = 'Corrected report';
+  let api: {
+    get: ReturnType<typeof vi.fn>;
+    me: ReturnType<typeof vi.fn>;
+    history: ReturnType<typeof vi.fn>;
+    list: ReturnType<typeof vi.fn>;
+    correct: ReturnType<typeof vi.fn>;
+    withdraw: ReturnType<typeof vi.fn>;
+    download: ReturnType<typeof vi.fn>;
   };
-
-  it('clears workspace state and cancels correction on same-account role switches', () => {
-    const roles = TestBed.inject(ActiveRoleService);
-    roles.setAccountRoles('test-lab-user', ['lab_staff', 'patient']);
-
-    for (const nextRole of ['Patient', 'Lab Staff'] as const) {
-      store.base =
-        roles.activeRole() === 'Patient'
-          ? '/workspace/patient/reports'
-          : '/workspace/lab-staff/reports';
-
-      prepare();
-      store.dirty = true;
-      store.reviewCorrection();
-      store.correct();
-
-      expect(store.pending).toBe(true);
-
-      roles.setActiveRole(nextRole);
-
-      expect(store.reports).toEqual([]);
-      expect(store.selectedId).toBe('');
-      expect(store.correctionDraft.file).toBe('');
-      expect(store.correctionReason).toBe('');
-      expect(store.showConfirm).toBe(false);
-      expect(store.dirty).toBe(false);
-      expect(store.pending).toBe(false);
-
-      vi.advanceTimersByTime(400);
-
-      expect(store.reports).toEqual([]);
-      expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
-
-      // Reusing an ID cannot recover permissions from the previous workspace.
-      store.base =
-        nextRole === 'Patient' ? '/workspace/patient/reports' : '/workspace/lab-staff/reports';
-      store.setReports([uploadedReport()], {});
-      store.select('LR-1');
-
-      expect(store.canCorrect).toBe(false);
-      expect(store.canWithdraw).toBe(false);
-    }
-  });
-
-  it('clears state and cancels withdrawal when a same-account role is removed', () => {
-    const roles = TestBed.inject(ActiveRoleService);
-
-    for (const remainingRoles of [['patient'], ['lab_staff']]) {
-      roles.setAccountRoles('test-lab-user', ['lab_staff', 'patient']);
-      roles.setActiveRole('Lab Staff');
-      store.base = '/workspace/lab-staff/reports';
-      prepare();
-
-      store.dirty = true;
-      store.reviewWithdrawal();
-      store.withdraw();
-
-      expect(store.pending).toBe(true);
-
-      roles.setAccountRoles('test-lab-user', remainingRoles);
-
-      expect(store.reports).toEqual([]);
-      expect(store.selectedId).toBe('');
-      expect(store.correctionDraft.file).toBe('');
-      expect(store.correctionReason).toBe('');
-      expect(store.showConfirm).toBe(false);
-      expect(store.dirty).toBe(false);
-      expect(store.pending).toBe(false);
-
-      vi.advanceTimersByTime(400);
-
-      expect(store.reports).toEqual([]);
-      expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
-
-      store.base =
-        roles.activeRole() === 'Patient'
-          ? '/workspace/patient/reports'
-          : '/workspace/lab-staff/reports';
-      store.setReports([uploadedReport()], {});
-      store.select('LR-1');
-
-      expect(store.canCorrect).toBe(false);
-      expect(store.canWithdraw).toBe(false);
-    }
-  });
-
-  it('starts with the same empty reports collection as the reference', () => {
-    expect(store.reports).toEqual([]);
-    expect(store.selected).toBeUndefined();
-    expect(store.canCorrect).toBe(false);
-    expect(store.canWithdraw).toBe(false);
-  });
-
-  it('does not enable actions without explicit integration capabilities', () => {
-    store.setReports([uploadedReport()], {});
-    store.select('LR-1');
-
-    expect(store.canCorrect).toBe(false);
-    expect(store.canWithdraw).toBe(false);
-  });
-
-  it('retains the complete original file and creates a linked corrected version', () => {
-    prepare();
-
-    const original = { ...store.selected! };
-
-    store.reviewCorrection();
-    store.correct();
-
-    vi.advanceTimersByTime(400);
-
-    expect(store.reports[1]).toEqual({
-      ...original,
-      status: 'Superseded',
-    });
-
-    expect(store.reports[0]).toMatchObject({
-      previous: original.id,
-      version: 2,
-      file: 'replacement.pdf',
-      url: 'blob:replacement',
-      status: 'Published',
-      reason: 'Corrected report',
-    });
-
-    store.select(store.reports[0].id);
-    store.resetDraft();
-
-    expect(store.canCorrect).toBe(true);
-  });
-
-  it('withdraws without removing its file or previous version link', () => {
-    const report = {
-      ...uploadedReport(),
-      previous: 'LR-0',
-      version: 2,
+  beforeEach(() => {
+    api = {
+      get: vi.fn().mockResolvedValue(report()),
+      me: vi.fn().mockResolvedValue(staff()),
+      history: vi.fn().mockResolvedValue({ items: [report()], total: 1, page: 1 }),
+      list: vi.fn().mockResolvedValue({ items: [report()], total: 21, page: 1 }),
+      correct: vi.fn().mockResolvedValue(report({ id: 'replacement', supersedes_id: 'original' })),
+      withdraw: vi
+        .fn()
+        .mockResolvedValue(report({ status: 'withdrawn', withdrawal_reason: 'Wrong report' })),
+      download: vi.fn(),
     };
-
-    store.setReports([report], {
-      'LR-1': { correct: true, withdraw: true },
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ReportCorrectionApi, useValue: api }],
     });
-
-    store.select(report.id);
-    store.resetDraft();
-    store.correctionReason = 'Wrong file';
-
-    store.reviewWithdrawal();
-    store.withdraw();
-
-    vi.advanceTimersByTime(400);
-
-    expect(store.selected).toEqual({
-      ...report,
-      status: 'Withdrawn',
-      reason: 'Wrong file',
-    });
-
-    expect(store.canCorrect).toBe(false);
-    expect(store.canWithdraw).toBe(false);
-  });
-
-  it('validates the correction reason and required replacement before review', () => {
-    prepare();
-
-    store.correctionReason = '   ';
-    store.reviewCorrection();
-
-    expect(store.showConfirm).toBe(false);
-    expect(store.messageKind).toBe('error');
-
-    store.correctionReason = 'Correction';
-    store.correctionDraft.file = '';
-    store.reviewCorrection();
-
-    expect(store.showConfirm).toBe(false);
-    expect(store.reports).toHaveLength(1);
-  });
-
-  it('retains draft entries after an offline save failure', () => {
-    prepare();
-    store.reviewCorrection();
-
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-
-    store.correct();
-
-    vi.advanceTimersByTime(400);
-
-    expect(store.messageKind).toBe('error');
-    expect(store.pending).toBe(false);
-    expect(store.correctionDraft.file).toBe('replacement.pdf');
-    expect(store.correctionReason).toBe('Corrected report');
-    expect(store.reports).toHaveLength(1);
-  });
-
-  it('allows a patient with explicit capabilities in the patient workspace', () => {
-    TestBed.inject(ActiveRoleService).setAccountRoles('test-patient', ['patient']);
-
-    store.base = '/workspace/patient/reports';
-
-    prepare();
-
-    expect(store.canCorrect).toBe(true);
-    expect(store.canWithdraw).toBe(true);
-  });
-
-  it('blocks patient actions in the laboratory workspace', () => {
-    TestBed.inject(ActiveRoleService).setAccountRoles('test-patient', ['patient']);
-
-    prepare();
-
-    expect(store.canCorrect).toBe(false);
-    expect(store.canWithdraw).toBe(false);
-  });
-
-  it('blocks laboratory actions in the patient workspace', () => {
-    store.base = '/workspace/patient/reports';
-
-    prepare();
-
-    expect(store.canCorrect).toBe(false);
-    expect(store.canWithdraw).toBe(false);
-  });
-
-  it('blocks other roles even when capabilities are supplied', () => {
     const roles = TestBed.inject(ActiveRoleService);
-
-    for (const role of ['doctor', 'pharmacist', 'admin', 'super_admin']) {
-      roles.setAccountRoles('test-' + role, [role]);
-
-      // Supply capabilities for the current account to verify the role check.
-      prepare();
-
+    roles.setAccountRoles('staff', ['lab_staff', 'patient']);
+    roles.setActiveRole('Lab Staff');
+    const organizations = TestBed.inject(ActiveOrganizationService);
+    organizations.setAccountMemberships('staff', [member]);
+    organizations.selectOrganization('lab');
+    store = TestBed.inject(ReportCorrectionStore);
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:replacement');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+  const prepare = async () => {
+    await store.open('original');
+    store.chooseFile({
+      target: {
+        files: [new File(['pdf'], 'replacement.pdf', { type: 'application/pdf' })],
+        value: '',
+      },
+    } as unknown as Event);
+    store.correctionReason = 'Correct result';
+    store.reviewCorrection();
+  };
+  it('loads saved details on a direct URL and permits the verified original lab after request expiry', async () => {
+    await store.open('original');
+    expect(api.get).toHaveBeenCalledWith('original');
+    expect(store.canCorrect).toBe(true);
+    expect(store.selected?.request).toBe('expired-request');
+    expect(store.selected?.version).toBe(1);
+    expect(store.correctionDraft.reference).toBe('REF');
+  });
+  it('publishes through the API and uses the persisted replacement ID', async () => {
+    await prepare();
+    await store.correct();
+    expect(api.correct).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith([store.base, 'replacement']);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:replacement');
+    expect(store.dirty).toBe(false);
+    api.get.mockResolvedValue(report({ id: 'replacement', supersedes_id: 'original' }));
+    api.history.mockResolvedValue({
+      items: [
+        report({ id: 'replacement', supersedes_id: 'original' }),
+        report({ status: 'superseded' }),
+      ],
+      page: 1,
+      total: 2,
+    });
+    await store.open('replacement');
+    expect(store.selected?.version).toBe(2);
+    expect(store.selected?.previous).toBe('original');
+    expect(store.history[1].status).toBe('Superseded');
+  });
+  it('retains the original report and exact attempt for an uncertain-save retry', async () => {
+    await prepare();
+    api.correct.mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }));
+    await store.correct();
+    expect(store.selected?.status).toBe('Published');
+    expect(store.dirty).toBe(true);
+    expect(store.retryLocked).toBe(true);
+    expect(store.messageKind).toBe('error');
+    const attempt = api.correct.mock.calls[0][0];
+    await store.correct();
+    expect(api.correct.mock.calls[1][0]).toBe(attempt);
+  });
+  it('does not publish twice while a save is pending', async () => {
+    await prepare();
+    let finish!: (value: CorrectionReport) => void;
+    api.correct.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const saving = store.correct();
+    await store.correct();
+    expect(api.correct).toHaveBeenCalledTimes(1);
+    expect(store.canLeave()).toBe(false);
+    finish(report({ id: 'replacement' }));
+    await saving;
+  });
+  it.each([408, 429])(
+    'retains the upload key after a lost response followed by HTTP %s',
+    async (status) => {
+      await prepare();
+      api.correct
+        .mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }))
+        .mockRejectedValueOnce(new HttpErrorResponse({ status }));
+      await store.correct();
+      const attempt = api.correct.mock.calls[0][0];
+      const key = attempt.key;
+      await store.correct();
+      expect(store.retryLocked).toBe(true);
+      expect(store.showConfirm).toBe(true);
+      expect(store.dirty).toBe(true);
+      expect(store.correctionReason).toBe('Correct result');
+      await store.correct();
+      expect(api.correct.mock.calls.map(([value]) => value)).toEqual([attempt, attempt, attempt]);
+      expect(api.correct.mock.calls.every(([value]) => value === attempt)).toBe(true);
+      expect(attempt.key).toBe(key);
+    },
+  );
+  it('retains the staged document when publication is rate limited', async () => {
+    await prepare();
+    api.correct.mockImplementationOnce(async (attempt) => {
+      attempt.documentId = 'already-staged';
+      throw new HttpErrorResponse({ status: 429 });
+    });
+    await store.correct();
+    const attempt = api.correct.mock.calls[0][0];
+    expect(store.retryLocked).toBe(true);
+    await store.correct();
+    expect(api.correct.mock.calls[1][0]).toBe(attempt);
+    expect(api.correct.mock.calls[1][0].documentId).toBe('already-staged');
+  });
+  it.each(['patient', 'other lab', 'unverified', 'suspended membership'] as const)(
+    'denies lab editing for %s',
+    async (kind) => {
+      const me = staff();
+      if (kind === 'patient') {
+        store.base = '/workspace/patient/reports';
+        TestBed.inject(ActiveRoleService).setAccountRoles('patient', ['patient']);
+        me.user.id = 'patient';
+        me.roles = ['patient'];
+      }
+      if (kind === 'other lab') api.get.mockResolvedValue(report({ laboratory_id: 'other' }));
+      if (kind === 'unverified') me.professional_profile!.verification_status = 'pending';
+      if (kind === 'suspended membership') me.memberships = [{ ...member, status: 'suspended' }];
+      api.me.mockResolvedValue(me);
+      await store.open('original');
       expect(store.canCorrect).toBe(false);
       expect(store.canWithdraw).toBe(false);
-    }
-  });
-
-  it('clears data and blocks direct actions after an account switch', () => {
-    prepare();
-
-    store.reviewCorrection();
-
-    expect(store.showConfirm).toBe(true);
-
-    TestBed.inject(ActiveRoleService).setAccountRoles('test-doctor', ['doctor']);
-
-    store.correct();
-    store.withdraw();
-
-    vi.advanceTimersByTime(400);
-
-    expect(store.reports).toEqual([]);
-    expect(store.selectedId).toBe('');
-    expect(store.selected).toBeUndefined();
-    expect(store.showConfirm).toBe(false);
-    expect(store.canCorrect).toBe(false);
-    expect(store.canWithdraw).toBe(false);
-    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
-  });
-
-  it('blocks actions after logout', () => {
-    prepare();
-
-    TestBed.inject(ActiveRoleService).clear();
-
-    expect(store.canCorrect).toBe(false);
-    expect(store.canWithdraw).toBe(false);
-  });
-
-  it('clears report data, selection and draft state on logout', () => {
-    prepare();
-
-    store.laboratory = 'Previous laboratory';
-    store.dirty = true;
-    store.loading = true;
-    store.loadError = 'Previous error';
-
-    store.reviewCorrection();
-    store.setMessage('Previous account message', 'error');
-
-    TestBed.inject(ActiveRoleService).clear();
-
-    expect(store.reports).toEqual([]);
-    expect(store.selectedId).toBe('');
-    expect(store.selected).toBeUndefined();
-    expect(store.laboratory).toBe('Central Laboratory');
-
-    expect(store.correctionDraft).toEqual({
-      type: '',
-      date: '',
-      reference: '',
-      notes: '',
-      file: '',
-      url: '',
-      mime: '',
+      store.showConfirm = true;
+      await store.correct();
+      await store.withdraw();
+      expect(api.correct).not.toHaveBeenCalled();
+      expect(api.withdraw).not.toHaveBeenCalled();
+    },
+  );
+  it('allows only the owner to correct patient-source reports without a laboratory reference or date', async () => {
+    store.base = '/workspace/patient/reports';
+    TestBed.inject(ActiveRoleService).setAccountRoles('patient', ['patient']);
+    api.get.mockResolvedValue(
+      report({ laboratory_id: null, source: 'patient', lab_reference: null }),
+    );
+    api.me.mockResolvedValue({
+      ...staff(),
+      user: { id: 'patient', status: 'active' },
+      roles: ['patient'],
+      memberships: [],
+      professional_profile: null,
     });
-
-    expect(store.correctionReason).toBe('');
-    expect(store.message).toBe('');
-    expect(store.messageKind).toBe('success');
-    expect(store.showConfirm).toBe(false);
-    expect(store.pending).toBe(false);
-    expect(store.loading).toBe(false);
-    expect(store.loadError).toBe('');
-    expect(store.dirty).toBe(false);
-    expect(store.canCorrect).toBe(false);
-    expect(store.canWithdraw).toBe(false);
-  });
-
-  it('isolates accounts even when both have the same role', () => {
-    prepare();
-
-    TestBed.inject(ActiveRoleService).setAccountRoles('second-lab-user', ['lab_staff']);
-
-    expect(store.reports).toEqual([]);
-    expect(store.selected).toBeUndefined();
-    expect(store.correctionReason).toBe('');
-    expect(store.correctionDraft.file).toBe('');
-
-    // Reusing an ID must not restore the previous account's capabilities.
-    store.setReports([uploadedReport()], {});
-    store.select('LR-1');
-
-    expect(store.canCorrect).toBe(false);
-    expect(store.canWithdraw).toBe(false);
-  });
-
-  it('cancels a pending correction when the account changes', () => {
-    prepare();
-
-    store.reviewCorrection();
-    store.correct();
-
-    expect(store.pending).toBe(true);
-
-    TestBed.inject(ActiveRoleService).setAccountRoles('second-lab-user', ['lab_staff']);
-
-    vi.advanceTimersByTime(400);
-
-    expect(store.pending).toBe(false);
-    expect(store.reports).toEqual([]);
-    expect(store.message).toBe('');
-    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
-  });
-
-  it('cancels a pending withdrawal on logout', () => {
-    prepare();
-
-    store.reviewWithdrawal();
-    store.withdraw();
-
-    expect(store.pending).toBe(true);
-
-    TestBed.inject(ActiveRoleService).clear();
-
-    vi.advanceTimersByTime(400);
-
-    expect(store.pending).toBe(false);
-    expect(store.reports).toEqual([]);
-    expect(store.message).toBe('');
-    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
-  });
-
-  it('retains reports when roles are refreshed for the same account', () => {
-    prepare();
-
-    const original = { ...store.selected! };
-
-    TestBed.inject(ActiveRoleService).setAccountRoles('test-lab-user', ['lab_staff']);
-
-    expect(store.reports).toEqual([original]);
-    expect(store.selectedId).toBe('LR-1');
+    await prepare();
     expect(store.canCorrect).toBe(true);
+    expect(store.ready()).toBe(true);
+    api.get.mockResolvedValue(
+      report({ laboratory_id: null, source: 'patient', patient_user_id: 'other' }),
+    );
+    await store.open('original');
+    expect(store.canCorrect).toBe(false);
   });
-
-  it('releases owned replacement-file URLs on logout', () => {
-    const createObjectURL = vi.fn(() => 'blob:test-replacement');
-    const revokeObjectURL = vi.fn();
-
-    vi.stubGlobal('URL', {
-      createObjectURL,
-      revokeObjectURL,
-    });
-
-    prepare();
-
-    const file = new File(['replacement'], 'replacement.pdf', {
-      type: 'application/pdf',
-    });
-
-    store.chooseFile({
-      target: {
-        files: [file],
-        value: '',
-      },
-    } as unknown as Event);
-
-    expect(store.correctionDraft.url).toBe('blob:test-replacement');
-
-    TestBed.inject(ActiveRoleService).clear();
-
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:test-replacement');
-    expect(store.correctionDraft.url).toBe('');
-  });
-
-  it('releases saved replacement-file URLs when accounts change', () => {
-    const createObjectURL = vi.fn(() => 'blob:saved-replacement');
-    const revokeObjectURL = vi.fn();
-
-    vi.stubGlobal('URL', {
-      createObjectURL,
-      revokeObjectURL,
-    });
-
-    prepare();
-
-    const file = new File(['replacement'], 'replacement.pdf', {
-      type: 'application/pdf',
-    });
-
-    store.chooseFile({
-      target: {
-        files: [file],
-        value: '',
-      },
-    } as unknown as Event);
-
-    store.reviewCorrection();
-    store.correct();
-
-    vi.advanceTimersByTime(400);
-
-    expect(store.reports[0].url).toBe('blob:saved-replacement');
-    expect(revokeObjectURL).not.toHaveBeenCalled();
-
-    TestBed.inject(ActiveRoleService).setAccountRoles('second-lab-user', ['lab_staff']);
-
+  it('ignores an old account response and a completed save after a role switch', async () => {
+    await prepare();
+    let finish!: (value: CorrectionReport) => void;
+    api.correct.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const saving = store.correct();
+    TestBed.inject(ActiveRoleService).setActiveRole('Patient');
+    finish(report({ id: 'replacement' }));
+    await saving;
     expect(store.reports).toEqual([]);
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:saved-replacement');
+    expect(store.correctionDraft.file).toBe('');
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+  });
+  it('does not display a stale detail response after another report was selected', async () => {
+    let finish!: (value: CorrectionReport) => void;
+    api.get.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const first = store.open('original');
+    api.get.mockResolvedValue(report({ id: 'new' }));
+    await store.open('new');
+    finish(report());
+    await first;
+    expect(store.selected?.id).toBe('new');
+  });
+  it('recovers a committed withdrawal after a timeout and reloads its persisted state', async () => {
+    await store.open('original');
+    store.correctionReason = 'Wrong report';
+    store.reviewWithdrawal();
+    api.withdraw.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+    api.get.mockResolvedValue(report({ status: 'withdrawn', withdrawal_reason: 'Wrong report' }));
+    await store.withdraw();
+    expect(store.selected?.status).toBe('Withdrawn');
+    expect(store.dirty).toBe(false);
+    await store.open('original');
+    expect(store.selected?.reason).toBe('Wrong report');
+    expect(store.canWithdraw).toBe(false);
+  });
+  it('keeps the report active when withdrawal fails without committing', async () => {
+    await store.open('original');
+    store.correctionReason = 'Wrong report';
+    store.markDirty();
+    store.reviewWithdrawal();
+    api.withdraw.mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }));
+    await store.withdraw();
+    expect(store.selected?.status).toBe('Published');
+    expect(store.dirty).toBe(true);
+    expect(store.messageKind).toBe('error');
+  });
+  it('shows denied reads and does not expose cached report details', async () => {
+    await store.open('original');
+    api.get.mockRejectedValueOnce(new HttpErrorResponse({ status: 403 }));
+    await store.open('original');
+    expect(store.reports).toEqual([]);
+    expect(store.canCorrect).toBe(false);
+    expect(store.loadError).toContain('Access denied');
+  });
+  it('loads report and history pages from the server', async () => {
+    await store.loadPage(2);
+    expect(api.list).toHaveBeenCalledWith(null, 2);
+    await store.open('original');
+    api.history.mockResolvedValueOnce({ items: [report()], page: 2, total: 21 });
+    await store.loadHistory(2);
+    expect(api.history).toHaveBeenCalledWith('original', 2);
+    expect(store.history[0].version).toBe(1);
   });
 });

@@ -46,34 +46,46 @@
       }
     </section>
     @if (!creating()) {
-      <section class="panel" aria-labelledby="delete-draft-heading">
-        <h2 id="delete-draft-heading">Delete draft</h2>
+      @if (detail()?.prescription?.previous_prescription_id) {
+        <section class="panel">
+          <a [routerLink]="['/workspace/doctor/prescriptions', detail()?.prescription?.id]">
+            View linked draft details
+          </a>
+        </section>
+      } @else {
+        <section class="panel" aria-labelledby="delete-draft-heading">
+          <h2 id="delete-draft-heading">Delete draft</h2>
 
-        @if (deleteRequested()) {
-          <p role="alert">
-            Delete this prescription draft? Unsaved changes will also be lost. This action cannot be
-            undone.
-          </p>
+          @if (deleteRequested()) {
+            <p role="alert">
+              Delete this prescription draft? Unsaved changes will also be lost. This action cannot
+              be undone.
+            </p>
 
-          <div class="actions">
-            <button type="button" [disabled]="saving()" (click)="deleteRequested.set(false)">
-              Keep draft
+            <div class="actions">
+              <button type="button" [disabled]="saving()" (click)="deleteRequested.set(false)">
+                Keep draft
+              </button>
+
+              <button
+                type="button"
+                [disabled]="saving() || needsReload()"
+                (click)="confirmDelete()"
+              >
+                {{ saving() ? 'Deleting...' : 'Yes, delete draft' }}
+              </button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              [disabled]="saving() || needsReload()"
+              (click)="deleteRequested.set(true)"
+            >
+              Delete draft
             </button>
-
-            <button type="button" [disabled]="saving() || needsReload()" (click)="confirmDelete()">
-              {{ saving() ? 'Deleting...' : 'Yes, delete draft' }}
-            </button>
-          </div>
-        } @else {
-          <button
-            type="button"
-            [disabled]="saving() || needsReload()"
-            (click)="deleteRequested.set(true)"
-          >
-            Delete draft
-          </button>
-        }
-      </section>
+          }
+        </section>
+      }
     }
 
     @if (errors().length > 0) {
@@ -152,6 +164,16 @@
                 <div>
                   <dt>Instructions</dt>
                   <dd>{{ item.instructions ?? 'No additional instructions.' }}</dd>
+                </div>
+                <div>
+                  <dt>Optional reminder time suggestions</dt>
+                  <dd>
+                    {{
+                      item.suggested_reminder_times?.length
+                        ? item.suggested_reminder_times?.join(', ')
+                        : 'None supplied'
+                    }}
+                  </dd>
                 </div>
               </dl>
             </article>
@@ -264,6 +286,35 @@
                   <input type="checkbox" formControlName="is_prn" />
                   As needed (PRN)
                 </label>
+
+                <div class="field reminder-suggestions">
+                  <h3>Optional reminder time suggestions</h3>
+                  <p>
+                    These are non-clinical reminders. They do not change the dose, frequency or
+                    instructions. The patient must review and confirm times before a schedule is
+                    saved.
+                  </p>
+                  @if (reminderSuggestionSlots(i).length > 0) {
+                    @for (slot of reminderSuggestionSlots(i); track slot) {
+                      <label [for]="'live-reminder-' + i + '-' + slot">
+                        Suggested daily reminder {{ slot }}
+                      </label>
+                      <input
+                        [id]="'live-reminder-' + i + '-' + slot"
+                        type="time"
+                        [formControlName]="'suggested_time_' + slot"
+                      />
+                    }
+                    <small
+                      >Leave all times blank if you do not wish to suggest reminder times.</small
+                    >
+                  } @else {
+                    <small>
+                      Suggestions are available only for supported daily fixed-time, non-PRN
+                      frequencies.
+                    </small>
+                  }
+                </div>
 
                 <button
                   type="button"

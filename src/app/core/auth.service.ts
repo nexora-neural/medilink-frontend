@@ -145,8 +145,10 @@ export class AuthService {
   postAuthorizedForm<T>(
     path: string,
     body: FormData,
-    headers: Record<string, string> = {},
+    headersOrKey: Record<string, string> | string = {},
   ): Promise<T> {
+    const headers =
+      typeof headersOrKey === 'string' ? { 'Idempotency-Key': headersOrKey } : headersOrKey;
     return this.authorizationHeaders().then(({ url, headers: authHeaders }) =>
       firstValueFrom(
         this.http
@@ -175,8 +177,16 @@ export class AuthService {
     return this.authorizedRequest<T>('GET', path);
   }
 
-  postAuthorized<T>(path: string, body: unknown): Promise<T> {
-    return this.authorizedRequest<T>('POST', path, body);
+  postAuthorized<T>(path: string, body: unknown, headers: Record<string, string> = {}): Promise<T> {
+    return this.authorizedRequest<T>('POST', path, body, headers);
+  }
+
+  postAuthorizedWithHeaders<T>(
+    path: string,
+    body: unknown,
+    headers: Record<string, string>,
+  ): Promise<T> {
+    return this.authorizedRequest<T>('POST', path, body, headers);
   }
 
   postAuthorizedWithKey<T>(path: string, body: unknown, key: string): Promise<T> {

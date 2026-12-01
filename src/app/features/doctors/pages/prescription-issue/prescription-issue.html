@@ -9,8 +9,8 @@
   </header>
   @if (isPreview) {
     <aside class="preview" role="note">
-      <strong>Sample preview only.</strong> Synthetic data only. Confirming changes this local preview
-      only. Nothing is clinically verified, sent to a patient or saved to a clinical record.
+      <strong>Sample preview only.</strong> Synthetic data only. Confirming changes this local
+      preview only. Nothing is clinically verified, sent to a patient or saved to a clinical record.
     </aside>
   }
   @if (!permitted() || state() === 'denied') {
@@ -100,7 +100,7 @@
       </ul>
       <p>This screen does not provide an allergy or interaction clearance.</p>
     </section>
-    @if (problems().length) {
+    @if (order.status === 'draft' && problems().length) {
       <section class="panel errors" role="alert">
         <h2>Issuance blocked</h2>
         <ul>
@@ -142,6 +142,15 @@
             </div>
           </dl>
           <p><strong>Instructions:</strong> {{ item.instructions || 'None recorded' }}</p>
+          <p>
+            <strong>Optional reminder time suggestions:</strong>
+            {{
+              item.suggestedReminderTimes?.length
+                ? item.suggestedReminderTimes?.join(', ')
+                : 'None supplied'
+            }}
+            <span>These are reminders only and do not change the prescription directions.</span>
+          </p>
           @if (order.status === 'draft') {
             <label class="check"
               ><input

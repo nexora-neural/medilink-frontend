@@ -1,11 +1,30 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
-import { PrescriptionDetailResponse } from '../../models/prescription-api.model';
+import {
+  PrescriptionDetailPageResponse,
+  PrescriptionDetailResponse,
+  PrescriptionStatusAction,
+  PrescriptionVersionAction,
+} from '../../models/prescription-api.model';
 import { PrescriptionApiService } from '../../services/prescription-api.service';
+
+const lifecycleActions = [
+  { id: 'versions', label: 'Create correction draft', draft: true },
+  { id: 'renewals', label: 'Create renewal draft', draft: true },
+  { id: 'reissues', label: 'Create reissue draft', draft: true },
+  { id: 'discard', label: 'Discard linked draft', draft: false },
+  { id: 'complete', label: 'Complete prescription', draft: false },
+  { id: 'cancel', label: 'Cancel prescription', draft: false },
+  { id: 'discontinue', label: 'Discontinue prescription', draft: false },
+] as const satisfies readonly {
+  id: PrescriptionStatusAction | PrescriptionVersionAction | 'discard';
+  label: string;
+  draft: boolean;
+}[];
 
 @Component({
   selector: 'app-prescription-live-detail',
@@ -23,7 +42,7 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
             detail()
               ? {
                   patientId: detail()!.prescription.patient_user_id,
-                  consultationId: detail()!.prescription.consultation_id,
+                  consultationId: consultationId() || detail()!.prescription.consultation_id,
                 }
               : null
           "
@@ -124,10 +143,115 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
             </div>
           }
 
+          @if (result.prescription.status_reason; as reason) {
+            <p><strong>Reason</strong> {{ reason }}</p>
+          }
+
           @if (result.prescription.previous_prescription_id; as previousId) {
-            <a [routerLink]="['/workspace/doctor/prescriptions', previousId]">
+            <a
+              [routerLink]="['/workspace/doctor/prescriptions', previousId]"
+              [queryParamsHandling]="'preserve'"
+            >
               View previous prescription
             </a>
+          }
+        </section>
+
+        @if (availableActions().length) {
+          <section class="panel" aria-labelledby="lifecycle-actions-heading">
+            <h2 id="lifecycle-actions-heading">Prescription actions</h2>
+            @if (selectedAction(); as action) {
+              <form (submit)="$event.preventDefault(); confirmAction()">
+                <p>{{ action.label }}</p>
+                <label for="lifecycle-reason">Reason (required)</label>
+                <textarea
+                  id="lifecycle-reason"
+                  #reason
+                  required
+                  maxlength="1000"
+                  [value]="actionReason()"
+                  (input)="actionReason.set(reason.value)"
+                  [disabled]="savingAction()"
+                ></textarea>
+                <div class="actions">
+                  <button
+                    type="submit"
+                    [disabled]="!actionReason().trim() || savingAction() || !!actionError()"
+                  >
+                    {{ savingAction() ? 'Saving…' : action.label }}
+                  </button>
+                  <button type="button" [disabled]="savingAction()" (click)="selectAction(null)">
+                    Back
+                  </button>
+                </div>
+                @if (actionError()) {
+                  <p role="alert">{{ actionError() }}</p>
+                  <button type="button" (click)="reload()">Reload prescription</button>
+                }
+              </form>
+            } @else {
+              <div class="actions">
+                @for (action of availableActions(); track action.id) {
+                  <button type="button" (click)="selectAction(action)">{{ action.label }}</button>
+                }
+              </div>
+            }
+          </section>
+        }
+        @if (actionMessage()) {
+          <p role="status">{{ actionMessage() }}</p>
+        }
+
+        <section class="panel" aria-labelledby="lifecycle-history-heading">
+          <h2 id="lifecycle-history-heading">Version history</h2>
+          @if (historyError()) {
+            <p role="alert">{{ historyError() }}</p>
+            <button type="button" (click)="loadHistory()">Try history again</button>
+          } @else if (history(); as page) {
+            @for (entry of page.items; track entry.prescription.id) {
+              <article class="prescription-card">
+                <h3>
+                  @if (entry.prescription.id === result.prescription.id) {
+                    Current record
+                  } @else {
+                    <a
+                      [routerLink]="['/workspace/doctor/prescriptions', entry.prescription.id]"
+                      queryParamsHandling="preserve"
+                      >View linked prescription</a
+                    >
+                  }
+                </h3>
+                <p>{{ entry.prescription.status }} · Version {{ entry.prescription.version }}</p>
+                <p>{{ entry.prescription.created_at | date: 'medium' }}</p>
+                @for (event of entry.lifecycle_events ?? []; track event.id) {
+                  <p>
+                    {{ event.action }} · {{ event.reason }} ·
+                    {{ event.created_at | date: 'medium' }}
+                  </p>
+                }
+              </article>
+            } @empty {
+              <p>No prescription history is available.</p>
+            }
+            <div class="actions">
+              <button
+                type="button"
+                [disabled]="page.page <= 1 || historyLoading()"
+                (click)="loadHistory(page.page - 1)"
+              >
+                Previous
+              </button>
+              <span>Page {{ page.page }}</span>
+              <button
+                type="button"
+                [disabled]="page.page * page.page_size >= page.total || historyLoading()"
+                (click)="loadHistory(page.page + 1)"
+              >
+                Next
+              </button>
+            </div>
+          } @else {
+            <p role="status">Loading version history…</p>
           }
         </section>
 
@@ -180,6 +304,16 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
                     <dt>Instructions</dt>
                     <dd>{{ item.instructions ?? 'No additional instructions.' }}</dd>
                   </div>
+                  <div>
+                    <dt>Optional reminder time suggestions</dt>
+                    <dd>
+                      {{
+                        item.suggested_reminder_times?.length
+                          ? item.suggested_reminder_times?.join(', ')
+                          : 'None supplied'
+                      }}
+                    </dd>
+                  </div>
                 </dl>
               </article>
             } @empty {
@@ -209,22 +343,64 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
 export class PrescriptionLiveDetail {
   private readonly api = inject(PrescriptionApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly roles = inject(ActiveRoleService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly prescriptionId = signal('');
   private requestNumber = 0;
+  private historyRequestNumber = 0;
 
   readonly detail = signal<PrescriptionDetailResponse | null>(null);
   readonly state = signal<'loading' | 'ready' | 'missing' | 'denied' | 'error'>('loading');
 
+  readonly consultationId = signal('');
+  readonly history = signal<PrescriptionDetailPageResponse | null>(null);
+  readonly historyLoading = signal(false);
+  readonly historyError = signal('');
+  readonly selectedAction = signal<(typeof lifecycleActions)[number] | null>(null);
+  readonly actionReason = signal('');
+  readonly actionMessage = signal('');
+  readonly actionError = signal('');
+  readonly savingAction = signal(false);
+
+  readonly availableActions = computed(() => {
+    const record = this.detail()?.prescription;
+    if (
+      record?.status === 'draft' &&
+      !record.issued_at &&
+      record.previous_prescription_id &&
+      record.source === 'doctor' &&
+      record.prescriber_user_id === this.roles.activeAccountId()
+    ) {
+      return lifecycleActions.filter((action) => action.id === 'discard');
+    }
+    if (!record?.issued_at || !['active', 'completed'].includes(record.status)) return [];
+    if (record.source === 'patient') {
+      return this.consultationId()
+        ? lifecycleActions.filter((action) => action.id === 'reissues')
+        : [];
+    }
+    if (record.source !== 'doctor' || record.prescriber_user_id !== this.roles.activeAccountId()) {
+      return [];
+    }
+    return lifecycleActions.filter((action) =>
+      action.draft
+        ? this.consultationId() || record.consultation_id
+        : action.id !== 'discard' && record.status === 'active',
+    );
+  });
+
   constructor() {
+    this.route.queryParamMap?.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.consultationId.set(params.get('consultationId') ?? '');
+    });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.prescriptionId.set(params.get('id') ?? '');
     });
 
     effect(() => {
       const id = this.prescriptionId();
-      const permitted = this.roles.activeRole() === 'Doctor';
+      const permitted = !!this.roles.activeAccountId() && this.roles.activeRole() === 'Doctor';
 
       void this.load(id, permitted);
     });
@@ -235,13 +411,130 @@ export class PrescriptionLiveDetail {
   }
 
   reload(): void {
-    void this.load(this.prescriptionId(), this.roles.activeRole() === 'Doctor');
+    void this.load(
+      this.prescriptionId(),
+      !!this.roles.activeAccountId() && this.roles.activeRole() === 'Doctor',
+    );
+  }
+
+  selectAction(action: (typeof lifecycleActions)[number] | null): void {
+    this.selectedAction.set(action);
+    this.actionReason.set('');
+    this.actionError.set('');
+    this.actionMessage.set('');
+  }
+
+  async confirmAction(): Promise<void> {
+    const detail = this.detail();
+    const action = this.selectedAction();
+    const reason = this.actionReason().trim();
+    if (
+      !detail ||
+      !action ||
+      !this.availableActions().includes(action) ||
+      !reason ||
+      reason.length > 1000 ||
+      this.savingAction() ||
+      this.actionError()
+    )
+      return;
+
+    const requestNumber = this.requestNumber;
+    const record = detail.prescription;
+    const payload = action.draft
+      ? {
+          reason,
+          consultation_id: this.consultationId() || record.consultation_id,
+          claimed_prescriber: null,
+          starts_on: record.starts_on,
+          ends_on: record.ends_on,
+          original_document_id: null,
+          items: detail.items.map(
+            ({ id, prescription_id, created_at, quantity_unit, ...item }) => ({
+              ...item,
+              quantity_unit:
+                quantity_unit === 'tablet' || quantity_unit === 'capsule' || quantity_unit === 'mL'
+                  ? quantity_unit
+                  : null,
+            }),
+          ),
+        }
+      : { reason };
+    this.savingAction.set(true);
+    try {
+      if (action.id === 'discard') {
+        await this.api.discardLinkedDraft(record.id, record.version, reason);
+        if (requestNumber === this.requestNumber) this.reload();
+        return;
+      }
+      const result = await this.api.lifecycle(record.id, record.version, action.id, payload);
+      if (requestNumber !== this.requestNumber) return;
+      this.selectAction(null);
+      if (action.draft) {
+        const opened = await this.router.navigate(
+          ['/workspace/doctor/prescriptions', result.prescription.id, 'edit'],
+          { queryParamsHandling: 'preserve' },
+        );
+        if (!opened && requestNumber === this.requestNumber) {
+          this.actionMessage.set('Linked draft saved. Open it from version history.');
+          await this.loadHistory();
+        }
+      } else {
+        this.detail.set(result);
+        this.actionMessage.set('Prescription status saved.');
+        await this.loadHistory();
+      }
+    } catch (error) {
+      if (requestNumber !== this.requestNumber) return;
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      this.actionError.set(
+        [401, 403, 404].includes(status)
+          ? 'You do not have access to perform this action.'
+          : status === 409
+            ? 'The prescription changed or this action is unavailable. Reload to check its current status.'
+            : status === 422
+              ? 'The prescription or reason did not pass validation.'
+              : 'The save could not be confirmed. Reload the prescription before trying again.',
+      );
+    } finally {
+      if (requestNumber === this.requestNumber) this.savingAction.set(false);
+    }
+  }
+
+  async loadHistory(page = 1): Promise<void> {
+    const detail = this.detail();
+    if (!detail) return;
+    const requestNumber = this.requestNumber;
+    const historyRequestNumber = ++this.historyRequestNumber;
+    const isCurrent = () =>
+      requestNumber === this.requestNumber && historyRequestNumber === this.historyRequestNumber;
+    this.historyLoading.set(true);
+    this.historyError.set('');
+    try {
+      const result = await this.api.history(detail.prescription.id, page);
+      if (isCurrent()) this.history.set(result);
+    } catch (error) {
+      if (!isCurrent()) return;
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      this.historyError.set(
+        [401, 403, 404].includes(status)
+          ? 'Version history is unavailable for this account.'
+          : 'Unable to load version history.',
+      );
+    } finally {
+      if (isCurrent()) this.historyLoading.set(false);
+    }
   }
 
   private async load(id: string, permitted: boolean): Promise<void> {
     const requestNumber = ++this.requestNumber;
 
     this.detail.set(null);
+    this.selectAction(null);
+    this.savingAction.set(false);
+    this.history.set(null);
+    this.historyError.set('');
+    this.historyLoading.set(false);
 
     if (!permitted) {
       this.state.set('denied');
@@ -262,6 +555,7 @@ export class PrescriptionLiveDetail {
 
       this.detail.set(detail);
       this.state.set('ready');
+      void this.loadHistory();
     } catch (error) {
       if (requestNumber !== this.requestNumber) return;
 

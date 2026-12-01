@@ -170,6 +170,7 @@ describe('Prescription live editor', () => {
     expect(reviewed).not.toBeNull();
     expect(reviewed?.items[0].quantity).toBe('1.125');
     expect(reviewed?.items[0].medicine_id).toBe(result.items[0].medicine_id);
+    expect(reviewed?.items[0].suggested_reminder_times).toBeUndefined();
 
     await component.saveDraft();
 
@@ -227,9 +228,10 @@ describe('Prescription live editor', () => {
     component.form.controls.items.at(0).patchValue({
       medicine_name_snapshot: 'New synthetic medicine',
       dose_text: 'Synthetic dose',
-      frequency: 'Synthetic frequency',
+      frequency: 'once daily',
       quantity: '2.125',
       quantity_unit: 'tablet',
+      suggested_time_1: '08:15',
     });
 
     component.reviewDraft();
@@ -240,6 +242,7 @@ describe('Prescription live editor', () => {
     expect(reviewed?.consultation_id).toBe('77777777-7777-4777-8777-777777777777');
     expect(reviewed?.items[0].quantity).toBe('2.125');
     expect(reviewed?.items[0].medicine_id).toBeNull();
+    expect(reviewed?.items[0].suggested_reminder_times).toEqual(['08:15:00']);
 
     await component.saveDraft();
 
@@ -251,6 +254,23 @@ describe('Prescription live editor', () => {
       '/workspace/doctor/prescriptions',
       result.prescription.id,
     ]);
+  });
+  it('clears hidden reminder suggestions when an item becomes PRN', async () => {
+    const { fixture } = await createPage(draft());
+    const component = fixture.componentInstance;
+    const item = component.form.controls.items.at(0);
+
+    item.patchValue({
+      frequency: 'twice daily',
+      suggested_time_1: '08:00',
+      suggested_time_2: '20:00',
+    });
+    item.controls.is_prn.setValue(true);
+    component.reviewDraft();
+
+    expect(component.review()?.items[0].suggested_reminder_times).toBeUndefined();
+    expect(item.controls.suggested_time_1.value).toBe('');
+    expect(item.controls.suggested_time_2.value).toBe('');
   });
   it('does not delete without confirmation', async () => {
     const { fixture, deleteDraft } = await createPage(draft());

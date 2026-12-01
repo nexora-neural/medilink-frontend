@@ -10,6 +10,7 @@ import { ReportDraft } from '../../models/report-correction.models';
 export class CorrectionFields {
   readonly draft = input.required<ReportDraft>();
   readonly reason = input('');
+  readonly laboratory = input(false);
   readonly reasonChange = output<string>();
   readonly changed = output<void>();
   readonly fileSelected = output<Event>();

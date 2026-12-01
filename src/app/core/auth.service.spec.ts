@@ -381,6 +381,22 @@ describe('AuthService onboarding recovery', () => {
     await expect(result).resolves.toEqual({ id: 'document' });
   });
 
+  it('sends the report upload UUID key through the shared multipart helper', async () => {
+    firebaseMocks.getAuth.mockReturnValue({
+      authStateReady: vi.fn().mockResolvedValue(undefined),
+      currentUser: user,
+    });
+    const key = '8aa58020-970e-46cf-9468-bd124b4a79f1';
+    const result = service.postAuthorizedForm('patients/self/documents', new FormData(), key);
+    await vi.waitFor(() => expect(user.getIdToken).toHaveBeenCalled());
+    const request = http.expectOne('http://localhost:8000/api/v1/patients/self/documents');
+    expect(request.request.headers.get('Idempotency-Key')).toBe(key);
+    expect(request.request.headers.get('Authorization')).toBe('Bearer mock-id-token');
+    expect(request.request.headers.has('Content-Type')).toBe(false);
+    request.flush({ id: 'report-document' });
+    await expect(result).resolves.toEqual({ id: 'report-document' });
+  });
+
   it('downloads authorized document content as a blob', async () => {
     firebaseMocks.getAuth.mockReturnValue({
       authStateReady: vi.fn().mockResolvedValue(undefined),

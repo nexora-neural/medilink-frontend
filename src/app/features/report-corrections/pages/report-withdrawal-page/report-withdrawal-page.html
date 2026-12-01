@@ -4,7 +4,12 @@
     <div class="eyebrow">WITHDRAW REPORT</div>
     <h1>Withdraw this report?</h1>
     <p>The report remains in history with a withdrawn status.</p>
-    <app-report-withdrawal-reason [(reason)]="s.correctionReason" (reasonChange)="s.markDirty()" />
+    <fieldset [disabled]="s.pending">
+      <app-report-withdrawal-reason
+        [(reason)]="s.correctionReason"
+        (reasonChange)="s.markDirty()"
+      />
+    </fieldset>
     <div class="actions">
       <a class="button secondary" [routerLink]="[s.base, s.selectedId]">Cancel</a
       ><button

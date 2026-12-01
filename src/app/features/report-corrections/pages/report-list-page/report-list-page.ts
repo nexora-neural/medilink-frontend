@@ -19,6 +19,10 @@ export class ReportListPage {
 
   readonly requestRoute = '/workspace/lab-staff/upload-requests';
 
+  constructor() {
+    void this.s.loadPage();
+  }
+
   select(id: string): void {
     void this.router.navigate([this.s.base, id]);
   }

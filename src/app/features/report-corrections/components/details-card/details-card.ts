@@ -14,4 +14,7 @@ export class ReportDetailsCard {
   readonly canCorrect = input(false);
   readonly canWithdraw = input(false);
   readonly correction = output<void>();
+  readonly download = output<void>();
+  readonly pending = input(false);
+  readonly downloadBlockedByWithdrawal = input(false);
 }

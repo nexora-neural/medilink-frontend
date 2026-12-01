@@ -1,3 +1,4 @@
+import { ActiveOrganizationService } from './core/context/active-organization.service';
 import { ReportCorrectionStore } from './features/report-corrections/services/report-correction.store';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -170,29 +171,54 @@ describe('workspace routing', () => {
       roles.setAccountRoles('routing-lab-user', ['lab_staff']);
 
       const store = TestBed.inject(ReportCorrectionStore);
-      store.setReports(
-        [
-          {
-            id: 'LR-1',
-            patient: 'Test Patient',
-            request: 'LAB-TEST-1',
-            type: 'Full blood count',
-            date: '2026-11-24',
-            reference: 'LAB-TEST-1',
-            notes: '',
-            file: 'test-report.pdf',
-            url: 'blob:test-report',
-            mime: 'application/pdf',
-            status: 'Published',
-            version: 1,
-          },
-        ],
-        { 'LR-1': { correct: true, withdraw: true } },
+      const member = {
+        id: 'm',
+        user_id: 'routing-lab-user',
+        organization_id: 'lab',
+        role: 'lab_staff',
+        status: 'approved',
+        verified_at: null,
+        created_at: '',
+      };
+      const organizations = TestBed.inject(ActiveOrganizationService);
+      organizations.setAccountMemberships('routing-lab-user', [member]);
+      organizations.selectOrganization('lab');
+      const report = {
+        id: 'LR-1',
+        patient_user_id: 'patient',
+        laboratory_id: 'lab',
+        document_id: 'file',
+        report_type: 'FBC',
+        report_date: null,
+        lab_reference: 'REF',
+        notes: null,
+        source: 'lab_staff',
+        status: 'active',
+        created_at: '',
+        upload_request_id: 'request',
+        supersedes_id: null,
+        correction_reason: null,
+        withdrawal_reason: null,
+      };
+      vi.mocked(TestBed.inject(AuthService).getAuthorized).mockImplementation(
+        async (path: string) => {
+          if (path === 'me')
+            return {
+              user: { id: 'routing-lab-user', status: 'active' },
+              roles: ['lab_staff'],
+              memberships: [member],
+              professional_profile: { role: 'lab_staff', verification_status: 'approved' },
+            } as never;
+          if (path === 'reports/LR-1') return report as never;
+          return { items: [report], total: 1, page: 1 } as never;
+        },
       );
 
       const harness = await RouterTestingHarness.create();
       const path = '/workspace/lab-staff/reports' + suffix;
       await harness.navigateByUrl(path);
+      await harness.fixture.whenStable();
+      harness.detectChanges();
 
       expect(TestBed.inject(Router).url).toBe(path);
       expect(harness.routeNativeElement?.querySelector(selector)).not.toBeNull();

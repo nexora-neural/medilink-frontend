@@ -4,13 +4,21 @@
     <div class="eyebrow">CORRECT REPORT</div>
     <h1>Publish a corrected version</h1>
     <p>The original remains in history as superseded.</p>
-    <app-report-correction-fields
-      [draft]="s.correctionDraft"
-      [(reason)]="s.correctionReason"
-      (changed)="s.markDirty()"
-      (reasonChange)="s.markDirty()"
-      (fileSelected)="s.chooseFile($event)"
-    />
+    <fieldset [disabled]="s.pending || s.retryLocked">
+      <app-report-correction-fields
+        [laboratory]="!s.isPatient"
+        [draft]="s.correctionDraft"
+        [(reason)]="s.correctionReason"
+        (changed)="s.markDirty()"
+        (reasonChange)="s.markDirty()"
+        (fileSelected)="s.chooseFile($event)"
+      />
+    </fieldset>
+    @if (s.retryLocked && !s.pending) {
+      <p role="status">
+        Retry the confirmation to check the saved result. These details are kept for a safe retry.
+      </p>
+    }
     @if (s.correctionDraft.file) {
       <p>
         Selected: {{ s.correctionDraft.file }}
