@@ -71,6 +71,12 @@ export interface MeResponse {
   } | null;
 }
 
+export interface AuthorizedBlobResponse {
+  blob: Blob;
+  contentType: string | null;
+  contentDisposition: string | null;
+}
+
 declare global {
   interface Window {
     medilinkConfig?: MediLinkConfig;
@@ -155,15 +161,24 @@ export class AuthService {
   }
 
   getAuthorizedBlob(path: string): Promise<Blob> {
+    return this.getAuthorizedBlobResponse(path).then((response) => response.blob);
+  }
+
+  getAuthorizedBlobResponse(path: string): Promise<AuthorizedBlobResponse> {
     return this.authorizationHeaders().then(({ url, headers }) =>
       firstValueFrom(
         this.http
           .get(`${url}/${path.replace(/^\//, '')}`, {
             headers,
+            observe: 'response',
             responseType: 'blob',
           })
           .pipe(timeout(30000)),
-      ),
+      ).then((response) => ({
+        blob: response.body ?? new Blob(),
+        contentType: response.headers.get('Content-Type'),
+        contentDisposition: response.headers.get('Content-Disposition'),
+      })),
     );
   }
 

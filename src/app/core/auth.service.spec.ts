@@ -378,4 +378,30 @@ describe('AuthService onboarding recovery', () => {
     request.flush(new Blob(['pdf'], { type: 'application/pdf' }));
     await expect(result).resolves.toBeInstanceOf(Blob);
   });
+
+  it('returns authorized download headers with a binary response', async () => {
+    firebaseMocks.getAuth.mockReturnValue({
+      authStateReady: vi.fn().mockResolvedValue(undefined),
+      currentUser: user,
+    });
+
+    const result = service.getAuthorizedBlobResponse('prescriptions/prescription-1/pdf');
+    await vi.waitFor(() => expect(user.getIdToken).toHaveBeenCalled());
+    const request = http.expectOne('http://localhost:8000/api/v1/prescriptions/prescription-1/pdf');
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer mock-id-token');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['pdf'], { type: 'application/pdf' }), {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'attachment; filename="prescription-prescription-1.pdf"',
+      },
+    });
+
+    await expect(result).resolves.toMatchObject({
+      contentType: 'application/pdf',
+      contentDisposition: 'attachment; filename="prescription-prescription-1.pdf"',
+    });
+  });
 });
