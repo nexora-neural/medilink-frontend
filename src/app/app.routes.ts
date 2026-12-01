@@ -88,6 +88,22 @@ const rolePages: Route[] = [
     },
   },
   {
+    path: 'patient/medication-summary',
+    loadComponent: () =>
+      import('./features/medication-summary/medication-summary').then((m) => m.MedicationSummary),
+    canActivate: [roleGuard],
+    title: 'Medication adherence | MediLink',
+    data: { allowedRoles: ['Patient'], audience: 'patient' },
+  },
+  {
+    path: 'doctor/medication-summary',
+    loadComponent: () =>
+      import('./features/medication-summary/medication-summary').then((m) => m.MedicationSummary),
+    canActivate: [roleGuard],
+    title: 'Patient medication summary | MediLink',
+    data: { allowedRoles: ['Doctor'], audience: 'doctor' },
+  },
+  {
     path: 'patient/medications',
     loadComponent: () =>
       import('./features/patients/pages/medication-responses/medication-responses').then(
