@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { MedicationResponses } from './medication-responses';
+import { DoseOccurrencesApiService } from '../../../dose-occurrences/services/dose-occurrences-api.service';
 
 describe('MedicationResponses', () => {
   it('validates the response and reported time before saving', () => {
@@ -57,6 +58,14 @@ describe('MedicationResponses preview', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MedicationResponses],
+      providers: [
+        {
+          provide: DoseOccurrencesApiService,
+          useValue: {
+            load: async () => ({ patientId: 'synthetic-patient', occurrences: [] }),
+          },
+        },
+      ],
     }).compileComponents();
   });
 

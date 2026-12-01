@@ -1,4 +1,4 @@
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import {
   AfterViewChecked,
   Component,
@@ -10,15 +10,16 @@ import {
   signal,
 } from '@angular/core';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
-import { DoseOccurrenceFilter } from '../../models/dose-occurrence.model';
+import { DoseOccurrence, DoseOccurrenceFilter } from '../../models/dose-occurrence.model';
 import { DoseOccurrencesStore } from '../../services/dose-occurrences.store';
 
 @Component({
   selector: 'app-dose-occurrences',
   standalone: true,
-  imports: [CommonModule, DatePipe, UiState],
+  imports: [CommonModule, UiState],
   templateUrl: './dose-occurrences.html',
   styleUrl: './dose-occurrences.scss',
+  providers: [DoseOccurrencesStore],
 })
 export class DoseOccurrences implements AfterViewChecked {
   readonly store = inject(DoseOccurrencesStore);
@@ -39,7 +40,7 @@ export class DoseOccurrences implements AfterViewChecked {
   );
 
   constructor() {
-    this.load();
+    void this.load();
   }
 
   ngAfterViewChecked(): void {
@@ -59,9 +60,10 @@ export class DoseOccurrences implements AfterViewChecked {
     }
   }
 
-  load(): void {
+  async load(): Promise<void> {
     this.feedback.set('');
-    this.store.loadDemoData();
+    this.selectedOccurrenceId.set(null);
+    await this.store.load();
   }
 
   setFilter(filter: DoseOccurrenceFilter): void {
@@ -74,10 +76,10 @@ export class DoseOccurrences implements AfterViewChecked {
     this.feedback.set('');
   }
 
-  snooze(occurrenceId: string, minutes: number): void {
+  async snooze(occurrenceId: string, minutes: number): Promise<void> {
     this.feedback.set('');
 
-    const result = this.store.snoozeOccurrence(occurrenceId, minutes);
+    const result = await this.store.snoozeOccurrence(occurrenceId, minutes);
 
     this.feedbackError.set(!result.success);
     this.feedback.set(result.message);
@@ -88,8 +90,16 @@ export class DoseOccurrences implements AfterViewChecked {
     }
   }
 
-  isSnoozeEligible(status: string): boolean {
-    return status === 'due' || status === 'unreported';
+  isSnoozeEligible(occurrence: DoseOccurrence): boolean {
+    return this.store.canSnooze(occurrence);
+  }
+
+  formatTime(value: string, timezone: string): string {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(value));
   }
 
   trackById(_: number, occurrence: { id: string }): string {

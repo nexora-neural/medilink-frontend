@@ -14,7 +14,7 @@ import {
 } from '../../models/medicine-schedule.model';
 
 type PageState = 'loading' | 'ready' | 'error' | 'denied';
-type SchedulableStatus = 'active' | 'paused';
+type SchedulableStatus = 'active' | 'paused' | 'cancelled';
 type PendingStatusAction = {
   schedule: MedicationScheduleDetail;
   status: SchedulableStatus;
@@ -229,9 +229,11 @@ export class MedicineSchedule {
       this.pendingStatusAction.set(null);
       this.statusReason.set('');
       this.message.set(
-        pending.status === 'paused'
-          ? 'The reminder schedule was paused by the server. Confirmed times and prescription directions are unchanged.'
-          : 'The reminder schedule was resumed by the server. Confirmed times and prescription directions are unchanged.',
+        pending.status === 'cancelled'
+          ? 'Reminders stopped. Future unanswered doses were cancelled; past doses and prescription directions are retained.'
+          : pending.status === 'paused'
+            ? 'The reminder schedule was paused by the server. Confirmed times and prescription directions are unchanged.'
+            : 'The reminder schedule was resumed by the server. Confirmed times and prescription directions are unchanged.',
       );
     } catch (cause) {
       const status = httpStatus(cause);

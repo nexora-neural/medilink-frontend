@@ -189,6 +189,25 @@ describe('MedicineScheduleApiService', () => {
   });
 });
 
+describe('stop reminder schedule API', () => {
+  it('sends the current version, cancellation and reason without changing clinical data', async () => {
+    const post = vi.fn().mockResolvedValue({});
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { postAuthorizedWithHeaders: post } },
+        { provide: PrescriptionApiService, useValue: {} },
+      ],
+    });
+    const api = TestBed.inject(MedicineScheduleApiService);
+    await api.changeStatus('schedule-1', 7, 'cancelled', 'Stop reminders');
+    expect(post).toHaveBeenCalledWith(
+      'medication-schedules/schedule-1/status',
+      { status: 'cancelled', reason: 'Stop reminders' },
+      { 'If-Match': '7' },
+    );
+  });
+});
+
 describe('buildMedicationScheduleInput', () => {
   it('keeps course bounds in Asia/Colombo and turns the doctor suggestions into explicit times', () => {
     const item = {

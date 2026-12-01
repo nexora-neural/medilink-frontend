@@ -230,6 +230,28 @@ describe('MedicineSchedule live confirmation workflow', () => {
     expect(component.message()).toContain('resumed by the server');
   });
 
+  it('stops reminders through the versioned API and retains the ended schedule in history', async () => {
+    const active = savedSchedule();
+    const component = await createPage([active]);
+    api.changeStatus.mockResolvedValueOnce({
+      ...active,
+      schedule: { ...active.schedule, status: 'cancelled', version: 2 },
+    });
+    component.beginStatusChange(active, 'cancelled');
+    expect(component.canConfirmStatusChange(active)).toBe(false);
+    component.setStatusReason('Stop this reminder schedule');
+    await component.confirmStatusChange(active);
+    expect(api.changeStatus).toHaveBeenCalledWith(
+      active.schedule.id,
+      active.schedule.version,
+      'cancelled',
+      'Stop this reminder schedule',
+    );
+    expect(component.currentSchedule(itemId)).toBeNull();
+    expect(component.scheduleHistory(itemId)[0].schedule.status).toBe('cancelled');
+    expect(component.message()).toContain('Future unanswered doses were cancelled');
+  });
+
   it('clears the schedule when pause access is denied by the server', async () => {
     const active = savedSchedule();
     const component = await createPage([active]);
