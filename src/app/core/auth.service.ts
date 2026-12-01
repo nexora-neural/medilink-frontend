@@ -8,6 +8,7 @@ import {
   connectAuthEmulator,
   createUserWithEmailAndPassword,
   getAuth,
+  onAuthStateChanged,
   setPersistence,
   signInWithEmailAndPassword,
   signOut,
@@ -90,6 +91,8 @@ export class AuthService {
   private readonly roleContext = inject(ActiveRoleService);
   private readonly organizationContext = inject(ActiveOrganizationService);
   private readonly connectedEmulators = new WeakSet<Auth>();
+  private readonly observedAuth = new WeakSet<Auth>();
+  private authGeneration = 0;
 
   private async firebase(): Promise<{ auth: Auth; config: MediLinkConfig }> {
     if (!isPlatformBrowser(this.platform) || !window.medilinkConfig?.firebase?.apiKey) {
@@ -105,6 +108,19 @@ export class AuthService {
       this.connectedEmulators.add(auth);
     }
     await setPersistence(auth, browserLocalPersistence);
+    await auth.authStateReady();
+    if (!this.observedAuth.has(auth)) {
+      this.observedAuth.add(auth);
+      let uid = auth.currentUser?.uid ?? null;
+      onAuthStateChanged(auth, (user) => {
+        const nextUid = user?.uid ?? null;
+        if (nextUid === uid) return;
+        uid = nextUid;
+        this.authGeneration++;
+        this.roleContext.clear();
+        this.organizationContext.clear();
+      });
+    }
     return { auth, config };
   }
 
@@ -346,6 +362,8 @@ export class AuthService {
         return false;
       }
 
+      const uid = auth.currentUser.uid;
+      const generation = this.authGeneration;
       const token = await auth.currentUser.getIdToken();
 
       const response = await firstValueFrom(
@@ -358,6 +376,7 @@ export class AuthService {
           .pipe(timeout(10000)),
       );
 
+      if (generation !== this.authGeneration || auth.currentUser?.uid !== uid) return false;
       this.roleContext.setAccountRoles(response.user.id, response.roles);
       this.organizationContext.setAccountMemberships(response.user.id, response.memberships);
 
