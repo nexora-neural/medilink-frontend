@@ -24,3 +24,13 @@ h2:focus-visible { outline:3px solid #f3a93a; outline-offset:3px; }
 .stats {
   margin-bottom: 28px;
 }
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.heading + .actions {
+  margin-bottom: 20px;
+}
+
