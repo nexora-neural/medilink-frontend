@@ -102,17 +102,21 @@
     @if (detail.reviews.length && detail.prescription.status === 'active' && consultationId()) {
       <section class="card">
         <h2>Doctor order</h2>
-        <a
-          class="text-link"
-          routerLink="/workspace/doctor/prescriptions/new/edit"
-          [queryParams]="{
-            patientId: detail.prescription.patient_user_id,
-            consultationId: consultationId(),
-            evidenceId: detail.prescription.id,
-          }"
-        >
-          Create linked doctor draft
-        </a>
+        @if (detail.prescription.evidence_prescription_id !== undefined) {
+          <a
+            class="text-link"
+            routerLink="/workspace/doctor/prescriptions/new/edit"
+            [queryParams]="{
+              patientId: detail.prescription.patient_user_id,
+              consultationId: consultationId(),
+              evidenceId: detail.prescription.id,
+            }"
+          >
+            Create linked doctor draft
+          </a>
+        } @else {
+          <p>Linked drafts will be available after the backend update.</p>
+        }
       </section>
     }
   } @else {

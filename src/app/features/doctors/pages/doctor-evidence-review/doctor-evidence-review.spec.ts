@@ -58,13 +58,24 @@ describe('Doctor evidence review', () => {
   }
 
   it('loads persisted outcomes and exposes a separate linked order after refresh', async () => {
-    api.get.mockResolvedValue({ ...record, reviews: [review] });
+    api.get.mockResolvedValue({
+      ...record,
+      prescription: { ...record.prescription, evidence_prescription_id: null },
+      reviews: [review],
+    });
     const fixture = await open();
     expect(fixture.nativeElement.textContent).toContain('Patient-added · Not clinically verified');
     expect(fixture.nativeElement.textContent).toContain('Checked');
     const link = fixture.nativeElement.querySelector('a.text-link');
     expect(link.getAttribute('href')).toContain('evidenceId=evidence');
     expect(link.getAttribute('href')).toContain('consultationId=visit');
+  });
+
+  it('shows the rollout message instead of a linked-draft action on the older backend', async () => {
+    api.get.mockResolvedValue({ ...record, reviews: [review] });
+    const fixture = await open();
+    expect(fixture.nativeElement.querySelector('a.text-link')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Linked drafts will be available');
   });
 
   it('validates outcome and keeps the key stable when a failed save is retried', async () => {

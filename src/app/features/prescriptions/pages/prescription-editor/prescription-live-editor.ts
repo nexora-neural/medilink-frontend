@@ -11,7 +11,10 @@ import {
   PrescriptionInput,
   PrescriptionItemInput,
 } from '../../models/prescription-api.model';
-import { PrescriptionApiService } from '../../services/prescription-api.service';
+import {
+  EvidenceLinkUnavailableError,
+  PrescriptionApiService,
+} from '../../services/prescription-api.service';
 import {
   PrescriptionLibraryApi,
   PrescriptionLibraryEntry,
@@ -591,6 +594,14 @@ export class PrescriptionLiveEditor {
       }
     } catch (error) {
       if (requestNumber !== this.requestNumber) return;
+
+      if (error instanceof EvidenceLinkUnavailableError) {
+        this.errors.set([
+          'Linked drafts are unavailable on this server. Try again after the backend update.',
+        ]);
+        this.saving.set(false);
+        return;
+      }
 
       const status = error instanceof HttpErrorResponse ? error.status : 0;
 
