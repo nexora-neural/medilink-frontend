@@ -122,11 +122,14 @@ describe('ML-206 medication responses', () => {
     expect(component.reportedCount).toBe(1);
     api.load.mockResolvedValue({
       patientId: 'patient-1',
-      occurrences: [{ ...row(), status: 'skipped', versions: [correction, original] }],
+      occurrences: [{ ...row(), status: 'skipped', versions: [] }],
     });
     await component.load();
-    expect(component.occurrences[0].versions).toEqual([correction, original]);
+    expect(component.occurrences[0].versions).toEqual([]);
     expect(component.reportedCount).toBe(1);
+    api.history.mockResolvedValue([correction, original]);
+    await component.history(component.occurrences[0]);
+    expect(component.selected?.versions).toEqual([correction, original]);
   });
 
   it('blocks duplicate clicks and reconciles a timeout before another write', async () => {
@@ -149,7 +152,7 @@ describe('ML-206 medication responses', () => {
     // The server may have committed before the connection failed.
     api.load.mockResolvedValue({
       patientId: 'patient-1',
-      occurrences: [{ ...row(), versions: [original] }],
+      occurrences: [{ ...row(), status: 'taken', versions: [] }],
     });
     await component.load();
     expect(component.mustRefresh).toBe(false);

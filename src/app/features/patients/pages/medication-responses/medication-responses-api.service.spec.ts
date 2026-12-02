@@ -85,7 +85,7 @@ describe('ML-206 response API contract', () => {
     ]);
   });
 
-  it('joins live occurrences to retained response history', async () => {
+  it('loads answered occurrence statuses without fetching their histories', async () => {
     doses.load.mockResolvedValue({
       patientId: 'patient-1',
       occurrences: [{ id: 'dose-1', status: 'taken' }],
@@ -96,7 +96,8 @@ describe('ML-206 response API contract', () => {
       page_size: 100,
     });
     const snapshot = await api.load();
-    expect(snapshot.occurrences[0].versions).toEqual([correction, original]);
+    expect(snapshot.occurrences[0]).toMatchObject({ status: 'taken', versions: [] });
+    expect(auth.getAuthorized).not.toHaveBeenCalled();
   });
 
   it('rejects a different account before sending a write', async () => {

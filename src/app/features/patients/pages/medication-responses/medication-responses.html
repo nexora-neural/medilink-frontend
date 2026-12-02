@@ -94,7 +94,7 @@
                 [disabled]="saving || opening || mustRefresh || !canRespond(item)"
                 (click)="start(item)"
               >
-                {{ item.versions.length ? 'Correct response' : 'Record response' }}
+                {{ hasResponse(item) ? 'Correct response' : 'Record response' }}
               </button>
 
               <button

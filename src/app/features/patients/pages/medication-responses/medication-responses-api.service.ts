@@ -59,22 +59,13 @@ export class MedicationResponsesApiService {
 
   async load(): Promise<{ patientId: string; occurrences: ResponseOccurrence[] }> {
     const snapshot = await this.doses.load();
-    const occurrences: ResponseOccurrence[] = [];
-    // Bound history requests so a long schedule does not flood the API.
-    for (let offset = 0; offset < snapshot.occurrences.length; offset += 4) {
-      const batch = await Promise.all(
-        snapshot.occurrences.slice(offset, offset + 4).map(async (row) => ({
-          ...row,
-          versions:
-            row.status === 'taken' || row.status === 'skipped'
-              ? await this.fetchHistory(row.id)
-              : [],
-        })),
-      );
-      occurrences.push(...batch);
-    }
     await this.requirePatient(snapshot.patientId);
-    return { patientId: snapshot.patientId, occurrences };
+    // Occurrence status is maintained with the current response by the backend.
+    // Fetch the full correction chain only when opening one response/history.
+    return {
+      patientId: snapshot.patientId,
+      occurrences: snapshot.occurrences.map((row) => ({ ...row, versions: [] })),
+    };
   }
 
   async history(patientId: string, occurrenceId: string): Promise<MedicationResponse[]> {

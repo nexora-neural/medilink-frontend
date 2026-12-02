@@ -102,13 +102,16 @@ export class MedicationResponses implements OnInit {
   }
 
   get reportedCount(): number {
-    return this.occurrences.filter((item) => !!currentResponse(item.versions)).length;
+    return this.occurrences.filter((item) => this.hasResponse(item)).length;
+  }
+
+  hasResponse(item: ResponseOccurrence): boolean {
+    return item.status === 'taken' || item.status === 'skipped';
   }
 
   get awaitingCount(): number {
-    return this.occurrences.filter(
-      (item) => item.status !== 'cancelled' && !currentResponse(item.versions),
-    ).length;
+    return this.occurrences.filter((item) => item.status !== 'cancelled' && !this.hasResponse(item))
+      .length;
   }
 
   async load(): Promise<void> {
@@ -163,6 +166,8 @@ export class MedicationResponses implements OnInit {
       const versions = await this.api.history(this.patientId, item.id);
       if (generation !== this.generation) return;
       item.versions = versions;
+      const head = currentResponse(versions);
+      if (head) item.status = head.response;
       this.selected = item;
       this.choice = this.current?.response ?? '';
       this.reportedAt = this.localTime(this.current?.reported_taken_at ?? new Date().toISOString());
