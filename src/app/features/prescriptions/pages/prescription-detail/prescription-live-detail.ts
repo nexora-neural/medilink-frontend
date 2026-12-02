@@ -75,6 +75,17 @@ const lifecycleActions = [
         </section>
       } @else if (detail(); as result) {
         <section class="panel">
+          @if (result.prescription.evidence_prescription_id; as evidenceId) {
+            <a
+              routerLink="/workspace/doctor/prescription-review"
+              [queryParams]="{
+                prescriptionId: evidenceId,
+                consultationId: consultationId() || result.prescription.consultation_id,
+              }"
+            >
+              View linked patient evidence
+            </a>
+          }
           <div class="card-heading">
             <h2>Prescription</h2>
             <span class="badge">{{ result.prescription.status }}</span>

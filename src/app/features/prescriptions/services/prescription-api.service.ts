@@ -4,6 +4,7 @@ import {
   PrescriptionDetailPageResponse,
   PrescriptionDetailResponse,
   PrescriptionInput,
+  PrescriptionReviewResponse,
   PrescriptionStatusAction,
   PrescriptionVersionAction,
 } from '../models/prescription-api.model';
@@ -50,12 +51,23 @@ export class PrescriptionApiService {
     };
   }
 
-  create(patientId: string, payload: PrescriptionInput): Promise<PrescriptionDetailResponse> {
+  create(
+    patientId: string,
+    payload: PrescriptionInput & { evidence_prescription_id?: string },
+  ): Promise<PrescriptionDetailResponse> {
     return this.auth.postAuthorized<PrescriptionDetailResponse>(
       `patients/${encodeURIComponent(patientId)}/prescriptions`,
       payload,
     );
   }
+  reviewEvidence(id: string, outcome: string, notes: string | null, key: string) {
+    return this.auth.postAuthorizedWithKey<PrescriptionReviewResponse>(
+      `prescriptions/${encodeURIComponent(id)}/reviews`,
+      { outcome, notes },
+      key,
+    );
+  }
+
   update(
     prescriptionId: string,
     version: number,

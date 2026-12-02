@@ -51,6 +51,7 @@ export class PrescriptionLiveEditor {
   readonly newConsultationId = signal('');
   readonly creating = signal(false);
   private requestNumber = 0;
+  private evidenceId = '';
 
   readonly detail = signal<PrescriptionDetailResponse | null>(null);
   readonly errors = signal<string[]>([]);
@@ -99,6 +100,7 @@ export class PrescriptionLiveEditor {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.newPatientId.set(params.get('patientId')?.trim() ?? '');
       this.newConsultationId.set(params.get('consultationId')?.trim() ?? '');
+      this.evidenceId = params.get('evidenceId') ?? '';
     });
 
     effect(() => {
@@ -575,7 +577,10 @@ export class PrescriptionLiveEditor {
 
     try {
       if (this.creating()) {
-        const created = await this.api.create(this.newPatientId(), payload);
+        const created = await this.api.create(this.newPatientId(), {
+          ...payload,
+          ...(this.evidenceId ? { evidence_prescription_id: this.evidenceId } : {}),
+        });
 
         prescriptionId = created.prescription.id;
       } else if (detail) {
