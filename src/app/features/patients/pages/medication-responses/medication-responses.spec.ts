@@ -1,201 +1,255 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { MedicationResponses } from './medication-responses';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { DoseOccurrencesApiService } from '../../../dose-occurrences/services/dose-occurrences-api.service';
+import { MedicationResponses } from './medication-responses';
+import {
+  MedicationResponse,
+  MedicationResponsesApiService,
+  ResponseOccurrence,
+} from './medication-responses-api.service';
 
-describe('MedicationResponses', () => {
-  it('validates the response and reported time before saving', () => {
-    const component = new MedicationResponses();
-    const occurrence = component.occurrences[0];
-
-    component.start(occurrence);
-    component.choice = '';
-    component.save();
-
-    expect(occurrence.versions).toHaveLength(0);
-    expect(component.submitted).toBe(true);
-
-    component.choice = 'Taken';
-    component.reportedAt = '2999-01-01T12:00';
-    component.save();
-
-    expect(occurrence.versions).toHaveLength(0);
-  });
-
-  it('keeps one current response and retains previous responses after a correction', () => {
-    const component = new MedicationResponses();
-    const occurrence = component.occurrences[0];
-
-    component.start(occurrence);
-    component.choice = 'Taken';
-    component.reportedAt = '2020-01-01T08:00';
-    component.save();
-
-    expect(component.view).toBe('history');
-    expect(component.reportedCount).toBe(1);
-    expect(occurrence.versions[0].reportedAt).toBe('2020-01-01T08:00');
-    expect(occurrence.versions[0].enteredAt).toBeTruthy();
-
-    component.start(occurrence);
-    component.choice = 'Skipped';
-    component.reason = '  ';
-    component.save();
-
-    expect(occurrence.versions).toHaveLength(1);
-
-    component.reason = 'Correcting the response';
-    component.save();
-
-    expect(occurrence.versions).toHaveLength(2);
-    expect(occurrence.versions[0].choice).toBe('Skipped');
-    expect(occurrence.versions[0].reason).toBe('Correcting the response');
-    expect(occurrence.versions[1].choice).toBe('Taken');
-    expect(component.reportedCount).toBe(1);
-  });
+const original: MedicationResponse = {
+  id: 'log-1',
+  dose_occurrence_id: 'dose-1',
+  response: 'taken',
+  reported_taken_at: '2020-01-01T08:00:00Z',
+  recorded_at: '2020-01-02T09:00:00Z',
+  recorded_by: 'patient-1',
+  correction_of_id: null,
+  correction_reason: null,
+};
+const row = (): ResponseOccurrence => ({
+  id: 'dose-1',
+  scheduleId: 'schedule-1',
+  medicineName: 'Synthetic medicine',
+  dosage: '1 tablet',
+  instructions: '',
+  scheduledFor: '2020-01-01T08:00:00Z',
+  status: 'unreported',
+  snoozedUntil: null,
+  createdAt: '2020-01-01T00:00:00Z',
+  timezone: 'Asia/Colombo',
+  scheduleStatus: 'active',
+  startsAt: '2020-01-01T00:00:00Z',
+  endsAt: null,
+  versions: [],
 });
 
-describe('MedicationResponses preview', () => {
+describe('ML-206 medication responses', () => {
+  const api = { load: vi.fn(), history: vi.fn(), save: vi.fn() };
   beforeEach(async () => {
+    vi.resetAllMocks();
+    api.load.mockImplementation(async () => ({ patientId: 'patient-1', occurrences: [row()] }));
+    api.history.mockResolvedValue([]);
+    api.save.mockResolvedValue(original);
     await TestBed.configureTestingModule({
       imports: [MedicationResponses],
       providers: [
+        { provide: MedicationResponsesApiService, useValue: api },
         {
           provide: DoseOccurrencesApiService,
-          useValue: {
-            load: async () => ({ patientId: 'synthetic-patient', occurrences: [] }),
-          },
+          useValue: { load: async () => ({ patientId: 'patient-1', occurrences: [] }) },
         },
       ],
     }).compileComponents();
   });
 
-  it('opens each preview state and retries the error', () => {
+  async function setup() {
     const fixture = TestBed.createComponent(MedicationResponses);
-    fixture.changeDetectorRef.detectChanges();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return {
+      fixture,
+      component: fixture.componentInstance,
+      root: fixture.nativeElement as HTMLElement,
+    };
+  }
 
-    const root = fixture.nativeElement as HTMLElement;
+  it('loads real rows, validates before POST and sends a timezone-aware taken time', async () => {
+    const { component, root } = await setup();
+    expect(root.textContent).toContain('Synthetic medicine');
+    expect(root.textContent).not.toContain('Frontend preview');
+    await component.start(component.occurrences[0]);
+    await component.save();
+    component.choice = 'taken';
+    component.reportedAt = '2999-01-01T08:00';
+    await component.save();
+    expect(api.save).not.toHaveBeenCalled();
+    component.reportedAt = '2020-01-01T08:00';
+    await component.save();
+    expect(api.save).toHaveBeenCalledWith(
+      'patient-1',
+      'dose-1',
+      null,
+      { response: 'taken', reported_taken_at: new Date('2020-01-01T08:00').toISOString() },
+      expect.any(String),
+    );
+    expect(component.current?.recorded_at).toBe(original.recorded_at);
+    expect(component.reportedCount).toBe(1);
+  });
 
-    const button = (text: string) =>
-      [...root.querySelectorAll('button')].find((item) => item.textContent?.trim() === text)!;
+  it('corrects only the current log, retains history and reloads saved state', async () => {
+    const { component } = await setup();
+    api.history.mockResolvedValue([original]);
+    await component.start(component.occurrences[0]);
+    component.choice = 'skipped';
+    component.reason = ' ';
+    await component.save();
+    expect(api.save).not.toHaveBeenCalled();
+    const correction = {
+      ...original,
+      id: 'log-2',
+      response: 'skipped',
+      reported_taken_at: null,
+      correction_of_id: original.id,
+      correction_reason: 'Correcting my entry',
+      recorded_at: '2020-01-03T09:00:00Z',
+    };
+    api.save.mockResolvedValue(correction);
+    component.reason = '  Correcting my entry  ';
+    await component.save();
+    expect(api.save).toHaveBeenCalledWith(
+      'patient-1',
+      'dose-1',
+      'log-1',
+      { response: 'skipped', reported_taken_at: null, correction_reason: 'Correcting my entry' },
+      expect.any(String),
+    );
+    expect(component.selected?.versions).toEqual([correction, original]);
+    expect(component.reportedCount).toBe(1);
+    api.load.mockResolvedValue({
+      patientId: 'patient-1',
+      occurrences: [{ ...row(), status: 'skipped', versions: [] }],
+    });
+    await component.load();
+    expect(component.occurrences[0].versions).toEqual([]);
+    expect(component.reportedCount).toBe(1);
+    api.history.mockResolvedValue([correction, original]);
+    await component.history(component.occurrences[0]);
+    expect(component.selected?.versions).toEqual([correction, original]);
+  });
 
-    button('Loading').click();
-    fixture.changeDetectorRef.detectChanges();
+  it('blocks duplicate clicks and reconciles a timeout before another write', async () => {
+    const { component } = await setup();
+    await component.start(component.occurrences[0]);
+    component.choice = 'skipped';
+    let reject!: (cause: unknown) => void;
+    api.save.mockImplementationOnce(() => new Promise((_resolve, fail) => (reject = fail)));
+    const first = component.save();
+    await component.save();
+    expect(api.save).toHaveBeenCalledOnce();
+    reject(new HttpErrorResponse({ status: 503 }));
+    await first;
+    expect(component.reportedCount).toBe(0);
+    expect(component.view).toBe('form');
+    expect(component.choice).toBe('skipped');
+    expect(component.mustRefresh).toBe(true);
+    await component.save();
+    expect(api.save).toHaveBeenCalledOnce();
+    // The server may have committed before the connection failed.
+    api.load.mockResolvedValue({
+      patientId: 'patient-1',
+      occurrences: [{ ...row(), status: 'taken', versions: [] }],
+    });
+    await component.load();
+    expect(component.mustRefresh).toBe(false);
+    expect(component.reportedCount).toBe(1);
+  });
 
-    expect(root.textContent).toContain('Loading medication responses');
+  it.each([401, 403])('clears patient data when a write is denied (%i)', async (status) => {
+    const { component } = await setup();
+    await component.start(component.occurrences[0]);
+    component.choice = 'skipped';
+    api.save.mockRejectedValue(new HttpErrorResponse({ status }));
+    await component.save();
+    expect(component.denied).toBe(true);
+    expect(component.occurrences).toEqual([]);
+    expect(component.selected).toBeNull();
+  });
 
-    button('Empty').click();
-    fixture.changeDetectorRef.detectChanges();
+  it('requires refresh after a stale correction and preserves input on validation failure', async () => {
+    const { component } = await setup();
+    await component.start(component.occurrences[0]);
+    component.choice = 'skipped';
+    api.save.mockRejectedValueOnce(new HttpErrorResponse({ status: 422 }));
+    await component.save();
+    expect(component.mustRefresh).toBe(false);
+    expect(component.choice).toBe('skipped');
+    api.save.mockRejectedValueOnce(new HttpErrorResponse({ status: 409 }));
+    await component.save();
+    expect(component.mustRefresh).toBe(true);
+    expect(component.error).toContain('Refresh');
+  });
 
-    expect(root.textContent).toContain('No medications scheduled');
-
-    button('Error').click();
-    fixture.changeDetectorRef.detectChanges();
-
+  it('disables future/cancelled occurrences and handles loading, empty and retry states', async () => {
+    const { component, fixture, root } = await setup();
+    expect(component.canRespond({ ...row(), scheduledFor: '2999-01-01T00:00:00Z' })).toBe(false);
+    expect(component.canRespond({ ...row(), status: 'cancelled' })).toBe(false);
+    api.load.mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }));
+    await component.load();
+    fixture.detectChanges();
     expect(root.textContent).toContain('Unable to load responses');
-
-    button('Try again').click();
-    fixture.changeDetectorRef.detectChanges();
-
-    expect(root.textContent).toContain('Medication schedule');
+    api.load.mockResolvedValueOnce({ patientId: 'patient-1', occurrences: [] });
+    await component.load();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('No medications scheduled');
   });
 
-  it('focuses the medication schedule heading after retrying an error', () => {
-    const fixture = TestBed.createComponent(MedicationResponses);
-
-    document.body.appendChild(fixture.nativeElement);
-
-    try {
-      fixture.changeDetectorRef.detectChanges();
-
-      const root = fixture.nativeElement as HTMLElement;
-
-      const findButton = (label: string) =>
-        [...root.querySelectorAll('button')].find(
-          (button) => button.textContent?.trim() === label,
-        )!;
-
-      findButton('Error').click();
-      fixture.changeDetectorRef.detectChanges();
-
-      const retryButton = findButton('Try again');
-      retryButton.focus();
-
-      expect(document.activeElement).toBe(retryButton);
-
-      retryButton.click();
-      fixture.changeDetectorRef.detectChanges();
-
-      const scheduleHeading = [...root.querySelectorAll('h2')].find(
-        (heading) => heading.textContent?.trim() === 'Medication schedule',
-      );
-
-      expect(scheduleHeading).toBeDefined();
-      expect(document.activeElement).toBe(scheduleHeading);
-    } finally {
-      fixture.nativeElement.remove();
-    }
+  it('retains the exact reported timestamp when correcting only the reason', async () => {
+    const { component } = await setup();
+    const precise = { ...original, reported_taken_at: '2020-01-01T08:00:42Z' };
+    api.history.mockResolvedValue([precise]);
+    await component.start(component.occurrences[0]);
+    component.reason = 'Clarifying the entry';
+    api.save.mockResolvedValue({
+      ...precise,
+      id: 'log-2',
+      correction_of_id: precise.id,
+      correction_reason: component.reason,
+    });
+    await component.save();
+    expect(api.save.mock.calls[0][3].reported_taken_at).toBe(precise.reported_taken_at);
+    expect(component.selected?.versions[1].reported_taken_at).toBe(precise.reported_taken_at);
   });
 
-  it('moves focus between views and restores the originating schedule action', () => {
-    const fixture = TestBed.createComponent(MedicationResponses);
+  it('drops a late read after the account changes', async () => {
+    const { component } = await setup();
+    let resolve!: (value: unknown) => void;
+    api.history.mockImplementationOnce(() => new Promise((done) => (resolve = done)));
+    const pending = component.history(component.occurrences[0]);
+    TestBed.inject(ActiveRoleService).clear();
+    resolve([original]);
+    await pending;
+    expect(component.occurrences).toEqual([]);
+    expect(component.selected).toBeNull();
+    expect(component.denied).toBe(true);
+  });
 
-    document.body.appendChild(fixture.nativeElement);
-
+  it('restores keyboard focus between schedule, form and history', async () => {
+    const { fixture, component, root } = await setup();
+    document.body.appendChild(root);
     try {
-      fixture.changeDetectorRef.detectChanges();
-
-      const root = fixture.nativeElement as HTMLElement;
-
-      const action = (kind: string) =>
-        root.querySelector<HTMLButtonElement>(`[data-occurrence="1"][data-action="${kind}"]`)!;
-
-      const heading = () => root.querySelector<HTMLElement>('h2[tabindex="-1"]');
-
-      const back = () => root.querySelector<HTMLButtonElement>('button.back')!;
-
-      action('history').focus();
-      action('history').click();
-      fixture.changeDetectorRef.detectChanges();
-
-      expect(document.activeElement).toBe(heading());
-      expect(heading()?.textContent).toContain('Response history');
-
-      back().click();
-      fixture.changeDetectorRef.detectChanges();
-
-      expect(document.activeElement).toBe(action('history'));
-
-      action('response').click();
-      fixture.changeDetectorRef.detectChanges();
-
-      expect(document.activeElement).toBe(heading());
-      expect(heading()?.textContent).toContain('Record response');
-
-      fixture.componentInstance.choice = 'Taken';
-      fixture.componentInstance.reportedAt = '2020-01-01T08:00';
-      fixture.componentInstance.save();
-      fixture.changeDetectorRef.detectChanges();
-
-      expect(document.activeElement).toBe(heading());
-      expect(heading()?.textContent).toContain('Response history');
-
-      back().click();
-      fixture.changeDetectorRef.detectChanges();
-
-      expect(document.activeElement).toBe(action('response'));
-
-      action('response').click();
-      fixture.changeDetectorRef.detectChanges();
-
-      root
-        .querySelector<HTMLButtonElement>('button.secondary[type="button"]:not([aria-pressed])')
-        ?.click();
-
-      fixture.changeDetectorRef.detectChanges();
-
-      expect(document.activeElement).toBe(action('response'));
+      await component.history(component.occurrences[0]);
+      fixture.detectChanges();
+      expect(document.activeElement?.textContent).toContain('Response history');
+      component.back();
+      fixture.detectChanges();
+      expect((document.activeElement as HTMLElement).dataset['action']).toBe('history');
+      await component.start(component.occurrences[0]);
+      fixture.detectChanges();
+      expect(document.activeElement?.textContent).toContain('Record response');
+      component.choice = 'taken';
+      component.reportedAt = '2020-01-01T08:00';
+      await component.save();
+      fixture.detectChanges();
+      expect(root.textContent).toContain('Response saved.');
+      expect(root.textContent).toContain('Entry time');
+      expect(document.activeElement?.textContent).toContain('Response history');
     } finally {
-      fixture.nativeElement.remove();
+      root.remove();
     }
   });
 });
