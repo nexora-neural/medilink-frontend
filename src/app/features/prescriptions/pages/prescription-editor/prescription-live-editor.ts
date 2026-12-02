@@ -291,13 +291,17 @@ export class PrescriptionLiveEditor {
       return;
     }
 
-    await this.runLibraryAction(1, async () => {
-      if (edit) {
-        await this.libraryApi.update(edit.id, name, items ?? undefined);
-      } else if (type && items) {
-        await this.libraryApi.create(name, type, items);
-      }
-    }, 'Saved to prescription library.');
+    await this.runLibraryAction(
+      1,
+      async () => {
+        if (edit) {
+          await this.libraryApi.update(edit.id, name, items ?? undefined);
+        } else if (type && items) {
+          await this.libraryApi.create(name, type, items);
+        }
+      },
+      'Saved to prescription library.',
+    );
   }
 
   async archiveLibraryEntry(): Promise<void> {
@@ -312,8 +316,13 @@ export class PrescriptionLiveEditor {
   }
 
   private canUseLibrary(): boolean {
-    return this.state() === 'ready' && this.roles.activeRole() === 'Doctor' &&
-      !this.libraryBusy() && !this.saving() && !this.needsReload();
+    return (
+      this.state() === 'ready' &&
+      this.roles.activeRole() === 'Doctor' &&
+      !this.libraryBusy() &&
+      !this.saving() &&
+      !this.needsReload()
+    );
   }
 
   private async runLibraryAction(
@@ -355,7 +364,9 @@ export class PrescriptionLiveEditor {
       } else if (status === 409 || status === 422) {
         this.libraryError.set('Check the entry name, medicines and current library state.');
       } else {
-        this.libraryError.set('Library request could not be confirmed. Reload the library before retrying.');
+        this.libraryError.set(
+          'Library request could not be confirmed. Reload the library before retrying.',
+        );
       }
     } finally {
       if (request === this.requestNumber) this.libraryBusy.set(false);
