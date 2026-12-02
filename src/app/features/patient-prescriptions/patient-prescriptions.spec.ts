@@ -4,14 +4,19 @@ import { routes } from '../../app.routes';
 import { roleGuard } from '../../core/guards/role.guard';
 import { PatientPrescriptions } from './patient-prescriptions';
 import {
-  PATIENT_PRESCRIPTIONS_STORE,
   PATIENT_PRESCRIPTION_OCR_PROCESSOR,
-  PatientPrescriptionsPreviewStore,
+  PatientPrescription,
+  PatientPrescriptionOcrPreviewProcessor,
   PrescriptionOcrResult,
+  PatientPrescriptionsStore,
+  PrescriptionDraft,
 } from './patient-prescriptions.store';
 
 describe('Patient-added prescriptions', () => {
-  let store: PatientPrescriptionsPreviewStore;
+  let store: {
+    list: () => Promise<PatientPrescription[]>;
+    add: (draft: PrescriptionDraft) => Promise<PatientPrescription>;
+  };
   let ocrProcessor: { extract: (file: File) => Promise<PrescriptionOcrResult> };
   const sampleOcrDraft: PrescriptionOcrResult = {
     status: 'completed',
@@ -30,22 +35,30 @@ describe('Patient-added prescriptions', () => {
     },
   };
   beforeEach(async () => {
-    store = new PatientPrescriptionsPreviewStore();
     ocrProcessor = { extract: vi.fn().mockResolvedValue(sampleOcrDraft) };
+    const saved: PatientPrescription[] = [];
+    store = {
+      list: async () => [...saved],
+      add: async ({ evidence, ...draft }) => {
+        const record: PatientPrescription = {
+          ...draft,
+          id: 'saved-id',
+          source: 'Patient-added',
+          verification: 'Not clinically verified',
+          status: 'active',
+          evidenceId: evidence.length ? 'doc-id' : null,
+        };
+        saved.push(record);
+        return record;
+      },
+    };
     await TestBed.configureTestingModule({
       imports: [PatientPrescriptions],
-      providers: [
-        provideRouter([]),
-        { provide: PATIENT_PRESCRIPTIONS_STORE, useValue: store },
-        { provide: PATIENT_PRESCRIPTION_OCR_PROCESSOR, useValue: ocrProcessor },
-      ],
+      providers: [provideRouter([]), { provide: PatientPrescriptionsStore, useValue: store }],
     })
       .overrideComponent(PatientPrescriptions, {
         set: {
-          providers: [
-            { provide: PATIENT_PRESCRIPTIONS_STORE, useValue: store },
-            { provide: PATIENT_PRESCRIPTION_OCR_PROCESSOR, useValue: ocrProcessor },
-          ],
+          providers: [{ provide: PATIENT_PRESCRIPTION_OCR_PROCESSOR, useValue: ocrProcessor }],
         },
       })
       .compileComponents();
@@ -59,12 +72,12 @@ describe('Patient-added prescriptions', () => {
     page.form.patchValue({
       prescribedOn: '2026-01-01',
       prescriber: 'Dr Example',
-      clinic: 'Example clinic',
       confirmation: true,
     });
     page.medicines[0].patchValue({
       name: 'Example medicine',
-      strength: '10 mg',
+      dose: '10 mg',
+      frequency: 'Daily',
       instructions: 'As written on the prescription',
     });
   }
@@ -76,89 +89,66 @@ describe('Patient-added prescriptions', () => {
     expect(route?.canActivate).toContain(roleGuard);
     expect(route?.data?.['allowedRoles']).toEqual(['Patient']);
   });
-  it('shows loading then an empty preview with no invented clinical records', async () => {
+  it('shows loading then an empty list with no invented clinical records', async () => {
     const fixture = create();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Loading prescriptions');
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No patient-added prescriptions');
-    expect(fixture.nativeElement.textContent).toContain('Preview only');
   });
-  it('offers typed/printed English upload and a manual-entry path', () => {
+  it('explains that evidence is stored and remains clinically unverified', async () => {
+    const fixture = create();
+    await fixture.whenStable();
+    fixture.componentInstance.add();
+    fixture.componentInstance.startManualEntry();
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('uploaded and saved to your patient record');
+    expect(text).toContain('does not clinically verify the prescription');
+    expect(text).not.toContain('preview only');
+  });
+
+  it('requires real prescription fields before saving from the OCR preview', async () => {
     const fixture = create();
     const page = fixture.componentInstance;
+    const add = vi.spyOn(store, 'add');
+    const original = new File(['printed original'], 'original.png', { type: 'image/png' });
+    ocrProcessor.extract = (file) => new PatientPrescriptionOcrPreviewProcessor().extract(file);
     page.add();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Handwriting is not supported');
     page.chooseOcrUpload();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('#prescription-ocr-file')).not.toBeNull();
-    page.useManualEntry();
-    fixture.detectChanges();
-    expect(page.view()).toBe('form');
-    expect(fixture.nativeElement.textContent).toContain('Enter prescription details');
+    page.onOcrFileSelected({
+      target: { files: [original], value: original.name },
+    } as unknown as Event);
+    await page.startOcr();
+
+    page.review();
+    await page.save();
+    expect(page.view()).toBe('ocr-review');
+    expect(add).not.toHaveBeenCalled();
+
+    page.form.patchValue({
+      prescribedOn: '2026-01-01',
+      prescriber: 'Dr Example',
+      confirmation: true,
+    });
+    page.medicines[0].setValue({
+      name: 'Example medicine',
+      dose: '10 mg',
+      frequency: 'Daily',
+      instructions: '',
+    });
+    page.review();
+    page.edit();
+    expect(page.view()).toBe('ocr-review');
+    page.review();
+    await page.save();
+
+    expect(add).toHaveBeenCalledOnce();
+    expect(add.mock.calls[0][0]).toMatchObject({ prescriber: 'Dr Example', evidence: [original] });
+    expect(page.selected()?.evidenceId).toBe('doc-id');
   });
-  it('keeps multiple manual evidence files removable or replaceable without losing entered details', () => {
-    const fixture = create();
-    const page = fixture.componentInstance;
-    fill(page);
-    fixture.detectChanges();
 
-    const input = fixture.nativeElement.querySelector('#prescription-evidence') as HTMLInputElement;
-    const selected = [
-      new File(['first'], 'supporting-one.pdf', { type: 'application/pdf' }),
-      new File(['second'], 'supporting-two.jpg', { type: 'image/jpeg' }),
-    ];
-    Object.defineProperty(input, 'files', { configurable: true, value: selected });
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
-
-    expect(page.files()).toEqual(selected);
-    expect(fixture.nativeElement.querySelector('#prescription-evidence')).not.toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('supporting-one.pdf');
-    expect(fixture.nativeElement.textContent).toContain('supporting-two.jpg');
-
-    const removeFirst = fixture.nativeElement.querySelector(
-      'button[aria-label="Remove supporting-one.pdf"]',
-    ) as HTMLButtonElement;
-    expect(removeFirst).not.toBeNull();
-    removeFirst.click();
-    fixture.detectChanges();
-    expect(page.files()).toEqual([selected[1]]);
-    expect(fixture.nativeElement.querySelector('#prescription-evidence')).not.toBeNull();
-
-    const replacement = new File(['replacement'], 'replacement.png', { type: 'image/png' });
-    Object.defineProperty(input, 'files', { configurable: true, value: [replacement] });
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    fixture.detectChanges();
-    expect(page.files()).toEqual([replacement]);
-    expect(page.form.controls.prescriber.value).toBe('Dr Example');
-    expect(page.form.controls.clinic.value).toBe('Example clinic');
-    expect(page.medicines[0].controls.name.value).toBe('Example medicine');
-  });
-  it('returns focus to the evidence picker after removing the last manual attachment', async () => {
-    const fixture = create();
-    const page = fixture.componentInstance;
-    fill(page);
-    const file = new File(['evidence'], 'supporting.pdf', { type: 'application/pdf' });
-    page.files.set([file]);
-    fixture.detectChanges();
-
-    const remove = fixture.nativeElement.querySelector(
-      'button[aria-label="Remove supporting.pdf"]',
-    ) as HTMLButtonElement;
-    remove.focus();
-    remove.click();
-    fixture.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    fixture.detectChanges();
-
-    expect(page.files()).toEqual([]);
-    expect(document.activeElement).toBe(
-      fixture.nativeElement.querySelector('#prescription-evidence'),
-    );
-  });
   it('validates OCR files and keeps the original selection when a replacement is invalid', () => {
     const page = create().componentInstance;
     page.add();
@@ -373,12 +363,13 @@ describe('Patient-added prescriptions', () => {
     expect(page.view()).toBe('detail');
     expect(page.selected()?.source).toBe('Patient-added');
     expect(page.selected()?.verification).toBe('Not clinically verified');
-    expect(fixture.nativeElement.textContent).toContain('prescription.pdf');
+    expect(fixture.nativeElement.textContent).toContain('Original prescription document attached.');
     const actions = Array.from(fixture.nativeElement.querySelectorAll('button')).map(
       (b) => (b as HTMLButtonElement).textContent,
     );
     expect(actions.some((text) => /dispense|issue|verify/i.test(text ?? ''))).toBe(false);
     page.cancel();
+    await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('View details');
   });
@@ -416,7 +407,7 @@ describe('Patient-added prescriptions', () => {
     fill(page);
     page.review();
     page.edit();
-    expect(page.form.controls.clinic.value).toBe('Example clinic');
+    expect(page.form.controls.prescriber.value).toBe('Dr Example');
     page.cancel();
     expect(await store.list()).toEqual([]);
   });
@@ -427,12 +418,13 @@ describe('Patient-added prescriptions', () => {
     const root = fixture.nativeElement as HTMLElement;
     (root.querySelector('.page-heading button') as HTMLButtonElement).click();
     fixture.detectChanges();
-    (root.querySelectorAll('.choice')[1] as HTMLButtonElement).click();
+    (root.querySelector('.choice:last-child') as HTMLButtonElement).click();
     fixture.detectChanges();
     for (const [id, value] of Object.entries({
       'prescribed-on': '2026-01-01',
       prescriber: 'Native doctor',
-      clinic: 'Native clinic',
+      'dose-0': '10 mg',
+      'frequency-0': 'Daily',
       'medicine-0': 'First medicine',
       'instructions-0': 'Written directions',
     })) {

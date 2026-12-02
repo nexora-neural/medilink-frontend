@@ -145,7 +145,7 @@ export class AuthService {
         ? this.http.get<T>(url, options)
         : method === 'PUT'
           ? this.http.put<T>(url, body ?? {}, options)
-          : this.http.post<T>(url, body ?? {}, options);
+          : this.http.post<T>(url, body === undefined ? {} : body, options);
 
     return firstValueFrom(request.pipe(timeout(10000)));
   }
@@ -164,12 +164,18 @@ export class AuthService {
     };
   }
 
-  postAuthorizedForm<T>(path: string, body: FormData, idempotencyKey?: string): Promise<T> {
-    return this.authorizationHeaders().then(({ url, headers }) =>
+  postAuthorizedForm<T>(
+    path: string,
+    body: FormData,
+    headersOrKey: Record<string, string> | string = {},
+  ): Promise<T> {
+    const headers =
+      typeof headersOrKey === 'string' ? { 'Idempotency-Key': headersOrKey } : headersOrKey;
+    return this.authorizationHeaders().then(({ url, headers: authHeaders }) =>
       firstValueFrom(
         this.http
           .post<T>(`${url}/${path.replace(/^\//, '')}`, body, {
-            headers: idempotencyKey ? { ...headers, 'Idempotency-Key': idempotencyKey } : headers,
+            headers: { ...headers, ...authHeaders },
           })
           .pipe(timeout(30000)),
       ),

@@ -1,14 +1,23 @@
-import { Component, ElementRef, OnDestroy, inject, OnInit, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  Component,
+  ElementRef,
+  inject,
+  OnDestroy,
+  OnInit,
+  PendingTasks,
+  signal,
+} from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DocumentUpload } from '../../shared/components/document-upload/document-upload';
 import { UiState } from '../../shared/components/ui-state/ui-state';
 import {
-  PATIENT_PRESCRIPTIONS_STORE,
   PATIENT_PRESCRIPTION_OCR_PROCESSOR,
   PatientPrescriptionOcrPreviewProcessor,
-  PatientPrescriptionsPreviewStore,
+  PatientPrescriptionsStore,
+  SaveAttempt,
   PatientPrescription,
   PrescriptionDraft,
 } from './patient-prescriptions.store';
@@ -31,13 +40,19 @@ const medicine = () =>
       nonNullable: true,
       validators: [...requiredText, Validators.maxLength(160)],
     }),
-    strength: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(80)] }),
+    dose: new FormControl('', {
+      nonNullable: true,
+      validators: [...requiredText, Validators.maxLength(200)],
+    }),
+    frequency: new FormControl('', {
+      nonNullable: true,
+      validators: [...requiredText, Validators.maxLength(200)],
+    }),
     instructions: new FormControl('', {
       nonNullable: true,
-      validators: [...requiredText, Validators.maxLength(500)],
+      validators: [Validators.maxLength(500)],
     }),
   });
-
 const prescriptionTypes: Record<string, string> = {
   pdf: 'application/pdf',
   jpg: 'image/jpeg',
@@ -48,7 +63,6 @@ const prescriptionTypes: Record<string, string> = {
 @Component({
   selector: 'app-patient-prescriptions',
   providers: [
-    { provide: PATIENT_PRESCRIPTIONS_STORE, useClass: PatientPrescriptionsPreviewStore },
     {
       provide: PATIENT_PRESCRIPTION_OCR_PROCESSOR,
       useClass: PatientPrescriptionOcrPreviewProcessor,
@@ -59,14 +73,15 @@ const prescriptionTypes: Record<string, string> = {
   styleUrl: './patient-prescriptions.scss',
 })
 export class PatientPrescriptions implements OnInit, OnDestroy {
-  private readonly store = inject(PATIENT_PRESCRIPTIONS_STORE);
   private readonly ocrProcessor = inject(PATIENT_PRESCRIPTION_OCR_PROCESSOR);
   private readonly sanitizer = inject(DomSanitizer);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private originalObjectUrl = '';
-
+  private readonly store = inject(PatientPrescriptionsStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly tasks = inject(PendingTasks);
+  private attempt: SaveAttempt = {};
   readonly records = signal<PatientPrescription[]>([]);
-  readonly state = signal<'loading' | 'ready' | 'error'>('loading');
+  readonly state = signal<'loading' | 'ready' | 'denied' | 'error'>('loading');
   readonly view = signal<PrescriptionView>('list');
   readonly selected = signal<PatientPrescription | null>(null);
   readonly files = signal<File[]>([]);
@@ -104,47 +119,44 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
       nonNullable: true,
       validators: [...requiredText, Validators.maxLength(160)],
     }),
-    clinic: new FormControl('', {
-      nonNullable: true,
-      validators: [...requiredText, Validators.maxLength(160)],
-    }),
-    notes: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
     confirmation: new FormControl(false, {
       nonNullable: true,
       validators: [Validators.requiredTrue],
     }),
   });
   readonly medicines = [medicine()];
-
   get valid(): boolean {
-    return this.form.valid && this.medicines.every((group) => group.valid);
+    return (
+      this.form.valid && this.files().length <= 1 && this.medicines.every((group) => group.valid)
+    );
   }
-
   ngOnInit(): void {
     void this.load();
   }
-
   ngOnDestroy(): void {
     this.releaseOriginalPreview();
   }
 
   async load(): Promise<void> {
+    const finish = this.tasks.add();
+    this.records.set([]);
     this.state.set('loading');
     try {
       this.records.set(await this.store.list());
       this.state.set('ready');
-    } catch {
-      this.state.set('error');
+    } catch (error) {
+      this.state.set(this.isDenied(error) ? 'denied' : 'error');
+    } finally {
+      finish();
     }
   }
-
   private navigate(view: PrescriptionView): void {
     this.view.set(view);
     // Wait until Angular renders the target view before moving keyboard focus.
     setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('h2[tabindex]')?.focus());
   }
-
   private resetEntry(): void {
+    this.attempt = {};
     this.form.reset();
     this.medicines.splice(0);
     this.medicines.push(medicine());
@@ -284,14 +296,12 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
       this.form.reset({
         prescribedOn: result.draft.prescribedOn,
         prescriber: result.draft.prescriber,
-        clinic: result.draft.clinic,
-        notes: result.draft.notes,
         confirmation: false,
       });
       this.medicines.splice(0);
-      for (const item of result.draft.medicines) {
+      for (const item of result.draft.medicines.slice(0, 20)) {
         const group = medicine();
-        group.patchValue(item);
+        group.patchValue({ name: item.name, instructions: item.instructions });
         this.medicines.push(group);
       }
       this.entrySource.set('ocr');
@@ -323,22 +333,17 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   addMedicine(): void {
     if (this.medicines.length < 20) this.medicines.push(medicine());
   }
-
   removeMedicine(index: number): void {
     if (this.medicines.length > 1) this.medicines.splice(index, 1);
   }
-
   fieldError(control: FormControl): boolean {
     return control.touched && control.invalid;
   }
-
   review(): void {
     this.form.markAllAsTouched();
     this.medicines.forEach((group) => group.markAllAsTouched());
     if (!this.valid) {
-      this.error.set(
-        'Check the highlighted fields and confirm the information against the original.',
-      );
+      this.error.set('Check the highlighted fields and confirm the information.');
       setTimeout(() =>
         this.host.nativeElement.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       );
@@ -347,64 +352,87 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     this.error.set('');
     this.navigate('review');
   }
-
   edit(): void {
-    if (!this.saving()) {
+    if (this.canEdit()) {
+      this.attempt = {};
       this.error.set('');
       this.navigate(this.entrySource() === 'ocr' ? 'ocr-review' : 'form');
     }
   }
-
   cancel(): void {
     if (!this.saving()) {
       if (this.view() !== 'detail') this.resetEntry();
       this.error.set('');
       this.navigate('list');
+      void this.load();
     }
   }
-
   details(record: PatientPrescription): void {
     this.selected.set(record);
     this.navigate('detail');
   }
-
   draft(): PrescriptionDraft {
     const value = this.form.getRawValue();
     return {
       prescribedOn: value.prescribedOn,
       prescriber: value.prescriber.trim(),
-      clinic: value.clinic.trim(),
-      notes: value.notes.trim(),
       medicines: this.medicines
         .map((group) => group.getRawValue())
         .map((m) => ({
           name: m.name.trim(),
-          strength: m.strength.trim(),
+          dose: m.dose.trim(),
+          frequency: m.frequency.trim(),
           instructions: m.instructions.trim(),
         })),
       evidence: [...this.files()],
     };
   }
+  canEdit(): boolean {
+    return !this.saving() && !this.attempt.draftId && !this.attempt.createUncertain;
+  }
 
   async save(): Promise<void> {
     if (this.saving() || this.view() !== 'review' || !this.valid) return;
+    const draft = this.draft();
+    await this.submit(() => this.store.add(draft, this.attempt));
+  }
+
+  async confirmSaved(): Promise<void> {
+    const record = this.selected();
+    if (this.saving() || this.view() !== 'detail' || record?.status !== 'draft') return;
+    await this.submit(() => this.store.confirm(record.id));
+  }
+
+  private async submit(save: () => Promise<PatientPrescription>): Promise<void> {
+    const finish = this.tasks.add();
     this.saving.set(true);
     this.error.set('');
     try {
-      const record = await this.store.add(this.draft());
-      this.records.update((records) => [record, ...records]);
+      const record = await save();
+      this.records.update((records) => [
+        record,
+        ...records.filter((item) => item.id !== record.id),
+      ]);
       this.selected.set(record);
-      this.message.set(
-        'Added to this preview session. This prescription is not clinically verified.',
-      );
+      this.message.set('Saved for personal use. This prescription is not clinically verified.');
       this.releaseOriginalPreview();
+      this.files.set([]);
       this.navigate('detail');
-    } catch {
+    } catch (error) {
       this.error.set(
-        'Unable to add the prescription. Your entries are still available. Please try again.',
+        this.isDenied(error)
+          ? 'Access unavailable. Sign in with the patient account that owns this prescription.'
+          : this.attempt.createUncertain
+            ? 'Saving could not be confirmed. Return to the list and check for a saved draft before adding another.'
+            : 'Unable to confirm the prescription. Your entries are still available. Please try again.',
       );
     } finally {
       this.saving.set(false);
+      finish();
     }
+  }
+
+  private isDenied(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && (error.status === 401 || error.status === 403);
   }
 }
