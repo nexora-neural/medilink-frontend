@@ -6,16 +6,18 @@
       <p>Your in-app reminders, records and account updates.</p>
     </div>
     <div class="heading-actions">
-      <button
-        class="secondary-button"
-        type="button"
-        (click)="refresh()"
-        [disabled]="refreshing()"
-        [attr.aria-busy]="refreshing()"
-      >
-        <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-        {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
-      </button>
+      @if (state() !== 'expired' && state() !== 'denied') {
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refresh()"
+          [disabled]="refreshing()"
+          [attr.aria-busy]="refreshing()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+          {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
+        </button>
+      }
     </div>
   </header>
 
@@ -51,6 +53,19 @@
         kind="loading"
         title="Loading notifications"
         description="Please wait while your account notifications are loaded."
+      />
+    } @else if (state() === 'expired') {
+      <app-ui-state
+        kind="error"
+        title="Your session has expired"
+        description="Sign in again to view your notifications."
+      />
+      <a routerLink="/login">Sign in</a>
+    } @else if (state() === 'denied') {
+      <app-ui-state
+        kind="error"
+        title="Access denied"
+        description="Your account does not have permission to view these notifications."
       />
     } @else if (state() === 'error') {
       <app-ui-state

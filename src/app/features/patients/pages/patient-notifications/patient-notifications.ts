@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -5,7 +6,7 @@ import { ActiveRoleService } from '../../../../core/context/active-role.service'
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import { PatientNotification, PatientNotificationStore } from './patient-notification.store';
 
-type NotificationPageState = 'loading' | 'ready' | 'error';
+type NotificationPageState = 'loading' | 'ready' | 'error' | 'expired' | 'denied';
 
 @Component({
   selector: 'app-patient-notifications',
@@ -43,7 +44,7 @@ export class PatientNotifications implements OnInit {
     const accountId = this.roles.activeAccountId();
     if (!accountId) {
       this.notifications.set([]);
-      this.state.set('error');
+      this.state.set('expired');
       this.error.set('Please sign in to view your notifications.');
       return;
     }
@@ -66,11 +67,19 @@ export class PatientNotifications implements OnInit {
       this.notifications.set(result);
       this.state.set('ready');
       this.message.set('Notifications refreshed.');
-    } catch {
+    } catch (error: unknown) {
       if (
         requestVersion !== this.refreshRequestVersion ||
         accountId !== this.roles.activeAccountId()
       ) {
+        return;
+      }
+      const accessState = this.accessFailureState(error);
+      if (accessState) {
+        this.notifications.set([]);
+        this.message.set('');
+        this.error.set('');
+        this.state.set(accessState);
         return;
       }
       this.error.set('Notifications could not be loaded. Please try again.');
@@ -93,9 +102,17 @@ export class PatientNotifications implements OnInit {
         items.map((item) => (item.id === notification.id ? { ...item, read: true } : item)),
       );
       this.message.set(notification.title + ' marked as read.');
-    } catch {
+    } catch (error: unknown) {
       if (accountId === this.roles.activeAccountId()) {
-        this.error.set('This notification could not be marked as read. Please try again.');
+        const accessState = this.accessFailureState(error);
+        if (accessState) {
+          this.notifications.set([]);
+          this.message.set('');
+          this.error.set('');
+          this.state.set(accessState);
+        } else {
+          this.error.set('This notification could not be marked as read. Please try again.');
+        }
       }
     }
   }
@@ -110,8 +127,17 @@ export class PatientNotifications implements OnInit {
       this.state.set('loading');
       void this.refresh();
     } else {
-      this.state.set('error');
+      this.state.set('expired');
       this.error.set('Please sign in to view your notifications.');
     }
+  }
+
+  private accessFailureState(error: unknown): 'expired' | 'denied' | null {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 401) return 'expired';
+      if (error.status === 403) return 'denied';
+    }
+    if (error instanceof Error && error.message.startsWith('Please sign in')) return 'expired';
+    return null;
   }
 }

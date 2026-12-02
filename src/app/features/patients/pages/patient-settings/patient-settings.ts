@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -9,7 +10,7 @@ import {
   PatientNotificationPreferencesStore,
 } from './patient-notification-preferences.store';
 
-type PreferencesPageState = 'loading' | 'ready' | 'error';
+type PreferencesPageState = 'loading' | 'ready' | 'error' | 'expired' | 'denied';
 type PreferenceKey = keyof PatientNotificationPreferences;
 
 @Component({
@@ -83,11 +84,16 @@ export class PatientSettings implements OnInit {
       this.saved.set({ ...preferences });
       this.draft.set({ ...preferences });
       this.state.set('ready');
-    } catch {
+    } catch (error: unknown) {
       if (
         requestVersion !== this.loadRequestVersion ||
         accountId !== this.roles.activeAccountId()
       ) {
+        return;
+      }
+      const accessState = this.accessFailureState(error);
+      if (accessState) {
+        this.state.set(accessState);
         return;
       }
       this.error.set('Preferences could not be loaded. Please retry.');
@@ -141,12 +147,19 @@ export class PatientSettings implements OnInit {
       this.saved.set({ ...saved });
       this.draft.set({ ...saved });
       this.message.set('Notification preferences saved to your patient profile.');
-    } catch {
+    } catch (error: unknown) {
       if (
         requestVersion === this.loadRequestVersion &&
         accountId === this.roles.activeAccountId()
       ) {
-        this.error.set('Preferences could not be saved. Please retry.');
+        const accessState = this.accessFailureState(error);
+        if (accessState) {
+          this.saved.set({ ...DEFAULT_PATIENT_NOTIFICATION_PREFERENCES });
+          this.draft.set({ ...DEFAULT_PATIENT_NOTIFICATION_PREFERENCES });
+          this.state.set(accessState);
+        } else {
+          this.error.set('Preferences could not be saved. Please retry.');
+        }
       }
     } finally {
       if (
@@ -165,5 +178,14 @@ export class PatientSettings implements OnInit {
       typeof preferences['medication_in_app'] === 'boolean' &&
       typeof preferences['vaccination_in_app'] === 'boolean'
     );
+  }
+
+  private accessFailureState(error: unknown): 'expired' | 'denied' | null {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 401) return 'expired';
+      if (error.status === 403) return 'denied';
+    }
+    if (error instanceof Error && error.message.startsWith('Please sign in')) return 'expired';
+    return null;
   }
 }

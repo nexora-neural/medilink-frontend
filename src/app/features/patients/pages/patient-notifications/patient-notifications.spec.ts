@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -141,6 +142,23 @@ describe('PatientNotifications', () => {
     expect(listFor).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.textContent).toContain('Medication reminder');
   });
+
+  it.each([
+    [401, 'expired', 'Your session has expired'],
+    [403, 'denied', 'Access denied'],
+  ] as const)(
+    'shows the correct authorization state for HTTP %s',
+    async (status, state, message) => {
+      const fixture = await setup(vi.fn().mockRejectedValue(new HttpErrorResponse({ status })));
+      const element = fixture.nativeElement as HTMLElement;
+
+      expect(fixture.componentInstance.state()).toBe(state);
+      expect(element.textContent).toContain(message);
+      expect(element.textContent).not.toContain('service could not be reached');
+      expect(element.querySelector('.notification-list')).toBeNull();
+      expect(element.querySelector('a[href="/login"]') !== null).toBe(status === 401);
+    },
+  );
 
   it('clears the previous account list immediately when the account changes', async () => {
     const fixture = await setup();

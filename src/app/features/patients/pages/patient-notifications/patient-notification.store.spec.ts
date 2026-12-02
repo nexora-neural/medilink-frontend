@@ -108,6 +108,41 @@ describe('PatientNotificationStore', () => {
     expect(postAuthorizedNoBody).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a successful read when an older notification-list response arrives later', async () => {
+    await store.listFor('patient-a');
+    let resolveStaleList!: (value: unknown) => void;
+    getAuthorized.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveStaleList = resolve)),
+    );
+    const staleRefresh = store.listFor('patient-a');
+
+    await store.markRead('patient-a', 'notice-dose-1');
+    resolveStaleList({ items: records, page: 1, page_size: 100, total: records.length });
+    const refreshedItems = await staleRefresh;
+
+    expect(refreshedItems.find((item) => item.id === 'notice-dose-1')?.read).toBe(true);
+    expect(store.notifications().find((item) => item.id === 'notice-dose-1')?.read).toBe(true);
+    expect(store.unreadCount()).toBe(0);
+  });
+
+  it('keeps the unread badge after an older unread-count response arrives later', async () => {
+    await store.listFor('patient-a');
+    let resolveStaleCount!: (value: unknown) => void;
+    getAuthorized.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveStaleCount = resolve)),
+    );
+    const refreshUnread = (
+      store as unknown as { refreshUnreadFor: (accountId: string) => Promise<void> }
+    ).refreshUnreadFor.bind(store);
+    const staleRefresh = refreshUnread('patient-a');
+
+    await store.markRead('patient-a', 'notice-dose-1');
+    resolveStaleCount({ items: [records[0]], page: 1, page_size: 1, total: 1 });
+    await staleRefresh;
+
+    expect(store.unreadCount()).toBe(0);
+  });
+
   it('clears the previous account immediately and ignores a stale list response after switching accounts', async () => {
     let resolveOldList!: (value: unknown) => void;
     getAuthorized.mockImplementation((path: string) => {

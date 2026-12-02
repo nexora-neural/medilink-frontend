@@ -90,6 +90,19 @@
             title="Loading preferences"
             description="Please wait while your saved patient-profile preferences are loaded."
           />
+        } @else if (state() === 'expired') {
+          <app-ui-state
+            kind="error"
+            title="Your session has expired"
+            description="Sign in again to view your notification preferences."
+          />
+          <a routerLink="/login">Sign in</a>
+        } @else if (state() === 'denied') {
+          <app-ui-state
+            kind="error"
+            title="Access denied"
+            description="Your account does not have permission to view these notification preferences."
+          />
         } @else if (state() === 'error') {
           <app-ui-state
             kind="error"

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
@@ -154,6 +155,23 @@ describe('PatientSettings', () => {
     expect(loadFor).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.querySelectorAll('[role="switch"]')).toHaveLength(2);
   });
+
+  it.each([
+    [401, 'expired', 'Your session has expired'],
+    [403, 'denied', 'Access denied'],
+  ] as const)(
+    'shows the correct authorization state for HTTP %s',
+    async (status, state, message) => {
+      const fixture = await setup(vi.fn().mockRejectedValue(new HttpErrorResponse({ status })));
+      const element = fixture.nativeElement as HTMLElement;
+
+      expect(fixture.componentInstance.state()).toBe(state);
+      expect(element.textContent).toContain(message);
+      expect(element.textContent).not.toContain('Retry when the service is available');
+      expect(element.querySelectorAll('[role="switch"]')).toHaveLength(0);
+      expect(element.querySelector('a[href="/login"]') !== null).toBe(status === 401);
+    },
+  );
 
   it('clears old values before loading preferences for a switched account', async () => {
     const fixture = await setup();

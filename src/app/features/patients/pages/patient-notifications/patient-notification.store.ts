@@ -66,7 +66,10 @@ export class PatientNotificationStore {
     const version = ++this.listRequestVersion;
     const records = await this.fetchAllNotifications();
 
-    if (!this.isCurrent(ownerId) || version !== this.listRequestVersion) return [];
+    if (!this.isCurrent(ownerId)) return [];
+    // A successful read may have invalidated this request while it was in flight.
+    // Return the current list so a stale refresh cannot clear the component state.
+    if (version !== this.listRequestVersion) return this.notifications();
 
     const items = records.map((record) => this.toPatientNotification(record));
     this.notifications.set(items);
@@ -90,6 +93,10 @@ export class PatientNotificationStore {
       if (!result || result.read_at === null) {
         throw new Error('The read response did not confirm the state change.');
       }
+
+      // Any list or unread-count request started before this mutation may contain stale data.
+      this.listRequestVersion += 1;
+      this.unreadRequestVersion += 1;
 
       let changedUnread = false;
       this.notifications.update((items) =>
