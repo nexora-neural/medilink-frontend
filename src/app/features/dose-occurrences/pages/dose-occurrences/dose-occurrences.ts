@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
 import {
-  AfterViewChecked,
   Component,
+  DestroyRef,
   ElementRef,
+  Injector,
   QueryList,
   ViewChildren,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -21,13 +23,13 @@ import { DoseOccurrencesStore } from '../../services/dose-occurrences.store';
   styleUrl: './dose-occurrences.scss',
   providers: [DoseOccurrencesStore],
 })
-export class DoseOccurrences implements AfterViewChecked {
+export class DoseOccurrences {
   readonly store = inject(DoseOccurrencesStore);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   @ViewChildren('snoozeAction')
   snoozeActions?: QueryList<ElementRef<HTMLButtonElement>>;
-
-  private pendingSnoozeFocusOccurrenceId: string | null = null;
 
   readonly activeFilter = signal<DoseOccurrenceFilter>('all');
   readonly selectedDurations = [10, 15, 30, 60] as const;
@@ -41,23 +43,6 @@ export class DoseOccurrences implements AfterViewChecked {
 
   constructor() {
     void this.load();
-  }
-
-  ngAfterViewChecked(): void {
-    const occurrenceId = this.pendingSnoozeFocusOccurrenceId;
-
-    if (!occurrenceId) {
-      return;
-    }
-
-    const target = this.snoozeActions?.find(
-      (action) => action.nativeElement.dataset['occurrence'] === occurrenceId,
-    );
-
-    if (target) {
-      target.nativeElement.focus();
-      this.pendingSnoozeFocusOccurrenceId = null;
-    }
   }
 
   async load(): Promise<void> {
@@ -80,13 +65,29 @@ export class DoseOccurrences implements AfterViewChecked {
     this.feedback.set('');
 
     const result = await this.store.snoozeOccurrence(occurrenceId, minutes);
+    if (this.destroyRef.destroyed) return;
 
     this.feedbackError.set(!result.success);
     this.feedback.set(result.message);
 
     if (result.success) {
-      this.pendingSnoozeFocusOccurrenceId = occurrenceId;
       this.selectedOccurrenceId.set(null);
+      // Wait until Angular has removed the options and re-enabled the button.
+      // Focusing a still-disabled button is ignored by native browsers.
+      afterNextRender(
+        {
+          write: () => {
+            const target = this.snoozeActions?.find(
+              ({ nativeElement }) =>
+                nativeElement.dataset['occurrence'] === occurrenceId &&
+                nativeElement.isConnected &&
+                !nativeElement.disabled,
+            )?.nativeElement;
+            target?.focus({ preventScroll: true });
+          },
+        },
+        { injector: this.injector },
+      );
     }
   }
 
