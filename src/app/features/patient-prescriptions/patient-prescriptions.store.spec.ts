@@ -45,10 +45,16 @@ describe('Patient prescription API workflow', () => {
   };
   const auth = { getAuthorized: vi.fn(), postAuthorized: vi.fn(), postAuthorizedForm: vi.fn() };
 
-  beforeEach(() => {
-    vi.resetAllMocks();
+  function configureStore() {
     TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: auth }] });
     TestBed.inject(ActiveRoleService).setAccountRoles(patient, ['patient']);
+    return TestBed.inject(PatientPrescriptionsStore);
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    sessionStorage.clear();
+    configureStore();
   });
 
   it('uploads evidence, creates a patient draft and confirms with no request body', async () => {
@@ -63,7 +69,7 @@ describe('Patient prescription API workflow', () => {
     expect(auth.postAuthorizedForm).toHaveBeenCalledWith(
       'patients/self/documents',
       expect.any(FormData),
-      { 'Idempotency-Key': expect.stringMatching(/^ml164-evidence-v1:[a-f0-9]{64}$/) },
+      { 'Idempotency-Key': expect.stringMatching(/^ml164-evidence-v2:[a-f0-9-]{36}$/) },
     );
     expect(auth.postAuthorizedForm.mock.calls[0][1].get('document_type')).toBe('prescription');
     expect(auth.postAuthorized).toHaveBeenNthCalledWith(
@@ -114,7 +120,7 @@ describe('Patient prescription API workflow', () => {
     expect(auth.postAuthorized).toHaveBeenCalledTimes(1);
   });
 
-  it('reuses the same upload key after a committed response is lost, even with a fresh attempt', async () => {
+  it('reuses the same upload key after a committed response is lost, after recreating the store', async () => {
     auth.postAuthorizedForm
       .mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }))
       .mockResolvedValueOnce({ id: 'doc' });
@@ -127,17 +133,42 @@ describe('Patient prescription API workflow', () => {
     await expect(store.add({ ...draft, evidence: [evidence] }, {})).rejects.toMatchObject({
       status: 0,
     });
+    TestBed.resetTestingModule();
+    const reloadedStore = configureStore();
     const reselected = new File(['committed evidence'], 'original.pdf', {
       type: 'application/pdf',
       lastModified: 2,
     });
-    await expect(store.add({ ...draft, evidence: [reselected] }, {})).resolves.toMatchObject({
+    await expect(
+      reloadedStore.add({ ...draft, evidence: [reselected] }, {}),
+    ).resolves.toMatchObject({
       evidenceId: 'doc',
     });
     expect(auth.postAuthorizedForm.mock.calls[0][2]).toEqual(
       auth.postAuthorizedForm.mock.calls[1][2],
     );
     expect(auth.postAuthorized).toHaveBeenCalledTimes(2); // one draft, one confirmation
+  });
+
+  it('uses separate uploads for independent submissions with identical evidence', async () => {
+    auth.postAuthorizedForm
+      .mockResolvedValueOnce({ id: 'doc-one' })
+      .mockResolvedValueOnce({ id: 'doc-two' });
+    auth.postAuthorized.mockImplementation(async (path, body) =>
+      path.endsWith('/confirm')
+        ? saved
+        : { ...saved, prescription: { ...saved.prescription, id: body.original_document_id } },
+    );
+    const store = TestBed.inject(PatientPrescriptionsStore);
+    const evidence = new File(['identical evidence'], 'original.pdf', { type: 'application/pdf' });
+    for (let i = 0; i < 2; i++) await store.add({ ...draft, evidence: [evidence] }, {});
+    const keys = auth.postAuthorizedForm.mock.calls.map((call) => call[2]['Idempotency-Key']);
+    expect(new Set(keys).size).toBe(2);
+    expect(auth.postAuthorized.mock.calls[0][1]).toMatchObject({ original_document_id: 'doc-one' });
+    expect(auth.postAuthorized.mock.calls[2][1]).toMatchObject({ original_document_id: 'doc-two' });
+    expect(
+      Object.keys(sessionStorage).some((key) => key.startsWith('ml164-pending-evidence:')),
+    ).toBe(false);
   });
 
   it('binds upload keys to the patient, filename, type and actual evidence bytes', async () => {

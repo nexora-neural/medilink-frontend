@@ -1,6 +1,6 @@
 # ML-164 / PR #79 review fixes
 
-Evidence uploads now include a stable `Idempotency-Key` bound to patient, file name/type and the actual file contents. An uncertain upload response can be retried with the same key, including after reselecting the file in a fresh attempt. The existing saved-document and saved-draft IDs remain reused for later create/confirm retries. Authorization headers continue to be supplied by AuthService; caller headers cannot replace the bearer token.
+Evidence uploads use a random idempotency key. The browser keeps a pending key in this tab’s session storage, indexed by a fingerprint of the patient and file. If the response is lost, reselecting the same file after a reload retries with the same key. Once the upload is acknowledged, the pending key is removed so the next submission generates a fresh one. The saved document and draft IDs still support retries of later steps on the current page.
 
 The evidence hint now says that confirmation uploads and saves the file to the patient's record and that this does not clinically verify the prescription. Patient-added and Not clinically verified labels remain visible.
 
