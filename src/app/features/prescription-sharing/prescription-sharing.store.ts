@@ -7,6 +7,7 @@ import {
   PrescriptionShare,
   PrescriptionSharingPort,
   SharingData,
+  SharedPrescription,
 } from './prescription-sharing.models';
 const MINUTE = 60_000;
 export const DEMO_CODE = 'DEMO-CLAIM-132';
@@ -144,8 +145,34 @@ export class PrescriptionSharingPreviewStore implements PrescriptionSharingPort 
     for (const [code, shareId] of this.codes) if (shareId === id) this.codes.delete(code);
     return structuredClone(share);
   }
-  async prescription() {
-    return [];
+  async share(id: string): Promise<PrescriptionShare> {
+    this.seed();
+    const share = this.shares.find((entry) => entry.id === id);
+    if (!share) throw new Error('unavailable');
+    return structuredClone(share);
+  }
+  async prescription(id: string): Promise<SharedPrescription> {
+    const share = await this.share(id);
+    if (currentStatus(share, Date.now()) !== 'confirmed') throw new Error('unavailable');
+    return {
+      prescription_id: share.prescriptionId,
+      patient: {
+        patient_user_id: 'demo-patient',
+        display_name: 'Sample patient',
+        date_of_birth: null,
+      },
+      issuer: {
+        user_id: 'demo-doctor',
+        display_name: 'Sample doctor',
+        role: 'doctor',
+        verification_status: 'verified',
+        organization_id: null,
+        organization_name: null,
+      },
+      source: 'doctor',
+      status: 'active',
+      items: [],
+    };
   }
   clearSession(): void {
     this.shares = [];

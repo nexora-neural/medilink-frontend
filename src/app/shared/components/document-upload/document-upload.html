@@ -12,7 +12,7 @@
     class="file-input"
     [id]="inputId()"
     type="file"
-    multiple
+    [multiple]="multiple()"
     accept=".pdf,.jpg,.jpeg,.png"
     [disabled]="disabled()"
     [attr.aria-invalid]="!!(validationError() || externalError())"

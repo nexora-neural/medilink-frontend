@@ -22,6 +22,7 @@ export class DocumentUpload {
   readonly label = input('Supporting documents');
   readonly files = input<readonly File[]>([]);
   readonly disabled = input(false);
+  readonly multiple = input(true);
   readonly externalError = input('');
 
   readonly filesChange = output<File[]>();

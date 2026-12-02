@@ -227,16 +227,118 @@
               </button>
               @if (displayedPrescription(); as prescription) {
                 @if (prescription.shareId === share.id) {
-                  <ul aria-label="Prescription medicines">
-                    @for (item of prescription.items; track item.id) {
-                      <li>
-                        {{ item.medicine_name_snapshot }} · {{ item.dose_text }} ·
-                        {{ item.frequency }}
-                      </li>
-                    } @empty {
-                      <li>No medicine items listed.</li>
-                    }
-                  </ul>
+                  <section aria-label="Shared prescription details">
+                    <h4>Shared prescription</h4>
+                    <dl class="identity">
+                      <div>
+                        <dt>Prescription ID</dt>
+                        <dd>{{ prescription.prescription.prescription_id }}</dd>
+                      </div>
+                      <div>
+                        <dt>Source and status</dt>
+                        <dd>Doctor-issued · {{ prescription.prescription.status }}</dd>
+                      </div>
+                      <div>
+                        <dt>Patient</dt>
+                        <dd>{{ prescription.prescription.patient.display_name }}</dd>
+                      </div>
+                      <div>
+                        <dt>Patient ID</dt>
+                        <dd>{{ prescription.prescription.patient.patient_user_id }}</dd>
+                      </div>
+                      <div>
+                        <dt>Date of birth</dt>
+                        <dd>
+                          {{
+                            prescription.prescription.patient.date_of_birth
+                              ? (prescription.prescription.patient.date_of_birth
+                                | date: 'mediumDate')
+                              : 'Not provided'
+                          }}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Prescriber</dt>
+                        <dd>{{ prescription.prescription.issuer.display_name }}</dd>
+                      </div>
+                      <div>
+                        <dt>Prescriber ID</dt>
+                        <dd>{{ prescription.prescription.issuer.user_id }}</dd>
+                      </div>
+                      <div>
+                        <dt>Prescriber verification</dt>
+                        <dd>{{ prescription.prescription.issuer.verification_status }}</dd>
+                      </div>
+                      <div>
+                        <dt>Prescriber organization</dt>
+                        <dd>
+                          {{ prescription.prescription.issuer.organization_name ?? 'Not provided' }}
+                        </dd>
+                      </div>
+                    </dl>
+                    <ul class="prescription-medicines" aria-label="Prescription medicines">
+                      @for (entry of prescription.prescription.items; track entry.item.id) {
+                        <li>
+                          <h4>{{ entry.item.medicine_name_snapshot }}</h4>
+                          <dl class="identity">
+                            <div>
+                              <dt>Dose</dt>
+                              <dd>{{ entry.item.dose_text }}</dd>
+                            </div>
+                            <div>
+                              <dt>Frequency</dt>
+                              <dd>{{ entry.item.frequency }}</dd>
+                            </div>
+                            <div>
+                              <dt>Route</dt>
+                              <dd>{{ entry.item.route ?? 'Not provided' }}</dd>
+                            </div>
+                            <div>
+                              <dt>Duration</dt>
+                              <dd>
+                                {{
+                                  entry.item.duration_days !== null
+                                    ? entry.item.duration_days + ' days'
+                                    : 'Not provided'
+                                }}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt>Instructions</dt>
+                              <dd>{{ entry.item.instructions ?? 'Not provided' }}</dd>
+                            </div>
+                            <div>
+                              <dt>As needed</dt>
+                              <dd>{{ entry.item.is_prn ? 'Yes' : 'No' }}</dd>
+                            </div>
+                            <div>
+                              <dt>Prescribed quantity</dt>
+                              <dd>
+                                {{ entry.item.quantity ?? 'Not provided' }}
+                                {{ entry.item.quantity_unit }}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt>Dispensed quantity</dt>
+                              <dd>
+                                {{ entry.dispensed_quantity }}
+                                {{ entry.item.quantity_unit }}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt>Remaining quantity</dt>
+                              <dd>
+                                {{ entry.remaining_quantity }}
+                                {{ entry.item.quantity_unit }}
+                              </dd>
+                            </div>
+                          </dl>
+                        </li>
+                      } @empty {
+                        <li>No medicine items listed.</li>
+                      }
+                    </ul>
+                  </section>
                 }
               }
             }

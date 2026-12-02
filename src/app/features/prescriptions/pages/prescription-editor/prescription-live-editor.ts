@@ -12,6 +12,11 @@ import {
   PrescriptionItemInput,
 } from '../../models/prescription-api.model';
 import { PrescriptionApiService } from '../../services/prescription-api.service';
+import {
+  PrescriptionLibraryApi,
+  PrescriptionLibraryEntry,
+  PrescriptionLibraryType,
+} from '../../services/prescription-library-api.service';
 import { createPrescriptionItemForm } from './prescription-live-form';
 import { dailyDoseCount } from '../../../../shared/utils/daily-dose-frequency';
 
@@ -30,6 +35,18 @@ export class PrescriptionLiveEditor {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly prescriptionId = signal('');
+  private readonly libraryApi = inject(PrescriptionLibraryApi);
+  readonly library = signal<PrescriptionLibraryEntry[]>([]);
+  readonly libraryPage = signal(1);
+  readonly libraryTotal = signal<number | null>(null);
+  readonly libraryBusy = signal(false);
+  readonly libraryError = signal('');
+  readonly libraryNotice = signal('');
+  readonly libraryName = new FormControl('', { nonNullable: true });
+  readonly archiveReason = new FormControl('', { nonNullable: true });
+  readonly libraryEdit = signal<PrescriptionLibraryEntry | null>(null);
+  readonly libraryArchive = signal<PrescriptionLibraryEntry | null>(null);
+
   readonly newPatientId = signal('');
   readonly newConsultationId = signal('');
   readonly creating = signal(false);
@@ -129,6 +146,14 @@ export class PrescriptionLiveEditor {
   ): Promise<void> {
     const requestNumber = ++this.requestNumber;
 
+    this.library.set([]);
+    this.libraryPage.set(1);
+    this.libraryTotal.set(null);
+    this.libraryBusy.set(false);
+    this.libraryError.set('');
+    this.libraryNotice.set('');
+    this.selectLibraryEdit(null);
+    this.selectLibraryArchive(null);
     this.detail.set(null);
     this.deleteRequested.set(false);
     this.deleted.set(false);
@@ -217,6 +242,137 @@ export class PrescriptionLiveEditor {
       );
     }
   }
+  async loadLibrary(page = 1): Promise<void> {
+    await this.runLibraryAction(page);
+  }
+
+  addLibraryEntry(entry: PrescriptionLibraryEntry): void {
+    if (!this.canUseLibrary()) return;
+
+    const items = this.form.controls.items;
+    if (
+      items.length === 1 &&
+      JSON.stringify(items.at(0).getRawValue()) ===
+        JSON.stringify(createPrescriptionItemForm().getRawValue())
+    ) {
+      items.clear();
+    }
+    for (const item of entry.items) {
+      items.push(createPrescriptionItemForm(item));
+    }
+    this.form.markAsDirty();
+  }
+
+  selectLibraryEdit(entry: PrescriptionLibraryEntry | null): void {
+    this.libraryEdit.set(entry);
+    this.libraryName.setValue(entry?.name ?? '');
+  }
+
+  selectLibraryArchive(entry: PrescriptionLibraryEntry | null): void {
+    this.libraryArchive.set(entry);
+    this.archiveReason.reset();
+  }
+
+  async saveLibraryEntry(type?: PrescriptionLibraryType, index?: number): Promise<void> {
+    if (!this.canUseLibrary()) return;
+
+    const edit = this.libraryEdit();
+    if ((!edit && !type) || (edit && type && edit.template_type !== type)) return;
+    const name = this.libraryName.value.trim();
+    if (!name || name.length > 120) {
+      this.libraryError.set('Enter a name between 1 and 120 characters.');
+      return;
+    }
+
+    const items = type ? this.validatedItems(index) : undefined;
+    if (type && !items) return;
+    if (items && (items.length < 1 || items.length > 100)) {
+      this.libraryError.set('Save between 1 and 100 medicines.');
+      return;
+    }
+
+    await this.runLibraryAction(
+      1,
+      async () => {
+        if (edit) {
+          await this.libraryApi.update(edit.id, name, items ?? undefined);
+        } else if (type && items) {
+          await this.libraryApi.create(name, type, items);
+        }
+      },
+      'Saved to prescription library.',
+    );
+  }
+
+  async archiveLibraryEntry(): Promise<void> {
+    const entry = this.libraryArchive();
+    const reason = this.archiveReason.value.trim();
+    if (!entry || !reason || reason.length > 1000) return;
+    await this.runLibraryAction(
+      1,
+      () => this.libraryApi.archive(entry.id, reason),
+      'Archived from prescription library.',
+    );
+  }
+
+  private canUseLibrary(): boolean {
+    return (
+      this.state() === 'ready' &&
+      this.roles.activeRole() === 'Doctor' &&
+      !this.libraryBusy() &&
+      !this.saving() &&
+      !this.needsReload()
+    );
+  }
+
+  private async runLibraryAction(
+    page: number,
+    write?: () => Promise<unknown>,
+    notice = '',
+  ): Promise<void> {
+    if (!this.canUseLibrary()) return;
+
+    const request = this.requestNumber;
+    this.libraryBusy.set(true);
+    this.libraryError.set('');
+    this.libraryNotice.set('');
+
+    try {
+      if (write) {
+        await write();
+        if (request !== this.requestNumber) return;
+        this.library.set([]);
+        this.libraryTotal.set(null);
+        this.selectLibraryEdit(null);
+        this.selectLibraryArchive(null);
+        this.libraryNotice.set(notice);
+      }
+      const result = await this.libraryApi.list(page);
+      if (request !== this.requestNumber) return;
+      this.library.set(result.items);
+      this.libraryTotal.set(result.total);
+      this.libraryPage.set(page);
+    } catch (error) {
+      if (request !== this.requestNumber) return;
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      if (status === 401 || status === 403) {
+        this.library.set([]);
+        this.libraryTotal.set(null);
+        this.selectLibraryEdit(null);
+        this.selectLibraryArchive(null);
+        this.libraryError.set('You do not have access to this prescription library.');
+      } else if (status === 409 || status === 422) {
+        this.libraryError.set('Check the entry name, medicines and current library state.');
+      } else {
+        this.libraryError.set(
+          'Library request could not be confirmed. Reload the library before retrying.',
+        );
+      }
+    } finally {
+      if (request === this.requestNumber) this.libraryBusy.set(false);
+    }
+  }
+
   addMedicine(): void {
     if (this.state() !== 'ready' || this.roles.activeRole() !== 'Doctor') return;
 
@@ -252,8 +408,6 @@ export class PrescriptionLiveEditor {
 
     const value = this.form.getRawValue();
     const problems: string[] = [];
-    const items: PrescriptionItemInput[] = [];
-
     const startsOn = value.starts_on || null;
     const endsOn = value.ends_on || null;
 
@@ -273,11 +427,44 @@ export class PrescriptionLiveEditor {
       problems.push('End date must be on or after the start date.');
     }
 
-    if (this.form.invalid) {
+    if (problems.length > 0) {
+      this.errors.set(problems);
+      return;
+    }
+
+    const items = this.validatedItems();
+    if (!items) return;
+
+    this.review.set({
+      consultation_id: this.creating()
+        ? this.newConsultationId()
+        : (detail?.prescription.consultation_id ?? null),
+      claimed_prescriber: this.creating()
+        ? null
+        : (detail?.prescription.claimed_prescriber ?? null),
+      original_document_id: this.creating()
+        ? null
+        : (detail?.prescription.original_document_id ?? null),
+      starts_on: startsOn,
+      ends_on: endsOn,
+      items,
+    });
+  }
+
+  private validatedItems(index?: number): PrescriptionItemInput[] | null {
+    const value = this.form.getRawValue();
+    if (index !== undefined && !value.items[index]) return null;
+    this.errors.set([]);
+    const indices = index === undefined ? value.items.map((_, itemIndex) => itemIndex) : [index];
+    const problems: string[] = [];
+    const items: PrescriptionItemInput[] = [];
+
+    if (indices.some((itemIndex) => this.form.controls.items.at(itemIndex).invalid)) {
       problems.push('Check the required fields, text lengths and duration.');
     }
 
-    value.items.forEach((item, index) => {
+    indices.forEach((index) => {
+      const item = value.items[index];
       const label = `Medicine ${index + 1}`;
       const itemForm = this.form.controls.items.at(index);
       const name = item.medicine_name_snapshot.trim();
@@ -354,23 +541,10 @@ export class PrescriptionLiveEditor {
 
     if (problems.length > 0) {
       this.errors.set(problems);
-      return;
+      return null;
     }
 
-    this.review.set({
-      consultation_id: this.creating()
-        ? this.newConsultationId()
-        : (detail?.prescription.consultation_id ?? null),
-      claimed_prescriber: this.creating()
-        ? null
-        : (detail?.prescription.claimed_prescriber ?? null),
-      original_document_id: this.creating()
-        ? null
-        : (detail?.prescription.original_document_id ?? null),
-      starts_on: startsOn,
-      ends_on: endsOn,
-      items,
-    });
+    return items;
   }
 
   backToEditing(): void {

@@ -5,34 +5,33 @@
       <h1>My prescriptions</h1>
       <p>Keep the prescription details you received in one place.</p>
     </div>
-    @if (view() === 'list') {
+    @if (view() === 'list' && state() === 'ready') {
       <button type="button" class="primary" (click)="add()">+ Add prescription</button>
     }
   </header>
-
-  <aside class="preview" role="note">
-    Preview only. Entries and selected evidence stay in this session and clear when you refresh.
-    Nothing is uploaded or saved to your health record.
-  </aside>
   <aside class="safety">
     <strong>Patient-added · Not clinically verified</strong>
     <p>
-      Your confirmation records what you entered. It does not verify a doctor or clinic, clinically
-      verify a prescription, or issue an order.
+      Your confirmation records what you entered. It does not verify the doctor or clinic and does
+      not authorize clinical issuing or medicine dispensing.
     </p>
   </aside>
-
   @if (message()) {
     <p class="success" role="status">{{ message() }}</p>
   }
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }
-
   @if (view() === 'list') {
     <h2 tabindex="-1">Prescription records</h2>
     @if (state() === 'loading') {
       <app-ui-state kind="loading" title="Loading prescriptions" description="Please wait." />
+    } @else if (state() === 'denied') {
+      <app-ui-state
+        kind="error"
+        title="Access unavailable"
+        description="Sign in with your patient account."
+      />
     } @else if (state() === 'error') {
       <app-ui-state
         kind="error"
@@ -57,7 +56,12 @@
               <span class="badge">Patient-added</span>
               <span class="badge warning">Not clinically verified</span>
               <h3>{{ record.prescriber }}</h3>
-              <p>{{ record.clinic }} · {{ record.prescribedOn }}</p>
+              <p>
+                {{ record.prescribedOn }}
+                @if (record.status === 'draft') {
+                  · Draft awaiting confirmation
+                }
+              </p>
               <p>{{ record.medicines.length }} medicine(s)</p>
             </div>
             <button
@@ -72,7 +76,6 @@
       </div>
     }
   }
-
   @if (view() === 'intake') {
     <article class="card workflow-card">
       <button type="button" class="back" (click)="cancel()">← Back to prescriptions</button>
@@ -97,10 +100,10 @@
     <article class="card workflow-card">
       <button type="button" class="back" (click)="backToIntake()">← Back</button>
       <h2 tabindex="-1">Upload a prescription</h2>
-      <p>Upload one typed or printed English prescription to prepare a draft for your review.</p>
+      <p>Upload one typed or printed English prescription to open the original for review.</p>
       <aside class="notice" role="note">
-        Handwriting is not supported. The original stays attached while you review the extracted
-        draft. Extraction does not verify the prescription or issue an order.
+        Handwriting is not supported. The original stays attached while you enter and review the
+        prescription details.
       </aside>
       <label class="upload-label" for="prescription-ocr-file">Prescription image or PDF</label>
       <p id="prescription-ocr-file-hint" class="hint">
@@ -111,7 +114,9 @@
         class="file-input"
         type="file"
         accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-        [attr.aria-describedby]="'prescription-ocr-file-hint' + (ocrError() ? ' prescription-ocr-file-error' : '')"
+        [attr.aria-describedby]="
+          'prescription-ocr-file-hint' + (ocrError() ? ' prescription-ocr-file-error' : '')
+        "
         [attr.aria-invalid]="!!ocrError()"
         (change)="onOcrFileSelected($event)"
       />
@@ -127,7 +132,11 @@
           <button type="button" (click)="removeOcrFile()">Remove file</button>
         </div>
         @if (originalFileType().startsWith('image/') && originalImageUrl()) {
-          <img class="original-image" [src]="originalImageUrl()" alt="Selected original prescription" />
+          <img
+            class="original-image"
+            [src]="originalImageUrl()"
+            alt="Selected original prescription"
+          />
         } @else if (originalFileType() === 'application/pdf' && originalPdfUrl()) {
           <iframe
             class="original-pdf"
@@ -138,7 +147,12 @@
       }
       <footer>
         <button type="button" (click)="useManualEntry()">Enter details manually</button>
-        <button type="button" class="primary" (click)="startOcr()" [disabled]="files().length === 0">
+        <button
+          type="button"
+          class="primary"
+          (click)="startOcr()"
+          [disabled]="files().length === 0"
+        >
           Continue to text review
         </button>
       </footer>
@@ -148,7 +162,7 @@
   @if (view() === 'ocr-processing') {
     <section class="card processing" role="status" aria-live="polite" aria-busy="true">
       <span class="material-symbols-outlined spinner" aria-hidden="true">progress_activity</span>
-      <h2 tabindex="-1">Preparing prescription text</h2>
+      <h2 tabindex="-1">Preparing prescription review</h2>
       <p>Keep this page open. Your original file remains selected for comparison.</p>
       <button type="button" (click)="useManualEntry()" [disabled]="ocrInProgress()">
         Enter details manually
@@ -165,7 +179,9 @@
         the details manually.
       </p>
       @if (files().length > 0) {
-        <p class="selected-file-name">Original file: <strong>{{ files()[0].name }}</strong></p>
+        <p class="selected-file-name">
+          Original file: <strong>{{ files()[0].name }}</strong>
+        </p>
       }
       <footer>
         <button type="button" (click)="useManualEntry()">Enter details manually</button>
@@ -179,24 +195,30 @@
 
   @if (view() === 'form' || view() === 'ocr-review') {
     <form [formGroup]="form" (ngSubmit)="review()" novalidate class="card workflow-card">
-      <button type="button" class="back" (click)="view() === 'ocr-review' ? backToOcrUpload() : cancel()">
-        ← {{ view() === 'ocr-review' ? 'Back to upload' : 'Cancel' }}
-      </button>
       @if (view() === 'ocr-review') {
-        <h2 tabindex="-1">Compare and review the extracted draft</h2>
-        <p>Correct every field against the original before continuing.</p>
+        <button type="button" class="back" (click)="backToOcrUpload()">← Back to upload</button>
+        <h2 tabindex="-1">Compare and review the prescription</h2>
         <aside class="notice" role="note">
-          Sample extraction preview only. Check and replace every value. OCR does not clinically
-          verify the prescription, and a person must review the details.
+          Text extraction is in preview. Enter the prescription details from the original before
+          saving.
         </aside>
-        <div class="comparison">
+      } @else {
+        <h2 tabindex="-1">Add prescription details</h2>
+        <p>Enter the information as written on your prescription. Required fields are marked *.</p>
+      }
+      <div [class.comparison]="view() === 'ocr-review'">
+        @if (view() === 'ocr-review') {
           <section class="original-panel" aria-labelledby="original-prescription-heading">
             <h3 id="original-prescription-heading">Original prescription</h3>
             @if (files().length > 0) {
               <p class="file-name">{{ files()[0].name }}</p>
             }
             @if (originalFileType().startsWith('image/') && originalImageUrl()) {
-              <img class="original-image" [src]="originalImageUrl()" alt="Original prescription for comparison" />
+              <img
+                class="original-image"
+                [src]="originalImageUrl()"
+                alt="Original prescription for comparison"
+              />
             } @else if (originalFileType() === 'application/pdf' && originalPdfUrl()) {
               <iframe
                 class="original-pdf"
@@ -204,246 +226,213 @@
                 title="Original prescription PDF for comparison"
               ></iframe>
             } @else {
-              <p class="hint">The original file remains attached. Preview is unavailable in this browser.</p>
+              <p class="hint">
+                The original file remains attached. Preview is unavailable in this browser.
+              </p>
             }
           </section>
-          <section class="draft-panel" aria-labelledby="extracted-draft-heading">
-            <h3 id="extracted-draft-heading">Editable extracted draft</h3>
-            <p class="hint">Fields below are editable. Required information must be checked before continuing.</p>
-            <div class="grid">
-              <div>
-                <label for="prescribed-on">Prescription date *</label>
-                <input
-                  id="prescribed-on"
-                  type="date"
-                  formControlName="prescribedOn"
-                  [max]="today"
-                  [attr.aria-invalid]="fieldError(form.controls.prescribedOn)"
-                  aria-describedby="date-error"
-                />
-                @if (fieldError(form.controls.prescribedOn)) {
-                  <small id="date-error" class="error">Enter a valid date that is not in the future.</small>
-                }
-              </div>
-              <div>
-                <label for="prescriber">Prescriber name *</label>
-                <input
-                  id="prescriber"
-                  formControlName="prescriber"
-                  maxlength="160"
-                  [attr.aria-invalid]="fieldError(form.controls.prescriber)"
-                  aria-describedby="prescriber-error"
-                />
-                @if (fieldError(form.controls.prescriber)) {
-                  <small id="prescriber-error" class="error">Enter the prescriber name.</small>
-                }
-              </div>
-              <div>
-                <label for="clinic">Clinic or hospital *</label>
-                <input
-                  id="clinic"
-                  formControlName="clinic"
-                  maxlength="160"
-                  [attr.aria-invalid]="fieldError(form.controls.clinic)"
-                  aria-describedby="clinic-error"
-                />
-                @if (fieldError(form.controls.clinic)) {
-                  <small id="clinic-error" class="error">Enter the clinic or hospital name.</small>
-                }
-              </div>
-            </div>
-            <p class="hint">Prescriber and clinic details are patient-reported and have not been verified.</p>
-          </section>
-        </div>
-      } @else {
-        <h2 tabindex="-1">Enter prescription details</h2>
-        <p>Enter the information as written on your prescription. Required fields are marked *.</p>
-        <div class="grid">
-          <div>
-            <label for="prescribed-on">Prescription date *</label>
-            <input
-              id="prescribed-on"
-              type="date"
-              formControlName="prescribedOn"
-              [max]="today"
-              [attr.aria-invalid]="fieldError(form.controls.prescribedOn)"
-              aria-describedby="date-error"
-            />
-            @if (fieldError(form.controls.prescribedOn)) {
-              <small id="date-error" class="error">Enter a valid date that is not in the future.</small>
-            }
-          </div>
-          <div>
-            <label for="prescriber">Prescriber name *</label>
-            <input
-              id="prescriber"
-              formControlName="prescriber"
-              maxlength="160"
-              [attr.aria-invalid]="fieldError(form.controls.prescriber)"
-              aria-describedby="prescriber-error"
-            />
-            @if (fieldError(form.controls.prescriber)) {
-              <small id="prescriber-error" class="error">Enter the prescriber name.</small>
-            }
-          </div>
-          <div>
-            <label for="clinic">Clinic or hospital *</label>
-            <input
-              id="clinic"
-              formControlName="clinic"
-              maxlength="160"
-              [attr.aria-invalid]="fieldError(form.controls.clinic)"
-              aria-describedby="clinic-error"
-            />
-            @if (fieldError(form.controls.clinic)) {
-              <small id="clinic-error" class="error">Enter the clinic or hospital name.</small>
-            }
-          </div>
-        </div>
-        <p class="hint">Prescriber and clinic details are patient-reported and have not been verified.</p>
-      }
-
-      <div>
-        <h3>Medicines and directions as written</h3>
-        @for (group of medicines; track group; let i = $index) {
-          <fieldset [formGroup]="group">
-            <legend>Medicine {{ i + 1 }}</legend>
-            <div class="grid">
-              <div>
-                <label [for]="'medicine-' + i">Medicine name *</label>
-                <input
-                  [id]="'medicine-' + i"
-                  formControlName="name"
-                  maxlength="160"
-                  [attr.aria-invalid]="fieldError(group.controls.name)"
-                  [attr.aria-describedby]="'medicine-error-' + i"
-                />
-                @if (fieldError(group.controls.name)) {
-                  <small [id]="'medicine-error-' + i" class="error">Enter the medicine name.</small>
-                }
-              </div>
-              <div>
-                <label [for]="'strength-' + i">Strength (optional)</label>
-                <input
-                  [id]="'strength-' + i"
-                  formControlName="strength"
-                  maxlength="80"
-                  placeholder="As written on the prescription"
-                />
-              </div>
-              <div class="wide">
-                <label [for]="'instructions-' + i">Directions / dosage as written *</label>
-                <textarea
-                  [id]="'instructions-' + i"
-                  formControlName="instructions"
-                  maxlength="500"
-                  rows="2"
-                  [attr.aria-invalid]="fieldError(group.controls.instructions)"
-                  [attr.aria-describedby]="'instructions-error-' + i"
-                ></textarea>
-                @if (fieldError(group.controls.instructions)) {
-                  <small [id]="'instructions-error-' + i" class="error">Enter the written directions.</small>
-                }
-              </div>
-            </div>
-            <button
-              type="button"
-              (click)="removeMedicine(i)"
-              [disabled]="medicines.length === 1"
-              [attr.aria-label]="'Remove medicine ' + (i + 1)"
-            >
-              Remove medicine
-            </button>
-          </fieldset>
         }
+        <div [class.draft-panel]="view() === 'ocr-review'">
+          @if (view() === 'ocr-review') {
+            <h3>Editable extracted draft</h3>
+            <p>Check the details against the original and complete all required fields.</p>
+          }
+          <div class="grid">
+            <div>
+              <label for="prescribed-on">Prescription date *</label
+              ><input
+                id="prescribed-on"
+                type="date"
+                formControlName="prescribedOn"
+                [max]="today"
+                [attr.aria-invalid]="fieldError(form.controls.prescribedOn)"
+                aria-describedby="date-error"
+              />
+              @if (fieldError(form.controls.prescribedOn)) {
+                <small id="date-error" class="error"
+                  >Enter a valid date that is not in the future.</small
+                >
+              }
+            </div>
+            <div>
+              <label for="prescriber">Claimed prescriber name *</label
+              ><input
+                id="prescriber"
+                formControlName="prescriber"
+                maxlength="160"
+                [attr.aria-invalid]="fieldError(form.controls.prescriber)"
+                aria-describedby="prescriber-error"
+              />
+              @if (fieldError(form.controls.prescriber)) {
+                <small id="prescriber-error" class="error">Enter the prescriber name.</small>
+              }
+            </div>
+          </div>
+          <p class="hint">Prescriber details are patient-reported and have not been verified.</p>
+          <div>
+            <h3>Medicines</h3>
+            @for (group of medicines; track group; let i = $index) {
+              <fieldset [formGroup]="group">
+                <legend>Medicine {{ i + 1 }}</legend>
+                <div class="grid">
+                  <div>
+                    <label [for]="'medicine-' + i">Medicine name *</label
+                    ><input
+                      [id]="'medicine-' + i"
+                      formControlName="name"
+                      maxlength="160"
+                      [attr.aria-invalid]="fieldError(group.controls.name)"
+                      [attr.aria-describedby]="'medicine-error-' + i"
+                    />
+                    @if (fieldError(group.controls.name)) {
+                      <small [id]="'medicine-error-' + i" class="error"
+                        >Enter the medicine name.</small
+                      >
+                    }
+                  </div>
+                  <div>
+                    <label [for]="'dose-' + i">Dose as written *</label
+                    ><input
+                      [id]="'dose-' + i"
+                      formControlName="dose"
+                      maxlength="200"
+                      [attr.aria-invalid]="fieldError(group.controls.dose)"
+                    />
+                  </div>
+                  <div>
+                    <label [for]="'frequency-' + i">Frequency as written *</label
+                    ><input
+                      [id]="'frequency-' + i"
+                      formControlName="frequency"
+                      maxlength="200"
+                      [attr.aria-invalid]="fieldError(group.controls.frequency)"
+                    />
+                  </div>
+                  <div class="wide">
+                    <label [for]="'instructions-' + i">Additional directions (optional)</label
+                    ><textarea
+                      [id]="'instructions-' + i"
+                      formControlName="instructions"
+                      maxlength="500"
+                      rows="2"
+                    ></textarea>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  (click)="removeMedicine(i)"
+                  [disabled]="medicines.length === 1"
+                  [attr.aria-label]="'Remove medicine ' + (i + 1)"
+                >
+                  Remove medicine
+                </button>
+              </fieldset>
+            }
+          </div>
+          <button type="button" (click)="addMedicine()" [disabled]="medicines.length >= 20">
+            + Add another medicine
+          </button>
+        </div>
       </div>
-      <button type="button" (click)="addMedicine()" [disabled]="medicines.length >= 20">
-        + Add another medicine
-      </button>
-
       @if (view() === 'form') {
         <h3>Supporting evidence</h3>
         <app-document-upload
           inputId="prescription-evidence"
-          label="Prescription image or PDF (optional)"
+          label="One prescription image or PDF (optional)"
+          [multiple]="false"
           [files]="files()"
           (filesChange)="files.set($event)"
         />
-        <p class="hint">Evidence selection is for preview only. It does not verify the prescription.</p>
       }
-
-      <label for="notes">Additional notes (optional)</label>
-      <textarea id="notes" formControlName="notes" maxlength="1000" rows="3"></textarea>
-      <label class="confirmation">
-        <input
+      <p class="hint">
+        When you confirm, this file will be uploaded and saved to your patient record. Supporting
+        evidence does not clinically verify the prescription.
+      </p>
+      <label class="confirmation"
+        ><input
           id="confirmation"
           type="checkbox"
           formControlName="confirmation"
           [attr.aria-invalid]="fieldError(form.controls.confirmation)"
           aria-describedby="confirmation-error"
-        />
-        <span>
-          I have checked these details against the original prescription and understand this remains
-          Patient-added / Not clinically verified.
-        </span>
-      </label>
+        /><span
+          >I confirm that these details reflect my prescription and any selected evidence. I
+          understand this remains Patient-added / Not clinically verified.</span
+        ></label
+      >
       @if (fieldError(form.controls.confirmation)) {
-        <small id="confirmation-error" class="error">Confirm after checking the details.</small>
+        <small id="confirmation-error" class="error"
+          >Confirm the information before continuing.</small
+        >
       }
       <footer>
-        <button type="button" (click)="cancel()">Cancel</button>
-        <button type="submit" class="primary">Review details</button>
+        <button type="button" (click)="cancel()">Cancel</button
+        ><button type="submit" class="primary">Review details</button>
       </footer>
     </form>
   }
-
   @if (view() === 'review' || view() === 'detail') {
     @let record = view() === 'review' ? draft() : selected();
     @if (record) {
-      <article class="card workflow-card" [attr.aria-busy]="saving()">
-        <h2 tabindex="-1">{{ view() === 'review' ? 'Review your prescription' : 'Prescription details' }}</h2>
+      <article class="card" [attr.aria-busy]="saving()">
+        <h2 tabindex="-1">
+          {{ view() === 'review' ? 'Review your prescription' : 'Prescription details' }}
+        </h2>
         <span class="badge">Patient-added</span>
         <span class="badge warning">Not clinically verified</span>
         <dl class="grid">
-          <div><dt>Prescription date</dt><dd>{{ record.prescribedOn }}</dd></div>
-          <div><dt>Claimed prescriber</dt><dd>{{ record.prescriber }}</dd></div>
-          <div><dt>Claimed clinic / hospital</dt><dd>{{ record.clinic }}</dd></div>
+          <div>
+            <dt>Prescription date</dt>
+            <dd>{{ record.prescribedOn }}</dd>
+          </div>
+          <div>
+            <dt>Claimed prescriber</dt>
+            <dd>{{ record.prescriber }}</dd>
+          </div>
         </dl>
         <h3>Medicines as entered</h3>
         @for (item of record.medicines; track $index) {
           <div class="medicine">
             <strong>{{ item.name }}</strong>
-            <p>{{ item.strength || 'Strength not provided' }}</p>
+            <p>{{ item.dose }} · {{ item.frequency }}</p>
             <p>{{ item.instructions }}</p>
           </div>
         }
-        <h3>Selected evidence</h3>
-        @if (record.evidence.length === 0) {
-          <p>No evidence selected.</p>
+        <h3>Supporting evidence</h3>
+        @if (view() === 'review') {
+          @if (files()[0]; as file) {
+            <p>{{ file.name }}</p>
+          } @else {
+            <p>No evidence selected.</p>
+          }
         } @else {
-          <ul>
-            @for (file of record.evidence; track $index) {
-              <li>{{ file.name }}</li>
-            }
-          </ul>
+          <p>
+            {{
+              selected()?.evidenceId
+                ? 'Original prescription document attached.'
+                : 'No evidence attached.'
+            }}
+          </p>
         }
-        @if (record.notes) {
-          <h3>Notes</h3>
-          <p class="notes">{{ record.notes }}</p>
+        @if (view() === 'detail' && selected()?.status === 'draft') {
+          <p>Review these saved details before confirming for personal use.</p>
+          <button class="primary" type="button" (click)="confirmSaved()" [disabled]="saving()">
+            Confirm saved draft
+          </button>
         }
         @if (view() === 'review') {
           <p>Your confirmation does not make this a clinically verified prescription.</p>
           <footer>
-            <button type="button" (click)="edit()" [disabled]="saving()">Back to edit</button>
-            <button type="button" (click)="cancel()" [disabled]="saving()">Cancel</button>
-            <button type="button" class="primary" (click)="save()" [disabled]="saving()">
-              {{ saving() ? 'Adding…' : 'Confirm and add to preview' }}
+            <button type="button" (click)="edit()" [disabled]="!canEdit()">Back to edit</button
+            ><button type="button" (click)="cancel()" [disabled]="saving()">Cancel</button
+            ><button class="primary" type="button" (click)="save()" [disabled]="saving()">
+              {{ saving() ? 'Adding…' : 'Confirm and add' }}
             </button>
           </footer>
         } @else {
           <footer>
-            <button type="button" (click)="cancel()">Back to prescriptions</button>
-            <a routerLink="/workspace/patient/history">View medical history</a>
+            <button type="button" (click)="cancel()">Back to prescriptions</button
+            ><a routerLink="/workspace/patient/history">View medical history</a>
           </footer>
         }
       </article>

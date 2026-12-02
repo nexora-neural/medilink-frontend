@@ -1,0 +1,26 @@
+<section class="panel" aria-labelledby="recent-dispensing-heading" [attr.aria-busy]="loading()">
+  <h2 id="recent-dispensing-heading">Recent dispensing</h2>
+  @if (loading()) {
+    <p class="empty" role="status">Loading dispensing activity…</p>
+  } @else {
+    @for (event of events().slice(0, 3); track event.id) {
+      <div class="record">
+        <div>
+          <strong>{{ event.item }}</strong
+          ><small>{{ event.quantity }} {{ event.unit }} · {{ event.date }}</small>
+        </div>
+        <span class="badge">{{ event.status }}</span>
+      </div>
+    } @empty {
+      <p class="empty">No dispensing activity yet.</p>
+    }
+  }
+  <div class="panel-actions">
+    <a class="link history-link" routerLink="/workspace/pharmacist/dispensing" fragment="history"
+      >View history <span aria-hidden="true">→</span></a
+    >
+    <a class="link history-link" routerLink="/workspace/pharmacist/dispensing" fragment="dispense"
+      >Open dispensing <span aria-hidden="true">→</span></a
+    >
+  </div>
+</section>

@@ -1,6 +1,5 @@
 import { A11yModule } from '@angular/cdk/a11y';
 import { HttpErrorResponse } from '@angular/common/http';
-import { PrescriptionItemResponse } from '../prescriptions/models/prescription-api.model';
 import { DatePipe } from '@angular/common';
 import {
   afterRenderEffect,
@@ -21,6 +20,7 @@ import {
   PrescriptionShare,
   PRESCRIPTION_SHARING,
   SharingData,
+  SharedPrescription,
 } from './prescription-sharing.models';
 import { PrescriptionSharingApiService } from './prescription-sharing-api.service';
 
@@ -62,7 +62,7 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   readonly code = signal('');
   readonly displayedPrescription = signal<{
     shareId: string;
-    items: PrescriptionItemResponse[];
+    prescription: SharedPrescription;
   } | null>(null);
   readonly canShare = canShare;
   readonly visibleShares = computed(() =>
@@ -71,6 +71,8 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   private epoch = 0;
   private destroyed = false;
   private timer?: ReturnType<typeof setInterval>;
+  private accessCheck: object | null = null;
+  private nextAccessCheck = 0;
   private focusTarget = signal('');
   private returnFocus: HTMLElement | null = null;
   private session = '';
@@ -105,6 +107,9 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
       ) {
         this.displayedPrescription.set(null);
       }
+      if (this.displayedPrescription() && Date.now() >= this.nextAccessCheck) {
+        void this.refreshOpenPrescription();
+      }
       const selected = this.selected();
       if (this.modal() === 'code' && selected && this.status(selected) === 'expired') {
         this.code.set('');
@@ -124,6 +129,8 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   }
   private reset(): void {
     this.epoch++;
+    this.accessCheck = null;
+    this.nextAccessCheck = 0;
     this.port.clearSession?.();
     this.displayedPrescription.set(null);
     this.data.set({ prescriptions: [], shares: [], pharmacies: [] });
@@ -173,13 +180,48 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
       return;
     this.displayedPrescription.set(null);
     await this.mutate(async () => {
-      const items = await this.port.prescription(share.id);
+      const prescription = await this.port.prescription(share.id);
       return () => {
         this.now.set(Date.now());
-        if (this.status(share) === 'confirmed')
-          this.displayedPrescription.set({ shareId: share.id, items });
+        if (this.status(share) === 'confirmed') {
+          this.displayedPrescription.set({ shareId: share.id, prescription });
+          this.nextAccessCheck = Date.now() + 5000;
+        }
       };
     }, 'Unable to load the prescription. Reload to check current access.');
+  }
+  private async refreshOpenPrescription(): Promise<void> {
+    const shown = this.displayedPrescription();
+    if (!shown || this.accessCheck || this.busy() || !this.authorized()) return;
+    const stamp = this.epoch;
+    const ticket = {};
+    this.accessCheck = ticket;
+    this.nextAccessCheck = Date.now() + 5000;
+    try {
+      const share = await this.port.share(shown.shareId);
+      if (!this.valid(stamp) || this.displayedPrescription() !== shown) return;
+      this.now.set(Date.now());
+      this.upsert(share);
+      if (this.status(share) !== 'confirmed') {
+        this.displayedPrescription.set(null);
+        this.message.set(
+          this.status(share) === 'revoked'
+            ? 'Share revoked. Pharmacy access has ended.'
+            : 'Prescription access has ended.',
+        );
+      }
+    } catch (error) {
+      if (this.valid(stamp) && this.displayedPrescription() === shown) {
+        this.displayedPrescription.set(null);
+        this.fail(
+          this.denied(error)
+            ? 'Access denied. Check your account and permissions.'
+            : 'Unable to verify current access. Prescription cleared. Reload to try again.',
+        );
+      }
+    } finally {
+      if (this.accessCheck === ticket) this.accessCheck = null;
+    }
   }
   private valid(stamp: number): boolean {
     return (

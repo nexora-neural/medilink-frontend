@@ -122,7 +122,7 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
   ],
 
   Pharmacist: [
-    { label: 'Overview', icon: 'dashboard', path: '/workspace' },
+    { label: 'Overview', icon: 'dashboard', path: '/workspace/pharmacist/dashboard' },
     { label: 'Dispensing', icon: 'medication', path: '/workspace/pharmacist/dispensing' },
     { label: 'Claim prescription', icon: 'key', path: '/workspace/pharmacist/prescription-shares' },
     { label: 'Verification', icon: 'verified_user', path: '/workspace/professional-verification' },

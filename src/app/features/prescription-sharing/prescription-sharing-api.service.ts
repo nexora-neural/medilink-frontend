@@ -4,11 +4,11 @@ import { ActiveRoleService } from '../../core/context/active-role.service';
 import { ActiveOrganizationService } from '../../core/context/active-organization.service';
 import { OrganizationsService } from '../administration/organizations/organizations.service';
 import { PrescriptionApiService } from '../prescriptions/services/prescription-api.service';
-import { PrescriptionItemResponse } from '../prescriptions/models/prescription-api.model';
 import {
   PrescriptionShare,
   PrescriptionSharingPort,
   SharingData,
+  SharedPrescription,
 } from './prescription-sharing.models';
 
 interface ShareRow {
@@ -128,11 +128,17 @@ export class PrescriptionSharingApiService implements PrescriptionSharingPort {
     return this.update(`prescription-shares/${encodeURIComponent(id)}/revoke`, { reason });
   }
 
-  async prescription(id: string): Promise<PrescriptionItemResponse[]> {
-    const result = await this.auth.getAuthorized<{ items: { item: PrescriptionItemResponse }[] }>(
+  prescription(id: string): Promise<SharedPrescription> {
+    return this.auth.getAuthorized<SharedPrescription>(
       `prescription-shares/${encodeURIComponent(id)}/prescription`,
     );
-    return result.items.map(({ item }) => item);
+  }
+
+  async share(id: string): Promise<PrescriptionShare> {
+    const { share, pharmacist } = await this.auth.getAuthorized<ShareDetail>(
+      `prescription-shares/${encodeURIComponent(id)}`,
+    );
+    return this.map(share, pharmacist);
   }
 
   private async update(path: string, body: unknown): Promise<PrescriptionShare> {

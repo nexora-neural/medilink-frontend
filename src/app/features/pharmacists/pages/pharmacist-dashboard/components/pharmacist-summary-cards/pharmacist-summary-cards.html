@@ -1,0 +1,28 @@
+<div class="stats" aria-label="Pharmacy overview" [attr.aria-busy]="loading()">
+  <div class="stat accent">
+    <span>Claimed shares</span>
+    <strong [class.placeholder]="loading()">{{ loading() ? '—' : summary().claimedShares }}</strong>
+    <small>Current session</small>
+  </div>
+  <div class="stat">
+    <span>Dispensing events</span>
+    <strong [class.placeholder]="loading()">{{
+      loading() ? '—' : summary().dispensingEvents
+    }}</strong>
+    <small>Recorded activity</small>
+  </div>
+  <div class="stat">
+    <span>Pharmacy</span>
+    <strong class="metric" [class.placeholder]="loading()">{{
+      loading() ? 'Loading…' : summary().pharmacy
+    }}</strong>
+    <small>Associated organisation</small>
+  </div>
+  <div class="stat">
+    <span>Verification</span>
+    <strong class="verified" [class.placeholder]="loading()">{{
+      loading() ? 'Loading…' : summary().verification
+    }}</strong>
+    <small>Professional account</small>
+  </div>
+</div>

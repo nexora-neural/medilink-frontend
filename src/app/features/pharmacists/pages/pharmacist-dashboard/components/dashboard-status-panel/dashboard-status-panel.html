@@ -1,0 +1,21 @@
+<section class="panel" role="alert">
+  @switch (state()) {
+    @case ('denied') {
+      <h2>Dashboard unavailable</h2>
+      <p>
+        A verified pharmacist account with an approved membership in an active pharmacy is required.
+      </p>
+      <a class="link" routerLink="/workspace/professional-verification">View verification →</a>
+    }
+    @case ('expired') {
+      <h2>Session expired</h2>
+      <p>Please sign in again to view your pharmacist dashboard.</p>
+      <a class="link" routerLink="/login">Sign in →</a>
+    }
+    @default {
+      <h2>Unable to load dashboard</h2>
+      <p>Your pharmacy activity could not be loaded. Please try again.</p>
+      <button type="button" (click)="retryRequested.emit()">Try again</button>
+    }
+  }
+</section>

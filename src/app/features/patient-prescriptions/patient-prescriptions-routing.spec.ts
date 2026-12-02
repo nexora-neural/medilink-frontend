@@ -19,6 +19,7 @@ function configureSession(role: string | null = 'patient') {
       return role !== null;
     }),
     getOwnProfile: vi.fn(),
+    getAuthorized: vi.fn().mockResolvedValue({ items: [], page: 1, page_size: 100, total: 0 }),
   };
   TestBed.configureTestingModule({
     providers: [
@@ -83,7 +84,7 @@ describe('patient prescription direct navigation and refresh', () => {
     expect(firstAuth.restoreSession).toHaveBeenCalled();
     const originalRouter = TestBed.inject(Router);
 
-    // A refresh creates a new application, router, role context and preview store.
+    // A refresh creates a new application, router, role context and prescription store.
     // No role or component state from the first application is reused.
     TestBed.resetTestingModule();
     const restoredAuth = configureSession();

@@ -12,11 +12,16 @@ import {
 export class PrescriptionApiService {
   private readonly auth = inject(AuthService);
 
-  list(patientId: string, page = 1, pageSize = 20): Promise<PrescriptionDetailPageResponse> {
+  list(
+    patientId: string,
+    page = 1,
+    pageSize = 20,
+    source?: 'patient',
+  ): Promise<PrescriptionDetailPageResponse> {
     const patient = encodeURIComponent(patientId);
 
     return this.auth.getAuthorized<PrescriptionDetailPageResponse>(
-      `patients/${patient}/prescriptions?page=${page}&page_size=${pageSize}`,
+      `patients/${patient}/prescriptions?page=${page}&page_size=${pageSize}${source ? '&source=patient' : ''}`,
     );
   }
 
@@ -60,6 +65,13 @@ export class PrescriptionApiService {
       `prescriptions/${encodeURIComponent(prescriptionId)}/draft`,
       payload,
       { 'If-Match': String(version) },
+    );
+  }
+
+  confirmPatientDraft(prescriptionId: string): Promise<PrescriptionDetailResponse> {
+    return this.auth.postAuthorized<PrescriptionDetailResponse>(
+      `prescriptions/${encodeURIComponent(prescriptionId)}/confirm`,
+      null,
     );
   }
 
