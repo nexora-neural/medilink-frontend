@@ -1,0 +1,14 @@
+<header class="heading">
+  <div>
+    <div class="eyebrow">PHARMACIST WORKSPACE</div>
+    <h1 id="pharmacist-dashboard-heading">
+      {{ blocked() ? 'Pharmacist dashboard' : 'Good morning, ' + pharmacistName() }}
+    </h1>
+    <p>Your pharmacy workspace at a glance.</p>
+  </div>
+  @if (!blocked()) {
+    <a class="button primary" routerLink="/workspace/pharmacist/prescription-shares">
+      + Claim prescription
+    </a>
+  }
+</header>

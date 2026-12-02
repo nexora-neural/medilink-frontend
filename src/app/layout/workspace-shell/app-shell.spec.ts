@@ -22,6 +22,17 @@ describe('AppShell', () => {
     await fixture.whenStable();
   });
 
+  it('links the Pharmacist overview to its dashboard', async () => {
+    roles.setAccountRoles('sample-pharmacist', ['pharmacist']);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const link = fixture.nativeElement.querySelector(
+      '.sidebar a[href="/workspace/pharmacist/dashboard"]',
+    ) as HTMLAnchorElement | null;
+    expect(link?.textContent).toContain('Overview');
+    expect(fixture.componentInstance.navigation()[0].path).toBe('/workspace/pharmacist/dashboard');
+  });
+
   it('shows role-based navigation and passes the active role to the header', () => {
     const element = fixture.nativeElement as HTMLElement;
 

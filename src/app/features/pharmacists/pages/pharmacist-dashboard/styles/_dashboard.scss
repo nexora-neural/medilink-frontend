@@ -1,0 +1,104 @@
+@mixin focus {
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid #5d98e8;
+    outline-offset: 3px;
+  }
+}
+
+@mixin panel {
+  :host {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .panel {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 18px;
+    padding: 25px;
+    background: #fff;
+    border: 1px solid #e7eef4;
+    border-radius: 16px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  p {
+    margin: 8px 0 0;
+    color: #8195a6;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+  a {
+    text-decoration: none;
+  }
+  .link {
+    color: #1683b2;
+    font-size: 12px;
+    font-weight: 750;
+    text-decoration: none;
+  }
+  .empty {
+    padding: 25px;
+    text-align: center;
+  }
+  .record {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 17px 0;
+    border-top: 1px solid #edf2f6;
+    font-size: 13px;
+  }
+  .record > * {
+    min-width: 0;
+  }
+  .record strong {
+    font-size: 13px;
+  }
+  .record small {
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+    color: #8da0af;
+    line-height: 1.5;
+  }
+  .badge {
+    display: inline-flex;
+    border-radius: 30px;
+    padding: 7px 10px;
+    background: #eef5fa;
+    color: #56778d;
+    font-size: 10px;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  h2,
+  p,
+  strong,
+  small {
+    overflow-wrap: anywhere;
+  }
+  @include focus;
+  @media (max-width: 500px) {
+    .panel {
+      padding: 19px;
+    }
+    .section-title {
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+  }
+}
