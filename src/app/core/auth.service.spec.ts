@@ -374,6 +374,25 @@ describe('AuthService onboarding recovery', () => {
     await expect(result).resolves.toEqual({ status: 'active' });
   });
 
+  it('sends authenticated POST actions without a request body', async () => {
+    firebaseMocks.getAuth.mockReturnValue({
+      authStateReady: vi.fn().mockResolvedValue(undefined),
+      currentUser: user,
+    });
+
+    const result = service.postAuthorizedNoBody<{ id: string; read_at: string }>(
+      'notifications/notice-1/read',
+    );
+    await vi.waitFor(() => expect(user.getIdToken).toHaveBeenCalled());
+    const request = http.expectOne('http://localhost:8000/api/v1/notifications/notice-1/read');
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer mock-id-token');
+    expect(request.request.body).toBeNull();
+    request.flush({ id: 'notice-1', read_at: '2026-12-02T10:00:00Z' });
+    await expect(result).resolves.toMatchObject({ id: 'notice-1' });
+  });
+
   it('sends authorized profile updates with PUT', async () => {
     firebaseMocks.getAuth.mockReturnValue({
       authStateReady: vi.fn().mockResolvedValue(undefined),

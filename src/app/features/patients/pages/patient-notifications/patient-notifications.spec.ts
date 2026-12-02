@@ -1,53 +1,59 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
+import { PatientNotificationStore } from './patient-notification.store';
 import { PatientNotifications } from './patient-notifications';
-import { PatientNotificationPreviewStore } from './patient-notification-preview.store';
+
+const doseNotification = {
+  id: 'dose-notice',
+  category: 'medication' as const,
+  icon: 'medication',
+  title: 'Medication reminder',
+  body: 'A scheduled medicine dose is due.',
+  time: 'Dec 2, 2026, 3:30 PM',
+  createdAt: '2026-12-02T10:00:00Z',
+  path: '/workspace/patient/medications',
+  read: false,
+};
+
+const accountNotification = {
+  id: 'account-notice',
+  category: 'account' as const,
+  icon: 'notifications',
+  title: 'Account update',
+  body: 'Your account was updated.',
+  time: 'Dec 2, 2026, 2:30 PM',
+  createdAt: '2026-12-02T09:00:00Z',
+  path: null,
+  read: true,
+};
 
 describe('PatientNotifications', () => {
   let listFor: ReturnType<typeof vi.fn>;
   let markRead: ReturnType<typeof vi.fn>;
-  let markAllRead: ReturnType<typeof vi.fn>;
+  let isMarking: ReturnType<typeof vi.fn>;
+  let roles: ActiveRoleService;
+  let store: { unreadCount: ReturnType<typeof signal<number | null>> };
 
-  async function setup(
-    list = vi.fn().mockResolvedValue([
-      {
-        id: 'medication-reminder',
-        category: 'medication',
-        icon: 'medication',
-        title: 'Medication reminder',
-        body: 'Review your medication schedule for today.',
-        time: 'Today',
-        path: '/workspace/patient/medications',
-        read: false,
-      },
-      {
-        id: 'doctor-access',
-        category: 'account',
-        icon: 'shield_person',
-        title: 'Doctor access',
-        body: 'Review your shared access and permissions.',
-        time: 'Earlier',
-        path: '/workspace/patient/access',
-        read: true,
-      },
-    ]),
-  ) {
+  async function setup(list = vi.fn().mockResolvedValue([doseNotification, accountNotification])) {
     listFor = list;
     markRead = vi.fn().mockResolvedValue(undefined);
-    markAllRead = vi.fn().mockResolvedValue(undefined);
+    isMarking = vi.fn().mockReturnValue(false);
+    store = { unreadCount: signal<number | null>(1) };
 
     await TestBed.configureTestingModule({
       imports: [PatientNotifications],
       providers: [
         provideRouter([]),
         {
-          provide: PatientNotificationPreviewStore,
-          useValue: { listFor, markRead, markAllRead },
+          provide: PatientNotificationStore,
+          useValue: { ...store, listFor, markRead, isMarking },
         },
       ],
     }).compileComponents();
-    TestBed.inject(ActiveRoleService).setAccountRoles('patient-test-a', ['patient']);
+    roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('patient-test-a', ['patient']);
     const fixture = TestBed.createComponent(PatientNotifications);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -59,11 +65,11 @@ describe('PatientNotifications', () => {
     TestBed.resetTestingModule();
   });
 
-  it('loads sample notifications and presents unread status and refresh controls', async () => {
+  it('loads account notifications and presents unread state and refresh controls', async () => {
     const fixture = await setup();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.textContent).toContain('Sample notifications for this patient account');
+    expect(element.textContent).not.toContain('Sample notifications');
     expect(element.textContent).toContain('1 unread');
     expect(element.querySelector('.notification-row.unread')).not.toBeNull();
     expect(
@@ -72,24 +78,43 @@ describe('PatientNotifications', () => {
     expect(listFor).toHaveBeenCalledWith('patient-test-a');
   });
 
-  it('marks one notification and all notifications read', async () => {
+  it('marks an unread item read only after the API action succeeds', async () => {
     const fixture = await setup();
     const component = fixture.componentInstance;
     const unread = component.notifications().find((item) => !item.read)!;
 
     await component.markRead(unread);
     fixture.detectChanges();
-    expect(markRead).toHaveBeenCalledWith('patient-test-a', 'medication-reminder');
+    expect(markRead).toHaveBeenCalledWith('patient-test-a', 'dose-notice');
     expect(component.unreadCount()).toBe(0);
     expect(fixture.nativeElement.textContent).toContain('You’re all caught up');
-
-    await component.refresh();
-    await component.markAllRead();
-    expect(markAllRead).toHaveBeenCalledWith('patient-test-a');
-    expect(component.notifications().every((item) => item.read)).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('marked as read');
   });
 
-  it('shows an empty state when no sample notifications are returned', async () => {
+  it('keeps an item unread and reports an error when marking it as read fails', async () => {
+    const fixture = await setup();
+    const component = fixture.componentInstance;
+    const unread = component.notifications().find((item) => !item.read)!;
+    markRead
+      .mockRejectedValueOnce(new Error('service unavailable'))
+      .mockResolvedValueOnce(undefined);
+
+    await component.markRead(unread);
+    fixture.detectChanges();
+
+    expect(component.notifications().find((item) => item.id === unread.id)?.read).toBe(false);
+    expect(component.unreadCount()).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('could not be marked as read');
+    expect(component.message()).toBe('Notifications refreshed.');
+
+    await component.markRead(unread);
+    fixture.detectChanges();
+    expect(component.notifications().find((item) => item.id === unread.id)?.read).toBe(true);
+    expect(component.unreadCount()).toBe(0);
+    expect(component.message()).toContain('marked as read');
+  });
+
+  it('shows an empty state only after the API returns an empty page', async () => {
     const fixture = await setup();
     listFor.mockResolvedValueOnce([]);
     await fixture.componentInstance.refresh();
@@ -99,22 +124,11 @@ describe('PatientNotifications', () => {
     expect(fixture.nativeElement.querySelector('.notification-list')).toBeNull();
   });
 
-  it('shows an initial error and retries successfully', async () => {
+  it('shows a service error separately from an empty inbox and retries successfully', async () => {
     const failingList = vi
       .fn()
-      .mockRejectedValueOnce(new Error('storage unavailable'))
-      .mockResolvedValueOnce([
-        {
-          id: 'medication-reminder',
-          category: 'medication',
-          icon: 'medication',
-          title: 'Medication reminder',
-          body: 'Review your medication schedule for today.',
-          time: 'Today',
-          path: '/workspace/patient/medications',
-          read: false,
-        },
-      ]);
+      .mockRejectedValueOnce(new Error('service unavailable'))
+      .mockResolvedValueOnce([doseNotification]);
     const fixture = await setup(failingList);
     fixture.detectChanges();
 
@@ -126,6 +140,22 @@ describe('PatientNotifications', () => {
 
     expect(listFor).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.textContent).toContain('Medication reminder');
+  });
+
+  it('clears the previous account list immediately when the account changes', async () => {
+    const fixture = await setup();
+    let resolveAccountB!: (value: unknown) => void;
+    listFor.mockImplementationOnce(() => new Promise((resolve) => (resolveAccountB = resolve)));
+
+    roles.setAccountRoles('patient-test-b', ['patient']);
+    expect(fixture.componentInstance.notifications()).toEqual([]);
+    expect(fixture.componentInstance.state()).toBe('loading');
+
+    resolveAccountB([accountNotification]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(listFor).toHaveBeenLastCalledWith('patient-test-b');
+    expect(fixture.componentInstance.notifications()).toEqual([accountNotification]);
   });
 
   it('keeps controls keyboard focusable with descriptive accessible names', async () => {

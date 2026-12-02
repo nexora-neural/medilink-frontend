@@ -1,13 +1,21 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { PatientNotificationStore } from '../../../../features/patients/pages/patient-notifications/patient-notification.store';
 import { WorkspaceHeader } from './workspace-header';
 
 describe('WorkspaceHeader', () => {
   it('exposes the patient notification bell as a keyboard-accessible route link', async () => {
     await TestBed.configureTestingModule({
       imports: [WorkspaceHeader],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        {
+          provide: PatientNotificationStore,
+          useValue: { unreadCount: signal<number | null>(3) },
+        },
+      ],
     }).compileComponents();
     const fixture = TestBed.createComponent(WorkspaceHeader);
     fixture.componentRef.setInput('activeRole', 'Patient');
@@ -18,7 +26,8 @@ describe('WorkspaceHeader', () => {
       '.patient-notifications-link',
     ) as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/workspace/patient/notifications');
-    expect(link.getAttribute('aria-label')).toBe('Notifications');
+    expect(link.getAttribute('aria-label')).toBe('Notifications, 3 unread');
+    expect(elementCount(link)).toBe('3');
     link.focus();
     expect(document.activeElement).toBe(link);
   });
@@ -35,6 +44,10 @@ describe('WorkspaceHeader', () => {
       imports: [WorkspaceHeader],
       providers: [
         provideRouter([]),
+        {
+          provide: PatientNotificationStore,
+          useValue: { unreadCount: signal<number | null>(0) },
+        },
         {
           provide: ActivatedRoute,
           useValue: { data: of(data), queryParams: of({}), snapshot: { data } },
@@ -53,3 +66,7 @@ describe('WorkspaceHeader', () => {
     expect(toggled).toBe(true);
   });
 });
+
+function elementCount(link: HTMLAnchorElement): string {
+  return link.querySelector('.notification-count')?.textContent?.trim() ?? '';
+}

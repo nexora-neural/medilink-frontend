@@ -232,6 +232,16 @@ export class AuthService {
     return this.authorizedRequest<T>('POST', path, body, headers);
   }
 
+  postAuthorizedNoBody<T>(path: string): Promise<T> {
+    return this.authorizationHeaders().then(({ url, headers }) =>
+      firstValueFrom(
+        this.http
+          .post<T>(`${url}/${path.replace(/^\//, '')}`, null, { headers })
+          .pipe(timeout(10000)),
+      ),
+    );
+  }
+
   postAuthorizedWithHeaders<T>(
     path: string,
     body: unknown,

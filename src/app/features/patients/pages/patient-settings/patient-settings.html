@@ -8,8 +8,9 @@
   </header>
 
   <aside class="preview-note" role="note">
-    Notification controls on this page are a local preview. Changes are saved in this browser for
-    this account until ML-207 connects preferences to the notification service.
+    These preferences are saved to your patient profile and apply to supported in-app reminders.
+    They do not change scheduled doses or adherence. MediLink does not promise device push or
+    browser-closed alerts.
   </aside>
 
   <div class="settings-layout">
@@ -79,7 +80,7 @@
           >
           <div>
             <h2 id="notifications-preferences-title">Notifications</h2>
-            <p>Choose which sample updates to show in this account preview.</p>
+            <p>Choose which supported in-app reminders are enabled for your account.</p>
           </div>
         </div>
 
@@ -87,27 +88,24 @@
           <app-ui-state
             kind="loading"
             title="Loading preferences"
-            description="Please wait while this browser's saved preview preferences are loaded."
+            description="Please wait while your saved patient-profile preferences are loaded."
           />
         } @else if (state() === 'error') {
           <app-ui-state
             kind="error"
             title="Preferences are unavailable"
-            description="Saved preview preferences could not be read. Retry or restore the sample defaults."
+            description="Your saved preferences could not be loaded. Retry when the service is available."
             actionLabel="Retry"
             (action)="load()"
           />
-          <button class="text-button" type="button" (click)="restoreDefaults()">
-            Restore sample defaults
-          </button>
         } @else {
           <div class="preference-list" [attr.aria-busy]="saving()">
             <label class="settings-toggle-row">
               <span>
                 <strong>Medication reminders</strong>
                 <small
-                  >Preview preference for medication schedule reminders. It does not change dose
-                  instructions.</small
+                  >Controls new in-app dose reminders. Turning this off does not change your
+                  schedule, doses, or adherence.</small
                 >
               </span>
               <span class="settings-switch">
@@ -115,43 +113,26 @@
                   type="checkbox"
                   role="switch"
                   aria-label="Medication reminders"
-                  [checked]="draft().medication"
+                  [checked]="draft().medication_in_app"
                   [disabled]="saving()"
-                  (change)="setPreference('medication', $event)"
+                  (change)="setPreference('medication_in_app', $event)"
                 />
                 <span aria-hidden="true"></span>
               </span>
             </label>
             <label class="settings-toggle-row">
               <span>
-                <strong>Report updates</strong>
-                <small>Preview preference for updates about health reports.</small>
+                <strong>Vaccination reminders</strong>
+                <small>Saved for supported in-app vaccination reminder events.</small>
               </span>
               <span class="settings-switch">
                 <input
                   type="checkbox"
                   role="switch"
-                  aria-label="Report updates"
-                  [checked]="draft().reports"
+                  aria-label="Vaccination reminders"
+                  [checked]="draft().vaccination_in_app"
                   [disabled]="saving()"
-                  (change)="setPreference('reports', $event)"
-                />
-                <span aria-hidden="true"></span>
-              </span>
-            </label>
-            <label class="settings-toggle-row">
-              <span>
-                <strong>Account updates</strong>
-                <small>Preview preference for updates related to your account.</small>
-              </span>
-              <span class="settings-switch">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  aria-label="Account updates"
-                  [checked]="draft().account"
-                  [disabled]="saving()"
-                  (change)="setPreference('account', $event)"
+                  (change)="setPreference('vaccination_in_app', $event)"
                 />
                 <span aria-hidden="true"></span>
               </span>
@@ -168,7 +149,7 @@
           <div class="settings-actions">
             <span class="settings-storage">
               <span class="material-symbols-outlined" aria-hidden="true">devices</span>
-              Saved on this browser for this account
+              Saved to your patient profile
             </span>
             <div>
               <button
@@ -193,9 +174,9 @@
             <p class="success-message" role="status" aria-live="polite">{{ message() }}</p>
           }
           <p id="notification-preferences-note" class="settings-footnote">
-            These preview preferences do not send notifications or change medication doses. This
-            page does not promise push alerts when the browser is closed or on another device.
-            Notification delivery requires the ML-207 service integration.
+            The current local schedule service produces medication reminders. Other reminder types
+            appear only when a supported event is generated. These settings do not alter dose data,
+            and they do not enable push delivery while the browser is closed or on another device.
           </p>
         }
       </section>
