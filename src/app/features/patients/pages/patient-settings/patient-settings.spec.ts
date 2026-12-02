@@ -1,34 +1,43 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
-import { PatientSettings } from './patient-settings';
 import {
   DEFAULT_PATIENT_NOTIFICATION_PREFERENCES,
-  PatientNotificationPreferencesPreviewStore,
-} from './patient-notification-preferences-preview.store';
+  PatientNotificationPreferences,
+  PatientNotificationPreferencesStore,
+} from './patient-notification-preferences.store';
+import { PatientSettings } from './patient-settings';
 
 describe('PatientSettings', () => {
   let loadFor: ReturnType<typeof vi.fn>;
   let saveFor: ReturnType<typeof vi.fn>;
-  let resetFor: ReturnType<typeof vi.fn>;
+  let roles: ActiveRoleService;
 
   async function setup(
     load = vi.fn().mockResolvedValue({ ...DEFAULT_PATIENT_NOTIFICATION_PREFERENCES }),
   ) {
     loadFor = load;
-    saveFor = vi.fn().mockResolvedValue(undefined);
-    resetFor = vi.fn().mockResolvedValue({ ...DEFAULT_PATIENT_NOTIFICATION_PREFERENCES });
+    saveFor = vi
+      .fn()
+      .mockImplementation(
+        async (_accountId: string, preferences: PatientNotificationPreferences) => ({
+          ...preferences,
+        }),
+      );
     await TestBed.configureTestingModule({
       imports: [PatientSettings],
       providers: [
         provideRouter([]),
         {
-          provide: PatientNotificationPreferencesPreviewStore,
-          useValue: { loadFor, saveFor, resetFor },
+          provide: PatientNotificationPreferencesStore,
+          useValue: { loadFor, saveFor },
         },
       ],
     }).compileComponents();
-    TestBed.inject(ActiveRoleService).setAccountRoles('patient-settings-test', ['patient']);
+    roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('patient-settings-test', ['patient']);
     const fixture = TestBed.createComponent(PatientSettings);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -40,19 +49,19 @@ describe('PatientSettings', () => {
     TestBed.resetTestingModule();
   });
 
-  it('loads the browser-only preferences and explains the integration boundary', async () => {
+  it('loads supported settings from the patient profile and explains in-app delivery', async () => {
     const fixture = await setup();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.textContent).toContain('local preview');
-    expect(element.textContent).toContain('until ML-207 connects preferences');
-    expect(element.textContent).toContain('does not change dose instructions');
-    expect(element.textContent).toContain('does not promise push alerts');
+    expect(element.textContent).not.toContain('local preview');
+    expect(element.textContent).toContain('saved to your patient profile');
+    expect(element.textContent).toContain('does not change your schedule, doses, or adherence');
+    expect(element.textContent).toContain('does not promise device push');
     expect(loadFor).toHaveBeenCalledWith('patient-settings-test');
-    expect(element.querySelectorAll('[role="switch"]')).toHaveLength(3);
+    expect(element.querySelectorAll('[role="switch"]')).toHaveLength(2);
   });
 
-  it('saves a changed preference for the active patient account', async () => {
+  it('saves supported preferences for the active patient account only after success', async () => {
     const fixture = await setup();
     const element = fixture.nativeElement as HTMLElement;
     const medication = element.querySelector<HTMLInputElement>(
@@ -69,22 +78,20 @@ describe('PatientSettings', () => {
     fixture.detectChanges();
 
     expect(saveFor).toHaveBeenCalledWith('patient-settings-test', {
-      medication: false,
-      reports: true,
-      account: true,
+      medication_in_app: false,
+      vaccination_in_app: true,
     });
-    expect(element.textContent).toContain('Preview preferences saved in this browser');
+    expect(element.textContent).toContain('Notification preferences saved to your patient profile');
     expect(element.querySelector('.save-button')?.textContent).toContain('Save changes');
   });
 
-  it('discards edits without saving them', async () => {
+  it('discards edits without making an API write', async () => {
     const fixture = await setup();
     const page = fixture.componentInstance;
-    page.draft.set({ medication: false, reports: true, account: true });
+    page.draft.set({ medication_in_app: false, vaccination_in_app: true });
     fixture.detectChanges();
 
     page.discard();
-    fixture.detectChanges();
 
     expect(page.draft()).toEqual(DEFAULT_PATIENT_NOTIFICATION_PREFERENCES);
     expect(page.dirty()).toBe(false);
@@ -94,11 +101,9 @@ describe('PatientSettings', () => {
   it('validates preference values before attempting to save', async () => {
     const fixture = await setup();
     fixture.componentInstance.draft.set({
-      medication: 'enabled' as unknown as boolean,
-      reports: true,
-      account: true,
+      medication_in_app: 'enabled' as unknown as boolean,
+      vaccination_in_app: true,
     });
-    fixture.detectChanges();
 
     await fixture.componentInstance.save();
     fixture.detectChanges();
@@ -107,25 +112,37 @@ describe('PatientSettings', () => {
     expect(saveFor).not.toHaveBeenCalled();
   });
 
-  it('reports a failed save and exposes a retry action', async () => {
+  it('reports a failed save and keeps the last confirmed values', async () => {
     const fixture = await setup();
     const page = fixture.componentInstance;
-    page.draft.set({ medication: false, reports: true, account: true });
-    saveFor.mockRejectedValueOnce(new Error('storage unavailable'));
+    page.draft.set({ medication_in_app: false, vaccination_in_app: true });
+    saveFor
+      .mockRejectedValueOnce(new Error('service unavailable'))
+      .mockImplementationOnce(
+        async (_accountId: string, preferences: PatientNotificationPreferences) => ({
+          ...preferences,
+        }),
+      );
 
     await page.save();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Check browser storage and retry');
-    expect(fixture.nativeElement.querySelector('.save-button')?.textContent).toContain(
-      'Retry save',
-    );
+    expect(page.saved()).toEqual(DEFAULT_PATIENT_NOTIFICATION_PREFERENCES);
+    expect(page.draft().medication_in_app).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Preferences could not be saved');
+    expect(page.message()).toBe('');
+
+    await page.save();
+    fixture.detectChanges();
+    expect(page.saved()).toEqual({ medication_in_app: false, vaccination_in_app: true });
+    expect(page.draft()).toEqual(page.saved());
+    expect(page.message()).toContain('Notification preferences saved');
   });
 
-  it('shows a load error, retries it, and can restore preview defaults', async () => {
+  it('shows a load failure separately and retries the profile request', async () => {
     const failingLoad = vi
       .fn()
-      .mockRejectedValueOnce(new Error('invalid storage'))
+      .mockRejectedValueOnce(new Error('service unavailable'))
       .mockResolvedValueOnce({ ...DEFAULT_PATIENT_NOTIFICATION_PREFERENCES });
     const fixture = await setup(failingLoad);
     fixture.detectChanges();
@@ -136,17 +153,46 @@ describe('PatientSettings', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(loadFor).toHaveBeenCalledTimes(2);
-    expect(fixture.nativeElement.querySelectorAll('[role="switch"]')).toHaveLength(3);
-
-    const page = fixture.componentInstance;
-    page.draft.set({ medication: false, reports: true, account: true });
-    resetFor.mockResolvedValueOnce({ ...DEFAULT_PATIENT_NOTIFICATION_PREFERENCES });
-    await page.restoreDefaults();
-    expect(resetFor).toHaveBeenCalledWith('patient-settings-test');
-    expect(page.draft()).toEqual(DEFAULT_PATIENT_NOTIFICATION_PREFERENCES);
+    expect(fixture.nativeElement.querySelectorAll('[role="switch"]')).toHaveLength(2);
   });
 
-  it('keeps the settings links and switches keyboard reachable', async () => {
+  it.each([
+    [401, 'expired', 'Your session has expired'],
+    [403, 'denied', 'Access denied'],
+  ] as const)(
+    'shows the correct authorization state for HTTP %s',
+    async (status, state, message) => {
+      const fixture = await setup(vi.fn().mockRejectedValue(new HttpErrorResponse({ status })));
+      const element = fixture.nativeElement as HTMLElement;
+
+      expect(fixture.componentInstance.state()).toBe(state);
+      expect(element.textContent).toContain(message);
+      expect(element.textContent).not.toContain('Retry when the service is available');
+      expect(element.querySelectorAll('[role="switch"]')).toHaveLength(0);
+      expect(element.querySelector('a[href="/login"]') !== null).toBe(status === 401);
+    },
+  );
+
+  it('clears old values before loading preferences for a switched account', async () => {
+    const fixture = await setup();
+    let resolveAccountB!: (value: unknown) => void;
+    loadFor.mockImplementationOnce(() => new Promise((resolve) => (resolveAccountB = resolve)));
+
+    roles.setAccountRoles('patient-settings-b', ['patient']);
+    expect(fixture.componentInstance.saved()).toEqual(DEFAULT_PATIENT_NOTIFICATION_PREFERENCES);
+    expect(fixture.componentInstance.state()).toBe('loading');
+
+    resolveAccountB({ medication_in_app: false, vaccination_in_app: false });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(loadFor).toHaveBeenLastCalledWith('patient-settings-b');
+    expect(fixture.componentInstance.saved()).toEqual({
+      medication_in_app: false,
+      vaccination_in_app: false,
+    });
+  });
+
+  it('keeps settings links and switches keyboard reachable', async () => {
     const fixture = await setup();
     const element = fixture.nativeElement as HTMLElement;
     const anchor = element.querySelector<HTMLAnchorElement>('a[href="#settings-notifications"]')!;

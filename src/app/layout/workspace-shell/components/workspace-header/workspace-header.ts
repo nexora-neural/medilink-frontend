@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ActiveRole, ActiveRoleService } from '../../../../core/context/active-role.service';
-import { PatientNotificationPreviewStore } from '../../../../features/patients/pages/patient-notifications/patient-notification-preview.store';
+import { PatientNotificationStore } from '../../../../features/patients/pages/patient-notifications/patient-notification.store';
 
 @Component({
   selector: 'app-workspace-header',
@@ -13,7 +13,7 @@ import { PatientNotificationPreviewStore } from '../../../../features/patients/p
 export class WorkspaceHeader {
   private readonly router = inject(Router);
   private readonly roles = inject(ActiveRoleService);
-  private readonly notificationStore = inject(PatientNotificationPreviewStore);
+  private readonly notificationStore = inject(PatientNotificationStore);
 
   @Input({ required: true }) activeRole!: ActiveRole;
   @Input() menuOpen = false;
@@ -25,9 +25,7 @@ export class WorkspaceHeader {
   }
 
   get patientUnreadCount(): number {
-    return this.activeRole === 'Patient'
-      ? this.notificationStore.unreadCountFor(this.roles.activeAccountId())
-      : 0;
+    return this.activeRole === 'Patient' ? (this.notificationStore.unreadCount() ?? 0) : 0;
   }
 
   get doctorPageTitle(): string {

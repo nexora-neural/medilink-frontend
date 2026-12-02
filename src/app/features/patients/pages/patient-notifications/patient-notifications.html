@@ -3,33 +3,27 @@
     <div>
       <p class="eyebrow">YOUR UPDATES</p>
       <h1 id="notifications-title">Notifications</h1>
-      <p>Reminders, records and account updates.</p>
+      <p>Your in-app reminders, records and account updates.</p>
     </div>
     <div class="heading-actions">
-      <button
-        class="secondary-button"
-        type="button"
-        (click)="refresh()"
-        [disabled]="refreshing()"
-        [attr.aria-busy]="refreshing()"
-      >
-        <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-        {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
-      </button>
-      <button
-        class="secondary-button"
-        type="button"
-        (click)="markAllRead()"
-        [disabled]="unreadCount() === 0 || state() !== 'ready'"
-      >
-        Mark all as read
-      </button>
+      @if (state() !== 'expired' && state() !== 'denied') {
+        <button
+          class="secondary-button"
+          type="button"
+          (click)="refresh()"
+          [disabled]="refreshing()"
+          [attr.aria-busy]="refreshing()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+          {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
+        </button>
+      }
     </div>
   </header>
 
   <aside class="preview-note" role="note">
-    Sample notifications for this patient account. This preview is not connected to a live
-    notification service.
+    This list shows notifications saved for your account. It refreshes from MediLink when you open
+    this page or select Refresh. These are in-app notifications, not device push alerts.
   </aside>
 
   @if (error() && state() === 'ready') {
@@ -58,13 +52,26 @@
       <app-ui-state
         kind="loading"
         title="Loading notifications"
-        description="Please wait while your sample updates are prepared."
+        description="Please wait while your account notifications are loaded."
+      />
+    } @else if (state() === 'expired') {
+      <app-ui-state
+        kind="error"
+        title="Your session has expired"
+        description="Sign in again to view your notifications."
+      />
+      <a routerLink="/login">Sign in</a>
+    } @else if (state() === 'denied') {
+      <app-ui-state
+        kind="error"
+        title="Access denied"
+        description="Your account does not have permission to view these notifications."
       />
     } @else if (state() === 'error') {
       <app-ui-state
         kind="error"
         title="Notifications are unavailable"
-        description="The sample notification list could not be loaded. Try again."
+        description="The notification service could not be reached. Try again. An error is different from an empty inbox."
         actionLabel="Retry"
         (action)="refresh()"
       />
@@ -84,29 +91,34 @@
               </span>
               <div class="notification-copy">
                 <h3>
-                  <a
-                    [routerLink]="notification.path"
-                    (click)="markRead(notification)"
-                    [attr.aria-label]="
-                      'View ' + notification.title + (notification.read ? '' : ', unread')
-                    "
-                    >{{ notification.title }}</a
-                  >
+                  @if (notification.path) {
+                    <a
+                      [routerLink]="notification.path"
+                      (click)="markRead(notification)"
+                      [attr.aria-label]="
+                        'View ' + notification.title + (notification.read ? '' : ', unread')
+                      "
+                      >{{ notification.title }}</a
+                    >
+                  } @else {
+                    <span>{{ notification.title }}</span>
+                  }
                   @if (!notification.read) {
                     <span class="new-badge">New</span>
                   }
                 </h3>
                 <p>{{ notification.body }}</p>
-                <time>{{ notification.time }}</time>
+                <time [attr.datetime]="notification.createdAt">{{ notification.time }}</time>
               </div>
               @if (!notification.read) {
                 <button
                   class="mark-read-button"
                   type="button"
                   (click)="markRead(notification)"
+                  [disabled]="store.isMarking(notification.id)"
                   [attr.aria-label]="'Mark ' + notification.title + ' as read'"
                 >
-                  Mark read
+                  {{ store.isMarking(notification.id) ? 'Marking…' : 'Mark read' }}
                 </button>
               } @else {
                 <span class="read-label">Read</span>
