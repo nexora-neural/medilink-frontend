@@ -191,6 +191,12 @@ export class AuthService {
     return this.authorizedRequest<T>('PUT', path, body, headers);
   }
 
+  patchAuthorized<T>(path: string, body: unknown): Promise<T> {
+    return this.authorizationHeaders().then(({ url, headers }) =>
+      firstValueFrom(this.http.patch<T>(`${url}/${path}`, body, { headers }).pipe(timeout(10000))),
+    );
+  }
+
   deleteAuthorized<T>(path: string, headers: Record<string, string> = {}): Promise<T> {
     return this.authorizationHeaders().then(({ url, headers: authHeaders }) =>
       firstValueFrom(

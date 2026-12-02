@@ -194,6 +194,64 @@
       </section>
     }
     @if (!review() && !deleteRequested()) {
+      <section class="panel" aria-labelledby="library-heading">
+        <h2 id="library-heading">Favourites and templates</h2>
+        @if (libraryError()) {
+          <p role="alert">{{ libraryError() }}</p>
+        }
+        @if (libraryNotice()) {
+          <p role="status">{{ libraryNotice() }}</p>
+        }
+        <button type="button" [disabled]="libraryBusy() || saving() || needsReload()" (click)="loadLibrary()">
+          {{ libraryBusy() ? 'Working…' : 'Load saved favourites and templates' }}
+        </button>
+        @if (libraryTotal() === 0) {
+          <p>No saved favourites or templates.</p>
+        }
+        @for (entry of library(); track entry.id) {
+          <div class="panel">
+            <h3>{{ entry.name }}</h3>
+            <p>{{ entry.template_type === 'favourite' ? 'Favourite' : 'Template' }} · {{ entry.items.length }} medicine(s)</p>
+            <div class="actions">
+              <button type="button" [disabled]="libraryBusy()" (click)="addLibraryEntry(entry)">Add medicines to draft</button>
+              <button type="button" [disabled]="libraryBusy()" (click)="selectLibraryEdit(entry)">Edit saved entry</button>
+              <button type="button" [disabled]="libraryBusy()" (click)="selectLibraryArchive(entry)">Archive</button>
+            </div>
+            @if (libraryArchive()?.id === entry.id) {
+              <div class="field">
+                <label for="library-archive-reason">Reason for archiving {{ entry.name }}</label>
+                <input id="library-archive-reason" [formControl]="archiveReason" maxlength="1000" />
+              </div>
+              <div class="actions">
+                <button type="button" [disabled]="libraryBusy()" (click)="selectLibraryArchive(null)">Keep entry</button>
+                <button type="button" [disabled]="libraryBusy() || !archiveReason.value.trim()" (click)="archiveLibraryEntry()">Confirm archive</button>
+              </div>
+            }
+          </div>
+        }
+        @if ((libraryTotal() ?? 0) > 20) {
+          <div class="actions">
+            <button type="button" [disabled]="libraryBusy() || libraryPage() === 1" (click)="loadLibrary(libraryPage() - 1)">Previous page</button>
+            <span>Page {{ libraryPage() }}</span>
+            <button type="button" [disabled]="libraryBusy() || libraryPage() * 20 >= (libraryTotal() ?? 0)" (click)="loadLibrary(libraryPage() + 1)">Next page</button>
+          </div>
+        }
+        <div class="field">
+          <label for="library-name">{{ libraryEdit() ? 'Edit saved entry name' : 'New saved entry name' }}</label>
+          <input id="library-name" [formControl]="libraryName" maxlength="120" />
+        </div>
+        <div class="actions">
+          @if (libraryEdit(); as entry) {
+            <button type="button" [disabled]="libraryBusy()" (click)="selectLibraryEdit(null)">Cancel edit</button>
+            <button type="button" [disabled]="libraryBusy() || !libraryName.value.trim()" (click)="saveLibraryEntry()">Save name</button>
+            @if (entry.template_type === 'template') {
+              <button type="button" [disabled]="libraryBusy() || !libraryName.value.trim() || !form.controls.items.length" (click)="saveLibraryEntry('template')">Replace template with current medicines</button>
+            }
+          } @else {
+            <button type="button" [disabled]="libraryBusy() || !libraryName.value.trim() || !form.controls.items.length" (click)="saveLibraryEntry('template')">Save current medicines as template</button>
+          }
+        </div>
+      </section>
       <form [formGroup]="form" (submit)="$event.preventDefault()" novalidate>
         <section class="panel">
           <h2>Prescription dates</h2>
@@ -323,6 +381,11 @@
                 >
                   Remove medicine
                 </button>
+                @if (libraryEdit()?.template_type !== 'template') {
+                  <button type="button" [disabled]="libraryBusy() || !libraryName.value.trim()" (click)="saveLibraryEntry('favourite', i)">
+                    {{ libraryEdit() ? 'Replace favourite with this medicine' : 'Save medicine as favourite' }}
+                  </button>
+                }
               </fieldset>
             } @empty {
               <p>No medicines added.</p>
