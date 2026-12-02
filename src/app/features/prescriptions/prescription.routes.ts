@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { roleGuard } from '../../core/guards/role.guard';
 import { PrescriptionDraftPreviewStore } from './services/prescription-draft-preview.store';
 import { PRESCRIPTION_PDF_EXPORT } from './pdf-export/prescription-pdf-export.models';
-import { PrescriptionPdfExportPreviewStore } from './pdf-export/prescription-pdf-preview.store';
+import { PrescriptionPdfExportApiService } from './pdf-export/prescription-pdf-export-api.service';
 
 export const PRESCRIPTION_ROUTES: Routes = [
   {
@@ -33,8 +33,8 @@ export const PRESCRIPTION_ROUTES: Routes = [
       {
         path: ':id/export',
         providers: [
-          PrescriptionPdfExportPreviewStore,
-          { provide: PRESCRIPTION_PDF_EXPORT, useExisting: PrescriptionPdfExportPreviewStore },
+          PrescriptionPdfExportApiService,
+          { provide: PRESCRIPTION_PDF_EXPORT, useExisting: PrescriptionPdfExportApiService },
         ],
         loadComponent: () =>
           import('./pdf-export/prescription-pdf-export').then(

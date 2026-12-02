@@ -26,6 +26,25 @@ export class PrescriptionApiService {
     );
   }
 
+  async downloadPdf(prescriptionId: string): Promise<{ blob: Blob; filename: string }> {
+    const response = await this.auth.getAuthorizedBlobResponse(
+      `prescriptions/${encodeURIComponent(prescriptionId)}/pdf`,
+    );
+    const contentType = response.contentType?.split(';', 1)[0].trim().toLowerCase();
+
+    if (contentType !== 'application/pdf') {
+      throw new Error('The PDF service returned an unexpected file type.');
+    }
+
+    return {
+      blob: response.blob,
+      filename: filenameFromContentDisposition(
+        response.contentDisposition,
+        `prescription-${prescriptionId}.pdf`,
+      ),
+    };
+  }
+
   create(patientId: string, payload: PrescriptionInput): Promise<PrescriptionDetailResponse> {
     return this.auth.postAuthorized<PrescriptionDetailResponse>(
       `patients/${encodeURIComponent(patientId)}/prescriptions`,
@@ -83,4 +102,33 @@ export class PrescriptionApiService {
       `prescriptions/${encodeURIComponent(prescriptionId)}/draft`,
     );
   }
+}
+
+function filenameFromContentDisposition(
+  contentDisposition: string | null,
+  fallback: string,
+): string {
+  if (!contentDisposition) return fallback;
+
+  const encodedName = contentDisposition.match(/filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i)?.[1];
+  const regularName = contentDisposition.match(/filename\s*=\s*(?:"((?:\\.|[^"])*)"|([^;]+))/i);
+  const rawName = encodedName ?? regularName?.[1]?.replace(/\\([\\"])/g, '$1') ?? regularName?.[2];
+  if (!rawName) return fallback;
+
+  let filename = rawName.trim();
+  if (encodedName) {
+    try {
+      filename = decodeURIComponent(filename);
+    } catch {
+      return fallback;
+    }
+  }
+
+  const safeName = filename
+    .split(/[\\/]/)
+    .pop()
+    ?.replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim();
+
+  return safeName && /\.pdf$/i.test(safeName) ? safeName : fallback;
 }

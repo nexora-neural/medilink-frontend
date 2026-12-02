@@ -11,6 +11,7 @@ import {
   PrescriptionVersionAction,
 } from '../../models/prescription-api.model';
 import { PrescriptionApiService } from '../../services/prescription-api.service';
+import { isPrescriptionPdfExportEligible } from '../../pdf-export/prescription-pdf-export.models';
 
 const lifecycleActions = [
   { id: 'versions', label: 'Create correction draft', draft: true },
@@ -78,6 +79,18 @@ const lifecycleActions = [
             <h2>Prescription</h2>
             <span class="badge">{{ result.prescription.status }}</span>
           </div>
+
+          @if (canExportPdf()) {
+            <a
+              class="button primary"
+              [routerLink]="['/workspace/doctor/prescriptions', result.prescription.id, 'export']"
+              [queryParams]="{
+                consultationId: consultationId() || result.prescription.consultation_id,
+              }"
+            >
+              Export current PDF
+            </a>
+          }
 
           <dl>
             <div>
@@ -352,6 +365,7 @@ export class PrescriptionLiveDetail {
 
   readonly detail = signal<PrescriptionDetailResponse | null>(null);
   readonly state = signal<'loading' | 'ready' | 'missing' | 'denied' | 'error'>('loading');
+  readonly canExportPdf = computed(() => isPrescriptionPdfExportEligible(this.detail()));
 
   readonly consultationId = signal('');
   readonly history = signal<PrescriptionDetailPageResponse | null>(null);
