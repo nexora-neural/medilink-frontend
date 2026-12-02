@@ -72,7 +72,7 @@ export class MedicineScheduleApiService {
   changeStatus(
     scheduleId: string,
     version: number,
-    status: 'active' | 'paused',
+    status: 'active' | 'paused' | 'cancelled',
     reason: string,
   ): Promise<MedicationScheduleDetail> {
     return this.auth.postAuthorizedWithHeaders<MedicationScheduleDetail>(

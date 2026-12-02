@@ -147,6 +147,14 @@
 
               @if (!isEditing(schedule)) {
                 <div class="medicine-actions">
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    [disabled]="savingKeys().includes(key)"
+                    (click)="beginStatusChange(schedule, 'cancelled')"
+                  >
+                    Stop reminders
+                  </button>
                   @if (schedule.schedule.status === 'active') {
                     <button
                       type="button"
@@ -170,11 +178,22 @@
               @if (pendingStatusAction()?.schedule?.schedule?.id === schedule.schedule.id) {
                 <section class="confirmation-panel" aria-label="Confirm schedule status change">
                   <h4>
-                    {{ pendingStatusAction()?.status === 'paused' ? 'Pause reminders' : 'Resume reminders' }}
+                    {{
+                      pendingStatusAction()?.status === 'cancelled'
+                        ? 'Stop reminders'
+                        : pendingStatusAction()?.status === 'paused'
+                          ? 'Pause reminders'
+                          : 'Resume reminders'
+                    }}
                   </h4>
                   <p>
-                    This changes reminder delivery only. Your confirmed times and prescription
-                    directions remain unchanged.
+                    @if (pendingStatusAction()?.status === 'cancelled') {
+                      This ends this reminder schedule and cancels future unanswered doses. Past
+                      doses are retained. Your prescription directions remain unchanged.
+                    } @else {
+                      This changes reminder delivery only. Your confirmed times and prescription
+                      directions remain unchanged.
+                    }
                   </p>
                   <label class="reason-field">
                     Reason for this change

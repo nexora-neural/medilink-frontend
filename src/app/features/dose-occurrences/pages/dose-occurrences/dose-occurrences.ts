@@ -1,32 +1,35 @@
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import {
-  AfterViewChecked,
   Component,
+  DestroyRef,
   ElementRef,
+  Injector,
   QueryList,
   ViewChildren,
+  afterNextRender,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
-import { DoseOccurrenceFilter } from '../../models/dose-occurrence.model';
+import { DoseOccurrence, DoseOccurrenceFilter } from '../../models/dose-occurrence.model';
 import { DoseOccurrencesStore } from '../../services/dose-occurrences.store';
 
 @Component({
   selector: 'app-dose-occurrences',
   standalone: true,
-  imports: [CommonModule, DatePipe, UiState],
+  imports: [CommonModule, UiState],
   templateUrl: './dose-occurrences.html',
   styleUrl: './dose-occurrences.scss',
+  providers: [DoseOccurrencesStore],
 })
-export class DoseOccurrences implements AfterViewChecked {
+export class DoseOccurrences {
   readonly store = inject(DoseOccurrencesStore);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   @ViewChildren('snoozeAction')
   snoozeActions?: QueryList<ElementRef<HTMLButtonElement>>;
-
-  private pendingSnoozeFocusOccurrenceId: string | null = null;
 
   readonly activeFilter = signal<DoseOccurrenceFilter>('all');
   readonly selectedDurations = [10, 15, 30, 60] as const;
@@ -39,29 +42,13 @@ export class DoseOccurrences implements AfterViewChecked {
   );
 
   constructor() {
-    this.load();
+    void this.load();
   }
 
-  ngAfterViewChecked(): void {
-    const occurrenceId = this.pendingSnoozeFocusOccurrenceId;
-
-    if (!occurrenceId) {
-      return;
-    }
-
-    const target = this.snoozeActions?.find(
-      (action) => action.nativeElement.dataset['occurrence'] === occurrenceId,
-    );
-
-    if (target) {
-      target.nativeElement.focus();
-      this.pendingSnoozeFocusOccurrenceId = null;
-    }
-  }
-
-  load(): void {
+  async load(): Promise<void> {
     this.feedback.set('');
-    this.store.loadDemoData();
+    this.selectedOccurrenceId.set(null);
+    await this.store.load();
   }
 
   setFilter(filter: DoseOccurrenceFilter): void {
@@ -74,22 +61,46 @@ export class DoseOccurrences implements AfterViewChecked {
     this.feedback.set('');
   }
 
-  snooze(occurrenceId: string, minutes: number): void {
+  async snooze(occurrenceId: string, minutes: number): Promise<void> {
     this.feedback.set('');
 
-    const result = this.store.snoozeOccurrence(occurrenceId, minutes);
+    const result = await this.store.snoozeOccurrence(occurrenceId, minutes);
+    if (this.destroyRef.destroyed) return;
 
     this.feedbackError.set(!result.success);
     this.feedback.set(result.message);
 
     if (result.success) {
-      this.pendingSnoozeFocusOccurrenceId = occurrenceId;
       this.selectedOccurrenceId.set(null);
+      // Wait until Angular has removed the options and re-enabled the button.
+      // Focusing a still-disabled button is ignored by native browsers.
+      afterNextRender(
+        {
+          write: () => {
+            const target = this.snoozeActions?.find(
+              ({ nativeElement }) =>
+                nativeElement.dataset['occurrence'] === occurrenceId &&
+                nativeElement.isConnected &&
+                !nativeElement.disabled,
+            )?.nativeElement;
+            target?.focus({ preventScroll: true });
+          },
+        },
+        { injector: this.injector },
+      );
     }
   }
 
-  isSnoozeEligible(status: string): boolean {
-    return status === 'due' || status === 'unreported';
+  isSnoozeEligible(occurrence: DoseOccurrence): boolean {
+    return this.store.canSnooze(occurrence);
+  }
+
+  formatTime(value: string, timezone: string): string {
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(value));
   }
 
   trackById(_: number, occurrence: { id: string }): string {

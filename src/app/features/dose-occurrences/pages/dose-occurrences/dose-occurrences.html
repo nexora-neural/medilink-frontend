@@ -1,4 +1,3 @@
-
 <section class="dose-page">
   <header class="page-header">
     <div>
@@ -7,7 +6,12 @@
       <p>Review your medication schedule and manage upcoming reminders.</p>
     </div>
 
-    <button class="refresh-button" type="button" (click)="load()">
+    <button
+      class="refresh-button"
+      type="button"
+      [disabled]="store.loading() || !!store.savingId()"
+      (click)="load()"
+    >
       <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
       Refresh
     </button>
@@ -16,9 +20,8 @@
   <div class="demo-notice" role="note">
     <span class="material-symbols-outlined" aria-hidden="true">info</span>
     <p>
-      <strong>Demo mode:</strong>
-      These are sample dose occurrences. Changes are stored locally and are not
-      sent to the MediLink server.
+      Snoozing changes only the reminder delivery time. Your scheduled dose and adherence
+      calculation stay the same. Refresh to see the latest reminders.
     </p>
   </div>
 
@@ -60,9 +63,7 @@
         <h2>Dose occurrences</h2>
         <p>View and manage your scheduled medication reminders.</p>
       </div>
-      <span class="result-count">
-        {{ filteredOccurrences().length }} occurrences
-      </span>
+      <span class="result-count"> {{ filteredOccurrences().length }} occurrences </span>
     </div>
 
     <div class="filter-tabs" role="group" aria-label="Filter dose occurrences">
@@ -112,7 +113,7 @@
     } @else if (store.error()) {
       <app-ui-state
         kind="error"
-        title="Unable to load reminders"
+        [title]="store.denied() ? 'Patient access required' : 'Unable to load reminders'"
         [description]="store.error()"
         actionLabel="Try again"
         (action)="load()"
@@ -121,7 +122,7 @@
       <app-ui-state
         kind="empty"
         title="No dose occurrences found"
-        description="There are no occurrences in this category right now."
+        description="There are no occurrences in this category right now. After confirming a schedule, allow a few seconds for reminders to be prepared, then refresh."
       />
     } @else {
       <div class="occurrence-list">
@@ -141,7 +142,7 @@
                 </div>
 
                 <p class="medicine-strength">
-                  {{ occurrence.strength }} · {{ occurrence.dosage }}
+                  {{ occurrence.dosage }}
                 </p>
 
                 <p class="medicine-instructions">
@@ -152,12 +153,12 @@
                 <div class="schedule-details">
                   <span>
                     <span class="material-symbols-outlined" aria-hidden="true">event</span>
-                    {{ occurrence.scheduledFor | date: 'mediumDate' }}
+                    {{ formatTime(occurrence.scheduledFor, occurrence.timezone) }}
                   </span>
 
                   <span>
                     <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-                    {{ occurrence.scheduledFor | date: 'shortTime' }}
+                    {{ occurrence.timezone }}
                   </span>
                 </div>
 
@@ -167,19 +168,20 @@
                       notifications_paused
                     </span>
                     Reminder snoozed until
-                    {{ occurrence.snoozedUntil | date: 'shortTime' }}
+                    {{ formatTime(occurrence.snoozedUntil, occurrence.timezone) }}
                   </p>
                 }
               </div>
             </div>
 
-            @if (isSnoozeEligible(occurrence.status)) {
+            @if (isSnoozeEligible(occurrence)) {
               <div class="occurrence-actions">
                 <button
                   #snoozeAction
                   [attr.data-occurrence]="occurrence.id"
                   type="button"
                   class="snooze-toggle"
+                  [disabled]="!!store.savingId()"
                   [attr.aria-expanded]="selectedOccurrenceId() === occurrence.id"
                   [attr.aria-controls]="'snooze-options-' + occurrence.id"
                   (click)="selectOccurrence(occurrence.id)"
@@ -201,6 +203,7 @@
                       @for (minutes of selectedDurations; track minutes) {
                         <button
                           type="button"
+                          [disabled]="!!store.savingId()"
                           (click)="snooze(occurrence.id, minutes)"
                         >
                           {{ minutes }} min
