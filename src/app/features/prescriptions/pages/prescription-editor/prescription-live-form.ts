@@ -1,7 +1,9 @@
 import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { PrescriptionItemResponse } from '../../models/prescription-api.model';
+import { PrescriptionItemInput } from '../../models/prescription-api.model';
 
-export function createPrescriptionItemForm(item?: PrescriptionItemResponse) {
+export function createPrescriptionItemForm(
+  item?: Omit<PrescriptionItemInput, 'quantity_unit'> & { quantity_unit: string | null },
+) {
   return new FormGroup({
     medicine_id: new FormControl<string | null>(item?.medicine_id ?? null),
 
