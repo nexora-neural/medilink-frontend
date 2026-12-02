@@ -300,6 +300,33 @@ describe('workspace routing', () => {
     }
   });
 
+  it('opens the limited FHIR exports workflow for patients and doctors', async () => {
+    const roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('fhir-patient', ['patient']);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/workspace/fhir-exports');
+    expect(TestBed.inject(Router).url).toBe('/workspace/fhir-exports');
+    expect(harness.routeNativeElement?.querySelector('app-fhir-exports')).not.toBeNull();
+
+    roles.setAccountRoles('fhir-doctor', ['doctor']);
+    await harness.navigateByUrl('/workspace');
+    await harness.navigateByUrl('/workspace/fhir-exports');
+    expect(TestBed.inject(Router).url).toBe('/workspace/fhir-exports');
+  });
+
+  it('denies the limited FHIR exports workflow to roles outside Patient and Doctor', async () => {
+    TestBed.inject(ActiveRoleService).setAccountRoles('fhir-lab-user', ['lab_staff']);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/workspace/fhir-exports');
+    expect(TestBed.inject(Router).url).toBe('/access-denied');
+  });
+
+  it('renders the limited FHIR exports workflow on the client after refresh', () => {
+    expect(serverRoutes.find((route) => route.path === 'workspace/fhir-exports')?.renderMode).toBe(
+      RenderMode.Client,
+    );
+  });
+
   beforeEach(() => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     TestBed.configureTestingModule({

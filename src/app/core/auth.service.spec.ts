@@ -149,6 +149,30 @@ describe('AuthService onboarding recovery', () => {
     expect(firebaseMocks.signInWithEmailAndPassword).not.toHaveBeenCalled();
   });
 
+  it('sends authenticated FHIR requests to the root FHIR R4 contract', async () => {
+    firebaseMocks.getAuth.mockReturnValue({
+      authStateReady: vi.fn().mockResolvedValue(undefined),
+      currentUser: user,
+    });
+
+    const result = service.getAuthorizedFhir<{ resourceType: string; id: string }>(
+      'Patient/11111111-1111-4111-8111-111111111111',
+    );
+    await vi.waitFor(() => expect(user.getIdToken).toHaveBeenCalled());
+    const request = http.expectOne(
+      'http://localhost:8000/fhir/r4/Patient/11111111-1111-4111-8111-111111111111',
+    );
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer mock-id-token');
+    expect(request.request.headers.get('Accept')).toBe('application/fhir+json');
+    request.flush({ resourceType: 'Patient', id: '11111111-1111-4111-8111-111111111111' });
+    await expect(result).resolves.toEqual({
+      resourceType: 'Patient',
+      id: '11111111-1111-4111-8111-111111111111',
+    });
+  });
+
   it('rejects an existing Firebase email without signing in or onboarding', async () => {
     const failure = { code: 'auth/email-already-in-use' };
     firebaseMocks.createUserWithEmailAndPassword.mockRejectedValue(failure);

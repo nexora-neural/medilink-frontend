@@ -382,6 +382,16 @@ export const routes: Routes = [
         },
       },
       {
+        path: 'fhir-exports',
+        loadComponent: () =>
+          import('./features/fhir-exports/fhir-exports').then((m) => m.FhirExports),
+        canActivate: [roleGuard],
+        title: 'Limited FHIR exports | MediLink',
+        data: {
+          allowedRoles: ['Patient', 'Doctor'],
+        },
+      },
+      {
         path: 'doctor/patients/:id',
         loadComponent: () =>
           import('./features/medical-records/pages/clinical-records/clinical-records').then(

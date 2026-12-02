@@ -41,6 +41,9 @@ describe('AppShell', () => {
     expect(element.querySelector('nav[aria-label="Patient navigation"]')).not.toBeNull();
     expect(element.querySelector('nav a[href="/workspace/patient/medications"]')).not.toBeNull();
     expect(element.querySelector('nav a[href="/workspace/patient/history"]')).not.toBeNull();
+    expect(element.querySelector('nav a[href="/workspace/fhir-exports"]')?.textContent).toContain(
+      'FHIR exports',
+    );
     expect(
       element.querySelector('.sidebar a[href="/workspace/patient/medicine-schedule"]'),
     ).not.toBeNull();
@@ -83,6 +86,9 @@ describe('AppShell', () => {
 
     expect(link).not.toBeNull();
     expect(link?.textContent).toContain('Vaccinations');
+    expect(
+      fixture.nativeElement.querySelector('nav a[href="/workspace/fhir-exports"]'),
+    ).not.toBeNull();
   });
 
   it('keeps the mobile menu and role selection coordinated across child components', async () => {

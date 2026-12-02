@@ -5,6 +5,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'workspace/patient/medication-summary', renderMode: RenderMode.Client },
   { path: 'workspace/doctor/medication-summary', renderMode: RenderMode.Client },
   { path: 'workspace/patient/medications', renderMode: RenderMode.Client },
+  { path: 'workspace/fhir-exports', renderMode: RenderMode.Client },
   {
     path: 'workspace/admin/audit',
     renderMode: RenderMode.Client,

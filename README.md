@@ -372,3 +372,10 @@ ML-74 connects the real API and verifies authorization and feature rules.
 - Changes are temporary and reset when leaving or refreshing the page.
 - Patient and Lab Staff screens use independent sample data; changes are not shared.
 - Actual file uploads, API integration and backend authorization are outside this preview and tracked under ML-115.
+
+
+### Limited FHIR R4 exports (ML-174)
+
+- The patient and doctor workspace provides a client for the backend's limited FHIR R4 4.0.1 `Patient` and `MedicationRequest` exports.
+- Saved prescription data is reloaded from the backend when the workflow is opened or refreshed. Generated FHIR payloads remain in page memory and are not persisted as export artifacts by the current API contract.
+- See [the FHIR export client guide](docs/api/fhir-r4-export-client.md) for routes, authentication, authorization, supported fields and limitations.
