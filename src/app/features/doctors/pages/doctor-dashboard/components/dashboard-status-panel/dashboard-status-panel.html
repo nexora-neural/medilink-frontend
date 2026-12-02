@@ -1,6 +1,20 @@
 <section class="status-panel" role="alert" aria-labelledby="dashboard-error-title">
   <span class="material-symbols-outlined" aria-hidden="true">error_outline</span>
-  <h2 id="dashboard-error-title">Dashboard unavailable</h2>
-  <p>We couldn't load the dashboard preview. Try again.</p>
-  <button class="outline-button" type="button" (click)="retryRequested.emit()">Retry</button>
+  @switch (status()) {
+    @case ('denied') {
+      <h2 id="dashboard-error-title">Permission denied</h2>
+      <p>{{ message() || 'Your active role or current patient permissions do not allow this dashboard data.' }}</p>
+      <button class="outline-button" type="button" (click)="retryRequested.emit()">Refresh permissions</button>
+    }
+    @case ('expired') {
+      <h2 id="dashboard-error-title">Session expired</h2>
+      <p>Sign in again to view your dashboard.</p>
+      <a class="outline-button" routerLink="/login">Sign in</a>
+    }
+    @default {
+      <h2 id="dashboard-error-title">Dashboard unavailable</h2>
+      <p>We couldn't load the dashboard. Check your connection and try again.</p>
+      <button class="outline-button" type="button" (click)="retryRequested.emit()">Retry</button>
+    }
+  }
 </section>
