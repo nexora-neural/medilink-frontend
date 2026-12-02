@@ -1,7 +1,7 @@
 .summary {
   max-width: 1120px;
   margin: 0 auto;
-  color: #18344a;
+  color: #102a4c;
   display: grid;
   gap: 1rem;
 }
@@ -16,8 +16,9 @@
   flex-wrap: wrap;
 }
 
-
-h1,h2,h3,
+h1,
+h2,
+h3,
 p {
   margin: 0 0 0.5rem;
 }
@@ -37,12 +38,12 @@ h3 {
 
 p,
 small {
-  color: #526a7b;
+  color: #647f99;
   line-height: 1.5;
 }
 
 .eyebrow {
-  color: #087c79;
+  color: #258ac2;
   font-weight: 700;
   font-size: 0.75rem;
   letter-spacing: 0.08em;
@@ -50,15 +51,15 @@ small {
 
 .panel,
 .notice {
-  background: white;
-  border: 1px solid #dce8eb;
+  background: #ffffff;
+  border: 1px solid #e0eaf2;
   border-radius: 14px;
   padding: 1.25rem;
 }
 
 .notice {
-  background: #eff9f8;
-  border-color: #b7dedb;
+  background: #eaf5fc;
+  border-color: #cce5f4;
 }
 
 .notice p {
@@ -87,18 +88,24 @@ button,
 
 input,
 select {
-  border: 1px solid #a8bdc5;
-  background: white;
-  color: inherit;
+  border: 1px solid #b8ccd9;
+  background: #ffffff;
+  color: #102a4c;
 }
 
 button,
 .link-button {
-  border: 1px solid #087c79;
-  background: #087c79;
-  color: white;
+  border: 1px solid #102a4c;
+  background: #102a4c;
+  color: #ffffff;
   cursor: pointer;
   text-decoration: none;
+}
+
+button:hover,
+.link-button:hover {
+  background: #1d4771;
+  border-color: #1d4771;
 }
 
 .link-button {
@@ -107,7 +114,7 @@ button,
 }
 
 :focus-visible {
-  outline: 3px solid #e2a32c;
+  outline: 3px solid #258ac2;
   outline-offset: 3px;
 }
 
@@ -131,7 +138,7 @@ button,
 }
 
 .stat {
-  background: #f5f8f9;
+  background: #f1f6fa;
   border-radius: 10px;
   padding: 1rem;
   display: grid;
@@ -143,7 +150,12 @@ button,
 }
 
 .accent {
-  background: #e5f5f2;
+  background: linear-gradient(135deg, #2c9bd1, #155986);
+  color: #ffffff;
+}
+
+.accent small {
+  color: #ffffff;
 }
 
 .stat span,
@@ -158,7 +170,7 @@ small {
 }
 
 .records li {
-  border-top: 1px solid #e3ecee;
+  border-top: 1px solid #e0eaf2;
   padding: 0.85rem 0;
   display: flex;
   align-items: center;
@@ -171,7 +183,8 @@ small {
 }
 
 .badge {
-  background: #eaf5f3;
+  background: #eaf5fc;
+  color: #126a9f;
   border-radius: 999px;
   padding: 0.3rem 0.7rem;
 }
@@ -181,7 +194,7 @@ small {
 }
 
 .explanation {
-  border-top: 1px solid #e3ecee;
+  border-top: 1px solid #e0eaf2;
   padding-top: 0.8rem;
   margin-top: 0.5rem;
   font-size: 0.9rem;
