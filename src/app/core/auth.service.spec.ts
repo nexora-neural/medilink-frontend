@@ -374,13 +374,31 @@ describe('AuthService onboarding recovery', () => {
     await expect(result).resolves.toEqual({ status: 'active' });
   });
 
-  it('sends authenticated POST actions without a request body', async () => {
+  it('posts share confirmation with authorization and an empty body', async () => {
     firebaseMocks.getAuth.mockReturnValue({
       authStateReady: vi.fn().mockResolvedValue(undefined),
       currentUser: user,
     });
 
-    const result = service.postAuthorizedNoBody<{ id: string; read_at: string }>(
+    const response = service.postAuthorizedWithoutBody('prescription-shares/share-1/confirm');
+    await vi.waitFor(() => expect(user.getIdToken).toHaveBeenCalled());
+    const request = http.expectOne(
+      'http://localhost:8000/api/v1/prescription-shares/share-1/confirm',
+    );
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer mock-id-token');
+    expect(request.request.serializeBody()).toBeNull();
+    request.flush({ status: 'confirmed' });
+    await expect(response).resolves.toEqual({ status: 'confirmed' });
+  });
+
+  it('sends authenticated notification-read POST actions without a request body', async () => {
+    firebaseMocks.getAuth.mockReturnValue({
+      authStateReady: vi.fn().mockResolvedValue(undefined),
+      currentUser: user,
+    });
+
+    const result = service.postAuthorizedWithoutBody<{ id: string; read_at: string }>(
       'notifications/notice-1/read',
     );
     await vi.waitFor(() => expect(user.getIdToken).toHaveBeenCalled());

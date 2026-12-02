@@ -31,7 +31,7 @@ const records = [
 
 describe('PatientNotificationStore', () => {
   let getAuthorized: ReturnType<typeof vi.fn>;
-  let postAuthorizedNoBody: ReturnType<typeof vi.fn>;
+  let postAuthorizedWithoutBody: ReturnType<typeof vi.fn>;
   let roles: ActiveRoleService;
   let store: PatientNotificationStore;
 
@@ -43,7 +43,7 @@ describe('PatientNotificationStore', () => {
       }
       return { items: records, page: 1, page_size: 100, total: records.length };
     });
-    postAuthorizedNoBody = vi.fn().mockResolvedValue({
+    postAuthorizedWithoutBody = vi.fn().mockResolvedValue({
       ...records[0],
       read_at: '2026-12-02T10:05:00Z',
     });
@@ -51,7 +51,7 @@ describe('PatientNotificationStore', () => {
       providers: [
         {
           provide: AuthService,
-          useValue: { getAuthorized, postAuthorizedNoBody },
+          useValue: { getAuthorized, postAuthorizedWithoutBody },
         },
       ],
     });
@@ -100,12 +100,12 @@ describe('PatientNotificationStore', () => {
       store.markRead('patient-a', 'notice-dose-1'),
     ]);
 
-    expect(postAuthorizedNoBody).toHaveBeenCalledTimes(1);
-    expect(postAuthorizedNoBody).toHaveBeenCalledWith('notifications/notice-dose-1/read');
+    expect(postAuthorizedWithoutBody).toHaveBeenCalledTimes(1);
+    expect(postAuthorizedWithoutBody).toHaveBeenCalledWith('notifications/notice-dose-1/read');
     expect(store.notifications().find((item) => item.id === 'notice-dose-1')?.read).toBe(true);
     expect(store.unreadCount()).toBe(0);
     await store.markRead('patient-a', 'notice-dose-1');
-    expect(postAuthorizedNoBody).toHaveBeenCalledTimes(1);
+    expect(postAuthorizedWithoutBody).toHaveBeenCalledTimes(1);
   });
 
   it('keeps confirmed reads and new notifications when refresh finishes after a successful read', async () => {

@@ -232,13 +232,12 @@ export class AuthService {
     return this.authorizedRequest<T>('POST', path, body, headers);
   }
 
-  postAuthorizedNoBody<T>(path: string): Promise<T> {
-    return this.authorizationHeaders().then(({ url, headers }) =>
-      firstValueFrom(
-        this.http
-          .post<T>(`${url}/${path.replace(/^\//, '')}`, null, { headers })
-          .pipe(timeout(10000)),
-      ),
+  async postAuthorizedWithoutBody<T>(path: string): Promise<T> {
+    const { url, headers } = await this.authorizationHeaders();
+    return firstValueFrom(
+      this.http
+        .post<T>(`${url}/${path.replace(/^\//, '')}`, null, { headers })
+        .pipe(timeout(10000)),
     );
   }
 

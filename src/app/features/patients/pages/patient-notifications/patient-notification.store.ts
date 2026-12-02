@@ -89,7 +89,7 @@ export class PatientNotificationStore {
     this.readsInFlight.add(inFlightKey);
     this.markingIds.update((ids) => new Set(ids).add(notificationId));
     try {
-      const result = await this.auth.postAuthorizedNoBody<NotificationRecord>(
+      const result = await this.auth.postAuthorizedWithoutBody<NotificationRecord>(
         'notifications/' + encodeURIComponent(notificationId) + '/read',
       );
       if (!this.isCurrent(ownerId)) return;
