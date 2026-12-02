@@ -35,18 +35,18 @@ describe('MeasurementTrends', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(MeasurementTrends);
     fixture.componentInstance.state = 'loading';
-    fixture.detectChanges();
+    fixture.changeDetectorRef.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Loading measurements');
     fixture.componentInstance.state = 'empty';
-    fixture.detectChanges();
+    fixture.changeDetectorRef.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No measurements found');
     fixture.componentInstance.state = 'error';
-    fixture.detectChanges();
+    fixture.changeDetectorRef.detectChanges();
     const button: HTMLButtonElement = [...fixture.nativeElement.querySelectorAll('button')].find(
       (item: HTMLButtonElement) => item.textContent?.includes('Try again'),
     )!;
     button.click();
-    fixture.detectChanges();
+    fixture.changeDetectorRef.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Recorded values');
     expect(fixture.nativeElement.textContent).toContain('synthetic example');
   });
