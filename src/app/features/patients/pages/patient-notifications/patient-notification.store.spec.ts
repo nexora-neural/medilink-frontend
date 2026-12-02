@@ -108,21 +108,42 @@ describe('PatientNotificationStore', () => {
     expect(postAuthorizedNoBody).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps a successful read when an older notification-list response arrives later', async () => {
+  it('keeps confirmed reads and new notifications when refresh finishes after a successful read', async () => {
     await store.listFor('patient-a');
     let resolveStaleList!: (value: unknown) => void;
     getAuthorized.mockImplementationOnce(
       () => new Promise((resolve) => (resolveStaleList = resolve)),
     );
     const staleRefresh = store.listFor('patient-a');
+    const newRecord = {
+      ...records[0],
+      id: 'notice-dose-2',
+      title: 'New medication reminder',
+      related_id: 'dose-2',
+      created_at: '2026-12-02T10:10:00Z',
+    };
 
     await store.markRead('patient-a', 'notice-dose-1');
-    resolveStaleList({ items: records, page: 1, page_size: 100, total: records.length });
+    resolveStaleList({
+      items: [...records, newRecord],
+      page: 1,
+      page_size: 100,
+      total: records.length + 1,
+    });
     const refreshedItems = await staleRefresh;
 
     expect(refreshedItems.find((item) => item.id === 'notice-dose-1')?.read).toBe(true);
+    expect(refreshedItems.find((item) => item.id === 'notice-dose-2')).toMatchObject({
+      title: 'New medication reminder',
+      read: false,
+    });
     expect(store.notifications().find((item) => item.id === 'notice-dose-1')?.read).toBe(true);
-    expect(store.unreadCount()).toBe(0);
+    expect(store.notifications().map((item) => item.id)).toEqual([
+      'notice-dose-1',
+      'notice-report-1',
+      'notice-dose-2',
+    ]);
+    expect(store.unreadCount()).toBe(1);
   });
 
   it('keeps the unread badge after an older unread-count response arrives later', async () => {

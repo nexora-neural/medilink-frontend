@@ -45,6 +45,7 @@ export class PatientNotificationStore {
   private listRequestVersion = 0;
   private unreadRequestVersion = 0;
   private readonly readsInFlight = new Set<string>();
+  private readonly confirmedReadIds = new Map<string, Set<string>>();
 
   readonly notifications = signal<PatientNotification[]>([]);
   readonly unreadCount = signal<number | null>(null);
@@ -67,11 +68,13 @@ export class PatientNotificationStore {
     const records = await this.fetchAllNotifications();
 
     if (!this.isCurrent(ownerId)) return [];
-    // A successful read may have invalidated this request while it was in flight.
-    // Return the current list so a stale refresh cannot clear the component state.
     if (version !== this.listRequestVersion) return this.notifications();
 
-    const items = records.map((record) => this.toPatientNotification(record));
+    const confirmedReadIds = this.confirmedReadIds.get(ownerId);
+    const items = records.map((record) => {
+      const item = this.toPatientNotification(record);
+      return confirmedReadIds?.has(item.id) && !item.read ? { ...item, read: true } : item;
+    });
     this.notifications.set(items);
     this.unreadCount.set(items.filter((item) => !item.read).length);
     return items;
@@ -94,8 +97,11 @@ export class PatientNotificationStore {
         throw new Error('The read response did not confirm the state change.');
       }
 
-      // Any list or unread-count request started before this mutation may contain stale data.
-      this.listRequestVersion += 1;
+      // A late list response may be stale for this item, but can still contain new notifications.
+      // Keep its new records and overlay the read state confirmed by this successful mutation.
+      const confirmedReadIds = this.confirmedReadIds.get(ownerId) ?? new Set<string>();
+      confirmedReadIds.add(notificationId);
+      this.confirmedReadIds.set(ownerId, confirmedReadIds);
       this.unreadRequestVersion += 1;
 
       let changedUnread = false;
@@ -179,6 +185,7 @@ export class PatientNotificationStore {
     this.activeAccountId = null;
     this.listRequestVersion += 1;
     this.unreadRequestVersion += 1;
+    this.confirmedReadIds.clear();
     this.notifications.set([]);
     this.unreadCount.set(null);
     this.markingIds.set(new Set());
