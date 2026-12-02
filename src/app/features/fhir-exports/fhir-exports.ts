@@ -105,6 +105,8 @@ export class FhirExports implements OnInit, OnDestroy {
   }
 
   async exportPatient(): Promise<void> {
+    if (this.listState() === 'loading') return;
+
     const context = ++this.contextVersion;
     this.cancelBatchExport();
     this.patientResult.set(null);

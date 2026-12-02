@@ -226,6 +226,41 @@ describe('FhirExports', () => {
     expect(page.busyItemIds()).toEqual([]);
   });
 
+  it('prevents Patient export while prescription items load and restores controls', async () => {
+    await setup();
+    await vi.waitFor(() => expect(page.listState()).toBe('ready'));
+    let resolveList!: (items: PrescriptionDetailResponse[]) => void;
+    api.prescriptionItems.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveList = resolve;
+      }),
+    );
+
+    const loading = page.loadPrescriptions();
+    fixture.detectChanges();
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    );
+    const patientButton = buttons.find((button) => button.textContent?.includes('Export Patient'));
+    const reloadButton = buttons.find((button) => button.textContent?.includes('Loading items'));
+    const patientInput = fixture.nativeElement.querySelector(
+      '#fhir-patient-id',
+    ) as HTMLInputElement;
+    expect(patientButton?.disabled).toBe(true);
+    await page.exportPatient();
+    expect(api.patient).not.toHaveBeenCalled();
+
+    resolveList([prescription('doctor', doctorItemId)]);
+    await loading;
+    fixture.detectChanges();
+    expect(page.listState()).toBe('ready');
+    expect(patientButton?.disabled).toBe(false);
+    expect(reloadButton?.disabled).toBe(false);
+    expect(patientInput.disabled).toBe(false);
+    await page.exportPatient();
+    expect(page.patientResult()).toEqual(patientResource);
+  });
+
   it('prevents batch export while a Patient export is running', async () => {
     await setup();
     await vi.waitFor(() => expect(page.listState()).toBe('ready'));

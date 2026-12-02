@@ -33,7 +33,7 @@
     />
 
     <div class="actions">
-      <button type="button" [disabled]="patientState() === 'loading'" (click)="exportPatient()">
+      <button type="button" [disabled]="listState() === 'loading' || patientState() === 'loading'" (click)="exportPatient()">
         {{ patientState() === 'loading' ? 'Loading…' : 'Export Patient' }}
       </button>
       <button
