@@ -144,6 +144,9 @@ export class PrescriptionSharingPreviewStore implements PrescriptionSharingPort 
     for (const [code, shareId] of this.codes) if (shareId === id) this.codes.delete(code);
     return structuredClone(share);
   }
+  async prescription() {
+    return [];
+  }
   clearSession(): void {
     this.shares = [];
     this.codes.clear();

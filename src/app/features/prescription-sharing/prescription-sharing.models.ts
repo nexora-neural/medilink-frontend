@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import { PrescriptionItemResponse } from '../prescriptions/models/prescription-api.model';
 export type ShareStatus = 'created' | 'claimed' | 'confirmed' | 'expired' | 'revoked';
 export interface SharePrescription {
   id: string;
@@ -9,10 +10,11 @@ export interface SharePrescription {
 export interface PharmacyIdentity {
   pharmacistId: string;
   name: string;
-  registration: string;
+  registration?: string;
+  verification?: string;
   organizationId: string;
   pharmacy: string;
-  address: string;
+  address?: string;
 }
 export interface PrescriptionShare {
   id: string;
@@ -40,7 +42,8 @@ export interface PrescriptionSharingPort {
   claim(token: string, organizationId: string): Promise<PrescriptionShare>;
   confirm(id: string): Promise<PrescriptionShare>;
   revoke(id: string, reason: string): Promise<PrescriptionShare>;
-  clearSession(): void;
+  prescription(id: string): Promise<PrescriptionItemResponse[]>;
+  clearSession?(): void;
 }
 export const PRESCRIPTION_SHARING = new InjectionToken<PrescriptionSharingPort>(
   'PrescriptionSharingPort',

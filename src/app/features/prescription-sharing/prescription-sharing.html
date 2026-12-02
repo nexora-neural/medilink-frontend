@@ -12,38 +12,12 @@
       </p>
     </div>
   </header>
-  <aside class="preview" role="note">
-    <strong>Screen preview · Sample data only</strong>
-    <p>
-      No real sharing, pharmacy access or dispensing occurs. Sample changes clear when you leave,
-      refresh or change accounts/roles. Real API integration is tracked in ML-179.
-    </p>
-  </aside>
   @if (!authorized()) {
     <p role="alert" tabindex="-1" class="error">
       Your {{ audience }} session is unavailable. Return to your workspace and sign in with the
       correct role.
     </p>
   } @else {
-    <details class="preview-controls">
-      <summary>Preview scenarios</summary>
-      <label for="sharing-scenario">Sample dataset</label
-      ><select
-        id="sharing-scenario"
-        [value]="scenario()"
-        (change)="changeScenario($event)"
-        [disabled]="busy() || !!modal()"
-      >
-        <option value="sample">Sample workflow</option>
-        <option value="empty">Empty list</option>
-        <option value="error">Load error (retry succeeds)</option>
-        @if (audience === 'Pharmacist') {
-          <option value="confirmed">Confirmed claim (sample)</option>
-          <option value="expired">Expired claim (sample)</option>
-          <option value="revoked">Revoked claim (sample)</option>
-        }
-      </select>
-    </details>
     @if (message()) {
       <p role="status" class="success">{{ message() }}</p>
     }
@@ -81,7 +55,7 @@
             }
           </select>
           @if (data().prescriptions.length === 0) {
-            <p>No eligible prescriptions are available in this preview dataset.</p>
+            <p>No eligible prescriptions are available for sharing.</p>
           }
           <p class="hint">
             The code expires after 15 minutes and can be claimed once. Access starts only after you
@@ -93,7 +67,7 @@
             (click)="create($event)"
             [disabled]="busy() || !!modal() || data().prescriptions.length === 0"
           >
-            {{ busy() ? 'Please wait…' : 'Create sample code' }}
+            {{ busy() ? 'Please wait…' : 'Create code' }}
           </button>
         </div>
         <div class="list-heading">
@@ -133,9 +107,7 @@
             [attr.aria-invalid]="attempted() && !tokenInput().trim()"
             aria-describedby="claim-hint"
           />
-          <p id="claim-hint" class="hint">
-            Preview only: use <code>DEMO-CLAIM-132</code> once. No real patient code is needed.
-          </p>
+          <p id="claim-hint" class="hint">Enter the single-use code provided by the patient.</p>
           <label for="claim-pharmacy">Your active pharmacy membership *</label
           ><select
             id="claim-pharmacy"
@@ -148,22 +120,17 @@
               <option [value]="pharmacy.id">{{ pharmacy.name }}</option>
             }
           </select>
-          <p class="hint">
-            Sample verified pharmacist and active membership. The server must verify your real
-            professional status and membership during ML-179.
-          </p>
           <button type="submit" class="primary" [disabled]="busy()">
-            {{ busy() ? 'Claiming…' : 'Claim sample code' }}
+            {{ busy() ? 'Claiming…' : 'Claim code' }}
           </button>
         </form>
         <h2>Claim status</h2>
+        <button type="button" (click)="load()" [disabled]="busy()">Reload</button>
       }
       @if (visibleShares().length === 0) {
         <div class="card">
           <h3>
-            {{
-              audience === 'Patient' ? 'No shares to display' : 'No code claimed in this session'
-            }}
+            {{ audience === 'Patient' ? 'No shares to display' : 'No claims to display' }}
           </h3>
           <p>
             {{
@@ -206,16 +173,12 @@
                   <dd>{{ share.identity.name }}</dd>
                 </div>
                 <div>
-                  <dt>Registration</dt>
-                  <dd>{{ share.identity.registration }}</dd>
+                  <dt>Verification</dt>
+                  <dd>{{ share.identity.verification || share.identity.registration }}</dd>
                 </div>
                 <div>
                   <dt>Pharmacy</dt>
                   <dd>{{ share.identity.pharmacy }}</dd>
-                </div>
-                <div>
-                  <dt>Address</dt>
-                  <dd>{{ share.identity.address }}</dd>
                 </div>
               </dl>
             }
@@ -258,11 +221,24 @@
                   </button>
                 }
               </footer>
-            } @else {
-              <p class="notice">
-                No medicines or other patient records are disclosed by this preview. Dispensing is a
-                separate workflow.
-              </p>
+            } @else if (status(share) === 'confirmed') {
+              <button type="button" (click)="viewPrescription(share)" [disabled]="busy()">
+                View prescription
+              </button>
+              @if (displayedPrescription(); as prescription) {
+                @if (prescription.shareId === share.id) {
+                  <ul aria-label="Prescription medicines">
+                    @for (item of prescription.items; track item.id) {
+                      <li>
+                        {{ item.medicine_name_snapshot }} · {{ item.dose_text }} ·
+                        {{ item.frequency }}
+                      </li>
+                    } @empty {
+                      <li>No medicine items listed.</li>
+                    }
+                  </ul>
+                }
+              }
             }
           </article>
         }
@@ -285,7 +261,7 @@
       <h2 id="sharing-dialog-title" tabindex="0">
         {{
           modal() === 'code'
-            ? 'Your sample share code'
+            ? 'Your share code'
             : modal() === 'confirm'
               ? 'Confirm pharmacy identity'
               : 'Revoke this share?'
@@ -296,17 +272,13 @@
       }
       @if (modal() === 'code') {
         <p>
-          This sample code is shown once. Give it only to your intended pharmacist. Closing this
-          dialog clears it from the screen.
+          This code is shown once. Give it only to your intended pharmacist. Closing this dialog
+          clears it from the screen.
         </p>
-        <output class="share-code" aria-label="Sample share code">{{ code() }}</output>
+        <output class="share-code" aria-label="Share code">{{ code() }}</output>
         <p>
           Valid until {{ share.claimExpiresAt | date: 'medium' }} (local time). Single claim; no
           access until you confirm.
-        </p>
-        <p class="hint">
-          Demo codes cannot authorize real pharmacy access. Use the separate sample claim code on
-          the Pharmacist screen.
         </p>
       } @else if (modal() === 'confirm') {
         @if (share.identity; as identity) {
@@ -316,16 +288,12 @@
               <dd>{{ identity.name }}</dd>
             </div>
             <div>
-              <dt>Registration</dt>
-              <dd>{{ identity.registration }}</dd>
+              <dt>Verification</dt>
+              <dd>{{ identity.verification || identity.registration }}</dd>
             </div>
             <div>
               <dt>Pharmacy</dt>
               <dd>{{ identity.pharmacy }}</dd>
-            </div>
-            <div>
-              <dt>Address</dt>
-              <dd>{{ identity.address }}</dd>
             </div>
           </dl>
         }
@@ -373,13 +341,7 @@
             (click)="submit()"
             [disabled]="busy()"
           >
-            {{
-              busy()
-                ? 'Updating…'
-                : modal() === 'confirm'
-                  ? 'Confirm sample access'
-                  : 'Revoke sample share'
-            }}
+            {{ busy() ? 'Updating…' : modal() === 'confirm' ? 'Confirm access' : 'Revoke share' }}
           </button>
         }
       </footer>
