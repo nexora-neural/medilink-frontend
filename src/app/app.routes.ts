@@ -479,6 +479,16 @@ export const routes: Routes = [
         },
       },
       {
+        path: 'patient/measurement-trends',
+        loadComponent: () =>
+          import('./features/measurements/pages/measurement-trends/measurement-trends').then(
+            (m) => m.MeasurementTrends,
+          ),
+        canActivate: [roleGuard],
+        title: 'Measurement trends | MediLink',
+        data: { allowedRoles: ['Patient'] },
+      },
+      {
         path: 'patient/measurements',
         loadComponent: () =>
           import('./features/measurements/pages/patient-measurements/patient-measurements').then(

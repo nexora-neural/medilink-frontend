@@ -1,0 +1,336 @@
+:host {
+  display: block;
+  color: #122d50;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.trends {
+  display: grid;
+  gap: 16px;
+  padding: 12px 0 40px;
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: 8px;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  color: #122d50;
+  font-size: 27px;
+  letter-spacing: -0.8px;
+}
+
+.page-heading p {
+  color: #6b8190;
+  font-size: 13px;
+  margin-top: 7px;
+}
+
+.back-link {
+  color: #1984ae;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #e8eff4;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.preview-notice {
+  background: #eaf6fc;
+  border: 1px solid #dceff8;
+  border-radius: 11px;
+  color: #416579;
+  line-height: 1.5;
+  padding: 16px;
+  font-size: 13px;
+}
+
+.panel-title {
+  margin-bottom: 18px;
+}
+
+.panel-title h2 {
+  color: #23445b;
+  font-size: 16px;
+}
+
+.panel-title p {
+  color: #6c8595;
+  font-size: 13px;
+  margin-top: 6px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  color: #49677a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+input,
+select,
+button {
+  min-height: 44px;
+  font: inherit;
+  border: 1px solid #c9dbe5;
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: #23445b;
+  background: #fbfdfe;
+}
+
+button {
+  color: white;
+  background: #122d50;
+  border-color: #122d50;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.secondary {
+  color: #1984ae;
+  background: white;
+  border-color: #d6eaf3;
+}
+
+:focus-visible {
+  outline: 3px solid #ed9b38;
+  outline-offset: 3px;
+}
+
+.preview-select {
+  max-width: 210px;
+  margin-top: 18px;
+}
+
+.error {
+  color: #a02626;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.chart-help {
+  color: #607d8e;
+  line-height: 1.5;
+  font-size: 13px;
+}
+
+.chart {
+  background: #f5f8fb;
+  border-radius: 9px;
+  padding: 16px;
+  margin-top: 15px;
+}
+
+.chart h3,
+.records-heading {
+  font-size: 14px;
+  color: #284c61;
+}
+
+.chart h3 span {
+  color: #668596;
+  font-weight: 400;
+}
+
+svg {
+  width: 100%;
+  height: 170px;
+  display: block;
+  margin-top: 10px;
+}
+
+.axis {
+  stroke: #cfdee7;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.line {
+  fill: none;
+  stroke: #218ebd;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.dot {
+  fill: #218ebd;
+}
+
+.chart-dates {
+  display: flex;
+  justify-content: space-between;
+  color: #668596;
+  font-size: 12px;
+}
+
+.records-heading {
+  margin: 22px 0 10px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+  color: #416176;
+}
+
+th,
+td {
+  padding: 12px;
+  border-bottom: 1px solid #e8eff4;
+  white-space: nowrap;
+}
+
+.state {
+  text-align: center;
+  padding: 36px 12px;
+}
+
+.state h3 {
+  font-size: 16px;
+  color: #34576a;
+}
+
+.state p {
+  color: #668596;
+  margin: 8px 0 16px;
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .page-heading {
+    align-items: flex-start;
+  }
+
+  h1 {
+    font-size: 23px;
+  }
+
+  .panel {
+    padding: 15px;
+  }
+
+  .filters {
+    display: grid;
+  }
+
+  .filters > * {
+    width: 100%;
+  }
+}
+
+/* Trend chart presentation */
+
+.chart {
+  background: #f5f9fc;
+  border: 1px solid #e1edf4;
+  padding: 20px;
+}
+
+.chart-heading h3 {
+  font-size: 15px;
+}
+
+.chart-heading h3 span {
+  display: inline-block;
+  padding: 4px 8px;
+  margin-left: 5px;
+  border-radius: 6px;
+  background: #e5f3fa;
+  color: #197fa9;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.chart-heading p,
+.single-note {
+  margin-top: 6px;
+  color: #617d8f;
+  font-size: 12px;
+}
+
+svg.chart-plot {
+  display: block;
+  width: 100%;
+  max-width: 800px;
+  height: auto;
+  margin: 12px auto 0;
+}
+
+.grid-line {
+  stroke: #dce9f1;
+  stroke-width: 1;
+}
+
+.axis-label {
+  fill: #607d8e;
+  font-size: 12px;
+  text-anchor: end;
+}
+
+.line {
+  stroke: #218ebd;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: #218ebd;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.chart-dates {
+  max-width: 625px;
+  margin: 0 auto;
+  gap: 12px;
+}
+
+.single-note {
+  text-align: center;
+  margin-top: 10px;
+}
+
+@media (max-width: 700px) {
+  .chart {
+    padding: 15px;
+  }
+
+  .axis-label {
+    font-size: 15px;
+  }
+}
