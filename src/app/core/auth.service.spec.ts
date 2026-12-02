@@ -11,6 +11,7 @@ const firebaseMocks = vi.hoisted(() => {
     getApps: vi.fn(),
     initializeApp: vi.fn(),
     getAuth: vi.fn(),
+    onAuthStateChanged: vi.fn(),
     connectAuthEmulator: vi.fn(),
     setPersistence: vi.fn(),
     createUserWithEmailAndPassword: vi.fn(),
@@ -27,6 +28,7 @@ vi.mock('firebase/app', () => ({
 vi.mock('firebase/auth', () => ({
   browserLocalPersistence: {},
   getAuth: firebaseMocks.getAuth,
+  onAuthStateChanged: firebaseMocks.onAuthStateChanged,
   connectAuthEmulator: firebaseMocks.connectAuthEmulator,
   setPersistence: firebaseMocks.setPersistence,
   createUserWithEmailAndPassword: firebaseMocks.createUserWithEmailAndPassword,
@@ -96,6 +98,34 @@ describe('AuthService onboarding recovery', () => {
 
     return http.expectOne('http://localhost:8000/api/v1/me/onboard');
   }
+
+  it.each(['patient-2', 'doctor-2'])(
+    'clears the active workspace when Firebase reports a different account %s',
+    async (nextUid) => {
+      let listener!: (user: { uid: string } | null) => void;
+      firebaseMocks.onAuthStateChanged.mockImplementation((_auth, callback) => {
+        listener = callback;
+        return () => undefined;
+      });
+      const auth = {
+        authStateReady: vi.fn().mockResolvedValue(undefined),
+        currentUser: { uid: 'doctor-1', getIdToken: vi.fn().mockResolvedValue('token') },
+      };
+      firebaseMocks.getAuth.mockReturnValue(auth);
+      const roles = TestBed.inject(ActiveRoleService);
+      const pending = service.getAuthorized('example');
+      await vi.waitFor(() => expect(firebaseMocks.onAuthStateChanged).toHaveBeenCalled());
+      await vi.waitFor(() => expect(auth.currentUser.getIdToken).toHaveBeenCalled());
+      roles.setAccountRoles('backend-doctor-1', ['doctor']);
+      const changed = vi.fn();
+      roles.workspaceChanges$.subscribe(changed);
+      listener({ uid: nextUid });
+      expect(roles.activeAccountId()).toBeNull();
+      expect(changed).toHaveBeenCalledOnce();
+      http.expectOne('http://localhost:8000/api/v1/example').flush({});
+      await pending;
+    },
+  );
 
   it('creates a Firebase account and sends authenticated onboarding', async () => {
     firebaseMocks.createUserWithEmailAndPassword.mockResolvedValue({ user });
@@ -401,5 +431,31 @@ describe('AuthService onboarding recovery', () => {
     expect(request.request.responseType).toBe('blob');
     request.flush(new Blob(['pdf'], { type: 'application/pdf' }));
     await expect(result).resolves.toBeInstanceOf(Blob);
+  });
+
+  it('returns authorized download headers with a binary response', async () => {
+    firebaseMocks.getAuth.mockReturnValue({
+      authStateReady: vi.fn().mockResolvedValue(undefined),
+      currentUser: user,
+    });
+
+    const result = service.getAuthorizedBlobResponse('prescriptions/prescription-1/pdf');
+    await vi.waitFor(() => expect(user.getIdToken).toHaveBeenCalled());
+    const request = http.expectOne('http://localhost:8000/api/v1/prescriptions/prescription-1/pdf');
+
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer mock-id-token');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['pdf'], { type: 'application/pdf' }), {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'attachment; filename="prescription-prescription-1.pdf"',
+      },
+    });
+
+    await expect(result).resolves.toMatchObject({
+      contentType: 'application/pdf',
+      contentDisposition: 'attachment; filename="prescription-prescription-1.pdf"',
+    });
   });
 });

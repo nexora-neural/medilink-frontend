@@ -102,13 +102,9 @@ describe('Prescription preview routing', () => {
     expect(text()).toContain('Sample frequency A');
   });
 
-  it('offers PDF export only for a current issued doctor prescription', async () => {
+  it('does not offer real PDF export from the synthetic preview records', async () => {
     await harness.navigateByUrl(`${base}/sample-active-01?preview=ready`, PrescriptionDetail);
-    expect(
-      harness.routeNativeElement!.querySelector(
-        'a[href="/workspace/doctor/prescriptions/sample-active-01/export?preview=ready"]',
-      ),
-    ).not.toBeNull();
+    expect(text()).not.toContain('Export current PDF');
 
     await harness.navigateByUrl(`${base}/sample-draft-01`, PrescriptionDetail);
     expect(text()).not.toContain('Export current PDF');

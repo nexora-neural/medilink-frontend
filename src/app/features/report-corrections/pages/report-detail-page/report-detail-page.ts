@@ -19,7 +19,7 @@ export class ReportDetailPage {
   constructor() {
     inject(ActivatedRoute)
       .paramMap.pipe(takeUntilDestroyed(inject(DestroyRef)))
-      .subscribe((params) => this.s.select(params.get('id') ?? ''));
+      .subscribe((params) => void this.s.open(params.get('id') ?? ''));
   }
   correct(): void {
     void this.router.navigate([this.s.base, this.s.selectedId, 'correct']);

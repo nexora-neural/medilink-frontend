@@ -6,7 +6,43 @@
     [canCorrect]="s.canCorrect"
     [canWithdraw]="s.canWithdraw"
     (correction)="correct()"
+    [pending]="s.pending"
+    [downloadBlockedByWithdrawal]="s.downloadBlockedByWithdrawal"
+    (download)="s.download()"
   />
 } @else {
   <app-report-empty-state title="Select a report first" [base]="s.base" />
+}
+
+@if (s.selected && !s.loadError) {
+  <section class="panel">
+    <h2>Version history</h2>
+    @for (version of s.history; track version.id) {
+      <p>
+        <a [routerLink]="[s.base, version.id]"
+          >Version {{ version.version }} · {{ version.type }}</a
+        >
+        — {{ version.status }}
+      </p>
+    }
+    <nav class="actions" aria-label="Version history pages">
+      <button
+        class="button secondary"
+        type="button"
+        (click)="s.loadHistory(s.historyPage - 1)"
+        [disabled]="s.loading || s.pending || s.historyPage <= 1"
+      >
+        Previous
+      </button>
+      <span>Page {{ s.historyPage }} | {{ s.historyTotal }} versions</span>
+      <button
+        class="button secondary"
+        type="button"
+        (click)="s.loadHistory(s.historyPage + 1)"
+        [disabled]="s.loading || s.pending || s.historyPage * 20 >= s.historyTotal"
+      >
+        Next
+      </button>
+    </nav>
+  </section>
 }

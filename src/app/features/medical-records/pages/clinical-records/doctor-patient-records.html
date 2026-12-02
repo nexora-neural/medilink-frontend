@@ -66,6 +66,32 @@
           @for (entry of entries(); track entry.kind + entry.id) {
             <li>
               <article class="entry-card">
+                <nav aria-label="Record correction actions">
+                  <a
+                    routerLink="/workspace/doctor/correction-history"
+                    [queryParams]="{ record: entry.id }"
+                  >
+                    View history
+                  </a>
+
+                  @if (entry.source === 'doctor' && entry.authorId === account()) {
+                    <a
+                      routerLink="/workspace/doctor/correction-requests"
+                      [queryParams]="{ record: entry.id }"
+                    >
+                      Review requests
+                    </a>
+
+                    @if (entry.status === 'active') {
+                      <a
+                        routerLink="/workspace/doctor/corrections"
+                        [queryParams]="{ record: entry.id }"
+                      >
+                        Correct record
+                      </a>
+                    }
+                  }
+                </nav>
                 <header class="entry-heading">
                   <div>
                     <span class="entry-kind">{{ labels[entry.kind] }}</span>
@@ -93,8 +119,8 @@
                     <dt>Recorded at</dt>
                     <dd>
                       <time [attr.datetime]="entry.recordedAt">{{
-                        entry.recordedAt | date: 'medium'
-                      }}</time>
+                          entry.recordedAt | date: 'medium'
+                        }}</time>
                     </dd>
                   </div>
                 </dl>
@@ -116,14 +142,14 @@
           >
             Previous</button
           ><span>Page {{ view.history.page }}</span
-          ><button
-            type="button"
-            class="secondary-button"
-            [disabled]="view.history.page * view.history.pageSize >= view.history.total"
-            (click)="changePage(view.history.page + 1)"
-          >
-            Next
-          </button>
+        ><button
+          type="button"
+          class="secondary-button"
+          [disabled]="view.history.page * view.history.pageSize >= view.history.total"
+          (click)="changePage(view.history.page + 1)"
+        >
+          Next
+        </button>
         </nav>
       }
     </section>

@@ -46,18 +46,10 @@
         <fieldset [disabled]="busy() || locked()">
           <label>
             Patient request token
-            <input
-              maxlength="256"
-              [ngModel]="token"
-              (ngModelChange)="changeToken($event)"
-            />
+            <input maxlength="256" [ngModel]="token" (ngModelChange)="changeToken($event)" />
           </label>
 
-          <button
-            class="primary-button find-button"
-            type="button"
-            (click)="resolve()"
-          >
+          <button class="primary-button find-button" type="button" (click)="resolve()">
             Find request
           </button>
 
@@ -67,8 +59,8 @@
               {{ request.patient.date_of_birth || 'Date of birth unavailable' }}
             </p>
             <p>
-              Laboratory: {{ request.laboratory_id }} |
-              Expires {{ request.expires_at | date: 'medium' }}
+              Laboratory: {{ request.laboratory_id }} | Expires
+              {{ request.expires_at | date: 'medium' }}
             </p>
             <label class="confirmation-checkbox">
               <input type="checkbox" [(ngModel)]="confirmed" />
@@ -82,43 +74,24 @@
         <fieldset [disabled]="busy() || locked()">
           <label>
             Report type
-            <input
-              name="type"
-              [(ngModel)]="reportType"
-              required
-              maxlength="200"
-            />
+            <input name="type" [(ngModel)]="reportType" required maxlength="200" />
           </label>
 
           <label>
             Report date (optional)
-            <input
-              name="date"
-              type="date"
-              [(ngModel)]="reportDate"
-              [max]="today"
-            />
+            <input name="date" type="date" [(ngModel)]="reportDate" [max]="today" />
           </label>
 
           @if (lab) {
             <label>
               Laboratory reference
-              <input
-                name="reference"
-                [(ngModel)]="labReference"
-                required
-                maxlength="150"
-              />
+              <input name="reference" [(ngModel)]="labReference" required maxlength="150" />
             </label>
           }
 
           <label>
             Notes
-            <textarea
-              name="notes"
-              [(ngModel)]="notes"
-              maxlength="2000"
-            ></textarea>
+            <textarea name="notes" [(ngModel)]="notes" maxlength="2000"></textarea>
           </label>
 
           <label>
@@ -136,25 +109,15 @@
         </fieldset>
 
         <div class="form-actions">
-          <button
-            class="primary-button"
-            type="submit"
-            [disabled]="busy() || denied()"
-          >
-            {{
-              busy()
-                ? 'Please wait...'
-                : locked()
-                  ? 'Retry same upload'
-                  : 'Upload report'
-            }}
+          <button class="primary-button" type="submit" [disabled]="busy() || denied()">
+            {{ busy() ? 'Please wait...' : locked() ? 'Retry same upload' : 'Upload report' }}
           </button>
         </div>
 
         @if (locked()) {
           <p class="detail-notice">
-            The same report and request key are retained for retry.
-            Refresh the list to check saved results.
+            The same report and request key are retained for retry. Refresh the list to check saved
+            results.
           </p>
         }
       </form>
@@ -207,6 +170,14 @@
                   <p class="report-notes">{{ report.notes }}</p>
                 }
 
+                <a
+                  class="secondary-button"
+                  [routerLink]="[
+                    lab ? '/workspace/lab-staff/reports' : '/workspace/patient/reports',
+                    report.id,
+                  ]"
+                  >Details and history</a
+                >
                 <button
                   class="secondary-button"
                   type="button"

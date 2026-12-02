@@ -45,5 +45,21 @@ export function createPrescriptionItemForm(item?: PrescriptionItemResponse) {
     is_prn: new FormControl(item?.is_prn ?? false, {
       nonNullable: true,
     }),
+
+    suggested_time_1: new FormControl(item?.suggested_reminder_times?.[0]?.slice(0, 5) ?? '', {
+      nonNullable: true,
+    }),
+
+    suggested_time_2: new FormControl(item?.suggested_reminder_times?.[1]?.slice(0, 5) ?? '', {
+      nonNullable: true,
+    }),
+
+    suggested_time_3: new FormControl(item?.suggested_reminder_times?.[2]?.slice(0, 5) ?? '', {
+      nonNullable: true,
+    }),
+
+    suggested_time_4: new FormControl(item?.suggested_reminder_times?.[3]?.slice(0, 5) ?? '', {
+      nonNullable: true,
+    }),
   });
 }

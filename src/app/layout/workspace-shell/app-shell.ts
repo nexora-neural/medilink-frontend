@@ -44,6 +44,11 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
     { label: 'Settings', icon: 'settings', path: '/workspace/patient/settings' },
     { label: 'Medications', icon: 'medication', path: '/workspace/patient/medications' },
     {
+      label: 'Medication adherence',
+      icon: 'monitoring',
+      path: '/workspace/patient/medication-summary',
+    },
+    {
       label: 'Medicine schedule',
       icon: 'schedule',
       path: '/workspace/patient/medicine-schedule',
@@ -91,6 +96,11 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
     { label: 'Verification', icon: 'verified_user', path: '/workspace/professional-verification' },
     { label: 'Notifications', icon: 'notifications', path: '/workspace/doctor/notifications' },
     { label: 'Patient records', icon: 'clinical_notes', path: '/workspace/doctor/records' },
+    {
+      label: 'Medication summary',
+      icon: 'monitoring',
+      path: '/workspace/doctor/medication-summary',
+    },
     { label: 'Evidence review', icon: 'fact_check', path: '/workspace/doctor/prescription-review' },
 
     {

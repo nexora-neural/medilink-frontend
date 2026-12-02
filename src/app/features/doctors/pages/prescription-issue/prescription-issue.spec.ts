@@ -63,8 +63,10 @@ describe('ML-117 doctor review and issue', () => {
     expect(port.issue).not.toHaveBeenCalled();
 
     await component.confirmIssue();
+    fixture.detectChanges();
     expect(port.issue).toHaveBeenCalledExactlyOnceWith('live-draft', 3);
-    expect(component.message()).toBe('Prescription issued and active.');
+    expect(text()).toContain('Prescription issued and active.');
+    expect(text()).not.toContain('Issuance blocked');
 
     value = { ...value, status: 'active' };
     await component.load();
@@ -149,6 +151,7 @@ describe('ML-117 doctor review and issue', () => {
       component.openConfirmation();
       expect(component.canIssue()).toBe(false);
       expect(component.problems().length).toBeGreaterThan(0);
+      expect(text()).toContain('Issuance blocked');
       expect(component.dialog()).toBe(false);
       expect(port.issue).not.toHaveBeenCalled();
     });

@@ -1,205 +1,414 @@
 import { DatePipe } from '@angular/common';
-import {
-  AfterViewChecked,
-  Component,
-  ElementRef,
-  QueryList,
-  ViewChildren,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
-import { MedicineDoseResponse } from '../../models/medicine-schedule.model';
-import { MedicineScheduleStore } from '../../services/medicine-schedule.store';
+import {
+  buildMedicationScheduleInput,
+  httpStatus,
+  MEDICATION_SCHEDULE_TIMEZONE,
+  MedicineScheduleApiService,
+} from '../../services/medicine-schedule-api.service';
+import {
+  MedicationScheduleDetail,
+  SchedulePrescriptionItem,
+} from '../../models/medicine-schedule.model';
 
-type PageState = 'ready' | 'loading' | 'empty' | 'error';
+type PageState = 'loading' | 'ready' | 'error' | 'denied';
+type SchedulableStatus = 'active' | 'paused';
+type PendingStatusAction = {
+  schedule: MedicationScheduleDetail;
+  status: SchedulableStatus;
+};
 
 @Component({
   selector: 'app-medicine-schedule',
   standalone: true,
   imports: [DatePipe, UiState],
-  providers: [MedicineScheduleStore],
   templateUrl: './medicine-schedule.html',
   styleUrl: './medicine-schedule.scss',
 })
-export class MedicineSchedule implements AfterViewChecked {
-  private readonly store = inject(MedicineScheduleStore);
+export class MedicineSchedule {
+  private readonly api = inject(MedicineScheduleApiService);
 
-  @ViewChildren('scheduleAction', { read: ElementRef })
-  private scheduleActionButtons!: QueryList<ElementRef<HTMLButtonElement>>;
-
-  private pendingFocus: {
-    medicineId: string;
-    action: 'pause' | 'resume';
-  } | null = null;
-
-  readonly schedules = this.store.schedules;
-  readonly occurrences = this.store.occurrences;
-  readonly confirmedSchedules = this.store.confirmedSchedules;
-
-  readonly pageState = signal<PageState>('ready');
-  readonly timezone = 'Asia/Colombo';
-  readonly selectedDate = signal(this.getLocalDate());
+  readonly pageState = signal<PageState>('loading');
+  readonly patientId = signal('');
+  readonly prescriptionItems = signal<SchedulePrescriptionItem[]>([]);
+  readonly schedules = signal<MedicationScheduleDetail[]>([]);
+  readonly selectedTimes = signal<Record<string, string[]>>({});
+  readonly confirmedTimes = signal<Record<string, boolean>>({});
+  readonly editingScheduleIds = signal<string[]>([]);
+  readonly pendingStatusAction = signal<PendingStatusAction | null>(null);
+  readonly statusReason = signal('');
+  readonly savingKeys = signal<string[]>([]);
+  readonly timezone = MEDICATION_SCHEDULE_TIMEZONE;
   readonly message = signal('');
   readonly error = signal('');
 
-  readonly activeCount = computed(
-    () => this.schedules().filter((item) => item.status === 'active').length,
+  readonly activeScheduleCount = computed(
+    () => this.schedules().filter((item) => this.isCurrentSchedule(item)).length,
   );
 
-  readonly pausedCount = computed(
-    () => this.schedules().filter((item) => item.status === 'paused').length,
+  readonly awaitingConfirmationCount = computed(
+    () =>
+      this.prescriptionItems().filter(
+        (item) => this.canStartSchedule(item) && !this.currentSchedule(item.item.id),
+      ).length,
   );
 
-  readonly totalDoses = computed(() =>
-    this.schedules().reduce((total, item) => total + item.doseTimes.length, 0),
-  );
+  constructor() {
+    void this.load();
+  }
 
-  readonly selectedDateOccurrences = computed(() =>
-    this.occurrences().filter((item) => item.scheduledDate === this.selectedDate()),
-  );
+  async load(): Promise<void> {
+    this.pageState.set('loading');
+    this.patientId.set('');
+    this.prescriptionItems.set([]);
+    this.schedules.set([]);
+    this.selectedTimes.set({});
+    this.confirmedTimes.set({});
+    this.editingScheduleIds.set([]);
+    this.pendingStatusAction.set(null);
+    this.statusReason.set('');
+    this.savingKeys.set([]);
+    this.message.set('');
+    this.error.set('');
 
-  readonly takenCount = computed(
-    () => this.selectedDateOccurrences().filter((item) => item.status === 'taken').length,
-  );
-
-  readonly skippedCount = computed(
-    () => this.selectedDateOccurrences().filter((item) => item.status === 'skipped').length,
-  );
-
-  ngAfterViewChecked(): void {
-    const pendingFocus = this.pendingFocus;
-
-    if (!pendingFocus) {
-      return;
-    }
-
-    const target = this.scheduleActionButtons.find(({ nativeElement }) => {
-      return (
-        nativeElement.dataset['medicineId'] === pendingFocus.medicineId &&
-        nativeElement.dataset['action'] === pendingFocus.action
+    try {
+      const snapshot = await this.api.load();
+      this.patientId.set(snapshot.patientId);
+      this.prescriptionItems.set(snapshot.prescriptionItems);
+      this.schedules.set(snapshot.schedules);
+      this.selectedTimes.set(
+        Object.fromEntries(
+          snapshot.prescriptionItems.map(({ item, requiredDailyTimes }) => [
+            this.newScheduleKey(item.id),
+            this.initialTimes(item.suggested_reminder_times ?? [], requiredDailyTimes),
+          ]),
+        ),
       );
-    });
-
-    if (!target) {
-      return;
+      this.pageState.set('ready');
+    } catch (cause) {
+      this.prescriptionItems.set([]);
+      this.schedules.set([]);
+      const status = httpStatus(cause);
+      if (status === 401 || status === 403) {
+        this.pageState.set('denied');
+        this.error.set('Sign in with an active patient account to view your medicine schedules.');
+      } else {
+        this.pageState.set('error');
+        this.error.set('The latest prescription and schedule data could not be loaded.');
+      }
     }
-
-    target.nativeElement.focus();
-    this.pendingFocus = null;
   }
 
-  confirmSchedule(id: string): void {
-    const confirmed = this.store.confirmSchedule(id);
-
-    if (!confirmed) {
-      this.error.set('Unable to confirm this schedule.');
-      this.message.set('');
-      return;
-    }
-
-    this.pendingFocus = { medicineId: id, action: 'pause' };
-    this.message.set('Schedule confirmation recorded in this demo.');
-    this.error.set('');
+  slots(item: SchedulePrescriptionItem): number[] {
+    const count = item.requiredDailyTimes;
+    return count === null ? [] : Array.from({ length: count }, (_, index) => index);
   }
 
-  isScheduleConfirmed(id: string): boolean {
-    return this.store.isScheduleConfirmed(id);
-  }
-
-  pause(id: string): void {
-    this.pendingFocus = { medicineId: id, action: 'resume' };
-    this.store.pause(id);
-    this.message.set('Medicine schedule paused in this demo.');
-    this.error.set('');
-  }
-
-  resume(id: string): void {
-    this.pendingFocus = { medicineId: id, action: 'pause' };
-    this.store.resume(id);
-    this.message.set('Medicine schedule resumed in this demo.');
-    this.error.set('');
-  }
-
-  replaceTime(medicineId: string, doseId: string, newTime: string): void {
-    if (!newTime) {
-      this.error.set('Please select a valid dose time.');
-      this.message.set('');
-      return;
-    }
-
-    const updated = this.store.replaceTime(medicineId, doseId, newTime);
-
-    if (!updated) {
-      this.error.set('Unable to replace the dose time. Check the selected time and try again.');
-      this.message.set('');
-      return;
-    }
-
-    this.message.set('Dose time updated in this demo.');
-    this.error.set('');
-  }
-
-  snoozeOccurrence(occurrenceId: string): void {
-    const snoozedUntil = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-    const updated = this.store.snoozeOccurrence(occurrenceId, snoozedUntil);
-
-    if (!updated) {
-      this.error.set('Unable to snooze this reminder.');
-      this.message.set('');
-      return;
-    }
-
-    this.message.set('Reminder snoozed for 10 minutes in this demo.');
-    this.error.set('');
-  }
-
-  reportDose(occurrenceId: string, response: MedicineDoseResponse): void {
-    const updated = this.store.reportDose(occurrenceId, response);
-
-    if (!updated) {
-      this.error.set('Unable to update this dose report.');
-      this.message.set('');
-      return;
-    }
-
-    this.message.set(
-      response === 'taken'
-        ? 'Dose reported as taken. This is a patient-reported entry.'
-        : 'Dose reported as skipped.',
+  currentSchedule(itemId: string): MedicationScheduleDetail | null {
+    return (
+      this.schedules()
+        .filter(
+          (detail) =>
+            detail.schedule.prescription_item_id === itemId && this.isCurrentSchedule(detail),
+        )
+        .sort((left, right) =>
+          right.schedule.created_at.localeCompare(left.schedule.created_at),
+        )[0] ?? null
     );
-    this.error.set('');
   }
 
-  changeDate(event: Event): void {
-    const input = event.target as HTMLInputElement;
+  scheduleHistory(itemId: string): MedicationScheduleDetail[] {
+    return this.schedules()
+      .filter(
+        (detail) =>
+          detail.schedule.prescription_item_id === itemId && !this.isCurrentSchedule(detail),
+      )
+      .sort((left, right) => right.schedule.created_at.localeCompare(left.schedule.created_at));
+  }
 
-    if (!input.value) {
+  isCurrentSchedule(detail: MedicationScheduleDetail): boolean {
+    const status = detail.schedule.status;
+    if (status !== 'active' && status !== 'paused') return false;
+    return !detail.schedule.ends_at || Date.parse(detail.schedule.ends_at) > Date.now();
+  }
+
+  canStartSchedule(item: SchedulePrescriptionItem): boolean {
+    return (
+      item.prescription.status === 'active' &&
+      item.prescription.issued_at !== null &&
+      item.requiredDailyTimes !== null &&
+      !this.courseEnded(item)
+    );
+  }
+
+  formatTimes(detail: MedicationScheduleDetail): string {
+    return detail.times
+      .map(({ time_of_day }) => time_of_day.slice(0, 5))
+      .sort()
+      .join(', ');
+  }
+
+  selectionKey(itemId: string, schedule?: MedicationScheduleDetail | null): string {
+    return schedule ? `${itemId}:${schedule.schedule.id}` : this.newScheduleKey(itemId);
+  }
+
+  isEditing(schedule: MedicationScheduleDetail): boolean {
+    return this.editingScheduleIds().includes(schedule.schedule.id);
+  }
+
+  beginReplacement(item: SchedulePrescriptionItem, schedule: MedicationScheduleDetail): void {
+    if (schedule.schedule.status !== 'active' || this.pageState() !== 'ready') return;
+    const key = this.selectionKey(item.item.id, schedule);
+    const selected = schedule.times.map(({ time_of_day }) => time_of_day.slice(0, 5)).sort();
+    this.selectedTimes.update((values) => ({ ...values, [key]: selected }));
+    this.confirmedTimes.update((values) => ({ ...values, [key]: false }));
+    this.editingScheduleIds.update((ids) =>
+      ids.includes(schedule.schedule.id) ? ids : [...ids, schedule.schedule.id],
+    );
+  }
+
+  cancelReplacement(scheduleId: string): void {
+    this.editingScheduleIds.update((ids) => ids.filter((id) => id !== scheduleId));
+  }
+
+  beginStatusChange(schedule: MedicationScheduleDetail, status: SchedulableStatus): void {
+    if (
+      this.pageState() !== 'ready' ||
+      (schedule.schedule.status !== 'active' && schedule.schedule.status !== 'paused') ||
+      schedule.schedule.status === status
+    ) {
       return;
     }
+    this.pendingStatusAction.set({ schedule, status });
+    this.statusReason.set('');
+    this.error.set('');
+    this.message.set('');
+  }
 
-    this.selectedDate.set(input.value);
+  setStatusReason(reason: string): void {
+    this.statusReason.set(reason);
+  }
+
+  cancelStatusChange(): void {
+    this.pendingStatusAction.set(null);
+    this.statusReason.set('');
+  }
+
+  canConfirmStatusChange(schedule: MedicationScheduleDetail): boolean {
+    const pending = this.pendingStatusAction();
+    return (
+      this.pageState() === 'ready' &&
+      pending?.schedule.schedule.id === schedule.schedule.id &&
+      this.statusReason().trim().length > 0 &&
+      !this.isSaving(this.selectionKey(schedule.schedule.prescription_item_id, schedule))
+    );
+  }
+
+  async confirmStatusChange(schedule: MedicationScheduleDetail): Promise<void> {
+    const pending = this.pendingStatusAction();
+    if (!pending || !this.canConfirmStatusChange(schedule)) return;
+
+    const key = this.selectionKey(schedule.schedule.prescription_item_id, schedule);
+    const reason = this.statusReason().trim();
+    this.setSaving(key, true);
+    this.message.set('');
+    this.error.set('');
+
+    try {
+      const updated = await this.api.changeStatus(
+        schedule.schedule.id,
+        schedule.schedule.version,
+        pending.status,
+        reason,
+      );
+      this.schedules.update((current) =>
+        current.map((detail) => (detail.schedule.id === updated.schedule.id ? updated : detail)),
+      );
+      this.pendingStatusAction.set(null);
+      this.statusReason.set('');
+      this.message.set(
+        pending.status === 'paused'
+          ? 'The reminder schedule was paused by the server. Confirmed times and prescription directions are unchanged.'
+          : 'The reminder schedule was resumed by the server. Confirmed times and prescription directions are unchanged.',
+      );
+    } catch (cause) {
+      const status = httpStatus(cause);
+      if (status === 401 || status === 403) {
+        this.pageState.set('denied');
+        this.prescriptionItems.set([]);
+        this.schedules.set([]);
+        this.pendingStatusAction.set(null);
+        this.statusReason.set('');
+        this.error.set(
+          'Your patient session or access is no longer valid. Sign in again to continue.',
+        );
+      } else {
+        await this.load();
+        this.error.set(
+          status === 409
+            ? 'The schedule changed on the server. The latest schedule data has been reloaded; review it before trying again.'
+            : 'The status change could not be confirmed. The latest server state was reloaded; review it before trying again.',
+        );
+      }
+    } finally {
+      this.setSaving(key, false);
+    }
+  }
+
+  selectedTime(key: string, slot: number): string {
+    return this.selectedTimes()[key]?.[slot] ?? '';
+  }
+
+  setSelectedTime(key: string, slot: number, value: string): void {
+    this.selectedTimes.update((entries) => {
+      const times = [...(entries[key] ?? [])];
+      times[slot] = value;
+      return { ...entries, [key]: times };
+    });
+    this.confirmedTimes.update((entries) => ({ ...entries, [key]: false }));
     this.message.set('');
     this.error.set('');
   }
 
-  retry(): void {
-    this.pageState.set(this.schedules().length > 0 ? 'ready' : 'empty');
-    this.error.set('');
+  setConfirmed(key: string, confirmed: boolean): void {
+    this.confirmedTimes.update((entries) => ({ ...entries, [key]: confirmed }));
   }
 
-  private getLocalDate(): string {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: this.timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(new Date());
+  canSubmit(item: SchedulePrescriptionItem, key: string): boolean {
+    const times = this.selectedTimes()[key] ?? [];
+    return (
+      this.pageState() === 'ready' &&
+      !this.isSaving(key) &&
+      this.confirmedTimes()[key] === true &&
+      item.requiredDailyTimes !== null &&
+      times.length === item.requiredDailyTimes &&
+      times.every((value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)) &&
+      new Set(times).size === times.length
+    );
+  }
 
-    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  async confirmNewSchedule(item: SchedulePrescriptionItem): Promise<void> {
+    if (!this.canStartSchedule(item)) return;
+    await this.save(item, null);
+  }
 
-    return `${values['year']}-${values['month']}-${values['day']}`;
+  async replaceSchedule(
+    item: SchedulePrescriptionItem,
+    schedule: MedicationScheduleDetail,
+  ): Promise<void> {
+    if (schedule.schedule.status !== 'active') return;
+    await this.save(item, schedule);
+  }
+
+  retry(): void {
+    void this.load();
+  }
+
+  private async save(
+    item: SchedulePrescriptionItem,
+    existing: MedicationScheduleDetail | null,
+  ): Promise<void> {
+    const key = this.selectionKey(item.item.id, existing);
+    if (!this.canSubmit(item, key)) return;
+
+    this.setSaving(key, true);
+    this.message.set('');
+    this.error.set('');
+
+    try {
+      const payload = buildMedicationScheduleInput(item, this.selectedTimes()[key] ?? []);
+      const saved = existing
+        ? await this.api.replace(existing.schedule.id, existing.schedule.version, payload)
+        : await this.api.create(this.patientId(), payload);
+
+      this.schedules.update((current) => {
+        const withPredecessor = existing
+          ? current.map((detail) =>
+              detail.schedule.id === existing.schedule.id
+                ? {
+                    ...detail,
+                    schedule: {
+                      ...detail.schedule,
+                      status: 'cancelled' as const,
+                    },
+                  }
+                : detail,
+            )
+          : current;
+        return [
+          saved,
+          ...withPredecessor.filter((detail) => detail.schedule.id !== saved.schedule.id),
+        ];
+      });
+      this.editingScheduleIds.update((ids) => ids.filter((id) => id !== existing?.schedule.id));
+      this.confirmedTimes.update((values) => ({ ...values, [key]: false }));
+      this.message.set(
+        existing
+          ? 'Updated reminder times were saved by the server. Prescription instructions remain unchanged.'
+          : 'Your reminder schedule was saved by the server. Prescription instructions remain unchanged.',
+      );
+    } catch (cause) {
+      const status = httpStatus(cause);
+      if (status === 401 || status === 403) {
+        this.pageState.set('denied');
+        this.prescriptionItems.set([]);
+        this.schedules.set([]);
+        this.error.set(
+          'Your patient session or access is no longer valid. Sign in again to continue.',
+        );
+      } else {
+        await this.load();
+        this.error.set(
+          status === 409
+            ? 'The schedule changed on the server. The latest schedule data has been reloaded; review it before trying again.'
+            : status === 422
+              ? 'The server rejected this reminder schedule. Review the times and prescription dates, then try again.'
+              : 'The save could not be confirmed. The latest server state was reloaded; review it before trying again.',
+        );
+      }
+    } finally {
+      this.setSaving(key, false);
+    }
+  }
+
+  private setSaving(key: string, saving: boolean): void {
+    this.savingKeys.update((keys) =>
+      saving
+        ? keys.includes(key)
+          ? keys
+          : [...keys, key]
+        : keys.filter((current) => current !== key),
+    );
+  }
+
+  private isSaving(key: string): boolean {
+    return this.savingKeys().includes(key);
+  }
+
+  private initialTimes(suggested: string[], count: number | null): string[] {
+    if (count === null) return [];
+    const times = suggested.map((time) => time.slice(0, 5));
+    return times.length === count
+      ? times
+      : Array.from({ length: count }, (_, index) => times[index] ?? '');
+  }
+
+  private courseEnded(item: SchedulePrescriptionItem): boolean {
+    if (item.requiredDailyTimes === null) return false;
+    try {
+      buildMedicationScheduleInput(
+        item,
+        Array.from({ length: item.requiredDailyTimes }, (_, index) => `${8 + index}:00`),
+      );
+      return false;
+    } catch (cause) {
+      return cause instanceof Error && cause.message.includes('course has ended');
+    }
+  }
+
+  private newScheduleKey(itemId: string): string {
+    return `${itemId}:new`;
   }
 }

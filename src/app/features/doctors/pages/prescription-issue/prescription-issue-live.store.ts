@@ -58,6 +58,7 @@ export class PrescriptionIssueLiveStore implements PrescriptionIssuePort {
         quantityUnit: item.quantity_unit ?? '',
         instructions: item.instructions ?? '',
         isPrn: item.is_prn,
+        suggestedReminderTimes: item.suggested_reminder_times ?? [],
       })),
     };
   }

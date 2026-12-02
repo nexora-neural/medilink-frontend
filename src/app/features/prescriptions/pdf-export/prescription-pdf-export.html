@@ -2,9 +2,12 @@
   <header class="page-heading">
     <p class="eyebrow">Doctor workspace / prescription record</p>
     <h1 id="export-heading">Export prescription PDF</h1>
-    <p>Review the current prescription version before downloading its PDF preview.</p>
+    <p>Review the saved prescription details before downloading its current PDF.</p>
     @if (record(); as exportRecord) {
-      <a [routerLink]="['/workspace/doctor/prescriptions', exportRecord.prescription.id]">
+      <a
+        [routerLink]="['/workspace/doctor/prescriptions', exportRecord.prescription.id]"
+        [queryParams]="{ consultationId: consultationId }"
+      >
         Back to prescription details
       </a>
     } @else {
@@ -12,33 +15,31 @@
     }
   </header>
 
-  <aside class="preview-notice" aria-label="Sample PDF preview information">
-    <strong>Synthetic preview only.</strong>
-    This screen uses fictional sample data. Its browser-generated PDF is not a private clinical
-    document. ML-190 must connect a server endpoint that rechecks authorization and returns the
-    latest version before real prescription downloads are enabled.
+  <aside class="security-note" aria-label="Private export information">
+    The PDF is generated from the saved prescription when requested. The server rechecks access for
+    every download and sends a private, non-cacheable file.
   </aside>
 
   @if (!permitted() || state() === 'denied') {
     <section class="panel state-panel" aria-labelledby="denied-heading">
       <h2 id="denied-heading">Export access unavailable</h2>
-      <p>Select an available Doctor role to review prescription exports.</p>
+      <p>You do not currently have access to this prescription.</p>
     </section>
   } @else if (state() === 'loading') {
     <section class="panel state-panel" role="status" aria-live="polite" aria-busy="true">
       <h2>Loading prescription</h2>
-      <p>Checking the latest sample record and version.</p>
+      <p>Checking the saved record and current version.</p>
     </section>
   } @else if (state() === 'error') {
     <section class="panel state-panel" role="alert">
       <h2>Unable to load this prescription</h2>
-      <p>No PDF was downloaded. The record could not be loaded.</p>
+      <p>No PDF was downloaded. The prescription could not be loaded.</p>
       <button type="button" class="button primary" (click)="retry()">Try again</button>
     </section>
   } @else if (state() === 'empty' || !record()) {
     <section class="panel state-panel" aria-labelledby="empty-heading">
-      <h2 id="empty-heading">Prescription not found</h2>
-      <p>There is no prescription to export at this address.</p>
+      <h2 id="empty-heading">Prescription unavailable</h2>
+      <p>No accessible prescription was found for this reference.</p>
       <a class="button secondary" routerLink="/workspace/doctor/prescriptions">
         View prescriptions
       </a>
@@ -48,16 +49,15 @@
       <section class="panel preview-card" aria-labelledby="preview-heading">
         <div class="preview-toolbar">
           <div>
-            <p class="eyebrow">PDF preview</p>
-            <h2 id="preview-heading" #previewHeading tabindex="-1">Doctor-issued prescription</h2>
+            <p class="eyebrow">Saved prescription</p>
+            <h2 id="preview-heading" #previewHeading tabindex="-1">Prescription details</h2>
           </div>
-          <span class="badge">Version {{ exportRecord.prescription.version ?? 1 }}</span>
+          <span class="badge">Version {{ exportRecord.prescription.version }}</span>
         </div>
 
         @if (problems().length) {
           <div class="validation-panel" role="alert" aria-labelledby="validation-heading">
             <h3 id="validation-heading">This prescription cannot be exported</h3>
-            <p>Resolve the following record or access issue before requesting a PDF:</p>
             <ul>
               @for (problem of problems(); track problem) {
                 <li>{{ problem }}</li>
@@ -66,168 +66,202 @@
           </div>
         }
 
-        <article class="document" aria-label="Prescription PDF contents">
-          <header class="document-heading">
+        <section class="document-section" aria-labelledby="identity-heading">
+          <h3 id="identity-heading">Record and authorization details</h3>
+          <dl class="metadata-grid">
             <div>
-              <p class="eyebrow">MediLink / sample record</p>
-              <h3>Prescription</h3>
+              <dt>Prescription ID</dt>
+              <dd>{{ exportRecord.prescription.id }}</dd>
             </div>
-            <span
-              class="lifecycle-badge"
-              [class.current]="exportRecord.prescription.status === 'active'"
-            >
-              {{ exportRecord.prescription.status }}
-            </span>
-          </header>
+            <div>
+              <dt>Patient reference</dt>
+              <dd>{{ exportRecord.prescription.patient_user_id }}</dd>
+            </div>
+            <div>
+              <dt>Consultation reference</dt>
+              <dd>{{ exportRecord.prescription.consultation_id || 'Not recorded' }}</dd>
+            </div>
+            <div>
+              <dt>Source</dt>
+              <dd>{{ exportRecord.prescription.source }}</dd>
+            </div>
+            <div>
+              <dt>Issuer account</dt>
+              <dd>
+                {{
+                  exportRecord.prescription.prescriber_user_id ||
+                    exportRecord.prescription.claimed_prescriber ||
+                    'Not recorded'
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Review status</dt>
+              <dd>{{ exportRecord.prescription.review_status }}</dd>
+            </div>
+            <div>
+              <dt>Reviewed by</dt>
+              <dd>{{ exportRecord.prescription.reviewed_by || 'Not recorded' }}</dd>
+            </div>
+            <div>
+              <dt>Reviewed at</dt>
+              <dd>
+                {{ (exportRecord.prescription.reviewed_at | date: 'medium') ?? 'Not recorded' }}
+              </dd>
+            </div>
+            <div>
+              <dt>Lifecycle status</dt>
+              <dd>{{ exportRecord.prescription.status }}</dd>
+            </div>
+            <div>
+              <dt>Current version</dt>
+              <dd>{{ exportRecord.prescription.version }}</dd>
+            </div>
+            <div>
+              <dt>Issued at</dt>
+              <dd>
+                {{ (exportRecord.prescription.issued_at | date: 'medium') ?? 'Not recorded' }}
+              </dd>
+            </div>
+            <div>
+              <dt>Starts on</dt>
+              <dd>
+                {{ (exportRecord.prescription.starts_on | date: 'mediumDate') ?? 'Not recorded' }}
+              </dd>
+            </div>
+            <div>
+              <dt>Ends on</dt>
+              <dd>
+                {{ (exportRecord.prescription.ends_on | date: 'mediumDate') ?? 'Not recorded' }}
+              </dd>
+            </div>
+            <div>
+              <dt>Previous prescription</dt>
+              <dd>{{ exportRecord.prescription.previous_prescription_id || 'None' }}</dd>
+            </div>
+            <div>
+              <dt>Source document</dt>
+              <dd>{{ exportRecord.prescription.original_document_id || 'None' }}</dd>
+            </div>
+            <div>
+              <dt>Status reason</dt>
+              <dd>{{ exportRecord.prescription.status_reason || 'Not recorded' }}</dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>{{ exportRecord.prescription.created_at | date: 'medium' }}</dd>
+            </div>
+            <div>
+              <dt>Last updated</dt>
+              <dd>{{ exportRecord.prescription.updated_at | date: 'medium' }}</dd>
+            </div>
+          </dl>
+        </section>
 
-          <section class="document-section" aria-labelledby="identity-heading">
-            <h4 id="identity-heading">Record and patient</h4>
-            <dl class="metadata-grid">
-              <div>
-                <dt>Prescription ID</dt>
-                <dd>{{ exportRecord.prescription.id }}</dd>
+        <section class="document-section" aria-labelledby="items-heading">
+          <h3 id="items-heading">Prescribed items</h3>
+          @for (item of exportRecord.items; track item.id; let index = $index) {
+            <article class="medicine-card">
+              <div class="medicine-heading">
+                <h4>Item {{ index + 1 }} · {{ item.medicine_name_snapshot }}</h4>
+                <span class="badge" [class.warning-badge]="item.is_prn">
+                  {{ item.is_prn ? 'As needed (PRN)' : 'Scheduled' }}
+                </span>
               </div>
-              <div>
-                <dt>Patient</dt>
-                <dd>{{ exportRecord.prescription.patientName }}</dd>
-              </div>
-              <div>
-                <dt>Patient reference</dt>
-                <dd>{{ exportRecord.prescription.patientReference }}</dd>
-              </div>
-              <div>
-                <dt>Consultation</dt>
-                <dd>{{ exportRecord.prescription.consultationId }}</dd>
-              </div>
-              <div>
-                <dt>Source</dt>
-                <dd>
-                  {{
-                    exportRecord.prescription.source === 'doctor'
-                      ? 'Doctor-issued'
-                      : 'Patient-added'
-                  }}
-                </dd>
-              </div>
-              <div>
-                <dt>Lifecycle status</dt>
-                <dd>{{ exportRecord.prescription.status }}</dd>
-              </div>
-              <div>
-                <dt>Issuer</dt>
-                <dd>{{ exportRecord.issuerName }}</dd>
-              </div>
-              <div>
-                <dt>Issuer verification</dt>
-                <dd>{{ exportRecord.issuerVerificationStatus }}</dd>
-              </div>
-              <div>
-                <dt>Review status</dt>
-                <dd>{{ exportRecord.reviewStatus }}</dd>
-              </div>
-              <div>
-                <dt>Current version</dt>
-                <dd>{{ exportRecord.prescription.version ?? 1 }}</dd>
-              </div>
-              <div>
-                <dt>Starts</dt>
-                <dd>{{ exportRecord.prescription.startsOn | date: 'mediumDate' }}</dd>
-              </div>
-              <div>
-                <dt>Ends</dt>
-                <dd>{{ exportRecord.prescription.endsOn | date: 'mediumDate' }}</dd>
-              </div>
-              <div>
-                <dt>Created</dt>
-                <dd>{{ exportRecord.prescription.createdAt | date: 'medium' }}</dd>
-              </div>
-              <div>
-                <dt>Last updated</dt>
-                <dd>{{ exportRecord.prescription.updatedAt | date: 'medium' }}</dd>
-              </div>
-              <div class="wide-field">
-                <dt>Previous version</dt>
-                <dd>{{ exportRecord.prescription.previousPrescriptionId || 'None' }}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section class="document-section" aria-labelledby="items-heading">
-            <h4 id="items-heading">Prescribed items</h4>
-            @for (item of exportRecord.prescription.items; track item.id; let index = $index) {
-              <article class="medicine-card">
-                <div class="medicine-heading">
-                  <h5>Medicine {{ index + 1 }} · {{ item.medicineName }}</h5>
-                  <span class="badge" [class.warning-badge]="item.isPrn">{{
-                    item.isPrn ? 'As needed (PRN)' : 'Scheduled'
-                  }}</span>
+              <dl class="medicine-grid">
+                <div>
+                  <dt>Medicine ID</dt>
+                  <dd>{{ item.medicine_id || 'Not recorded' }}</dd>
                 </div>
-                <dl class="medicine-grid">
-                  <div>
-                    <dt>Dose</dt>
-                    <dd>{{ item.dose }}</dd>
-                  </div>
-                  <div>
-                    <dt>Route</dt>
-                    <dd>{{ item.route }}</dd>
-                  </div>
-                  <div>
-                    <dt>Frequency</dt>
-                    <dd>{{ item.frequency }}</dd>
-                  </div>
-                  <div>
-                    <dt>Duration</dt>
-                    <dd>{{ item.durationDays }} day(s)</dd>
-                  </div>
-                  <div>
-                    <dt>Quantity</dt>
-                    <dd>{{ item.quantity }} {{ item.quantityUnit }}</dd>
-                  </div>
-                  <div class="wide-field">
-                    <dt>Instructions</dt>
-                    <dd>{{ item.instructions || 'None provided' }}</dd>
-                  </div>
-                </dl>
-              </article>
-            } @empty {
-              <p class="inline-empty">No prescription items are available.</p>
-            }
-          </section>
+                <div>
+                  <dt>Dose</dt>
+                  <dd>{{ item.dose_text || 'Not recorded' }}</dd>
+                </div>
+                <div>
+                  <dt>Route</dt>
+                  <dd>{{ item.route || 'Not recorded' }}</dd>
+                </div>
+                <div>
+                  <dt>Frequency</dt>
+                  <dd>{{ item.frequency || 'Not recorded' }}</dd>
+                </div>
+                <div>
+                  <dt>Duration</dt>
+                  <dd>
+                    {{
+                      item.duration_days === null ? 'Not recorded' : item.duration_days + ' day(s)'
+                    }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Quantity</dt>
+                  <dd>
+                    {{
+                      item.quantity === null
+                        ? 'Not recorded'
+                        : item.quantity + ' ' + (item.quantity_unit || '')
+                    }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Instructions</dt>
+                  <dd>{{ item.instructions || 'Not recorded' }}</dd>
+                </div>
+                <div>
+                  <dt>Reminder time suggestions</dt>
+                  <dd>
+                    {{
+                      item.suggested_reminder_times?.length
+                        ? item.suggested_reminder_times?.join(', ')
+                        : 'None'
+                    }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Item created at</dt>
+                  <dd>{{ item.created_at | date: 'medium' }}</dd>
+                </div>
+              </dl>
+            </article>
+          } @empty {
+            <p class="inline-empty">No prescription items are available.</p>
+          }
+        </section>
 
-          <section class="document-section" aria-labelledby="history-heading">
-            <h4 id="history-heading">Lifecycle and version history</h4>
-            @if (exportRecord.prescription.history?.length) {
-              <ol class="history-list">
-                @for (entry of exportRecord.prescription.history; track entry.id) {
-                  <li>
-                    <strong>{{ entry.action }} · {{ entry.performedAt | date: 'medium' }}</strong>
-                    <span>Recorded by {{ entry.performedBy }}. {{ entry.reason }}</span>
-                    @if (entry.relatedPrescriptionId) {
-                      <span>Related prescription: {{ entry.relatedPrescriptionId }}</span>
-                    }
-                  </li>
-                }
-              </ol>
-            } @else {
-              <p>No lifecycle changes are recorded for this sample version.</p>
-            }
-          </section>
+        <section class="document-section" aria-labelledby="history-heading">
+          <h3 id="history-heading">Review history</h3>
+          @for (review of exportRecord.reviews; track review.id) {
+            <article class="medicine-card">
+              <h4>{{ review.outcome }}</h4>
+              <p>Reviewer account: {{ review.reviewer_user_id }}</p>
+              <p>Reviewed at: {{ review.reviewed_at | date: 'medium' }}</p>
+              <p>Notes: {{ review.notes || 'None recorded' }}</p>
+            </article>
+          } @empty {
+            <p class="inline-empty">No review history is available.</p>
+          }
+        </section>
 
-          <footer class="document-footer">
-            Synthetic sample only · Not for clinical use · Updated
-            {{ exportRecord.prescription.updatedAt | date: 'medium' }}
-          </footer>
-        </article>
+        <section class="document-section" aria-labelledby="lifecycle-heading">
+          <h3 id="lifecycle-heading">Lifecycle and version history</h3>
+          @for (entry of exportRecord.lifecycle_events ?? []; track entry.id) {
+            <article class="medicine-card">
+              <h4>{{ entry.action }} · {{ entry.created_at | date: 'medium' }}</h4>
+              <p>Status: {{ entry.status }}</p>
+              <p>Reason: {{ entry.reason }}</p>
+              <p>Related prescription: {{ entry.related_prescription_id || 'None' }}</p>
+            </article>
+          } @empty {
+            <p class="inline-empty">No lifecycle changes are recorded for this version.</p>
+          }
+        </section>
       </section>
 
       <aside class="panel action-card" aria-labelledby="download-heading">
         <p class="eyebrow">PRIVATE DOWNLOAD</p>
         <h2 id="download-heading">Download current version</h2>
-        <p>The export is checked against prescription ID, version and last-updated time.</p>
-        <p class="security-note">
-          This sample uses fictional data. The browser preview can demonstrate the download flow,
-          but it cannot enforce private access. The production API must repeat the authorization
-          check and return the current PDF.
+        <p>
+          The PDF endpoint checks your current access and generates the file from the saved record.
         </p>
 
         @if (downloadMessage()) {
@@ -249,15 +283,9 @@
           [attr.aria-busy]="downloading()"
           (click)="downloadPdf()"
         >
-          {{ downloading() ? 'Preparing PDF…' : 'Download sample PDF' }}
+          {{ downloading() ? 'Preparing PDF…' : 'Download PDF' }}
         </button>
-        @if (!problems().length) {
-          <p class="fine-print">
-            File name: prescription-{{ exportRecord.prescription.id }}-v{{
-              exportRecord.prescription.version ?? 1
-            }}.pdf
-          </p>
-        }
+        <p class="fine-print">Only the server-returned PDF file name and content type are used.</p>
       </aside>
     </div>
   }

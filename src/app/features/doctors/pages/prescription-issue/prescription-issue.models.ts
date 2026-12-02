@@ -9,6 +9,7 @@ export interface PrescriptionItem {
   quantityUnit: string;
   instructions: string;
   isPrn: boolean;
+  suggestedReminderTimes?: string[];
 }
 
 export interface IssueReview {

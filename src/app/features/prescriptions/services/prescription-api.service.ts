@@ -4,6 +4,8 @@ import {
   PrescriptionDetailPageResponse,
   PrescriptionDetailResponse,
   PrescriptionInput,
+  PrescriptionStatusAction,
+  PrescriptionVersionAction,
 } from '../models/prescription-api.model';
 
 @Injectable({ providedIn: 'root' })
@@ -22,6 +24,25 @@ export class PrescriptionApiService {
     return this.auth.getAuthorized<PrescriptionDetailResponse>(
       `prescriptions/${encodeURIComponent(prescriptionId)}`,
     );
+  }
+
+  async downloadPdf(prescriptionId: string): Promise<{ blob: Blob; filename: string }> {
+    const response = await this.auth.getAuthorizedBlobResponse(
+      `prescriptions/${encodeURIComponent(prescriptionId)}/pdf`,
+    );
+    const contentType = response.contentType?.split(';', 1)[0].trim().toLowerCase();
+
+    if (contentType !== 'application/pdf') {
+      throw new Error('The PDF service returned an unexpected file type.');
+    }
+
+    return {
+      blob: response.blob,
+      filename: filenameFromContentDisposition(
+        response.contentDisposition,
+        `prescription-${prescriptionId}.pdf`,
+      ),
+    };
   }
 
   create(patientId: string, payload: PrescriptionInput): Promise<PrescriptionDetailResponse> {
@@ -49,9 +70,65 @@ export class PrescriptionApiService {
     );
   }
 
+  history(prescriptionId: string, page = 1): Promise<PrescriptionDetailPageResponse> {
+    return this.auth.getAuthorized<PrescriptionDetailPageResponse>(
+      `prescriptions/${encodeURIComponent(prescriptionId)}/history?page=${page}`,
+    );
+  }
+
+  lifecycle(
+    prescriptionId: string,
+    version: number,
+    action: PrescriptionStatusAction | PrescriptionVersionAction,
+    payload: { reason: string } | (PrescriptionInput & { reason: string }),
+  ): Promise<PrescriptionDetailResponse> {
+    return this.auth.postAuthorized<PrescriptionDetailResponse>(
+      `prescriptions/${encodeURIComponent(prescriptionId)}/${action}`,
+      payload,
+      { 'If-Match': String(version) },
+    );
+  }
+
+  discardLinkedDraft(prescriptionId: string, version: number, reason: string): Promise<void> {
+    return this.auth.postAuthorized<void>(
+      `prescriptions/${encodeURIComponent(prescriptionId)}/discard`,
+      { reason },
+      { 'If-Match': String(version) },
+    );
+  }
+
   deleteDraft(prescriptionId: string): Promise<void> {
     return this.auth.deleteAuthorized<void>(
       `prescriptions/${encodeURIComponent(prescriptionId)}/draft`,
     );
   }
+}
+
+function filenameFromContentDisposition(
+  contentDisposition: string | null,
+  fallback: string,
+): string {
+  if (!contentDisposition) return fallback;
+
+  const encodedName = contentDisposition.match(/filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i)?.[1];
+  const regularName = contentDisposition.match(/filename\s*=\s*(?:"((?:\\.|[^"])*)"|([^;]+))/i);
+  const rawName = encodedName ?? regularName?.[1]?.replace(/\\([\\"])/g, '$1') ?? regularName?.[2];
+  if (!rawName) return fallback;
+
+  let filename = rawName.trim();
+  if (encodedName) {
+    try {
+      filename = decodeURIComponent(filename);
+    } catch {
+      return fallback;
+    }
+  }
+
+  const safeName = filename
+    .split(/[\\/]/)
+    .pop()
+    ?.replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim();
+
+  return safeName && /\.pdf$/i.test(safeName) ? safeName : fallback;
 }

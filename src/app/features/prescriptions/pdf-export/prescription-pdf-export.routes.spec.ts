@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -5,16 +6,110 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ActiveRoleService } from '../../../core/context/active-role.service';
-import { PRESCRIPTION_PDF_EXPORT } from './prescription-pdf-export.models';
-import { PrescriptionPdfExport } from './prescription-pdf-export';
+import { PrescriptionDetailResponse } from '../models/prescription-api.model';
+import { PrescriptionApiService } from '../services/prescription-api.service';
 import { PRESCRIPTION_ROUTES } from '../prescription.routes';
+import { PrescriptionPdfExport } from './prescription-pdf-export';
 
 @Component({ standalone: true, template: '<h1>Access denied</h1>' })
 class AccessDeniedStub {}
 
-describe('doctor prescription PDF export routing', () => {
+function prescription(
+  overrides: { id?: string; version?: number; status?: string } = {},
+): PrescriptionDetailResponse {
+  const id = overrides.id ?? 'synthetic-prescription-01';
+  return {
+    prescription: {
+      id,
+      patient_user_id: 'synthetic-patient-01',
+      consultation_id: 'synthetic-consultation-01',
+      prescriber_user_id: 'synthetic-doctor-01',
+      source: 'doctor',
+      claimed_prescriber: null,
+      review_status: 'approved',
+      reviewed_by: 'synthetic-reviewer-01',
+      reviewed_at: '2026-11-30T08:00:00Z',
+      status: overrides.status ?? 'active',
+      issued_at: '2026-11-30T07:00:00Z',
+      starts_on: '2026-11-30',
+      ends_on: '2026-12-30',
+      previous_prescription_id: null,
+      original_document_id: null,
+      created_by: 'synthetic-doctor-01',
+      created_at: '2026-11-30T06:00:00Z',
+      updated_at: `2026-11-30T0${overrides.version ?? 2}:00:00Z`,
+      version: overrides.version ?? 2,
+      status_reason: null,
+    },
+    items: [
+      {
+        id: 'synthetic-item-01',
+        prescription_id: id,
+        medicine_id: 'synthetic-medicine-01',
+        medicine_name_snapshot: 'Synthetic medicine one',
+        dose_text: 'One tablet',
+        route: 'Oral',
+        frequency: 'Twice daily',
+        duration_days: 30,
+        instructions: 'Take with food',
+        quantity: '60.000',
+        quantity_unit: 'tablet',
+        is_prn: false,
+        suggested_reminder_times: ['08:00', '20:00'],
+        created_at: '2026-11-30T06:00:00Z',
+      },
+      {
+        id: 'synthetic-item-02',
+        prescription_id: id,
+        medicine_id: 'synthetic-medicine-02',
+        medicine_name_snapshot: 'Synthetic medicine two',
+        dose_text: 'Five mL',
+        route: 'Oral',
+        frequency: 'Once daily',
+        duration_days: 10,
+        instructions: 'Synthetic long instruction for the second medicine',
+        quantity: '50.000',
+        quantity_unit: 'mL',
+        is_prn: true,
+        suggested_reminder_times: [],
+        created_at: '2026-11-30T06:05:00Z',
+      },
+    ],
+    reviews: [
+      {
+        id: 'synthetic-review-01',
+        prescription_id: id,
+        reviewer_user_id: 'synthetic-reviewer-01',
+        outcome: 'approved',
+        notes: 'Synthetic review note',
+        reviewed_at: '2026-11-30T08:00:00Z',
+      },
+    ],
+    lifecycle_events: [
+      {
+        id: 'synthetic-lifecycle-01',
+        related_prescription_id: null,
+        action: 'issued',
+        reason: 'Synthetic issue reason',
+        status: 'active',
+        created_at: '2026-11-30T08:00:00Z',
+      },
+    ],
+  };
+}
+
+function httpError(status: number): HttpErrorResponse {
+  return new HttpErrorResponse({ status, statusText: 'Synthetic response' });
+}
+
+describe('doctor prescription PDF export workflow', () => {
   let harness: RouterTestingHarness;
   let roles: ActiveRoleService;
+  const api = {
+    get: vi.fn(),
+    history: vi.fn(),
+    downloadPdf: vi.fn(),
+  };
   const base = '/workspace/doctor/prescriptions';
 
   function text(): string {
@@ -24,157 +119,102 @@ describe('doctor prescription PDF export routing', () => {
   afterEach(() => vi.restoreAllMocks());
 
   beforeEach(async () => {
+    api.get.mockReset().mockResolvedValue(prescription());
+    api.history.mockReset().mockResolvedValue({ items: [], page: 1, page_size: 20, total: 0 });
+    api.downloadPdf.mockReset().mockResolvedValue({
+      blob: new Blob(['%PDF-1.4'], { type: 'application/pdf' }),
+      filename: 'server-prescription.pdf',
+    });
+
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
           { path: 'workspace/doctor/prescriptions', children: PRESCRIPTION_ROUTES },
           { path: 'access-denied', component: AccessDeniedStub },
         ]),
+        { provide: PrescriptionApiService, useValue: api },
       ],
     });
 
     roles = TestBed.inject(ActiveRoleService);
-    roles.setAccountRoles('sample-account', ['doctor', 'patient']);
+    roles.setAccountRoles('synthetic-account', ['doctor', 'patient']);
     roles.setActiveRole('Doctor');
     harness = await RouterTestingHarness.create();
   });
 
-  it('shows a current doctor-issued prescription with all export metadata and item fields', async () => {
-    await harness.navigateByUrl(`${base}/sample-replacement-01/export`, PrescriptionPdfExport);
+  it('invalidates a pending download when the account changes', async () => {
+    let finish!: (value: { blob: Blob; filename: string }) => void;
+    api.downloadPdf.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    const create = vi.spyOn(URL, 'createObjectURL');
+    const component = harness.routeDebugElement!.componentInstance as PrescriptionPdfExport;
+    const pending = component.downloadPdf();
+    await vi.waitFor(() => expect(api.downloadPdf).toHaveBeenCalledOnce());
+    roles.setAccountRoles('other-doctor', ['doctor']);
+    finish({ blob: new Blob(['pdf']), filename: 'old.pdf' });
+    await pending;
+    harness.detectChanges();
+    expect(create).not.toHaveBeenCalled();
+    expect(text()).not.toContain('Synthetic medicine one');
+  });
+
+  it('clears clinical details if access is denied during the download check', async () => {
+    api.get.mockResolvedValueOnce(prescription()).mockRejectedValueOnce(httpError(403));
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    const component = harness.routeDebugElement!.componentInstance as PrescriptionPdfExport;
+    await component.downloadPdf();
+    harness.detectChanges();
+    expect(text()).toContain('Export access unavailable');
+    expect(text()).not.toContain('Synthetic medicine one');
+    expect(component.canDownload()).toBe(false);
+  });
+
+  it('preserves consultation context in the back link', async () => {
+    await harness.navigateByUrl(
+      `${base}/synthetic-prescription-01/export?consultationId=consultation-1`,
+      PrescriptionPdfExport,
+    );
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const link = harness.routeNativeElement!.querySelector<HTMLAnchorElement>('a');
+    expect(link?.getAttribute('href')).toContain('consultationId=consultation-1');
+  });
+
+  it('loads persisted prescription details and all items from the API', async () => {
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
     await harness.fixture.whenStable();
     harness.detectChanges();
 
-    expect(text()).toContain('PDF preview');
-    expect(text()).toMatch(/Source\s+Doctor-issued/);
-    expect(text()).toContain('IssuerDr. Maya Perera');
-    expect(text()).toContain('Issuer verificationVerified doctor · synthetic preview');
-    expect(text()).toContain('Review statusIssued after review · synthetic preview');
-    expect(text()).toContain('Current version2');
-    expect(text()).toContain('Lifecycle statusactive');
-    expect(text()).toContain('Sample medicine C');
-    expect(text()).toContain('DoseSample dose C');
-    expect(text()).toContain('InstructionsSynthetic corrected instructions for version preview.');
+    expect(api.get).toHaveBeenCalledWith('synthetic-prescription-01');
+    expect(text()).toContain('synthetic-patient-01');
+    expect(text()).toContain('Synthetic medicine one');
+    expect(text()).toContain('Synthetic medicine two');
+    expect(text()).toContain('Issuer account');
+    expect(text()).toContain('synthetic-doctor-01');
+    expect(text()).toContain('Review status');
+    expect(text()).toContain('approved');
+    expect(text()).toContain('Lifecycle and version history');
+    expect(text()).toContain('Current version');
+    expect(text()).not.toContain('Synthetic preview only');
     expect(
       harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.disabled,
     ).toBe(false);
   });
 
-  it('shows empty, loading, denied and validation states', async () => {
-    await harness.navigateByUrl(`${base}/missing-record/export`, PrescriptionPdfExport);
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    expect(text()).toContain('Prescription not found');
-
-    await harness.navigateByUrl(
-      `${base}/sample-replacement-01/export?preview=loading`,
-      PrescriptionPdfExport,
-    );
-    expect(text()).toContain('Loading prescription');
-
-    await harness.navigateByUrl(
-      `${base}/sample-replacement-01/export?preview=denied`,
-      PrescriptionPdfExport,
-    );
-    expect(text()).toContain('Export access unavailable');
-    expect(text()).not.toContain('Sample patient B');
-
-    await harness.navigateByUrl(
-      `${base}/sample-replacement-01/export?preview=validation`,
-      PrescriptionPdfExport,
-    );
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    expect(text()).toContain('This prescription cannot be exported');
-    expect(text()).toContain('Medicine 1 is incomplete and cannot be exported.');
-    expect(
-      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.disabled,
-    ).toBe(true);
-  });
-
-  it('shows a retriable error when prescription data cannot be loaded', async () => {
-    await harness.navigateByUrl(
-      `${base}/sample-replacement-01/export?preview=error`,
-      PrescriptionPdfExport,
-    );
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-    expect(text()).toContain('Unable to load this prescription');
-
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('button')!.click();
+  it('downloads the server PDF with its returned filename and revokes the temporary URL', async () => {
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
     await harness.fixture.whenStable();
     harness.detectChanges();
 
-    expect(TestBed.inject(Router).url).toBe(`${base}/sample-replacement-01/export`);
-    expect(text()).toContain('PDF preview');
-  });
-
-  it('retries a failed load directly on the normal export URL', async () => {
-    await harness.navigateByUrl(
-      `${base}/sample-replacement-01/export?preview=loading`,
-      PrescriptionPdfExport,
-    );
-    const port = harness.routeDebugElement!.injector.get(PRESCRIPTION_PDF_EXPORT);
-    const load = vi.spyOn(port, 'load').mockRejectedValueOnce(new Error('Temporary network error'));
-
-    await harness.navigateByUrl(`${base}/sample-replacement-01/export`, PrescriptionPdfExport);
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-
-    expect(load).toHaveBeenCalledOnce();
-    expect(text()).toContain('Unable to load this prescription');
-
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.state-panel button')!.click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-
-    expect(load).toHaveBeenCalledTimes(2);
-    expect(text()).toContain('PDF preview');
-  });
-
-  it('moves keyboard focus to the PDF preview heading after retry succeeds', async () => {
-    await harness.navigateByUrl(
-      `${base}/sample-replacement-01/export?preview=loading`,
-      PrescriptionPdfExport,
-    );
-    const port = harness.routeDebugElement!.injector.get(PRESCRIPTION_PDF_EXPORT);
-    vi.spyOn(port, 'load').mockRejectedValueOnce(new Error('Temporary network error'));
-
-    await harness.navigateByUrl(`${base}/sample-replacement-01/export`, PrescriptionPdfExport);
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.state-panel button')!.click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-
-    expect(document.activeElement).toBe(
-      harness.routeNativeElement!.querySelector<HTMLElement>('#preview-heading'),
-    );
-  });
-
-  it('shows a reload action when PDF generation fails', async () => {
-    await harness.navigateByUrl(
-      `${base}/sample-replacement-01/export?preview=download-error`,
-      PrescriptionPdfExport,
-    );
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-
-    expect(text()).toContain('The sample PDF could not be prepared. Try again.');
-    expect(text()).toContain('Reload current version');
-  });
-
-  it('downloads only the current synthetic PDF through a temporary object URL', async () => {
-    await harness.navigateByUrl(`${base}/sample-replacement-01/export`, PrescriptionPdfExport);
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-
-    const objectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:synthetic-pdf');
-    const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:server-pdf');
+    const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     let downloadedFilename = '';
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
       this: HTMLAnchorElement,
@@ -187,18 +227,132 @@ describe('doctor prescription PDF export routing', () => {
     harness.detectChanges();
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
 
-    expect(objectUrl).toHaveBeenCalledOnce();
-    expect(downloadedFilename).toBe('prescription-sample-replacement-01-v2.pdf');
-    expect(text()).toContain('Synthetic preview PDF downloaded for version 2');
-    expect(revokeUrl).toHaveBeenCalledOnce();
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(api.downloadPdf).toHaveBeenCalledOnce();
+    expect(api.downloadPdf).toHaveBeenCalledWith('synthetic-prescription-01');
+    expect(createObjectUrl).toHaveBeenCalledOnce();
+    expect(downloadedFilename).toBe('server-prescription.pdf');
+    expect(text()).toContain('PDF downloaded: server-prescription.pdf');
+    expect(revokeObjectUrl).toHaveBeenCalledOnce();
   });
 
-  it('redirects a non-doctor role before showing the prescription', async () => {
+  it('refreshes the current version and requires review if saved data changed', async () => {
+    api.get
+      .mockResolvedValueOnce(prescription({ version: 2 }))
+      .mockResolvedValueOnce(prescription({ version: 3 }));
+
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(api.downloadPdf).not.toHaveBeenCalled();
+    expect(text()).toContain('The saved prescription changed.');
+    expect(text()).toContain('Version 3');
+  });
+
+  it('shows a safe denied-access state without rendering prescription details', async () => {
+    api.get.mockRejectedValue(httpError(403));
+
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(text()).toContain('Export access unavailable');
+    expect(text()).not.toContain('synthetic-patient-01');
+    expect(text()).not.toContain('Synthetic medicine one');
+  });
+
+  it('treats an invisible or missing record as unavailable and retries service failures', async () => {
+    api.get.mockRejectedValueOnce(httpError(404)).mockRejectedValueOnce(httpError(503));
+
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(text()).toContain('Prescription unavailable');
+
+    api.get.mockReset().mockRejectedValueOnce(httpError(503)).mockResolvedValueOnce(prescription());
+    const component = harness.routeDebugElement!.componentInstance as PrescriptionPdfExport;
+    await component.load();
+    harness.detectChanges();
+    expect(text()).toContain('Unable to load this prescription');
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.state-panel button')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(text()).toContain('Synthetic medicine one');
+  });
+
+  it('reports a service failure without saving a file and allows another attempt', async () => {
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    api.downloadPdf.mockRejectedValueOnce(httpError(503));
+    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:unexpected');
+
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(text()).toContain('The PDF service is unavailable. No PDF was downloaded.');
+    expect(createObjectUrl).not.toHaveBeenCalled();
+    expect(
+      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.disabled,
+    ).toBe(false);
+  });
+
+  it('does not issue duplicate requests while the first export is pending', async () => {
+    let finishDownload!: (value: { blob: Blob; filename: string }) => void;
+    api.downloadPdf.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishDownload = resolve;
+        }),
+    );
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const component = harness.routeDebugElement!.componentInstance as PrescriptionPdfExport;
+    const first = component.downloadPdf();
+    const second = component.downloadPdf();
+
+    await vi.waitFor(() => expect(api.downloadPdf).toHaveBeenCalledOnce());
+    finishDownload({
+      blob: new Blob(['pdf'], { type: 'application/pdf' }),
+      filename: 'current.pdf',
+    });
+    await Promise.all([first, second]);
+  });
+
+  it('links the live doctor detail page to export only for the current issued record', async () => {
+    api.get.mockResolvedValue(prescription());
+    api.history.mockResolvedValue({
+      items: [{ ...prescription(), lifecycle_events: [] }],
+      page: 1,
+      page_size: 20,
+      total: 1,
+    });
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01`);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const exportLink = harness.routeNativeElement!.querySelector<HTMLAnchorElement>(
+      'a[href*="synthetic-prescription-01/export"]',
+    );
+    expect(exportLink?.textContent).toContain('Export current PDF');
+    expect(exportLink?.getAttribute('href')).toContain(
+      '/workspace/doctor/prescriptions/synthetic-prescription-01/export',
+    );
+  });
+
+  it('redirects a non-doctor role before showing prescription data', async () => {
     roles.setActiveRole('Patient');
-    await harness.navigateByUrl(`${base}/sample-replacement-01/export`, AccessDeniedStub);
+    await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, AccessDeniedStub);
 
     expect(TestBed.inject(Router).url).toBe('/access-denied');
     expect(text()).toContain('Access denied');
-    expect(text()).not.toContain('Sample patient B');
+    expect(text()).not.toContain('synthetic-patient-01');
   });
 });
