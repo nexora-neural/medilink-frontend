@@ -26,6 +26,16 @@ const rolePage = (
 
 const rolePages: Route[] = [
   {
+    path: 'pharmacist/dashboard',
+    loadComponent: () =>
+      import('./features/pharmacists/pages/pharmacist-dashboard/pharmacist-dashboard').then(
+        (module) => module.PharmacistDashboard,
+      ),
+    canActivate: [roleGuard],
+    title: 'Pharmacist dashboard | MediLink',
+    data: { allowedRoles: ['Pharmacist'] },
+  },
+  {
     path: 'lab-staff/dashboard',
     loadComponent: () =>
       import('./features/lab-staff/pages/lab-dashboard/lab-dashboard').then(

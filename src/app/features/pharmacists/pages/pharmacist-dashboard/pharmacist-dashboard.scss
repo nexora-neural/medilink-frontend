@@ -1,0 +1,50 @@
+@use './styles/dashboard' as dashboard;
+:host {
+  display: block;
+  color: #162e3a;
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  line-height: normal;
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.sample-notice {
+  margin: 8px 0 0;
+  color: #526b7d;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.preview-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-size: 12px;
+}
+.preview-tools a {
+  padding: 8px;
+  color: #1683b2;
+  text-transform: capitalize;
+}
+.preview-tools [aria-current] {
+  border-radius: 6px;
+  background: #e8f5fc;
+}
+p {
+  overflow-wrap: anywhere;
+}
+@include dashboard.focus;
+@media (max-width: 850px) {
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

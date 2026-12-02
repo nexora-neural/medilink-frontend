@@ -1,0 +1,12 @@
+@use '../../styles/dashboard' as dashboard;
+@include dashboard.panel;
+.history-link {
+  display: inline-block;
+  margin-top: 4px;
+}
+.panel-actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}

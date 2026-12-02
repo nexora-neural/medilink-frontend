@@ -102,6 +102,20 @@
   background: #f3f7fb;
 }
 
+.app-layout:has(app-pharmacist-dashboard) {
+  background: #f3f7fb;
+}
+
+.content:has(> app-pharmacist-dashboard) {
+  padding: 36px 38px 80px;
+}
+
+@media (max-width: 850px) {
+  .content:has(> app-pharmacist-dashboard) {
+    padding: 28px 20px 100px;
+  }
+}
+
 .content:has(> app-lab-dashboard) {
   padding: 36px 38px 80px;
 }

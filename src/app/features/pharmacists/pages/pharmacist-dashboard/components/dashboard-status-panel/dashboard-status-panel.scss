@@ -1,0 +1,21 @@
+@use '../../styles/dashboard' as dashboard;
+@include dashboard.panel;
+.panel {
+  min-height: auto;
+}
+.link {
+  display: inline-block;
+  margin-top: 18px;
+}
+button {
+  margin-top: 18px;
+  padding: 12px 17px;
+  border: 1px solid #dbe9f1;
+  border-radius: 10px;
+  background: #fff;
+  color: #317a9d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
