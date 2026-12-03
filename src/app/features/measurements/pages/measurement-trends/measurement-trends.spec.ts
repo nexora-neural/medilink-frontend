@@ -34,13 +34,23 @@ describe('MeasurementTrends', () => {
       providers: [provideRouter([])],
     }).compileComponents();
     const fixture = TestBed.createComponent(MeasurementTrends);
-    fixture.componentInstance.state = 'loading';
+    fixture.detectChanges();
+    const stateSelect = fixture.nativeElement.querySelector(
+      '.preview-select select',
+    ) as HTMLSelectElement;
+
+    stateSelect.value = 'loading';
+    stateSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Loading measurements');
-    fixture.componentInstance.state = 'empty';
+
+    stateSelect.value = 'empty';
+    stateSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No measurements found');
-    fixture.componentInstance.state = 'error';
+
+    stateSelect.value = 'error';
+    stateSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     const button: HTMLButtonElement = [...fixture.nativeElement.querySelectorAll('button')].find(
       (item: HTMLButtonElement) => item.textContent?.includes('Try again'),
