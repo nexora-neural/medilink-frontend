@@ -9,18 +9,18 @@
     <p>Patient records</p>
     @if (loading()) { <div class="skeleton number-skeleton" aria-label="Loading"></div> }
     @else { <strong>{{ summary().patientRecords }}</strong> }
-    <span>Prescription records</span>
+    <span>Permitted clinical, prescription and lab records</span>
   </article>
   <article class="metric">
     <p>Review needed</p>
     @if (loading()) { <div class="skeleton number-skeleton" aria-label="Loading"></div> }
     @else { <strong>{{ summary().reviewNeeded }}</strong> }
-    <span>Patient-added record</span>
+    <span>Confirmed patient-added prescriptions</span>
   </article>
   <article class="metric">
     <p>Verification</p>
     @if (loading()) { <div class="skeleton number-skeleton" aria-label="Loading"></div> }
     @else { <strong class="verification" [class.verified]="summary().verification === 'Verified'">{{ summary().verification }}</strong> }
-    <span>Doctor account (demo)</span>
+    <span>Doctor account</span>
   </article>
 </section>

@@ -1,15 +1,26 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { ActiveRoleService } from '../../../../core/context/active-role.service';
+import { DashboardAccessError, DoctorDashboardApi } from './doctor-dashboard-api.service';
 import {
   DashboardStatus,
-  DoctorActivity,
-  DoctorPatient,
+  DoctorDashboardData,
   DoctorDashboardSummary,
 } from './models/doctor-dashboard.models';
 import { DashboardSummaryCards } from './components/dashboard-summary-cards/dashboard-summary-cards';
 import { PatientQueue } from './components/patient-queue/patient-queue';
 import { RecentActivityPanel } from './components/recent-activity-panel/recent-activity-panel';
 import { DashboardStatusPanel } from './components/dashboard-status-panel/dashboard-status-panel';
+
+const emptySummary: DoctorDashboardSummary = {
+  patientsWithAccess: 0,
+  patientRecords: 0,
+  reviewNeeded: 0,
+  verification: 'Unknown',
+};
+type Result = { status: DashboardStatus; data?: DoctorDashboardData; message?: string };
 
 @Component({
   selector: 'app-doctor-dashboard',
@@ -23,70 +34,116 @@ import { DashboardStatusPanel } from './components/dashboard-status-panel/dashbo
   ],
   templateUrl: './doctor-dashboard.html',
   styleUrl: './doctor-dashboard.scss',
+  host: { '(window:focus)': 'refreshOnFocus()' },
 })
 export class DoctorDashboard {
-  private readonly route = inject(ActivatedRoute);
-
-  readonly doctorName = 'Dr. Maya';
-  readonly state = signal<DashboardStatus>('ready');
-  readonly showPreviewTools = signal(false);
-
-  // The following is synthetic UI demo data only. No backend requests or claims
-  // of authenticated verification, consent or clinical record access are made.
-  private readonly samplePatients: DoctorPatient[] = [
-    {
-      id: 'P-1042',
-      name: 'Nadeesha Perera',
-      initials: 'NP',
-      detail: 'Hypertension',
-      accessLabel: 'Access active',
-    },
-  ];
-  private readonly sampleActivities: DoctorActivity[] = [
-    {
-      id: 'a1',
-      icon: 'description',
-      title: 'Patient-added prescription',
-      detail: 'Ready for your review · Nadeesha Perera',
-      route: '/workspace/doctor/prescription-review',
-    },
-    {
-      id: 'a2',
-      icon: 'lab_profile',
-      title: 'New laboratory report',
-      detail: 'Full blood count · Nadeesha Perera',
-      route: '/workspace/doctor/reports',
-    },
-  ];
-  private readonly sampleSummary: DoctorDashboardSummary = {
-    patientsWithAccess: 1,
-    patientRecords: 2,
-    reviewNeeded: 1,
-    verification: 'Verified',
-  };
-
-  readonly summary = computed<DoctorDashboardSummary>(() =>
-    this.state() === 'ready'
-      ? this.sampleSummary
-      : { patientsWithAccess: 0, patientRecords: 0, reviewNeeded: 0, verification: 'Pending' },
-  );
-  readonly patients = computed(() => (this.state() === 'ready' ? this.samplePatients : []));
-  readonly activities = computed(() => (this.state() === 'ready' ? this.sampleActivities : []));
+  private readonly api = inject(DoctorDashboardApi);
+  private readonly roles = inject(ActiveRoleService);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly revision = signal(0);
+  readonly hasLoaded = signal(false);
+  private readonly request = computed(() => ({
+    account:
+      this.roles.activeRole() === 'Doctor' && this.roles.roles().includes('Doctor')
+        ? this.roles.activeAccountId()
+        : null,
+    revision: this.revision(),
+  }));
+  private readonly result = signal<{
+    request: ReturnType<DoctorDashboard['request']>;
+    value: Result;
+  } | null>(null);
+  private readonly view = computed<Result>(() => {
+    const request = this.request();
+    if (!this.browser) return { status: 'loading' };
+    if (!request.account) return { status: this.roles.activeAccountId() ? 'denied' : 'expired' };
+    const result = this.result();
+    return result?.request === request ? result.value : { status: 'loading' };
+  });
+  readonly state = computed(() => this.view().status);
+  readonly message = computed(() => this.view().message ?? '');
+  readonly doctorName = computed(() => this.view().data?.doctorName ?? 'Doctor');
+  readonly summary = computed(() => this.view().data?.summary ?? emptySummary);
+  readonly patients = computed(() => this.view().data?.patients ?? []);
+  readonly activities = computed(() => this.view().data?.activities ?? []);
 
   constructor() {
-    this.route.queryParamMap.subscribe((params) => {
-      const preview = params.get('preview');
-      this.showPreviewTools.set(params.has('preview'));
-      this.state.set(
-        preview === 'loading' || preview === 'empty' || preview === 'error' ? preview : 'ready',
+    this.roles.workspaceChanges$.pipe(takeUntilDestroyed()).subscribe(() => this.refresh());
+    effect((cleanup) => {
+      const request = this.request();
+      if (!this.browser || !request.account) return;
+      let active = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const current = () => active && this.request() === request;
+      cleanup(() => {
+        active = false;
+        if (timer !== undefined) clearTimeout(timer);
+      });
+      void this.api.load(request.account, current).then(
+        (data) => {
+          if (!current()) return;
+          if (data.expiresAt !== null && data.expiresAt <= Date.now()) {
+            this.refresh();
+            return;
+          }
+          this.hasLoaded.set(true);
+          this.result.set({
+            request,
+            value: { status: data.patients.length ? 'ready' : 'empty', data },
+          });
+          if (data.expiresAt !== null) {
+            timer = setTimeout(
+              () => {
+                if (current()) this.refresh();
+              },
+              Math.min(data.expiresAt - Date.now(), 2_147_483_647),
+            );
+          }
+        },
+        (error: unknown) => {
+          if (current()) {
+            this.hasLoaded.set(true);
+            this.result.set({ request, value: this.failure(error) });
+          }
+        },
       );
     });
   }
 
-  setPreviewState(state: DashboardStatus): void {
-    this.state.set(state);
+  refreshOnFocus(): void {
+    if (this.browser && this.request().account && this.state() !== 'loading') this.refresh();
   }
-  retry(): void {
-    this.state.set('ready');
+
+  refresh(): void {
+    this.result.set(null);
+    this.revision.update((value) => value + 1);
+  }
+
+  retryFromStatus(heading: HTMLHeadingElement): void {
+    heading.focus();
+    this.refresh();
+  }
+
+  private failure(error: unknown): Result {
+    const e = error as { status?: number; code?: string; message?: string } | null;
+    if (
+      e?.status === 401 ||
+      e?.message?.startsWith('Please sign in') ||
+      ['auth/user-token-expired', 'auth/invalid-user-token', 'auth/user-disabled'].includes(
+        e?.code ?? '',
+      )
+    ) {
+      return { status: 'expired' };
+    }
+    if (error instanceof DashboardAccessError || e?.status === 403 || e?.status === 404) {
+      return {
+        status: 'denied',
+        message:
+          error instanceof DashboardAccessError && error.verification
+            ? `Doctor verification: ${error.verification}.`
+            : undefined,
+      };
+    }
+    return { status: 'error' };
   }
 }

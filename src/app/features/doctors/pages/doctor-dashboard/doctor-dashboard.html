@@ -2,26 +2,34 @@
   <header class="heading">
     <div>
       <p class="eyebrow">YOUR WORKSPACE</p>
-      <h1 id="doctor-dashboard-heading">Good morning, {{ doctorName }}</h1>
-      <p class="subheading">Your patient care overview for today.</p>
+      <h1 #dashboardHeading id="doctor-dashboard-heading" tabindex="-1">Welcome, {{ doctorName() }}</h1>
+      <p class="subheading">Your patient care overview.</p>
     </div>
-    <a class="qr-button" routerLink="/workspace/doctor/qr">
-      <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> My QR code
-    </a>
+    @if (hasLoaded() && (state() === 'ready' || state() === 'empty' || state() === 'loading')) {
+      <div class="dashboard-actions">
+        <button
+          type="button"
+          class="outline-button refresh-button"
+          [attr.aria-disabled]="state() === 'loading'"
+          [attr.aria-busy]="state() === 'loading'"
+          (click)="state() !== 'loading' && refresh()"
+        >
+          {{ state() === 'loading' ? 'Loading dashboard...' : 'Refresh dashboard' }}
+        </button>
+        @if (state() === 'ready' || state() === 'empty') {
+          <a class="qr-button" routerLink="/workspace/doctor/qr">
+            <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> My QR code
+          </a>
+        }
+      </div>
+    }
   </header>
-
-  @if (showPreviewTools()) {
-    <div class="preview-tools" aria-label="Dashboard visual preview states">
-      <span>Demo states:</span>
-      <button type="button" (click)="setPreviewState('ready')">Ready</button>
-      <button type="button" (click)="setPreviewState('loading')">Loading</button>
-      <button type="button" (click)="setPreviewState('empty')">Empty</button>
-      <button type="button" (click)="setPreviewState('error')">Error</button>
-    </div>
-  }
-
-  @if (state() === 'error') {
-    <app-dashboard-status-panel (retryRequested)="retry()" />
+  @if (state() === 'error' || state() === 'denied' || state() === 'expired') {
+    <app-dashboard-status-panel
+      [status]="state()"
+      [message]="message()"
+      (retryRequested)="retryFromStatus(dashboardHeading)"
+    />
   } @else {
     <app-dashboard-summary-cards [summary]="summary()" [loading]="state() === 'loading'" />
     <div class="dashboard-grid">
