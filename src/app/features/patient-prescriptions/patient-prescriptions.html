@@ -40,7 +40,69 @@
         actionLabel="Retry"
         (action)="load()"
       />
-    } @else if (records().length === 0) {
+    } @else {
+      @if (ocrJobsError()) {
+        <p class="error" role="alert">
+          {{ ocrJobsError() }}
+          <button type="button" (click)="load()">Reload saved jobs</button>
+        </p>
+      }
+      @if (ocrJobs().length > 0) {
+        <section aria-labelledby="ocr-jobs-heading">
+          <h3 id="ocr-jobs-heading">Prescription text extraction jobs</h3>
+          <p class="hint">
+            Saved jobs are restored from your patient account. Open one to check its status or
+            continue reviewing.
+          </p>
+          <div class="records">
+            @for (job of ocrJobs(); track job.id) {
+              <article class="card record">
+                <div>
+                  <span class="badge">{{ job.status.replaceAll('_', ' ') }}</span>
+                  <span class="badge warning">Original kept private</span>
+                  <h3>Prescription document</h3>
+                  <p>OCR attempts: {{ job.attempt_count }}</p>
+                  @if (job.error_code) {
+                    <p class="hint">Latest result: {{ job.error_code.replaceAll('_', ' ') }}</p>
+                  }
+                  @if (job.status === 'draft_created') {
+                    <p>Reviewed patient-added draft saved.</p>
+                  }
+                </div>
+                @if (job.status === 'failed') {
+                  <div class="job-actions">
+                    <button type="button" (click)="openOcrJob(job)" [disabled]="ocrInProgress()">
+                      View job
+                    </button>
+                    @if (job.attempt_count < maxOcrAttempts) {
+                      <button
+                        type="button"
+                        class="primary"
+                        (click)="retryListedOcrJob(job)"
+                        [disabled]="ocrInProgress()"
+                      >
+                        Retry OCR
+                      </button>
+                    } @else {
+                      <p class="hint">Retry limit reached. Enter details manually or upload another file.</p>
+                    }
+                  </div>
+                } @else {
+                  <button
+                    type="button"
+                    (click)="openOcrJob(job)"
+                    [disabled]="ocrInProgress()"
+                    [attr.aria-label]="'Open OCR job in status ' + job.status"
+                  >
+                    {{ job.status === 'draft_created' ? 'Open saved draft' : 'Check or review' }}
+                  </button>
+                }
+              </article>
+            }
+          </div>
+        </section>
+      }
+      @if (records().length === 0 && ocrJobs().length === 0) {
       <app-ui-state
         kind="empty"
         title="No patient-added prescriptions"
@@ -48,7 +110,9 @@
         actionLabel="Add prescription"
         (action)="add()"
       />
-    } @else {
+      } @else if (records().length > 0) {
+      <section aria-labelledby="saved-prescriptions-heading">
+        <h3 id="saved-prescriptions-heading">Saved prescriptions</h3>
       <div class="records">
         @for (record of records(); track record.id) {
           <article class="card record">
@@ -74,6 +138,8 @@
           </article>
         }
       </div>
+      </section>
+      }
     }
   }
   @if (view() === 'intake') {
@@ -100,7 +166,7 @@
     <article class="card workflow-card">
       <button type="button" class="back" (click)="backToIntake()">← Back</button>
       <h2 tabindex="-1">Upload a prescription</h2>
-      <p>Upload one typed or printed English prescription to open the original for review.</p>
+      <p>Upload one typed or printed English prescription to create a saved OCR job for review.</p>
       <aside class="notice" role="note">
         Handwriting is not supported. The original stays attached while you enter and review the
         prescription details.
@@ -153,7 +219,7 @@
           (click)="startOcr()"
           [disabled]="files().length === 0"
         >
-          Continue to text review
+          Start text extraction
         </button>
       </footer>
     </article>
@@ -162,11 +228,15 @@
   @if (view() === 'ocr-processing') {
     <section class="card processing" role="status" aria-live="polite" aria-busy="true">
       <span class="material-symbols-outlined spinner" aria-hidden="true">progress_activity</span>
-      <h2 tabindex="-1">Preparing prescription review</h2>
-      <p>Keep this page open. Your original file remains selected for comparison.</p>
+      <h2 tabindex="-1">Processing prescription</h2>
+      <p>
+        The local OCR worker is processing the saved job. The original document remains private and
+        attached to that job.
+      </p>
       <button type="button" (click)="useManualEntry()" [disabled]="ocrInProgress()">
         Enter details manually
       </button>
+      <button type="button" (click)="cancel()">Return to prescriptions</button>
     </section>
   }
 
@@ -175,8 +245,12 @@
       <h2 id="ocr-error-title" tabindex="-1">Text extraction was not completed</h2>
       <p class="error" role="alert">{{ ocrError() }}</p>
       <p>
-        Your original file is still selected. Try a clearer typed or printed English copy, or enter
-        the details manually.
+        @if (files().length > 0) {
+          Your original file remains available for comparison. Try a clearer typed or printed
+          English copy, or enter the details manually.
+        } @else {
+          The original remains attached to the saved job. Try again or enter the details manually.
+        }
       </p>
       @if (files().length > 0) {
         <p class="selected-file-name">
@@ -185,10 +259,40 @@
       }
       <footer>
         <button type="button" (click)="useManualEntry()">Enter details manually</button>
+        @if (activeOcrJob(); as job) {
+          @if (job.status === 'failed') {
+            @if (job.attempt_count < maxOcrAttempts) {
+              <button type="button" class="primary" (click)="retryOcr()" [disabled]="ocrInProgress()">
+                Retry failed job
+              </button>
+            } @else {
+              <p class="hint">The retry limit has been reached. Enter details manually or upload another file.</p>
+            }
+          } @else if (job.status === 'draft_created') {
+            <button
+              type="button"
+              class="primary"
+              (click)="openOcrJob(job)"
+              [disabled]="ocrInProgress()"
+            >
+              Open saved draft
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="primary"
+              (click)="openOcrJob(job)"
+              [disabled]="ocrInProgress()"
+            >
+              Check job status
+            </button>
+          }
+        } @else {
+          <button type="button" class="primary" (click)="retryOcr()" [disabled]="ocrInProgress()">
+            Retry extraction
+          </button>
+        }
         <button type="button" (click)="backToOcrUpload()">Choose another file</button>
-        <button type="button" class="primary" (click)="retryOcr()" [disabled]="ocrInProgress()">
-          Retry extraction
-        </button>
       </footer>
     </section>
   }
@@ -196,12 +300,18 @@
   @if (view() === 'form' || view() === 'ocr-review') {
     <form [formGroup]="form" (ngSubmit)="review()" novalidate class="card workflow-card">
       @if (view() === 'ocr-review') {
-        <button type="button" class="back" (click)="backToOcrUpload()">← Back to upload</button>
+        <button type="button" class="back" (click)="cancel()">← Back to prescription list</button>
         <h2 tabindex="-1">Compare and review the prescription</h2>
         <aside class="notice" role="note">
-          Text extraction is in preview. Enter the prescription details from the original before
-          saving.
+          OCR provides unverified suggestions from printed English text only. Check every value
+          against the original, correct it, and fill any required blank before saving a patient-added
+          draft. Saving does not confirm or clinically verify the prescription.
         </aside>
+        @if (!ocrHasSuggestions()) {
+          <p class="hint" role="status">
+            No medicine details were extracted. Enter them from the original before saving.
+          </p>
+        }
       } @else {
         <h2 tabindex="-1">Add prescription details</h2>
         <p>Enter the information as written on your prescription. Required fields are marked *.</p>
@@ -244,13 +354,17 @@
                 id="prescribed-on"
                 type="date"
                 formControlName="prescribedOn"
-                [max]="today"
+                [attr.max]="entrySource() === 'ocr' ? null : today"
                 [attr.aria-invalid]="fieldError(form.controls.prescribedOn)"
                 aria-describedby="date-error"
               />
               @if (fieldError(form.controls.prescribedOn)) {
                 <small id="date-error" class="error"
-                  >Enter a valid date that is not in the future.</small
+                  >{{
+                    entrySource() === 'ocr'
+                      ? 'Enter a valid prescription date.'
+                      : 'Enter a valid date that is not in the future.'
+                  }}</small
                 >
               }
             </div>
@@ -267,6 +381,15 @@
                 <small id="prescriber-error" class="error">Enter the prescriber name.</small>
               }
             </div>
+            @if (view() === 'ocr-review') {
+              <div>
+                <label for="ends-on">End date (optional)</label>
+                <input id="ends-on" type="date" formControlName="endsOn" />
+                @if (endsOnInvalid()) {
+                  <small class="error">End date must be valid and on or after the start date.</small>
+                }
+              </div>
+            }
           </div>
           <p class="hint">Prescriber details are patient-reported and have not been verified.</p>
           <div>
@@ -313,10 +436,58 @@
                     ><textarea
                       [id]="'instructions-' + i"
                       formControlName="instructions"
-                      maxlength="500"
+                      [maxlength]="maxInstructionsLength"
+                      [attr.aria-invalid]="fieldError(group.controls.instructions)"
+                      [attr.aria-describedby]="'instructions-error-' + i"
                       rows="2"
                     ></textarea>
+                    @if (fieldError(group.controls.instructions)) {
+                      <small [id]="'instructions-error-' + i" class="error">
+                        Additional directions must be {{ maxInstructionsLength }} characters or fewer.
+                      </small>
+                    }
                   </div>
+                  @if (view() === 'ocr-review') {
+                    <div>
+                      <label [for]="'route-' + i">Route (optional)</label>
+                      <input [id]="'route-' + i" formControlName="route" maxlength="100" />
+                    </div>
+                    <div>
+                      <label [for]="'duration-' + i">Duration in days (optional)</label>
+                      <input
+                        [id]="'duration-' + i"
+                        type="number"
+                        min="1"
+                        step="1"
+                        formControlName="durationDays"
+                      />
+                    </div>
+                    <div>
+                      <label [for]="'quantity-' + i">Quantity (optional)</label>
+                      <input
+                        [id]="'quantity-' + i"
+                        type="number"
+                        min="0.001"
+                        step="0.001"
+                        formControlName="quantity"
+                      />
+                    </div>
+                    <div>
+                      <label [for]="'quantity-unit-' + i">Quantity unit (optional)</label>
+                      <select [id]="'quantity-unit-' + i" formControlName="quantityUnit">
+                        <option value="">Not specified</option>
+                        @for (unit of quantityUnits; track unit) {
+                          <option [value]="unit">{{ unit }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="wide">
+                      <label class="confirmation">
+                        <input type="checkbox" formControlName="isPrn" />
+                        <span>Take as needed (PRN)</span>
+                      </label>
+                    </div>
+                  }
                 </div>
                 <button
                   type="button"
@@ -344,10 +515,17 @@
           (filesChange)="files.set($event)"
         />
       }
-      <p class="hint">
-        When you confirm, this file will be uploaded and saved to your patient record. Supporting
-        evidence does not clinically verify the prescription.
-      </p>
+      @if (view() === 'ocr-review') {
+        <p class="hint">
+          The original document has already been uploaded as private evidence and will remain linked
+          to the saved draft. It does not clinically verify the prescription.
+        </p>
+      } @else {
+        <p class="hint">
+          When you confirm, this file will be uploaded and saved to your patient record. Supporting
+          evidence does not clinically verify the prescription.
+        </p>
+      }
       <label class="confirmation"
         ><input
           id="confirmation"
@@ -355,10 +533,15 @@
           formControlName="confirmation"
           [attr.aria-invalid]="fieldError(form.controls.confirmation)"
           aria-describedby="confirmation-error"
-        /><span
-          >I confirm that these details reflect my prescription and any selected evidence. I
-          understand this remains Patient-added / Not clinically verified.</span
-        ></label
+        /><span>
+          @if (view() === 'ocr-review') {
+            I reviewed these OCR suggestions against the original and corrected the details. I
+            understand this saves an unconfirmed Patient-added draft.
+          } @else {
+            I confirm that these details reflect my prescription and any selected evidence. I
+            understand this remains Patient-added / Not clinically verified.
+          }
+        </span></label
       >
       @if (fieldError(form.controls.confirmation)) {
         <small id="confirmation-error" class="error"
@@ -385,6 +568,12 @@
             <dt>Prescription date</dt>
             <dd>{{ record.prescribedOn }}</dd>
           </div>
+          @if (record.endsOn) {
+            <div>
+              <dt>End date</dt>
+              <dd>{{ record.endsOn }}</dd>
+            </div>
+          }
           <div>
             <dt>Claimed prescriber</dt>
             <dd>{{ record.prescriber }}</dd>
@@ -396,6 +585,22 @@
             <strong>{{ item.name }}</strong>
             <p>{{ item.dose }} · {{ item.frequency }}</p>
             <p>{{ item.instructions }}</p>
+            @if (item.route || item.durationDays || item.quantity || item.isPrn) {
+              <p>
+                @if (item.route) {
+                  Route: {{ item.route }} ·
+                }
+                @if (item.durationDays) {
+                  Duration: {{ item.durationDays }} days ·
+                }
+                @if (item.quantity) {
+                  Quantity: {{ item.quantity }} {{ item.quantityUnit ?? '' }} ·
+                }
+                @if (item.isPrn) {
+                  As needed (PRN)
+                }
+              </p>
+            }
           </div>
         }
         <h3>Supporting evidence</h3>
@@ -421,12 +626,22 @@
           </button>
         }
         @if (view() === 'review') {
-          <p>Your confirmation does not make this a clinically verified prescription.</p>
+          @if (entrySource() === 'ocr') {
+            <p>Saving creates an unconfirmed draft only. You can confirm it separately afterward.</p>
+          } @else {
+            <p>Your confirmation does not make this a clinically verified prescription.</p>
+          }
           <footer>
             <button type="button" (click)="edit()" [disabled]="!canEdit()">Back to edit</button
             ><button type="button" (click)="cancel()" [disabled]="saving()">Cancel</button
             ><button class="primary" type="button" (click)="save()" [disabled]="saving()">
-              {{ saving() ? 'Adding…' : 'Confirm and add' }}
+              {{
+                saving()
+                  ? 'Saving…'
+                  : entrySource() === 'ocr'
+                    ? 'Save reviewed draft'
+                    : 'Confirm and add'
+              }}
             </button>
           </footer>
         } @else {

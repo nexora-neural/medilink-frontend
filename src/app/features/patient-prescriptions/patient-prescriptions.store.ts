@@ -1,14 +1,29 @@
-import { inject, Injectable, InjectionToken } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/auth.service';
 import { ActiveRoleService } from '../../core/context/active-role.service';
 import { PrescriptionDetailResponse } from '../prescriptions/models/prescription-api.model';
 import { PrescriptionApiService } from '../prescriptions/services/prescription-api.service';
 
+export type PrescriptionQuantityUnit = 'tablet' | 'capsule' | 'mL';
+
+export interface PrescriptionMedicineDraft {
+  name: string;
+  dose: string;
+  frequency: string;
+  instructions: string;
+  route?: string | null;
+  durationDays?: number | null;
+  quantity?: string | number | null;
+  quantityUnit?: PrescriptionQuantityUnit | null;
+  isPrn?: boolean;
+}
+
 export interface PrescriptionDraft {
   prescribedOn: string;
   prescriber: string;
-  medicines: { name: string; dose: string; frequency: string; instructions: string }[];
+  endsOn?: string | null;
+  medicines: PrescriptionMedicineDraft[];
   evidence: File[];
 }
 
@@ -25,6 +40,59 @@ export interface SaveAttempt {
   pendingUpload?: { fingerprint: string; key: string };
   draftId?: string;
   createUncertain?: boolean;
+}
+
+export type PrescriptionOcrStatus =
+  'queued' | 'processing' | 'ready_for_review' | 'failed' | 'draft_created';
+
+export interface PrescriptionOcrItemFields {
+  medicine_id: string | null;
+  medicine_name_snapshot: string;
+  dose_text: string | null;
+  route: string | null;
+  frequency: string;
+  duration_days: number | null;
+  instructions: string | null;
+  quantity: number | null;
+  quantity_unit: PrescriptionQuantityUnit | null;
+  is_prn: boolean;
+}
+
+export interface PrescriptionOcrFields {
+  claimed_prescriber: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
+  items: PrescriptionOcrItemFields[];
+}
+
+export interface PrescriptionOcrJob {
+  id: string;
+  patient_user_id: string;
+  original_document_id: string;
+  status: PrescriptionOcrStatus;
+  extracted_fields: PrescriptionOcrFields | null;
+  attempt_count: number;
+  error_code: string | null;
+  resulting_prescription_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface PrescriptionOcrJobPage {
+  items: PrescriptionOcrJob[];
+  page: number;
+  page_size: number;
+  total: number;
+}
+
+interface PrescriptionOcrDraftCreated {
+  job: PrescriptionOcrJob;
+  prescription: PrescriptionDetailResponse;
+}
+
+interface PendingOcrSubmission {
+  jobKey: string;
+  documentId?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -49,6 +117,163 @@ export class PatientPrescriptionsStore {
       );
       if (!result.items.length || page * result.page_size >= result.total) return records;
     }
+  }
+
+  async listOcrJobs(): Promise<PrescriptionOcrJob[]> {
+    const patient = this.patientId();
+    const jobs: PrescriptionOcrJob[] = [];
+    for (let page = 1; ; page++) {
+      const result = await this.auth.getAuthorized<PrescriptionOcrJobPage>(
+        `patients/${encodeURIComponent(patient)}/prescription-ocr-jobs?page=${page}&page_size=100`,
+      );
+      this.ensurePatient(patient);
+      jobs.push(...result.items.filter((job) => job.patient_user_id === patient));
+      if (!result.items.length || page * result.page_size >= result.total) return jobs;
+    }
+  }
+
+  async getOcrJob(jobId: string): Promise<PrescriptionOcrJob> {
+    const patient = this.patientId();
+    const job = await this.auth.getAuthorized<PrescriptionOcrJob>(
+      `prescription-ocr-jobs/${encodeURIComponent(jobId)}`,
+    );
+    this.ensurePatient(patient);
+    if (job.patient_user_id !== patient) throw new HttpErrorResponse({ status: 404 });
+    return job;
+  }
+
+  async createOcrJob(file: File): Promise<PrescriptionOcrJob> {
+    const patient = this.patientId();
+    this.validateOcrFile(file);
+    const fingerprint = await this.evidenceFingerprint(patient, file);
+    this.ensurePatient(patient);
+    const storageKey = `ml175-ocr-submission:${fingerprint}`;
+    const pending = this.pendingOcrSubmission(storageKey);
+
+    if (!pending.documentId) {
+      const form = new FormData();
+      form.set('file', file);
+      form.set('document_type', 'prescription');
+      const document = await this.auth.postAuthorizedForm<{ id: string }>(
+        `patients/${encodeURIComponent(patient)}/documents`,
+        form,
+      );
+      this.ensurePatient(patient);
+      if (!document.id)
+        throw new Error('The document service did not return a document reference.');
+      pending.documentId = document.id;
+      this.savePendingOcrSubmission(storageKey, pending);
+    }
+
+    const job = await this.auth.postAuthorized<PrescriptionOcrJob>(
+      `patients/${encodeURIComponent(patient)}/prescription-ocr-jobs`,
+      { original_document_id: pending.documentId },
+      { 'Idempotency-Key': pending.jobKey },
+    );
+    this.ensurePatient(patient);
+    if (job.patient_user_id !== patient || job.original_document_id !== pending.documentId) {
+      throw new Error('The OCR service returned a job for a different document.');
+    }
+    this.removePendingOcrSubmission(storageKey);
+    return job;
+  }
+
+  async retryOcrJob(jobId: string): Promise<PrescriptionOcrJob> {
+    const patient = this.patientId();
+    const job = await this.auth.postAuthorized<PrescriptionOcrJob>(
+      `prescription-ocr-jobs/${encodeURIComponent(jobId)}/retry`,
+      { reason: 'Patient requested another OCR attempt after reviewing the previous failure.' },
+    );
+    this.ensurePatient(patient);
+    if (job.patient_user_id !== patient) throw new HttpErrorResponse({ status: 404 });
+    return job;
+  }
+
+  async loadOcrOriginal(documentId: string): Promise<{ file: File; contentType: string }> {
+    const patient = this.patientId();
+    const response = await this.auth.getAuthorizedBlobResponse(
+      `documents/${encodeURIComponent(documentId)}/content`,
+    );
+    this.ensurePatient(patient);
+    const contentType = response.contentType?.split(';', 1)[0].trim().toLowerCase() ?? '';
+    const extensions: Record<string, string> = {
+      'application/pdf': 'pdf',
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+    };
+    const extension = extensions[contentType];
+    if (!extension || !response.blob.size) {
+      throw new Error('The original prescription could not be previewed securely.');
+    }
+    return {
+      file: new File([response.blob], `prescription-original.${extension}`, { type: contentType }),
+      contentType,
+    };
+  }
+
+  async createOcrDraft(
+    jobId: string,
+    draft: PrescriptionDraft,
+  ): Promise<{ job: PrescriptionOcrJob; record: PatientPrescription }> {
+    const patient = this.patientId();
+    const job = await this.getOcrJob(jobId);
+    if (job.status !== 'ready_for_review') {
+      throw new Error('This OCR result is no longer available for review. Refresh its status.');
+    }
+    const idempotencyKey = this.ocrDraftIdempotencyKey(jobId);
+    const payload = {
+      claimed_prescriber: draft.prescriber.trim() || null,
+      starts_on: draft.prescribedOn || null,
+      ends_on: draft.endsOn || null,
+      items: draft.medicines.map((item) => ({
+        medicine_id: null,
+        medicine_name_snapshot: item.name.trim(),
+        dose_text: item.dose.trim(),
+        route: item.route?.trim() || null,
+        frequency: item.frequency.trim(),
+        duration_days: item.durationDays ?? null,
+        instructions: item.instructions.trim() || null,
+        quantity: this.quantityValue(item.quantity),
+        quantity_unit: item.quantityUnit ?? null,
+        is_prn: item.isPrn ?? false,
+      })),
+    };
+    const result = await this.auth.postAuthorized<PrescriptionOcrDraftCreated>(
+      `patients/${encodeURIComponent(patient)}/prescription-ocr-jobs/${encodeURIComponent(jobId)}/draft`,
+      payload,
+      { 'Idempotency-Key': idempotencyKey },
+    );
+    this.ensurePatient(patient);
+    if (
+      result.job.patient_user_id !== patient ||
+      result.job.status !== 'draft_created' ||
+      result.prescription.prescription.patient_user_id !== patient ||
+      result.prescription.prescription.source !== 'patient'
+    ) {
+      throw new Error('The OCR draft could not be confirmed by the server.');
+    }
+    try {
+      sessionStorage.removeItem(`ml175-ocr-draft:${jobId}`);
+    } catch {
+      // The acknowledged draft remains valid when browser storage is unavailable.
+    }
+    return { job: result.job, record: this.map(result.prescription) };
+  }
+
+  async getOcrResultDraft(job: PrescriptionOcrJob): Promise<PatientPrescription> {
+    const patient = this.patientId();
+    if (job.status !== 'draft_created' || !job.resulting_prescription_id) {
+      throw new Error('This OCR job does not have a saved prescription draft.');
+    }
+    const result = await this.api.get(job.resulting_prescription_id);
+    this.ensurePatient(patient);
+    if (
+      result.prescription.patient_user_id !== patient ||
+      result.prescription.source !== 'patient'
+    ) {
+      throw new HttpErrorResponse({ status: 404 });
+    }
+    return this.map(result);
   }
 
   async add(draft: PrescriptionDraft, attempt: SaveAttempt): Promise<PatientPrescription> {
@@ -80,7 +305,7 @@ export class PatientPrescriptionsStore {
           consultation_id: null,
           claimed_prescriber: draft.prescriber,
           starts_on: draft.prescribedOn,
-          ends_on: null,
+          ends_on: draft.endsOn || null,
           original_document_id: attempt.documentId ?? null,
           items: draft.medicines.map((item) => ({
             medicine_id: null,
@@ -88,11 +313,11 @@ export class PatientPrescriptionsStore {
             dose_text: item.dose,
             frequency: item.frequency,
             instructions: item.instructions || null,
-            route: null,
-            duration_days: null,
-            quantity: null,
-            quantity_unit: null,
-            is_prn: false,
+            route: item.route?.trim() || null,
+            duration_days: item.durationDays ?? null,
+            quantity: this.quantityText(item.quantity),
+            quantity_unit: item.quantityUnit ?? null,
+            is_prn: item.isPrn ?? false,
           })),
         });
         this.ensurePatient(patient);
@@ -129,6 +354,87 @@ export class PatientPrescriptionsStore {
       JSON.stringify([patient, file.name, file.type, contentHash]),
     );
     return 'ml164-pending-evidence:' + hex(await crypto.subtle.digest('SHA-256', context));
+  }
+
+  private validateOcrFile(file: File): void {
+    if (!file.size || file.size > 10 * 1024 * 1024) {
+      throw new Error('Choose a non-empty prescription file up to 10 MiB.');
+    }
+    const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+    const types: Record<string, string> = {
+      pdf: 'application/pdf',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+    };
+    const expected = types[extension];
+    if (!expected || (file.type && file.type.toLowerCase() !== expected)) {
+      throw new Error('Choose a PDF, JPEG or PNG prescription with a matching file type.');
+    }
+  }
+
+  private pendingOcrSubmission(storageKey: string): PendingOcrSubmission {
+    try {
+      const stored = sessionStorage.getItem(storageKey);
+      if (stored) {
+        const value = JSON.parse(stored) as Partial<PendingOcrSubmission>;
+        if (value.jobKey?.startsWith('ml175-ocr-job-v1:')) {
+          return value as PendingOcrSubmission;
+        }
+      }
+    } catch {
+      // Continue with an in-memory attempt if session storage is unavailable or malformed.
+    }
+    const pending: PendingOcrSubmission = {
+      jobKey: `ml175-ocr-job-v1:${crypto.randomUUID()}`,
+    };
+    this.savePendingOcrSubmission(storageKey, pending);
+    return pending;
+  }
+
+  private savePendingOcrSubmission(storageKey: string, pending: PendingOcrSubmission): void {
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(pending));
+    } catch {
+      // The in-memory request remains usable when browser storage is unavailable.
+    }
+  }
+
+  private removePendingOcrSubmission(storageKey: string): void {
+    try {
+      sessionStorage.removeItem(storageKey);
+    } catch {
+      // Successful server writes remain valid when browser storage is unavailable.
+    }
+  }
+
+  private ocrDraftIdempotencyKey(jobId: string): string {
+    const storageKey = `ml175-ocr-draft:${jobId}`;
+    try {
+      const existing = sessionStorage.getItem(storageKey);
+      if (existing?.startsWith('ml175-reviewed-draft-v1:')) return existing;
+    } catch {
+      // Generate an in-memory key if browser storage is unavailable.
+    }
+    const key = `ml175-reviewed-draft-v1:${crypto.randomUUID()}`;
+    try {
+      sessionStorage.setItem(storageKey, key);
+    } catch {
+      // The current attempt can still be submitted without persistent browser storage.
+    }
+    return key;
+  }
+
+  private quantityValue(value: string | number | null | undefined): number | null {
+    if (value === null || value === undefined || value === '') return null;
+    const parsed = typeof value === 'number' ? value : Number(value);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
+
+  private quantityText(value: string | number | null | undefined): string | null {
+    if (value === null || value === undefined || value === '') return null;
+    const parsed = this.quantityValue(value);
+    return parsed === null ? null : String(parsed);
   }
 
   private pendingUpload(fingerprint: string, attempt: SaveAttempt) {
@@ -181,6 +487,7 @@ export class PatientPrescriptionsStore {
       verification: 'Not clinically verified',
       status: prescription.status,
       prescribedOn: prescription.starts_on ?? '',
+      endsOn: prescription.ends_on,
       prescriber: prescription.claimed_prescriber ?? 'Prescriber not provided',
       evidenceId: prescription.original_document_id,
       medicines: items.map((item) => ({
@@ -188,40 +495,12 @@ export class PatientPrescriptionsStore {
         dose: item.dose_text,
         frequency: item.frequency,
         instructions: item.instructions ?? '',
+        route: item.route,
+        durationDays: item.duration_days,
+        quantity: item.quantity,
+        quantityUnit: item.quantity_unit as PrescriptionQuantityUnit | null,
+        isPrn: item.is_prn,
       })),
     };
   }
 }
-
-export interface PrescriptionOcrDraft {
-  prescribedOn: string;
-  prescriber: string;
-  clinic: string;
-  notes: string;
-  medicines: { name: string; strength: string; instructions: string }[];
-}
-export type PrescriptionOcrResult =
-  { status: 'completed'; draft: PrescriptionOcrDraft } | { status: 'unreadable' };
-export interface PatientPrescriptionOcrProcessor {
-  extract(file: File): Promise<PrescriptionOcrResult>;
-}
-/** ML-175 replaces this preview with the authenticated OCR API adapter. */
-@Injectable()
-export class PatientPrescriptionOcrPreviewProcessor implements PatientPrescriptionOcrProcessor {
-  async extract(_file: File): Promise<PrescriptionOcrResult> {
-    // Keep the processing screen visible in the local UI preview.
-    await new Promise((resolve) => setTimeout(resolve, 450));
-    return {
-      status: 'completed',
-      draft: {
-        prescribedOn: '',
-        prescriber: '',
-        clinic: '',
-        notes: '',
-        medicines: [{ name: '', strength: '', instructions: '' }],
-      },
-    };
-  }
-}
-export const PATIENT_PRESCRIPTION_OCR_PROCESSOR =
-  new InjectionToken<PatientPrescriptionOcrProcessor>('PatientPrescriptionOcrProcessor');

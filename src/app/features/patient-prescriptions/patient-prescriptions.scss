@@ -194,6 +194,17 @@ dt {
   object-fit: contain;
 }
 
+.records {
+  display: grid;
+  gap: 12px;
+}
+
+.job-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .original-pdf {
   height: 560px;
 }
@@ -231,6 +242,7 @@ dt {
 }
 
 input:not([type='checkbox']),
+select,
 textarea {
   box-sizing: border-box;
   width: 100%;
@@ -415,6 +427,14 @@ h2:focus {
   .selected-file {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .job-actions {
+    width: 100%;
+  }
+
+  .job-actions button {
+    flex: 1;
   }
 
   .original-pdf {
