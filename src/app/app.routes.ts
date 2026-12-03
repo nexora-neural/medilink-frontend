@@ -29,12 +29,15 @@ const rolePages: Route[] = [
     path: 'pharmacist/dashboard',
     loadComponent: () =>
       import('./features/pharmacists/pages/pharmacist-dashboard/pharmacist-dashboard').then(
-        (module) => module.PharmacistDashboard,
+        (m) => m.PharmacistDashboard,
       ),
     canActivate: [roleGuard],
     title: 'Pharmacist dashboard | MediLink',
-    data: { allowedRoles: ['Pharmacist'] },
+    data: {
+      allowedRoles: ['Pharmacist'],
+    },
   },
+
   {
     path: 'lab-staff/dashboard',
     loadComponent: () =>
@@ -487,6 +490,16 @@ export const routes: Routes = [
         data: {
           allowedRoles: ['Patient'],
         },
+      },
+      {
+        path: 'patient/measurement-trends',
+        loadComponent: () =>
+          import('./features/measurements/pages/measurement-trends/measurement-trends').then(
+            (m) => m.MeasurementTrends,
+          ),
+        canActivate: [roleGuard],
+        title: 'Measurement trends | MediLink',
+        data: { allowedRoles: ['Patient'] },
       },
       {
         path: 'patient/measurements',

@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 
@@ -15,7 +16,7 @@ type PageState = 'ready' | 'loading' | 'empty' | 'error';
 @Component({
   selector: 'app-patient-measurements',
   standalone: true,
-  imports: [UiState, CorrectionHistory, MeasurementForm, MeasurementList],
+  imports: [RouterLink, UiState, CorrectionHistory, MeasurementForm, MeasurementList],
   providers: [MeasurementApiService, MeasurementStore],
   templateUrl: './patient-measurements.html',
   styleUrl: './patient-measurements.scss',

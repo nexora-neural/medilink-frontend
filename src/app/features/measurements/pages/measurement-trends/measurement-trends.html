@@ -1,0 +1,186 @@
+<section class="trends" aria-labelledby="page-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="page-title">Measurement trends</h1>
+      <p>Review values, units and dates over time.</p>
+    </div>
+
+    <a
+      class="back-link"
+      routerLink="/workspace/patient/measurements"
+    >
+      ← Back to measurements
+    </a>
+  </header>
+
+  <p class="preview-notice">
+    <strong>Preview:</strong>
+    The charts below use synthetic example values, not your measurements.
+    Real data will be connected later.
+  </p>
+
+  <section class="panel" aria-labelledby="filter-title">
+    <div class="panel-title">
+      <h2 id="filter-title">Filter measurements</h2>
+      <p>Choose a measurement and an optional date range.</p>
+    </div>
+
+    <div class="filters">
+      <label>
+        Measurement
+
+        <select [(ngModel)]="kind">
+          <option value="weight">Weight</option>
+          <option value="blood_pressure">Blood pressure</option>
+          <option value="glucose">Blood glucose</option>
+        </select>
+      </label>
+
+      <label>
+        From
+
+        <input
+          type="date"
+          [(ngModel)]="from"
+          [attr.aria-invalid]="validation ? 'true' : null"
+          [attr.aria-describedby]="validation ? 'date-error' : null"
+        />
+      </label>
+
+      <label>
+        To
+
+        <input
+          type="date"
+          [(ngModel)]="to"
+          [attr.aria-invalid]="validation ? 'true' : null"
+          [attr.aria-describedby]="validation ? 'date-error' : null"
+        />
+      </label>
+
+      <button type="button" (click)="applyDates()">
+        Apply dates
+      </button>
+
+      <button
+        class="secondary"
+        type="button"
+        (click)="clearDates()"
+      >
+        Clear
+      </button>
+    </div>
+
+    @if (validation) {
+      <p id="date-error" class="error" role="alert">
+        {{ validation }}
+      </p>
+    }
+
+    <label class="preview-select">
+      Preview state
+
+      <select [(ngModel)]="state">
+        <option value="ready">Example data</option>
+        <option value="loading">Loading</option>
+        <option value="empty">Empty</option>
+        <option value="error">Error</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="panel" aria-labelledby="chart-title">
+    <div class="panel-title">
+      <h2 id="chart-title">Recorded measurements</h2>
+      <p>Values, units and dates from the selected period.</p>
+    </div>
+
+    @if (state === 'loading') {
+      <div class="state" role="status">
+        <h3>Loading measurements</h3>
+        <p>Please wait while measurements are loaded.</p>
+      </div>
+    } @else if (state === 'error') {
+      <div class="state" role="alert">
+        <h3>Measurements unavailable</h3>
+        <p>We could not load the measurements. Please try again.</p>
+
+        <button type="button" (click)="state = 'ready'">
+          Try again
+        </button>
+      </div>
+    } @else if (state === 'empty' || records.length === 0) {
+      <div class="state">
+        <h3>No measurements found</h3>
+        <p>There are no example values for this selection.</p>
+      </div>
+    } @else {
+      <p class="chart-help">
+        Each chart has its own scale. Different units and blood pressure
+        components are shown separately. Dots are recorded values; curves are visual guides,
+        not measured values between dates. Exact values are listed below.
+      </p>
+
+      @for (chart of charts; track chart.label + chart.unit) {
+        <div class="chart">
+          <h3>
+            {{ chart.label }}
+            <span>{{ chart.unit }}</span>
+          </h3>
+
+          <div class="chart-legend">
+            <span class="legend-dot" [style.background-color]="chart.color"></span>
+            {{ chart.label }} ({{ chart.unit }})
+          </div>
+
+          <div class="chart-scroll">
+            <svg viewBox="0 0 768 278" aria-hidden="true" focusable="false">
+              @for (tick of chart.yTicks; track $index) {
+                <line x1="68" x2="724" [attr.y1]="tick.y" [attr.y2]="tick.y" class="grid-line" />
+                <text x="56" [attr.y]="tick.y" class="axis-label" text-anchor="end" dominant-baseline="middle">
+                  {{ tick.label }}
+                </text>
+              }
+              <line x1="68" y1="238" x2="724" y2="238" class="axis" />
+              @for (tick of chart.xTicks; track tick.label) {
+                <text [attr.x]="tick.x" y="259" class="axis-label" text-anchor="middle">
+                  {{ tick.label }}
+                </text>
+              }
+              <path [attr.d]="chart.line" [attr.stroke]="chart.color" class="line" />
+              @for (dot of chart.dots; track $index) {
+                <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="4" [attr.fill]="chart.color" class="dot" />
+              }
+            </svg>
+          </div>
+        </div>
+      }
+
+      <h3 class="records-heading">Recorded values</h3>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Measurement</th>
+            <th scope="col">Value</th>
+            <th scope="col">Unit</th>
+          </tr>
+          </thead>
+
+          <tbody>
+            @for (point of records; track $index) {
+              <tr>
+                <td>{{ point.date }}</td>
+                <td>{{ point.component }}</td>
+                <td>{{ point.value }}</td>
+                <td>{{ point.unit }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
