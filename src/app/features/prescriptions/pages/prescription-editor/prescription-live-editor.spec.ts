@@ -59,7 +59,7 @@ describe('Prescription live editor', () => {
     };
   }
 
-  async function createPage(result: PrescriptionDetailResponse, creating = false) {
+  async function createPage(result: PrescriptionDetailResponse, creating = false, evidenceId = '') {
     const update = vi.fn();
     const deleteDraft = vi.fn().mockResolvedValue(undefined);
     const create = vi.fn().mockResolvedValue(result);
@@ -77,6 +77,7 @@ describe('Prescription live editor', () => {
                 creating
                   ? {
                       patientId: result.prescription.patient_user_id,
+                      ...(evidenceId ? { evidenceId } : {}),
                       consultationId: '77777777-7777-4777-8777-777777777777',
                     }
                   : {},
@@ -357,4 +358,56 @@ describe('Prescription live editor', () => {
     expect(component.needsReload()).toBe(true);
     expect(create).toHaveBeenCalledTimes(1);
   });
+  it('directs a linked draft rejected with 422 back to active, reviewed patient evidence', async () => {
+    const evidenceId = '88888888-8888-4888-8888-888888888888';
+    const result = draft();
+    const { fixture, create } = await createPage(result, true, evidenceId);
+    const component = fixture.componentInstance;
+    create.mockRejectedValue(new HttpErrorResponse({ status: 422 }));
+    component.form.controls.items.at(0).patchValue({
+      medicine_name_snapshot: 'Synthetic linked medicine',
+      dose_text: 'Synthetic dose',
+      frequency: 'once daily',
+    });
+    component.reviewDraft();
+    expect(component.review()).not.toBeNull();
+    await component.saveDraft();
+    fixture.detectChanges();
+    expect(create).toHaveBeenCalledWith(
+      result.prescription.patient_user_id,
+      expect.objectContaining({ evidence_prescription_id: evidenceId }),
+    );
+    expect(fixture.nativeElement.textContent).toContain(
+      "Return to the patient's evidence list and select an active, reviewed record.",
+    );
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'The server rejected some draft fields',
+    );
+    expect(component.saving()).toBe(false);
+    expect(component.saveMessage()).toBe('');
+  });
+
+  it.each([true, false])(
+    'keeps ordinary 422 field validation guidance (creating=%s)',
+    async (creating) => {
+      const { fixture, create, update } = await createPage(draft(), creating);
+      const component = fixture.componentInstance;
+      (creating ? create : update).mockRejectedValue(new HttpErrorResponse({ status: 422 }));
+      component.form.controls.items.at(0).patchValue({
+        medicine_name_snapshot: 'Synthetic unlinked medicine',
+        dose_text: 'Synthetic dose',
+        frequency: 'once daily',
+      });
+      component.reviewDraft();
+      expect(component.review()).not.toBeNull();
+      await component.saveDraft();
+      fixture.detectChanges();
+      expect(creating ? create : update).toHaveBeenCalledTimes(1);
+      expect(fixture.nativeElement.textContent).toContain(
+        'The server rejected some draft fields. Return to editing and check them.',
+      );
+      expect(fixture.nativeElement.textContent).not.toContain('active, reviewed record');
+      expect(component.saving()).toBe(false);
+    },
+  );
 });
