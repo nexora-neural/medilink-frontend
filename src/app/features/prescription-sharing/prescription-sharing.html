@@ -225,6 +225,14 @@
               <button type="button" (click)="viewPrescription(share)" [disabled]="busy()">
                 View prescription
               </button>
+              <a
+                class="button-link"
+                routerLink="/workspace/pharmacist/dispensing"
+                [queryParams]="{ shareId: share.id }"
+                fragment="dispense"
+              >
+                Record dispensing
+              </a>
               @if (displayedPrescription(); as prescription) {
                 @if (prescription.shareId === share.id) {
                   <section aria-label="Shared prescription details">

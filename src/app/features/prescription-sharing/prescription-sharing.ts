@@ -12,7 +12,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../core/context/active-role.service';
 import {
   canShare,
@@ -26,7 +26,7 @@ import { PrescriptionSharingApiService } from './prescription-sharing-api.servic
 
 @Component({
   selector: 'app-prescription-sharing',
-  imports: [A11yModule, DatePipe],
+  imports: [A11yModule, DatePipe, RouterLink],
   providers: [{ provide: PRESCRIPTION_SHARING, useClass: PrescriptionSharingApiService }],
   templateUrl: './prescription-sharing.html',
   styleUrl: './prescription-sharing.scss',

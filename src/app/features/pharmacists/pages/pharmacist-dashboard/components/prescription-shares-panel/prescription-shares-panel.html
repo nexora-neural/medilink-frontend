@@ -12,7 +12,7 @@
     <p class="empty" role="status">Loading prescription shares…</p>
   } @else {
     @for (share of shares(); track share.id) {
-      <a class="patient-row" routerLink="/workspace/pharmacist/dispensing" fragment="dispense">
+      <a class="patient-row" routerLink="/workspace/pharmacist/prescription-shares">
         <span class="icon material-symbols-outlined" aria-hidden="true">prescriptions</span>
         <span class="grow">
           <strong>{{ share.reference }}</strong
