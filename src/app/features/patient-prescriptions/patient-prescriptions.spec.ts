@@ -224,6 +224,59 @@ describe('Patient-added prescriptions', () => {
     expect(page.message()).toContain('not confirmed');
   });
 
+  it('allows OCR directions longer than the old 500-character limit up to 2000 characters', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    page.onOcrFileSelected({
+      target: { files: [originalFile], value: originalFile.name },
+    } as unknown as Event);
+    await page.startOcr();
+
+    const directions = 'A'.repeat(501);
+    page.medicines[0].controls.instructions.setValue(directions);
+    page.medicines[0].controls.dose.setValue('10 mg');
+    page.form.controls.confirmation.setValue(true);
+    page.review();
+    expect(page.view()).toBe('review');
+
+    await page.save();
+
+    expect(store.createOcrDraft).toHaveBeenCalledWith(
+      sampleOcrJob.id,
+      expect.objectContaining({
+        medicines: [expect.objectContaining({ instructions: directions })],
+      }),
+    );
+  });
+
+  it('shows an accessible error for OCR directions exceeding 2000 characters', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    page.add();
+    page.chooseOcrUpload();
+    page.onOcrFileSelected({
+      target: { files: [originalFile], value: originalFile.name },
+    } as unknown as Event);
+    await page.startOcr();
+
+    const directions = page.medicines[0].controls.instructions;
+    directions.setValue('A'.repeat(2001));
+    page.medicines[0].controls.dose.setValue('10 mg');
+    page.form.controls.confirmation.setValue(true);
+    page.review();
+    fixture.detectChanges();
+
+    const textarea = fixture.nativeElement.querySelector('#instructions-0') as HTMLTextAreaElement;
+    expect(page.view()).toBe('ocr-review');
+    expect(textarea.maxLength).toBe(2000);
+    expect(textarea.getAttribute('aria-invalid')).toBe('true');
+    expect(fixture.nativeElement.querySelector('#instructions-error-0')?.textContent).toContain(
+      'Additional directions must be 2000 characters or fewer.',
+    );
+  });
+
   it('validates OCR files and keeps the original selection when a replacement is invalid', () => {
     const page = create().componentInstance;
     page.add();

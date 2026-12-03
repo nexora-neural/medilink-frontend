@@ -34,6 +34,7 @@ type PrescriptionView =
   | 'detail';
 
 const requiredText = [Validators.required, Validators.pattern(/\S/)];
+const MAX_INSTRUCTIONS_LENGTH = 2000;
 const medicine = () =>
   new FormGroup({
     name: new FormControl('', {
@@ -50,7 +51,7 @@ const medicine = () =>
     }),
     instructions: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.maxLength(500)],
+      validators: [Validators.maxLength(MAX_INSTRUCTIONS_LENGTH)],
     }),
     route: new FormControl('', {
       nonNullable: true,
@@ -82,6 +83,7 @@ const prescriptionTypes: Record<string, string> = {
 })
 export class PatientPrescriptions implements OnInit, OnDestroy {
   readonly maxOcrAttempts = 3;
+  readonly maxInstructionsLength = MAX_INSTRUCTIONS_LENGTH;
   private readonly sanitizer = inject(DomSanitizer);
   private originalObjectUrl = '';
   private readonly store = inject(PatientPrescriptionsStore);

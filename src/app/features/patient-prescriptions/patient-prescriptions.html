@@ -436,9 +436,16 @@
                     ><textarea
                       [id]="'instructions-' + i"
                       formControlName="instructions"
-                      [maxlength]="view() === 'ocr-review' ? 2000 : 500"
+                      [maxlength]="maxInstructionsLength"
+                      [attr.aria-invalid]="fieldError(group.controls.instructions)"
+                      [attr.aria-describedby]="'instructions-error-' + i"
                       rows="2"
                     ></textarea>
+                    @if (fieldError(group.controls.instructions)) {
+                      <small [id]="'instructions-error-' + i" class="error">
+                        Additional directions must be {{ maxInstructionsLength }} characters or fewer.
+                      </small>
+                    }
                   </div>
                   @if (view() === 'ocr-review') {
                     <div>
