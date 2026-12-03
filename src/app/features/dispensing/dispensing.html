@@ -1,4 +1,4 @@
-﻿<main class="dispensing" [attr.aria-busy]="busy">
+<main class="dispensing" [attr.aria-busy]="busy">
   <nav class="actions" aria-label="Dispensing workflow">
     <a class="button-link" routerLink="/workspace/pharmacist/prescription-shares">
       Prescription shares
@@ -20,7 +20,7 @@
     <p class="error" role="alert">{{ error }}</p>
   }
   @if (busy) {
-    <p role="status">Savingâ€¦</p>
+    <p role="status">Saving…</p>
   } @else if (pending) {
     <button type="button" class="primary" (click)="submitPending()">Retry save</button>
   }
@@ -35,7 +35,7 @@
       <h1 tabindex="-1">Dispensing history</h1>
       @switch (historyState) {
         @case ('loading') {
-          <p role="status">Loading historyâ€¦</p>
+          <p role="status">Loading history…</p>
         }
         @case ('denied') {
           <p role="alert">History requires an active pharmacy membership.</p>
@@ -51,7 +51,7 @@
               <div class="grow">
                 <strong>
                   {{ event.dispensed_at | date: 'medium' }}
-                  Â·
+                  ·
                   {{
                     event.reversal_of_id ? 'Reversal' : canReverse(event) ? 'Recorded' : 'Reversed'
                   }}
@@ -68,7 +68,7 @@
                 <ul>
                   @for (item of event.items; track item.id) {
                     <li>
-                      {{ item.quantity }} {{ item.quantity_unit }} Â· Item
+                      {{ item.quantity }} {{ item.quantity_unit }} · Item
                       {{ item.prescription_item_id }}
                     </li>
                   }
@@ -94,7 +94,7 @@
         <ul>
           @for (item of event.items; track item.id) {
             <li>
-              {{ item.quantity }} {{ item.quantity_unit }} Â· Item {{ item.prescription_item_id }}
+              {{ item.quantity }} {{ item.quantity_unit }} · Item {{ item.prescription_item_id }}
             </li>
           }
         </ul>
@@ -164,7 +164,7 @@
         @if (page !== 'confirm' || (store.quantities[item.id] ?? 0) > 0) {
           <div class="record">
             <div>
-              <strong>{{ item.name }} Â· {{ item.dose }}</strong>
+              <strong>{{ item.name }} · {{ item.dose }}</strong>
               @if (item.instructions) {
                 <small>{{ item.instructions }}</small>
               }

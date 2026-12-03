@@ -298,6 +298,12 @@ export class Dispensing {
         'Access denied. Check the current share or pharmacy membership and review history before trying again.';
       return;
     }
+    if (error.status === 409 && write.kind === 'reverse') {
+      this.selected = null;
+      this.reason = '';
+      this.go('history', true);
+      return;
+    }
     if (error.status === 409 && write.kind === 'dispense') {
       void this.loadPrescription();
     }
