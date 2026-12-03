@@ -620,7 +620,9 @@ export class PrescriptionLiveEditor {
       } else {
         this.errors.set([
           status === 422
-            ? 'The server rejected some draft fields. Return to editing and check them.'
+            ? this.creating() && this.evidenceId
+              ? "The selected patient evidence is no longer valid. Return to the patient's evidence list and select an active, reviewed record."
+              : 'The server rejected some draft fields. Return to editing and check them.'
             : this.creating()
               ? 'Saving could not be confirmed. Check the patient prescription list before creating another draft.'
               : 'Saving could not be confirmed. Reload the draft to check its latest saved content.',
