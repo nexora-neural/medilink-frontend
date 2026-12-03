@@ -14,11 +14,11 @@ import { RouterLink } from '@angular/router';
 import { DocumentUpload } from '../../shared/components/document-upload/document-upload';
 import { UiState } from '../../shared/components/ui-state/ui-state';
 import {
-  PATIENT_PRESCRIPTION_OCR_PROCESSOR,
-  PatientPrescriptionOcrPreviewProcessor,
   PatientPrescriptionsStore,
   SaveAttempt,
   PatientPrescription,
+  PrescriptionOcrJob,
+  PrescriptionQuantityUnit,
   PrescriptionDraft,
 } from './patient-prescriptions.store';
 
@@ -52,6 +52,20 @@ const medicine = () =>
       nonNullable: true,
       validators: [Validators.maxLength(500)],
     }),
+    route: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(100)],
+    }),
+    durationDays: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^[1-9]\d*$/), Validators.maxLength(4)],
+    }),
+    quantity: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^[1-9]\d*(?:\.\d{1,3})?$/), Validators.maxLength(12)],
+    }),
+    quantityUnit: new FormControl<'' | PrescriptionQuantityUnit>('', { nonNullable: true }),
+    isPrn: new FormControl(false, { nonNullable: true }),
   });
 const prescriptionTypes: Record<string, string> = {
   pdf: 'application/pdf',
@@ -62,18 +76,12 @@ const prescriptionTypes: Record<string, string> = {
 
 @Component({
   selector: 'app-patient-prescriptions',
-  providers: [
-    {
-      provide: PATIENT_PRESCRIPTION_OCR_PROCESSOR,
-      useClass: PatientPrescriptionOcrPreviewProcessor,
-    },
-  ],
   imports: [ReactiveFormsModule, RouterLink, DocumentUpload, UiState],
   templateUrl: './patient-prescriptions.html',
   styleUrl: './patient-prescriptions.scss',
 })
 export class PatientPrescriptions implements OnInit, OnDestroy {
-  private readonly ocrProcessor = inject(PATIENT_PRESCRIPTION_OCR_PROCESSOR);
+  readonly maxOcrAttempts = 3;
   private readonly sanitizer = inject(DomSanitizer);
   private originalObjectUrl = '';
   private readonly store = inject(PatientPrescriptionsStore);
@@ -81,6 +89,10 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   private readonly tasks = inject(PendingTasks);
   private attempt: SaveAttempt = {};
   readonly records = signal<PatientPrescription[]>([]);
+  readonly ocrJobs = signal<PrescriptionOcrJob[]>([]);
+  readonly ocrJobsError = signal('');
+  readonly activeOcrJob = signal<PrescriptionOcrJob | null>(null);
+  readonly ocrHasSuggestions = signal(false);
   readonly state = signal<'loading' | 'ready' | 'denied' | 'error'>('loading');
   readonly view = signal<PrescriptionView>('list');
   readonly selected = signal<PatientPrescription | null>(null);
@@ -94,6 +106,11 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   readonly saving = signal(false);
   readonly error = signal('');
   readonly message = signal('');
+  readonly quantityUnits: PrescriptionQuantityUnit[] = ['tablet', 'capsule', 'mL'];
+  private ocrGeneration = 0;
+  private loadGeneration = 0;
+  private destroyed = false;
+  private ocrSaveUncertain = false;
   readonly today = (() => {
     const date = new Date();
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -109,7 +126,7 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
             (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
               Number.isNaN(Date.parse(value)) ||
               new Date(value).toISOString().slice(0, 10) !== value ||
-              value > this.today)
+              (this.entrySource() !== 'ocr' && value > this.today))
             ? { date: true }
             : null;
         },
@@ -119,44 +136,88 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
       nonNullable: true,
       validators: [...requiredText, Validators.maxLength(160)],
     }),
+    endsOn: new FormControl('', { nonNullable: true }),
     confirmation: new FormControl(false, {
       nonNullable: true,
       validators: [Validators.requiredTrue],
     }),
   });
   readonly medicines = [medicine()];
+  endsOnInvalid(): boolean {
+    const startsOn = this.form.controls.prescribedOn.value;
+    const endsOn = this.form.controls.endsOn.value;
+    return (
+      !!endsOn &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(endsOn) ||
+        Number.isNaN(Date.parse(endsOn)) ||
+        new Date(endsOn).toISOString().slice(0, 10) !== endsOn ||
+        (!!startsOn && endsOn < startsOn))
+    );
+  }
   get valid(): boolean {
     return (
-      this.form.valid && this.files().length <= 1 && this.medicines.every((group) => group.valid)
+      this.form.valid &&
+      !this.endsOnInvalid() &&
+      this.files().length <= 1 &&
+      this.medicines.every((group) => group.valid)
     );
   }
   ngOnInit(): void {
     void this.load();
   }
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.ocrGeneration++;
+    this.loadGeneration++;
     this.releaseOriginalPreview();
   }
 
   async load(): Promise<void> {
+    const generation = ++this.loadGeneration;
     const finish = this.tasks.add();
     this.records.set([]);
+    this.ocrJobs.set([]);
+    this.ocrJobsError.set('');
     this.state.set('loading');
     try {
-      this.records.set(await this.store.list());
-      this.state.set('ready');
-    } catch (error) {
-      this.state.set(this.isDenied(error) ? 'denied' : 'error');
+      const [records, jobs] = await Promise.allSettled([
+        this.store.list(),
+        this.store.listOcrJobs(),
+      ]);
+      if (generation !== this.loadGeneration || this.destroyed) return;
+      if (records.status === 'fulfilled') {
+        this.records.set(records.value);
+        this.state.set('ready');
+      } else {
+        this.state.set(
+          this.isDenied(records.reason) ||
+            (jobs.status === 'rejected' && this.isDenied(jobs.reason))
+            ? 'denied'
+            : 'error',
+        );
+      }
+      if (jobs.status === 'fulfilled') {
+        this.ocrJobs.set(jobs.value);
+      } else {
+        this.ocrJobsError.set(
+          'Saved OCR jobs could not be loaded. Retry to check their latest status.',
+        );
+      }
     } finally {
       finish();
     }
   }
   private navigate(view: PrescriptionView): void {
+    if (view !== 'ocr-processing') this.ocrGeneration++;
     this.view.set(view);
     // Wait until Angular renders the target view before moving keyboard focus.
     setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('h2[tabindex]')?.focus());
   }
   private resetEntry(): void {
     this.attempt = {};
+    this.activeOcrJob.set(null);
+    this.ocrHasSuggestions.set(false);
+    this.ocrSaveUncertain = false;
     this.form.reset();
     this.medicines.splice(0);
     this.medicines.push(medicine());
@@ -182,7 +243,14 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   }
 
   chooseOcrUpload(): void {
+    this.attempt = {};
+    this.activeOcrJob.set(null);
+    this.ocrHasSuggestions.set(false);
+    this.ocrSaveUncertain = false;
+    this.files.set([]);
+    this.releaseOriginalPreview();
     this.ocrError.set('');
+    this.error.set('');
     this.navigate('ocr-upload');
   }
 
@@ -193,6 +261,10 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
 
   backToOcrUpload(): void {
     this.ocrError.set('');
+    this.activeOcrJob.set(null);
+    this.attempt = {};
+    this.files.set([]);
+    this.releaseOriginalPreview();
     this.navigate('ocr-upload');
   }
 
@@ -227,6 +299,8 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     }
 
     this.files.set([file]);
+    this.attempt = {};
+    this.activeOcrJob.set(null);
     this.ocrError.set('');
     this.createOriginalPreview(file, file.type || expectedType);
   }
@@ -282,34 +356,20 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     this.error.set('');
     this.ocrError.set('');
     this.ocrInProgress.set(true);
-    this.navigate('ocr-processing');
+    const generation = this.beginOcrProcessing();
     try {
-      const result = await this.ocrProcessor.extract(file);
-      if (result.status === 'unreadable' || result.draft.medicines.length === 0) {
-        this.ocrError.set(
-          'We could not read printed English text from this file. Try a clearer copy or enter the details manually.',
-        );
-        this.navigate('ocr-error');
+      const job = await this.store.createOcrJob(file);
+      if (!this.isCurrentOcr(generation)) {
+        void this.load();
         return;
       }
-
-      this.form.reset({
-        prescribedOn: result.draft.prescribedOn,
-        prescriber: result.draft.prescriber,
-        confirmation: false,
-      });
-      this.medicines.splice(0);
-      for (const item of result.draft.medicines.slice(0, 20)) {
-        const group = medicine();
-        group.patchValue({ name: item.name, instructions: item.instructions });
-        this.medicines.push(group);
+      await this.finishOcrJob(job, generation);
+    } catch (error) {
+      if (!this.isCurrentOcr(generation)) {
+        void this.load();
+        return;
       }
-      this.entrySource.set('ocr');
-      this.navigate('ocr-review');
-    } catch {
-      this.ocrError.set(
-        'Prescription text extraction failed. Retry with the original file or enter the details manually.',
-      );
+      this.ocrError.set(this.ocrFailureMessage(error));
       this.navigate('ocr-error');
     } finally {
       this.ocrInProgress.set(false);
@@ -317,14 +377,213 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   }
 
   retryOcr(): Promise<void> {
+    const job = this.activeOcrJob();
+    if (job?.status === 'failed') return this.retryOcrJob(job);
     return this.startOcr();
   }
 
+  async openOcrJob(job: PrescriptionOcrJob): Promise<void> {
+    if (this.ocrInProgress()) return;
+    this.ocrInProgress.set(true);
+    this.ocrError.set('');
+    const generation = this.beginOcrProcessing();
+    try {
+      const latest = await this.store.getOcrJob(job.id);
+      if (!this.isCurrentOcr(generation)) return;
+      await this.finishOcrJob(latest, generation);
+    } catch (error) {
+      if (!this.isCurrentOcr(generation)) return;
+      this.activeOcrJob.set(job);
+      this.upsertOcrJob(job);
+      this.ocrError.set(this.ocrFailureMessage(error));
+      this.navigate('ocr-error');
+    } finally {
+      this.ocrInProgress.set(false);
+    }
+  }
+
+  private async retryOcrJob(job: PrescriptionOcrJob): Promise<void> {
+    if (this.ocrInProgress()) return;
+    this.activeOcrJob.set(job);
+    this.ocrInProgress.set(true);
+    this.ocrError.set('');
+    const generation = this.beginOcrProcessing();
+    try {
+      const queued = await this.store.retryOcrJob(job.id);
+      if (!this.isCurrentOcr(generation)) return;
+      await this.finishOcrJob(queued, generation);
+    } catch (error) {
+      if (!this.isCurrentOcr(generation)) return;
+      this.ocrError.set(this.ocrFailureMessage(error));
+      this.navigate('ocr-error');
+    } finally {
+      this.ocrInProgress.set(false);
+    }
+  }
+
+  retryListedOcrJob(job: PrescriptionOcrJob): Promise<void> {
+    return this.retryOcrJob(job);
+  }
+
+  private beginOcrProcessing(): number {
+    const generation = ++this.ocrGeneration;
+    this.view.set('ocr-processing');
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('h2[tabindex]')?.focus());
+    return generation;
+  }
+
+  private isCurrentOcr(generation: number): boolean {
+    return !this.destroyed && generation === this.ocrGeneration && this.view() === 'ocr-processing';
+  }
+
+  private async finishOcrJob(job: PrescriptionOcrJob, generation: number): Promise<void> {
+    this.activeOcrJob.set(job);
+    this.upsertOcrJob(job);
+    let latest = job;
+    if (latest.status === 'queued' || latest.status === 'processing') {
+      const polled = await this.waitForOcrJob(latest, generation);
+      if (!polled || !this.isCurrentOcr(generation)) return;
+      latest = polled;
+      this.activeOcrJob.set(latest);
+      this.upsertOcrJob(latest);
+    }
+
+    if (latest.status === 'ready_for_review') {
+      await this.prepareOcrReview(latest, generation);
+      return;
+    }
+    if (latest.status === 'failed') {
+      this.ocrError.set(
+        latest.attempt_count >= this.maxOcrAttempts
+          ? 'The OCR retry limit has been reached. Enter the details manually or upload a clearer copy.'
+          : 'The OCR service could not read this prescription. Retry the failed job or enter its details manually.',
+      );
+      try {
+        await this.loadOriginalForJob(latest, generation);
+      } catch {
+        // Manual entry can still use the retained document reference without a browser preview.
+      }
+      if (this.isCurrentOcr(generation)) this.navigate('ocr-error');
+      return;
+    }
+    if (latest.status === 'draft_created') {
+      const record = await this.store.getOcrResultDraft(latest);
+      if (!this.isCurrentOcr(generation)) return;
+      this.records.update((records) => [
+        record,
+        ...records.filter((item) => item.id !== record.id),
+      ]);
+      this.selected.set(record);
+      this.message.set(
+        'This reviewed prescription draft was already saved. Confirm it separately if you want to record it for personal use.',
+      );
+      this.navigate('detail');
+      return;
+    }
+
+    this.ocrError.set(
+      'The OCR job is still processing. Its latest status is saved; check it again from the prescription list.',
+    );
+    this.navigate('ocr-error');
+  }
+
+  private async waitForOcrJob(
+    initial: PrescriptionOcrJob,
+    generation: number,
+  ): Promise<PrescriptionOcrJob | null> {
+    let job = initial;
+    const deadline = Date.now() + 125_000;
+    while ((job.status === 'queued' || job.status === 'processing') && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (!this.isCurrentOcr(generation)) return null;
+      job = await this.store.getOcrJob(job.id);
+      if (!this.isCurrentOcr(generation)) return null;
+      this.activeOcrJob.set(job);
+      this.upsertOcrJob(job);
+    }
+    return job;
+  }
+
+  private async prepareOcrReview(job: PrescriptionOcrJob, generation: number): Promise<void> {
+    const original = await this.loadOriginalForJob(job, generation);
+    if (!original || !this.isCurrentOcr(generation)) return;
+    const fields = job.extracted_fields;
+    const items = fields?.items.slice(0, 20) ?? [];
+    this.ocrHasSuggestions.set(items.length > 0);
+    this.entrySource.set('ocr');
+    this.form.reset({
+      prescribedOn: fields?.starts_on ?? '',
+      endsOn: fields?.ends_on ?? '',
+      prescriber: fields?.claimed_prescriber ?? '',
+      confirmation: false,
+    });
+    this.medicines.splice(0);
+    for (const item of items) {
+      const group = medicine();
+      group.patchValue({
+        name: item.medicine_name_snapshot,
+        dose: item.dose_text ?? '',
+        frequency: item.frequency,
+        instructions: item.instructions ?? '',
+        route: item.route ?? '',
+        durationDays: item.duration_days === null ? '' : String(item.duration_days),
+        quantity: item.quantity === null ? '' : String(item.quantity),
+        quantityUnit: item.quantity_unit ?? '',
+        isPrn: item.is_prn,
+      });
+      this.medicines.push(group);
+    }
+    if (!items.length) this.medicines.push(medicine());
+    this.ocrSaveUncertain = false;
+    this.ocrError.set('');
+    this.navigate('ocr-review');
+  }
+
+  private async loadOriginalForJob(
+    job: PrescriptionOcrJob,
+    generation: number,
+  ): Promise<File | null> {
+    const original = await this.store.loadOcrOriginal(job.original_document_id);
+    if (!this.isCurrentOcr(generation)) return null;
+    this.files.set([original.file]);
+    this.createOriginalPreview(original.file, original.contentType);
+    return original.file;
+  }
+
+  private upsertOcrJob(job: PrescriptionOcrJob): void {
+    this.ocrJobs.update((jobs) => [job, ...jobs.filter((item) => item.id !== job.id)]);
+  }
+
+  private ocrFailureMessage(error: unknown): string {
+    if (this.isDenied(error)) {
+      return 'Access to this OCR job or original document is unavailable for the current patient account.';
+    }
+    if (error instanceof HttpErrorResponse && error.status === 404) {
+      return 'This OCR job or its original document is no longer available. Return to the prescription list and refresh.';
+    }
+    if (error instanceof HttpErrorResponse && error.status === 409) {
+      return 'This OCR job cannot be retried now or has reached its retry limit. You can enter the prescription manually.';
+    }
+    if (error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500)) {
+      return 'The OCR service or private document storage is temporarily unavailable. Retry later or enter the details manually.';
+    }
+    return 'The OCR workflow could not be completed. Check the job status or enter the details manually.';
+  }
+
   useManualEntry(): void {
+    const job = this.activeOcrJob();
+    if (job?.status === 'ready_for_review' && this.files().length > 0) {
+      this.entrySource.set('ocr');
+      this.ocrError.set('');
+      this.navigate('ocr-review');
+      return;
+    }
+    if (job) this.attempt.documentId = job.original_document_id;
     this.form.reset();
     this.medicines.splice(0);
     this.medicines.push(medicine());
     this.entrySource.set('manual');
+    this.ocrSaveUncertain = false;
     this.ocrError.set('');
     this.error.set('');
     this.navigate('form');
@@ -354,7 +613,10 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   }
   edit(): void {
     if (this.canEdit()) {
-      this.attempt = {};
+      this.attempt =
+        this.entrySource() === 'manual' && this.activeOcrJob()
+          ? { documentId: this.activeOcrJob()!.original_document_id }
+          : {};
       this.error.set('');
       this.navigate(this.entrySource() === 'ocr' ? 'ocr-review' : 'form');
     }
@@ -376,6 +638,7 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     return {
       prescribedOn: value.prescribedOn,
       prescriber: value.prescriber.trim(),
+      endsOn: value.endsOn || null,
       medicines: this.medicines
         .map((group) => group.getRawValue())
         .map((m) => ({
@@ -383,27 +646,63 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
           dose: m.dose.trim(),
           frequency: m.frequency.trim(),
           instructions: m.instructions.trim(),
+          route: m.route.trim() || null,
+          durationDays: m.durationDays ? Number(m.durationDays) : null,
+          quantity: m.quantity || null,
+          quantityUnit: m.quantityUnit || null,
+          isPrn: m.isPrn,
         })),
       evidence: [...this.files()],
     };
   }
   canEdit(): boolean {
-    return !this.saving() && !this.attempt.draftId && !this.attempt.createUncertain;
+    return (
+      !this.saving() &&
+      !this.attempt.draftId &&
+      !this.attempt.createUncertain &&
+      !this.ocrSaveUncertain
+    );
   }
 
   async save(): Promise<void> {
     if (this.saving() || this.view() !== 'review' || !this.valid) return;
     const draft = this.draft();
+    if (this.entrySource() === 'ocr') {
+      const job = this.activeOcrJob();
+      if (!job) {
+        this.error.set(
+          'The OCR job is unavailable. Return to the prescription list and refresh it.',
+        );
+        return;
+      }
+      await this.submit(
+        async () => {
+          const result = await this.store.createOcrDraft(job.id, draft);
+          this.upsertOcrJob(result.job);
+          return result.record;
+        },
+        'Saved as a patient-added draft. It is not confirmed or clinically verified; review it and use the separate confirmation action if needed.',
+        true,
+      );
+      return;
+    }
     await this.submit(() => this.store.add(draft, this.attempt));
   }
 
   async confirmSaved(): Promise<void> {
     const record = this.selected();
     if (this.saving() || this.view() !== 'detail' || record?.status !== 'draft') return;
-    await this.submit(() => this.store.confirm(record.id));
+    await this.submit(
+      () => this.store.confirm(record.id),
+      'Confirmed for personal use. This prescription remains not clinically verified.',
+    );
   }
 
-  private async submit(save: () => Promise<PatientPrescription>): Promise<void> {
+  private async submit(
+    save: () => Promise<PatientPrescription>,
+    successMessage = 'Saved for personal use. This prescription is not clinically verified.',
+    ocrDraftSave = false,
+  ): Promise<void> {
     const finish = this.tasks.add();
     this.saving.set(true);
     this.error.set('');
@@ -414,17 +713,25 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
         ...records.filter((item) => item.id !== record.id),
       ]);
       this.selected.set(record);
-      this.message.set('Saved for personal use. This prescription is not clinically verified.');
+      this.message.set(successMessage);
       this.releaseOriginalPreview();
       this.files.set([]);
+      this.ocrSaveUncertain = false;
       this.navigate('detail');
     } catch (error) {
+      const uncertainOcrSave =
+        ocrDraftSave &&
+        error instanceof HttpErrorResponse &&
+        (!error.status || error.status >= 500);
+      this.ocrSaveUncertain = uncertainOcrSave;
       this.error.set(
         this.isDenied(error)
           ? 'Access unavailable. Sign in with the patient account that owns this prescription.'
-          : this.attempt.createUncertain
-            ? 'Saving could not be confirmed. Return to the list and check for a saved draft before adding another.'
-            : 'Unable to confirm the prescription. Your entries are still available. Please try again.',
+          : uncertainOcrSave
+            ? 'The server response did not confirm whether this draft was saved. Your reviewed values are locked; return to the OCR jobs list and check the job before retrying.'
+            : this.attempt.createUncertain
+              ? 'Saving could not be confirmed. Return to the list and check for a saved draft before adding another.'
+              : 'Unable to save the prescription. Your entries are still available. Please try again.',
       );
     } finally {
       this.saving.set(false);

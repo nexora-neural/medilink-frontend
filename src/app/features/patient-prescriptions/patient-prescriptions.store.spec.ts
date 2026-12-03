@@ -5,6 +5,7 @@ import { ActiveRoleService } from '../../core/context/active-role.service';
 import {
   PatientPrescriptionsStore,
   PrescriptionDraft,
+  PrescriptionOcrJob,
   SaveAttempt,
 } from './patient-prescriptions.store';
 
@@ -43,7 +44,54 @@ describe('Patient prescription API workflow', () => {
     ],
     reviews: [],
   };
-  const auth = { getAuthorized: vi.fn(), postAuthorized: vi.fn(), postAuthorizedForm: vi.fn() };
+  const ocrJob: PrescriptionOcrJob = {
+    id: 'ocr-job',
+    patient_user_id: patient,
+    original_document_id: 'ocr-document',
+    status: 'ready_for_review',
+    extracted_fields: {
+      claimed_prescriber: 'Example doctor',
+      starts_on: '2026-01-01',
+      ends_on: null,
+      items: [
+        {
+          medicine_id: null,
+          medicine_name_snapshot: 'Sample tablet',
+          dose_text: null,
+          route: null,
+          frequency: 'Daily',
+          duration_days: null,
+          instructions: null,
+          quantity: null,
+          quantity_unit: null,
+          is_prn: false,
+        },
+      ],
+    },
+    attempt_count: 1,
+    error_code: null,
+    resulting_prescription_id: null,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  };
+  const ocrDraftResponse = {
+    job: { ...ocrJob, status: 'draft_created' as const, resulting_prescription_id: id },
+    prescription: {
+      ...saved,
+      prescription: {
+        ...saved.prescription,
+        id,
+        status: 'draft',
+        original_document_id: 'ocr-document',
+      },
+    },
+  };
+  const auth = {
+    getAuthorized: vi.fn(),
+    getAuthorizedBlobResponse: vi.fn(),
+    postAuthorized: vi.fn(),
+    postAuthorizedForm: vi.fn(),
+  };
 
   function configureStore() {
     TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: auth }] });
@@ -222,6 +270,182 @@ describe('Patient prescription API workflow', () => {
     expect(records).toEqual([
       expect.objectContaining({ id, medicines: [medicine], evidenceId: 'doc' }),
     ]);
+  });
+
+  it('persists OCR upload and job idempotency across an uncertain job-creation response', async () => {
+    auth.postAuthorizedForm.mockResolvedValue({ id: 'ocr-document' });
+    auth.postAuthorized
+      .mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }))
+      .mockResolvedValueOnce(ocrJob);
+    const store = TestBed.inject(PatientPrescriptionsStore);
+    const firstFile = new File(['synthetic printed prescription'], 'original.pdf', {
+      type: 'application/pdf',
+      lastModified: 1,
+    });
+    await expect(store.createOcrJob(firstFile)).rejects.toMatchObject({ status: 0 });
+
+    const reselectedFile = new File(['synthetic printed prescription'], 'original.pdf', {
+      type: 'application/pdf',
+      lastModified: 2,
+    });
+    await expect(store.createOcrJob(reselectedFile)).resolves.toEqual(ocrJob);
+
+    expect(auth.postAuthorizedForm).toHaveBeenCalledOnce();
+    expect(auth.postAuthorizedForm).toHaveBeenCalledWith(
+      'patients/self/documents',
+      expect.any(FormData),
+    );
+    expect(auth.postAuthorizedForm.mock.calls[0][1].get('document_type')).toBe('prescription');
+    expect(auth.postAuthorized).toHaveBeenNthCalledWith(
+      1,
+      'patients/self/prescription-ocr-jobs',
+      { original_document_id: 'ocr-document' },
+      { 'Idempotency-Key': expect.stringMatching(/^ml175-ocr-job-v1:/) },
+    );
+    expect(auth.postAuthorized.mock.calls[0][2]).toEqual(auth.postAuthorized.mock.calls[1][2]);
+  });
+
+  it('lists all saved OCR jobs with pagination and filters any unexpected foreign rows', async () => {
+    auth.getAuthorized
+      .mockResolvedValueOnce({
+        items: [ocrJob, { ...ocrJob, id: 'foreign-job', patient_user_id: 'another-patient' }],
+        page: 1,
+        page_size: 2,
+        total: 3,
+      })
+      .mockResolvedValueOnce({
+        items: [{ ...ocrJob, id: 'second-job' }],
+        page: 2,
+        page_size: 2,
+        total: 3,
+      });
+
+    const jobs = await TestBed.inject(PatientPrescriptionsStore).listOcrJobs();
+    expect(auth.getAuthorized).toHaveBeenNthCalledWith(
+      1,
+      'patients/self/prescription-ocr-jobs?page=1&page_size=100',
+    );
+    expect(auth.getAuthorized).toHaveBeenNthCalledWith(
+      2,
+      'patients/self/prescription-ocr-jobs?page=2&page_size=100',
+    );
+    expect(jobs.map((job) => job.id)).toEqual(['ocr-job', 'second-job']);
+  });
+
+  it('retries a failed job by reusing its job and original file', async () => {
+    const queued = { ...ocrJob, status: 'queued' as const, attempt_count: 2 };
+    auth.postAuthorized.mockResolvedValue(queued);
+
+    await expect(TestBed.inject(PatientPrescriptionsStore).retryOcrJob(ocrJob.id)).resolves.toEqual(
+      queued,
+    );
+    expect(auth.postAuthorized).toHaveBeenCalledWith('prescription-ocr-jobs/ocr-job/retry', {
+      reason: 'Patient requested another OCR attempt after reviewing the previous failure.',
+    });
+    expect(auth.postAuthorizedForm).not.toHaveBeenCalled();
+  });
+
+  it('downloads only supported private original types for owner preview', async () => {
+    auth.getAuthorizedBlobResponse.mockResolvedValue({
+      blob: new Blob(['synthetic prescription'], { type: 'application/pdf' }),
+      contentType: 'application/pdf; charset=binary',
+      contentDisposition: 'attachment; filename=\"patient-private.pdf\"',
+    });
+
+    const original =
+      await TestBed.inject(PatientPrescriptionsStore).loadOcrOriginal('ocr-document');
+    expect(auth.getAuthorizedBlobResponse).toHaveBeenCalledWith('documents/ocr-document/content');
+    expect(original.contentType).toBe('application/pdf');
+    expect(original.file.name).toBe('prescription-original.pdf');
+
+    auth.getAuthorizedBlobResponse.mockResolvedValueOnce({
+      blob: new Blob(['not an image'], { type: 'text/html' }),
+      contentType: 'text/html',
+      contentDisposition: null,
+    });
+    await expect(
+      TestBed.inject(PatientPrescriptionsStore).loadOcrOriginal('ocr-document'),
+    ).rejects.toThrow('could not be previewed securely');
+  });
+
+  it('creates a reviewed OCR draft with full corrected fields and never confirms it automatically', async () => {
+    auth.getAuthorized.mockResolvedValue(ocrJob);
+    auth.postAuthorized.mockResolvedValue(ocrDraftResponse);
+    const reviewed: PrescriptionDraft = {
+      ...draft,
+      endsOn: '2026-02-01',
+      medicines: [
+        {
+          name: 'Sample tablet',
+          dose: '1 tablet',
+          frequency: 'Daily',
+          instructions: 'Take with water',
+          route: 'oral',
+          durationDays: 7,
+          quantity: '14',
+          quantityUnit: 'tablet',
+          isPrn: true,
+        },
+      ],
+    };
+
+    const result = await TestBed.inject(PatientPrescriptionsStore).createOcrDraft(
+      ocrJob.id,
+      reviewed,
+    );
+
+    expect(auth.getAuthorized).toHaveBeenCalledWith('prescription-ocr-jobs/ocr-job');
+    expect(auth.postAuthorized).toHaveBeenCalledWith(
+      'patients/self/prescription-ocr-jobs/ocr-job/draft',
+      {
+        claimed_prescriber: 'Example doctor',
+        starts_on: '2026-01-01',
+        ends_on: '2026-02-01',
+        items: [
+          {
+            medicine_id: null,
+            medicine_name_snapshot: 'Sample tablet',
+            dose_text: '1 tablet',
+            route: 'oral',
+            frequency: 'Daily',
+            duration_days: 7,
+            instructions: 'Take with water',
+            quantity: 14,
+            quantity_unit: 'tablet',
+            is_prn: true,
+          },
+        ],
+      },
+      { 'Idempotency-Key': expect.stringMatching(/^ml175-reviewed-draft-v1:/) },
+    );
+    expect(result).toMatchObject({
+      job: { status: 'draft_created' },
+      record: {
+        id,
+        status: 'draft',
+        source: 'Patient-added',
+        verification: 'Not clinically verified',
+        evidenceId: 'ocr-document',
+      },
+    });
+    expect(auth.postAuthorized.mock.calls.map(([path]) => path)).toEqual([
+      'patients/self/prescription-ocr-jobs/ocr-job/draft',
+    ]);
+  });
+
+  it('reuses the same reviewed-draft key after an uncertain response', async () => {
+    auth.getAuthorized.mockResolvedValue(ocrJob);
+    auth.postAuthorized
+      .mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }))
+      .mockResolvedValueOnce(ocrDraftResponse);
+    const store = TestBed.inject(PatientPrescriptionsStore);
+
+    await expect(store.createOcrDraft(ocrJob.id, draft)).rejects.toMatchObject({ status: 0 });
+    await expect(store.createOcrDraft(ocrJob.id, draft)).resolves.toMatchObject({
+      job: { status: 'draft_created' },
+    });
+
+    expect(auth.postAuthorized.mock.calls[0][2]).toEqual(auth.postAuthorized.mock.calls[1][2]);
   });
 
   it('blocks API calls without a Patient role', async () => {
