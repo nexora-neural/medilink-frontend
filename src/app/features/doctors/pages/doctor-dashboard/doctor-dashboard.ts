@@ -41,6 +41,7 @@ export class DoctorDashboard {
   private readonly roles = inject(ActiveRoleService);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly revision = signal(0);
+  readonly hasLoaded = signal(false);
   private readonly request = computed(() => ({
     account:
       this.roles.activeRole() === 'Doctor' && this.roles.roles().includes('Doctor')
@@ -85,6 +86,7 @@ export class DoctorDashboard {
             this.refresh();
             return;
           }
+          this.hasLoaded.set(true);
           this.result.set({
             request,
             value: { status: data.patients.length ? 'ready' : 'empty', data },
@@ -99,7 +101,10 @@ export class DoctorDashboard {
           }
         },
         (error: unknown) => {
-          if (current()) this.result.set({ request, value: this.failure(error) });
+          if (current()) {
+            this.hasLoaded.set(true);
+            this.result.set({ request, value: this.failure(error) });
+          }
         },
       );
     });
@@ -112,6 +117,11 @@ export class DoctorDashboard {
   refresh(): void {
     this.result.set(null);
     this.revision.update((value) => value + 1);
+  }
+
+  retryFromStatus(heading: HTMLHeadingElement): void {
+    heading.focus();
+    this.refresh();
   }
 
   private failure(error: unknown): Result {

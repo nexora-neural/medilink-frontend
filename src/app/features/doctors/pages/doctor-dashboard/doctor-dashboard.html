@@ -2,28 +2,34 @@
   <header class="heading">
     <div>
       <p class="eyebrow">YOUR WORKSPACE</p>
-      <h1 id="doctor-dashboard-heading">Welcome, {{ doctorName() }}</h1>
+      <h1 #dashboardHeading id="doctor-dashboard-heading" tabindex="-1">Welcome, {{ doctorName() }}</h1>
       <p class="subheading">Your patient care overview.</p>
     </div>
-    @if (state() === 'ready' || state() === 'empty') {
+    @if (hasLoaded() && (state() === 'ready' || state() === 'empty' || state() === 'loading')) {
       <div class="dashboard-actions">
         <button
           type="button"
-          class="refresh-button"
+          class="outline-button refresh-button"
           [attr.aria-disabled]="state() === 'loading'"
           [attr.aria-busy]="state() === 'loading'"
           (click)="state() !== 'loading' && refresh()"
         >
-          {{ state() === 'loading' ? 'Refreshing dashboard...' : 'Refresh dashboard' }}
+          {{ state() === 'loading' ? 'Loading dashboard...' : 'Refresh dashboard' }}
         </button>
-        <a class="qr-button" routerLink="/workspace/doctor/qr">
-          <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> My QR code
-        </a>
+        @if (state() === 'ready' || state() === 'empty') {
+          <a class="qr-button" routerLink="/workspace/doctor/qr">
+            <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> My QR code
+          </a>
+        }
       </div>
     }
   </header>
   @if (state() === 'error' || state() === 'denied' || state() === 'expired') {
-    <app-dashboard-status-panel [status]="state()" [message]="message()" (retryRequested)="refresh()" />
+    <app-dashboard-status-panel
+      [status]="state()"
+      [message]="message()"
+      (retryRequested)="retryFromStatus(dashboardHeading)"
+    />
   } @else {
     <app-dashboard-summary-cards [summary]="summary()" [loading]="state() === 'loading'" />
     <div class="dashboard-grid">

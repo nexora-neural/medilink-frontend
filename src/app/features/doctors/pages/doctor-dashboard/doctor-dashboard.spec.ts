@@ -59,6 +59,74 @@ describe('DoctorDashboard live integration', () => {
     expect(fixture.nativeElement.textContent).toContain('No patients with active access');
     expect(load).toHaveBeenCalledTimes(2);
   });
+  it('keeps keyboard focus on the styled refresh button while a refresh is pending', async () => {
+    let resolve!: (value: DoctorDashboardData) => void;
+    const load = vi
+      .fn<DoctorDashboardApi['load']>()
+      .mockResolvedValueOnce(data)
+      .mockImplementationOnce(
+        () =>
+          new Promise<DoctorDashboardData>((done) => {
+            resolve = done;
+          }),
+      );
+    const { fixture } = await setup(load);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const button = fixture.nativeElement.querySelector(
+      'button.refresh-button',
+    ) as HTMLButtonElement;
+    button.focus();
+    button.click();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('button.refresh-button')).toBe(button);
+    expect(document.activeElement).toBe(button);
+    expect(button.classList.contains('outline-button')).toBe(true);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(button.textContent).toContain('Loading dashboard...');
+
+    button.click();
+    expect(load).toHaveBeenCalledTimes(2);
+    resolve(data);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(button);
+    expect(button.textContent).toContain('Refresh dashboard');
+  });
+  it('moves focus to the dashboard heading when retrying from an error panel', async () => {
+    let resolve!: (value: DoctorDashboardData) => void;
+    const load = vi
+      .fn<DoctorDashboardApi['load']>()
+      .mockRejectedValueOnce({ status: 503 })
+      .mockImplementationOnce(
+        () =>
+          new Promise<DoctorDashboardData>((done) => {
+            resolve = done;
+          }),
+      );
+    const { fixture } = await setup(load);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const retry = fixture.nativeElement.querySelector(
+      'app-dashboard-status-panel button',
+    ) as HTMLButtonElement;
+    const heading = fixture.nativeElement.querySelector(
+      '#doctor-dashboard-heading',
+    ) as HTMLHeadingElement;
+    retry.focus();
+    retry.click();
+    fixture.detectChanges();
+
+    expect(document.activeElement).toBe(heading);
+    expect(fixture.nativeElement.querySelector('app-dashboard-status-panel')).toBeNull();
+    expect(fixture.nativeElement.querySelector('button.refresh-button')).not.toBeNull();
+    resolve(data);
+    await fixture.whenStable();
+  });
   for (const [status, expected] of [
     [401, 'Session expired'],
     [403, 'Permission denied'],
