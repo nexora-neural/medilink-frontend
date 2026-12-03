@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { computed, signal } from '@angular/core';
 
 import { PatientMeasurements } from './patient-measurements';
@@ -96,6 +97,7 @@ describe('PatientMeasurements API integration', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PatientMeasurements],
+      providers: [provideRouter([])],
     })
       .overrideComponent(PatientMeasurements, {
         set: {

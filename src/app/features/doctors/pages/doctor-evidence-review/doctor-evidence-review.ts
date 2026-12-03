@@ -167,7 +167,13 @@ export class DoctorEvidenceReview {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'prescription-evidence';
+      const contentType = blob.type.split(';', 1)[0].trim().toLowerCase();
+      const extensions: Record<string, string> = {
+        'application/pdf': 'pdf',
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+      };
+      link.download = `prescription-evidence.${extensions[contentType] ?? 'bin'}`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {

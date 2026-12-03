@@ -1,11 +1,19 @@
-export type DashboardStatus = 'loading' | 'ready' | 'empty' | 'error';
+export type DashboardStatus = 'loading' | 'ready' | 'empty' | 'denied' | 'expired' | 'error';
 
-// Synthetic frontend-preview types only. API contracts belong to ML-241.
+export type VerificationLabel =
+  | 'Verified'
+  | 'Pending'
+  | 'Not submitted'
+  | 'Rejected'
+  | 'More information required'
+  | 'Suspended'
+  | 'Unknown';
+
 export interface DoctorDashboardSummary {
   patientsWithAccess: number;
   patientRecords: number;
   reviewNeeded: number;
-  verification: 'Verified' | 'Pending' | 'Not verified';
+  verification: VerificationLabel;
 }
 
 export interface DoctorPatient {
@@ -14,6 +22,7 @@ export interface DoctorPatient {
   initials: string;
   detail: string;
   accessLabel: string;
+  route: string;
 }
 
 export interface DoctorActivity {
@@ -21,5 +30,14 @@ export interface DoctorActivity {
   icon: string;
   title: string;
   detail: string;
-  route: string;
+  route: string | null;
+  timestamp: string;
+}
+
+export interface DoctorDashboardData {
+  doctorName: string;
+  summary: DoctorDashboardSummary;
+  patients: DoctorPatient[];
+  activities: DoctorActivity[];
+  expiresAt: number | null;
 }

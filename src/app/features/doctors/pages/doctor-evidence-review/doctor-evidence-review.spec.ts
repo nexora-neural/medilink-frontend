@@ -9,6 +9,7 @@ import { DoctorEvidenceReview } from './doctor-evidence-review';
 
 describe('Doctor evidence review', () => {
   const api = { get: vi.fn(), reviewEvidence: vi.fn() };
+  const auth = { getAuthorizedBlob: vi.fn() };
   const record = {
     prescription: {
       id: 'evidence',
@@ -42,7 +43,7 @@ describe('Doctor evidence review', () => {
             ),
           },
         },
-        { provide: AuthService, useValue: {} },
+        { provide: AuthService, useValue: auth },
         { provide: PrescriptionApiService, useValue: api },
       ],
     });
@@ -106,5 +107,68 @@ describe('Doctor evidence review', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.state()).toBe('denied');
     expect(fixture.componentInstance.record()).toBeNull();
+  });
+  it.each([
+    ['application/pdf', 'pdf'],
+    ['image/jpeg', 'jpg'],
+    ['image/png', 'png'],
+    ['application/pdf; charset=binary', 'pdf'],
+    ['application/octet-stream', 'bin'],
+  ])('downloads %s evidence with the %s extension', async (type, extension) => {
+    api.get.mockResolvedValue({
+      ...record,
+      prescription: { ...record.prescription, original_document_id: 'document/176' },
+    });
+    auth.getAuthorizedBlob.mockResolvedValue(new Blob(['evidence bytes'], { type }));
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:evidence-176');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      expect(this.download).toBe(`prescription-evidence.${extension}`);
+      expect(this.href).toBe('blob:evidence-176');
+    });
+    try {
+      const fixture = await open();
+      vi.useFakeTimers();
+      await fixture.componentInstance.downloadEvidence();
+      expect(auth.getAuthorizedBlob).toHaveBeenCalledWith('documents/document%2F176/content');
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(fixture.componentInstance.downloading()).toBe(false);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(revoke).toHaveBeenCalledWith('blob:evidence-176');
+    } finally {
+      vi.useRealTimers();
+      create.mockRestore();
+      revoke.mockRestore();
+      click.mockRestore();
+    }
+  });
+
+  it('does not download evidence after the doctor loses access while a request is pending', async () => {
+    api.get.mockResolvedValue({
+      ...record,
+      prescription: { ...record.prescription, original_document_id: 'document' },
+    });
+    let resolve!: (value: Blob) => void;
+    auth.getAuthorizedBlob.mockImplementation(
+      () =>
+        new Promise((r) => {
+          resolve = r;
+        }),
+    );
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    try {
+      const fixture = await open();
+      const pending = fixture.componentInstance.downloadEvidence();
+      TestBed.inject(ActiveRoleService).clear();
+      fixture.detectChanges();
+      resolve(new Blob(['pdf'], { type: 'application/pdf' }));
+      await pending;
+      expect(click).not.toHaveBeenCalled();
+    } finally {
+      click.mockRestore();
+    }
   });
 });

@@ -5,7 +5,7 @@
       <p>Patients who have shared access with you</p>
     </div>
     <a routerLink="/workspace/doctor/patients" class="view-all"
-      >View all <span aria-hidden="true">→</span></a
+    >View all <span aria-hidden="true">→</span></a
     >
   </div>
   @if (loading()) {
@@ -20,14 +20,14 @@
       @for (patient of patients(); track patient.id) {
         <li>
           <a
-            [routerLink]="['/workspace/doctor/patients', patient.id]"
+            [routerLink]="patient.route"
             class="patient-row"
-            [attr.aria-label]="'Open patient records for ' + patient.name"
+            [attr.aria-label]="'Open patient access for ' + patient.name"
           >
             <span class="avatar">{{ patient.initials }}</span>
             <span class="patient-info"
-              ><strong>{{ patient.name }}</strong
-              ><small>{{ patient.id }} · {{ patient.detail }}</small></span
+            ><strong>{{ patient.name }}</strong
+            ><small>{{ patient.detail }}</small></span
             >
             <span class="access-pill">{{ patient.accessLabel }}</span>
             <span class="material-symbols-outlined arrow" aria-hidden="true">north_east</span>

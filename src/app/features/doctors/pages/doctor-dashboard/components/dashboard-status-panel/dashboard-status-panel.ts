@@ -1,11 +1,15 @@
-import { Component, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { DashboardStatus } from '../../models/doctor-dashboard.models';
 
 @Component({
   selector: 'app-dashboard-status-panel',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './dashboard-status-panel.html',
   styleUrl: './dashboard-status-panel.scss',
 })
 export class DashboardStatusPanel {
+  readonly status = input<DashboardStatus>('error');
+  readonly message = input('');
   readonly retryRequested = output<void>();
 }

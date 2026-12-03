@@ -1,4 +1,3 @@
-
 <div class="page">
   <header class="heading">
     <div>
@@ -8,66 +7,41 @@
     </div>
   </header>
 
-  <div class="preview" role="note">
-    <strong>Frontend preview:</strong>
-    These are example medications. Responses are kept only while this page is open
-    and are not saved to your medical record.
+  <div class="actions">
+    <button
+      type="button"
+      class="secondary"
+      [disabled]="saving || opening || state === 'loading'"
+      (click)="load()"
+    >
+      Refresh responses
+    </button>
   </div>
-
-  <section class="preview-controls" aria-label="Preview display states">
-    <span>Preview state:</span>
-
-    <button
-      type="button"
-      class="secondary"
-      [attr.aria-pressed]="state === 'ready'"
-      (click)="showState('ready')"
-    >
-      Ready
-    </button>
-
-    <button
-      type="button"
-      class="secondary"
-      [attr.aria-pressed]="state === 'loading'"
-      (click)="showState('loading')"
-    >
-      Loading
-    </button>
-
-    <button
-      type="button"
-      class="secondary"
-      [attr.aria-pressed]="state === 'empty'"
-      (click)="showState('empty')"
-    >
-      Empty
-    </button>
-
-    <button
-      type="button"
-      class="secondary"
-      [attr.aria-pressed]="state === 'error'"
-      (click)="showState('error')"
-    >
-      Error
-    </button>
-  </section>
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+  @if (opening) {
+    <p role="status">Loading response history…</p>
+  }
+  @if (mustRefresh) {
+    <p role="status">Refresh responses before continuing.</p>
+  }
 
   @if (state === 'loading') {
-    <div class="panel" role="status">
-      Loading medication responses…
-    </div>
+    <div class="panel" role="status">Loading medication responses…</div>
   } @else if (state === 'error') {
     <div class="panel" role="alert">
-      <h2>Unable to load responses</h2>
+      <h2>{{ denied ? 'Patient access required' : 'Unable to load responses' }}</h2>
       <p>Please try again.</p>
       <button type="button" (click)="retry()">Try again</button>
     </div>
   } @else if (state === 'empty') {
     <div class="panel">
       <h2>No medications scheduled</h2>
-      <p>Your scheduled medications will appear here.</p>
+      <p>
+        Your scheduled medications will appear here after you confirm a reminder schedule and the
+        worker prepares the doses.
+      </p>
     </div>
   } @else if (view === 'schedule') {
     <section class="stats" aria-label="Response summary">
@@ -83,15 +57,13 @@
 
       <div>
         <span>Awaiting response</span>
-        <strong>{{ occurrences.length - reportedCount }}</strong>
+        <strong>{{ awaitingCount }}</strong>
       </div>
     </section>
 
     <section class="panel">
       <h2 #scheduleHeading tabindex="-1">Medication schedule</h2>
-      <p class="muted">
-        Choose an occurrence to record or review a response.
-      </p>
+      <p class="muted">Choose an occurrence to record or review a response.</p>
 
       @if (!occurrences.length) {
         <p>No medications scheduled.</p>
@@ -102,16 +74,16 @@
           <article class="card">
             <div class="card-top">
               <div>
-                <h3>{{ item.medicine }}</h3>
-                <p>{{ item.dose }}</p>
+                <h3>{{ item.medicineName }}</h3>
+                <p>{{ item.dosage }}</p>
               </div>
 
               <span class="badge">
-                {{ item.versions[0]?.choice || 'Awaiting response' }}
+                {{ item.versions[0]?.response || item.status }}
               </span>
             </div>
 
-            <p class="scheduled">Scheduled: {{ item.scheduled }}</p>
+            <p class="scheduled">Scheduled: {{ item.scheduledFor | date: 'medium' }}</p>
 
             <div class="actions">
               <button
@@ -119,9 +91,10 @@
                 [attr.data-occurrence]="item.id"
                 data-action="response"
                 type="button"
+                [disabled]="saving || opening || mustRefresh || !canRespond(item)"
                 (click)="start(item)"
               >
-                {{ item.versions.length ? 'Correct response' : 'Record response' }}
+                {{ hasResponse(item) ? 'Correct response' : 'Record response' }}
               </button>
 
               <button
@@ -130,6 +103,7 @@
                 data-action="history"
                 type="button"
                 class="secondary"
+                [disabled]="saving || opening || mustRefresh"
                 (click)="history(item)"
               >
                 Response history
@@ -140,8 +114,13 @@
       </div>
     </section>
   } @else if (view === 'form' && selected) {
-    <button type="button" class="back" (click)="back()">
-      ← Back to schedule
+    <button
+      type="button"
+      class="back"
+      [disabled]="saving || opening || mustRefresh"
+      (click)="back()"
+    >
+      &larr; Back to schedule
     </button>
 
     <section class="panel form-panel">
@@ -150,25 +129,27 @@
       </h2>
 
       <p>
-        {{ selected.medicine }} · {{ selected.dose }} · {{ selected.scheduled }}
+        {{ selected.medicineName }} &middot; {{ selected.dosage }} &middot;
+        {{ selected.scheduledFor | date: 'medium' }}
       </p>
 
       <p class="muted">
-        For a late report, enter the date and time the dose was taken or skipped.
+        For Taken, enter when you took the dose, including late reports. Skipped has no reported
+        taken time.
       </p>
 
       <form (ngSubmit)="save()" novalidate>
-        <fieldset>
+        <fieldset [disabled]="saving || mustRefresh">
           <legend>Response <span aria-hidden="true">*</span></legend>
 
           <div class="choices">
             <label>
-              <input type="radio" name="choice" [(ngModel)]="choice" value="Taken">
+              <input type="radio" name="choice" [(ngModel)]="choice" value="taken" />
               Taken
             </label>
 
             <label>
-              <input type="radio" name="choice" [(ngModel)]="choice" value="Skipped">
+              <input type="radio" name="choice" [(ngModel)]="choice" value="skipped" />
               Skipped
             </label>
           </div>
@@ -178,75 +159,80 @@
           }
         </fieldset>
 
-        <label for="reported">
-          Reported date and time <span aria-hidden="true">*</span>
-        </label>
+        @if (choice === 'taken') {
+          <label for="reported">
+            Reported taken date and time <span aria-hidden="true">*</span>
+          </label>
 
-        <input
-          id="reported"
-          type="datetime-local"
-          name="reportedAt"
-          [(ngModel)]="reportedAt"
-          required
-          aria-describedby="time-help"
-        >
+          <input
+            id="reported"
+            type="datetime-local"
+            name="reportedAt"
+            [(ngModel)]="reportedAt"
+            [disabled]="saving || mustRefresh"
+            required
+            aria-describedby="time-help"
+          />
 
-        <small id="time-help">
-          When you took or skipped this dose, in your local time.
-        </small>
+          <small id="time-help"> When you took this dose, in your local time. </small>
 
-        @if (submitted && (!reportedAt || invalidDateMarker())) {
-          <p class="error" role="alert">
-            Enter a valid date and time that is not in the future.
-          </p>
+          @if (submitted && (!reportedAt || invalidDateMarker())) {
+            <p class="error" role="alert">Enter a valid date and time that is not in the future.</p>
+          }
         }
 
         @if (current) {
-          <label for="reason">
-            Reason for correction <span aria-hidden="true">*</span>
-          </label>
+          <label for="reason"> Reason for correction <span aria-hidden="true">*</span> </label>
 
           <textarea
             id="reason"
             name="reason"
             [(ngModel)]="reason"
+            [disabled]="saving || mustRefresh"
             rows="3"
             maxlength="1000"
             required
           ></textarea>
 
           @if (submitted && !reason.trim()) {
-            <p class="error" role="alert">
-              Enter a reason for the correction.
-            </p>
+            <p class="error" role="alert">Enter a reason for the correction.</p>
           }
 
-          <p class="muted">
-            The previous response remains in the history.
-          </p>
+          <p class="muted">The previous response remains in the history.</p>
         }
 
         <div class="actions">
-          <button type="submit">
-            {{ current ? 'Save correction' : 'Save response' }}
+          <button type="submit" [disabled]="saving || mustRefresh">
+            {{ saving ? 'Saving…' : current ? 'Save correction' : 'Save response' }}
           </button>
 
-          <button type="button" class="secondary" (click)="back()">
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="saving || opening || mustRefresh"
+            (click)="back()"
+          >
             Cancel
           </button>
         </div>
       </form>
     </section>
   } @else if (view === 'history' && selected) {
-    <button type="button" class="back" (click)="back()">
-      ← Back to schedule
+    <button
+      type="button"
+      class="back"
+      [disabled]="saving || opening || mustRefresh"
+      (click)="back()"
+    >
+      &larr; Back to schedule
     </button>
 
     <section class="panel">
       <h2 #viewHeading tabindex="-1">Response history</h2>
 
       <p>
-        {{ selected.medicine }} · {{ selected.dose }} · {{ selected.scheduled }}
+        {{ selected.medicineName }} &middot; {{ selected.dosage }} &middot;
+        {{ selected.scheduledFor | date: 'medium' }}
       </p>
 
       @if (notice) {
@@ -258,16 +244,20 @@
           <h3>No responses yet</h3>
           <p>Record a response to see its history here.</p>
 
-          <button type="button" (click)="start(selected)">
+          <button
+            type="button"
+            [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
+            (click)="start(selected)"
+          >
             Record response
           </button>
         </div>
       } @else {
         <div class="history">
-          @for (version of selected.versions; track $index) {
+          @for (version of selected.versions; track version.id) {
             <article class="history-item">
               <div class="card-top">
-                <h3>{{ version.choice }}</h3>
+                <h3>{{ version.response }}</h3>
                 <span class="badge">
                   {{ $index === 0 ? 'Current' : 'Previous' }}
                 </span>
@@ -276,18 +266,24 @@
               <dl>
                 <div>
                   <dt>Reported time</dt>
-                  <dd>{{ version.reportedAt | date: 'medium' }}</dd>
+                  <dd>
+                    {{
+                      version.reported_taken_at
+                        ? (version.reported_taken_at | date: 'medium')
+                        : 'Not applicable (Skipped)'
+                    }}
+                  </dd>
                 </div>
 
                 <div>
                   <dt>Entry time</dt>
-                  <dd>{{ version.enteredAt | date: 'medium' }}</dd>
+                  <dd>{{ version.recorded_at | date: 'medium' }}</dd>
                 </div>
 
-                @if (version.reason) {
+                @if (version.correction_reason) {
                   <div>
                     <dt>Correction reason</dt>
-                    <dd>{{ version.reason }}</dd>
+                    <dd>{{ version.correction_reason }}</dd>
                   </div>
                 }
               </dl>
@@ -295,7 +291,11 @@
           }
         </div>
 
-        <button type="button" (click)="start(selected)">
+        <button
+          type="button"
+          [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
+          (click)="start(selected)"
+        >
           Correct current response
         </button>
       }
@@ -307,5 +307,7 @@
   </p>
 
   <!-- Dose reminders and snooze functionality -->
-  <app-dose-occurrences></app-dose-occurrences>
+  @if (!denied && (state === 'ready' || state === 'empty')) {
+    <app-dose-occurrences></app-dose-occurrences>
+  }
 </div>

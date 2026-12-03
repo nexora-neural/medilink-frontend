@@ -11,6 +11,10 @@ describe('prescription sharing screens', () => {
   let store: PrescriptionSharingPreviewStore;
   async function create(audience: 'Patient' | 'Pharmacist' = 'Patient') {
     store = new PrescriptionSharingPreviewStore();
+    if (audience === 'Pharmacist') {
+      const data = await store.load();
+      vi.spyOn(store, 'load').mockResolvedValueOnce({ ...data, shares: [] });
+    }
     TestBed.configureTestingModule({
       imports: [PrescriptionSharing],
       providers: [
@@ -33,11 +37,9 @@ describe('prescription sharing screens', () => {
     fixture.detectChanges();
   }
   const text = () => fixture.nativeElement.textContent as string;
-  const input = (value: string) => ({ target: { value } }) as unknown as Event;
   afterEach(() => fixture?.destroy());
-  it('labels samples, eligible records and all lifecycle states', async () => {
+  it('labels eligible records and all lifecycle states', async () => {
     await create();
-    expect(text()).toContain('Sample data only');
     expect(text()).toContain('Awaiting patient confirmation');
     expect(text()).toContain('Access confirmed');
     expect(text()).toContain('Expired');
@@ -115,11 +117,17 @@ describe('prescription sharing screens', () => {
   });
   it('handles empty and retryable error scenarios', async () => {
     await create();
-    page.changeScenario(input('empty'));
+    vi.spyOn(store, 'load').mockResolvedValueOnce({
+      prescriptions: [],
+      shares: [],
+      pharmacies: [],
+    });
+    await page.load();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(text()).toContain('No shares to display');
-    page.changeScenario(input('error'));
+    vi.mocked(store.load).mockRejectedValueOnce(new Error('Unavailable'));
+    await page.load();
     await fixture.whenStable();
     fixture.detectChanges();
     expect(text()).toContain('Sharing is unavailable');
@@ -238,15 +246,20 @@ describe('prescription sharing screens', () => {
     expect(text()).not.toContain('INVALID-PRIVATE-CODE');
   });
   it.each(['confirmed', 'expired', 'revoked'])(
-    'shows pharmacist sample %s outcome without medicines',
+    'shows pharmacist %s outcome without medicines',
     async (scenario) => {
       await create('Pharmacist');
-      page.changeScenario(input(scenario));
+      const history = await store.load();
+      vi.spyOn(store, 'load').mockResolvedValueOnce({
+        ...history,
+        shares: history.shares.filter((share) => share.status === scenario),
+      });
+      await page.load();
       await fixture.whenStable();
       fixture.detectChanges();
       expect(page.visibleShares()).toHaveLength(1);
       expect(page.status(page.visibleShares()[0])).toBe(scenario);
-      expect(text()).toContain('No medicines or other patient records');
+      expect(text()).not.toContain('Prescription medicines');
     },
   );
   it('returns focus to the initiating button after clearing the code', async () => {
@@ -254,7 +267,7 @@ describe('prescription sharing screens', () => {
     page.prescriptionId.set('demo-doctor-order');
     fixture.detectChanges();
     const button = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
-      (b as HTMLElement).textContent?.includes('Create sample code'),
+      (b as HTMLElement).textContent?.includes('Create code'),
     ) as HTMLButtonElement;
     button.focus();
     await page.create({ currentTarget: button } as unknown as Event);

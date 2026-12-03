@@ -1,4 +1,5 @@
 import { A11yModule } from '@angular/cdk/a11y';
+import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import {
   afterRenderEffect,
@@ -19,13 +20,14 @@ import {
   PrescriptionShare,
   PRESCRIPTION_SHARING,
   SharingData,
+  SharedPrescription,
 } from './prescription-sharing.models';
-import { PrescriptionSharingPreviewStore } from './prescription-sharing.store';
+import { PrescriptionSharingApiService } from './prescription-sharing-api.service';
 
 @Component({
   selector: 'app-prescription-sharing',
   imports: [A11yModule, DatePipe],
-  providers: [{ provide: PRESCRIPTION_SHARING, useClass: PrescriptionSharingPreviewStore }],
+  providers: [{ provide: PRESCRIPTION_SHARING, useClass: PrescriptionSharingApiService }],
   templateUrl: './prescription-sharing.html',
   styleUrl: './prescription-sharing.scss',
 })
@@ -58,7 +60,10 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   readonly modal = signal<'code' | 'confirm' | 'revoke' | null>(null);
   readonly selected = signal<PrescriptionShare | null>(null);
   readonly code = signal('');
-  readonly scenario = signal('sample');
+  readonly displayedPrescription = signal<{
+    shareId: string;
+    prescription: SharedPrescription;
+  } | null>(null);
   readonly canShare = canShare;
   readonly visibleShares = computed(() =>
     this.data().shares.filter((s) => this.filter() === 'all' || this.status(s) === this.filter()),
@@ -66,6 +71,8 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   private epoch = 0;
   private destroyed = false;
   private timer?: ReturnType<typeof setInterval>;
+  private accessCheck: object | null = null;
+  private nextAccessCheck = 0;
   private focusTarget = signal('');
   private returnFocus: HTMLElement | null = null;
   private session = '';
@@ -93,6 +100,16 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.timer = setInterval(() => {
       this.now.set(Date.now());
+      const shown = this.displayedPrescription();
+      if (
+        shown &&
+        !this.data().shares.some((s) => s.id === shown.shareId && this.status(s) === 'confirmed')
+      ) {
+        this.displayedPrescription.set(null);
+      }
+      if (this.displayedPrescription() && Date.now() >= this.nextAccessCheck) {
+        void this.refreshOpenPrescription();
+      }
       const selected = this.selected();
       if (this.modal() === 'code' && selected && this.status(selected) === 'expired') {
         this.code.set('');
@@ -112,7 +129,10 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   }
   private reset(): void {
     this.epoch++;
-    this.port.clearSession();
+    this.accessCheck = null;
+    this.nextAccessCheck = 0;
+    this.port.clearSession?.();
+    this.displayedPrescription.set(null);
     this.data.set({ prescriptions: [], shares: [], pharmacies: [] });
     this.code.set('');
     this.tokenInput.set('');
@@ -132,37 +152,76 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
     if (!this.authorized() || this.busy()) return;
     const stamp = ++this.epoch;
     this.state.set('loading');
+    this.displayedPrescription.set(null);
     this.error.set('');
     this.code.set('');
     try {
       const data = await this.port.load();
       if (!this.valid(stamp)) return;
-      if (this.scenario() === 'error') {
-        this.scenario.set('sample');
-        throw new Error('preview');
-      }
-      if (this.audience === 'Pharmacist') {
-        const sampleId = (
-          { confirmed: 'demo-access', expired: 'demo-expired', revoked: 'demo-revoked' } as Record<
-            string,
-            string
-          >
-        )[this.scenario()];
-        data.shares = data.shares.filter((s) => s.id === (sampleId || this.selected()?.id));
-      }
-      this.data.set(
-        this.scenario() === 'empty' ? { ...data, shares: [], prescriptions: [] } : data,
-      );
+      this.data.set(data);
       this.state.set('ready');
-    } catch {
-      if (this.valid(stamp)) this.state.set('error');
+    } catch (error) {
+      if (this.valid(stamp)) {
+        this.state.set('error');
+        if (this.denied(error)) this.fail('Access denied. Check your account and permissions.');
+      }
     }
   }
-  changeScenario(event: Event): void {
-    if (this.busy()) return;
-    this.scenario.set(this.value(event));
-    this.close();
-    void this.load();
+  private denied(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && [401, 403].includes(error.status);
+  }
+  async viewPrescription(share: PrescriptionShare): Promise<void> {
+    if (
+      !this.authorized() ||
+      this.audience !== 'Pharmacist' ||
+      this.busy() ||
+      this.status(share) !== 'confirmed'
+    )
+      return;
+    this.displayedPrescription.set(null);
+    await this.mutate(async () => {
+      const prescription = await this.port.prescription(share.id);
+      return () => {
+        this.now.set(Date.now());
+        if (this.status(share) === 'confirmed') {
+          this.displayedPrescription.set({ shareId: share.id, prescription });
+          this.nextAccessCheck = Date.now() + 5000;
+        }
+      };
+    }, 'Unable to load the prescription. Reload to check current access.');
+  }
+  private async refreshOpenPrescription(): Promise<void> {
+    const shown = this.displayedPrescription();
+    if (!shown || this.accessCheck || this.busy() || !this.authorized()) return;
+    const stamp = this.epoch;
+    const ticket = {};
+    this.accessCheck = ticket;
+    this.nextAccessCheck = Date.now() + 5000;
+    try {
+      const share = await this.port.share(shown.shareId);
+      if (!this.valid(stamp) || this.displayedPrescription() !== shown) return;
+      this.now.set(Date.now());
+      this.upsert(share);
+      if (this.status(share) !== 'confirmed') {
+        this.displayedPrescription.set(null);
+        this.message.set(
+          this.status(share) === 'revoked'
+            ? 'Share revoked. Pharmacy access has ended.'
+            : 'Prescription access has ended.',
+        );
+      }
+    } catch (error) {
+      if (this.valid(stamp) && this.displayedPrescription() === shown) {
+        this.displayedPrescription.set(null);
+        this.fail(
+          this.denied(error)
+            ? 'Access denied. Check your account and permissions.'
+            : 'Unable to verify current access. Prescription cleared. Reload to try again.',
+        );
+      }
+    } finally {
+      if (this.accessCheck === ticket) this.accessCheck = null;
+    }
   }
   private valid(stamp: number): boolean {
     return (
@@ -229,9 +288,9 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
       const share = await this.port.claim(token, this.organizationId());
       return () => {
         this.selected.set(share);
-        this.data.update((d) => ({ ...d, shares: [share] }));
+        this.upsert(share);
         this.message.set(
-          'Sample claim received. Waiting for the patient to verify your pharmacy identity and confirm access.',
+          'Claim received. Waiting for the patient to verify your pharmacy identity and confirm access.',
         );
         this.attempted.set(false);
       };
@@ -298,8 +357,8 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
         this.code.set('');
         this.message.set(
           kind === 'confirm'
-            ? 'Sample access confirmed for this prescription only, for 24 hours from confirmation.'
-            : 'Sample share revoked. Pharmacy access has ended.',
+            ? 'Access confirmed for this prescription only, for 24 hours from confirmation.'
+            : 'Share revoked. Pharmacy access has ended.',
         );
       };
     }, 'Unable to update this share. Reload to check its current state before retrying.');
@@ -312,8 +371,13 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
     try {
       const apply = await work();
       if (this.valid(stamp)) apply();
-    } catch {
-      if (this.valid(stamp)) this.fail(failure);
+    } catch (error) {
+      if (this.valid(stamp)) {
+        if (this.denied(error)) this.displayedPrescription.set(null);
+        this.fail(
+          this.denied(error) ? 'Access denied. Check your account and permissions.' : failure,
+        );
+      }
     } finally {
       if (this.valid(stamp)) this.busy.set(false);
     }
