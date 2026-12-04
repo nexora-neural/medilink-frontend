@@ -58,7 +58,9 @@ describe('PharmacistDashboard', () => {
       element().querySelector('a[href="/workspace/pharmacist/prescription-shares"]'),
     ).not.toBeNull();
     expect(
-      element().querySelector('a[href="/workspace/pharmacist/dispensing#dispense"]'),
+      element().querySelector(
+        'app-recent-dispensing-panel a[href="/workspace/pharmacist/prescription-shares"]',
+      ),
     ).not.toBeNull();
     expect(
       element().querySelector('a[href="/workspace/pharmacist/dispensing#history"]'),

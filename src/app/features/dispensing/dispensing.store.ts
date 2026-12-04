@@ -1,165 +1,93 @@
 import { Injectable } from '@angular/core';
+import {
+  ConfirmedPrescription,
+  DispensingInput,
+  DispensingUnit,
+  SupplyItem,
+} from './dispensing-api.service';
 
-export interface Medicine {
+interface Medicine {
+  id: string;
   name: string;
   dose: string;
-  instructions: string;
-  prescribed: number;
-  unit: string;
-  step: number;
-}
-export interface DispensingEvent {
-  id: number;
-  item: string;
-  quantity: number;
-  unit: string;
-  date: string;
-  notes: string;
-  status: 'Recorded' | 'Correction' | 'Reversed' | 'Reversal';
-  originalQuantity?: number;
-  reason?: string;
-  originalId?: number;
+  instructions: string | null;
+  remaining: number;
+  unit: DispensingUnit;
 }
 
-export function localDate(date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class DispensingStore {
-  readonly items: Medicine[] = [
-    {
-      name: 'Amlodipine',
-      dose: '5 mg',
-      instructions: 'Once daily',
-      prescribed: 30,
-      unit: 'tablets',
-      step: 1,
-    },
-    {
-      name: 'Metformin',
-      dose: '500 mg',
-      instructions: 'Twice daily',
-      prescribed: 60,
-      unit: 'tablets',
-      step: 1,
-    },
-  ];
-  async load(): Promise<readonly Medicine[]> {
-    return this.items;
-  }
-  events: DispensingEvent[] = [];
-  quantities: number[] = this.items.map(() => 0);
-  date = localDate();
+  details: ConfirmedPrescription | null = null;
+  items: Medicine[] = [];
+  quantities: Record<string, number | null> = {};
   notes = '';
-  private sequence = 0;
-  remaining(item: Medicine): number {
-    return (
-      item.prescribed -
-      this.events
-        .filter(
-          (e) => e.item === item.name && (e.status === 'Recorded' || e.status === 'Correction'),
-        )
-        .reduce((sum, e) => sum + e.quantity, 0)
-    );
+
+  setPrescription(details: ConfirmedPrescription | null): void {
+    this.details = details;
+    this.items =
+      details?.prescription.items.flatMap(({ item, remaining_quantity }) => {
+        const unit = item.quantity_unit;
+        const remaining = Number(remaining_quantity);
+        if (
+          (unit !== 'tablet' && unit !== 'capsule' && unit !== 'mL') ||
+          item.quantity === null ||
+          !Number.isFinite(remaining) ||
+          remaining < 0
+        ) {
+          return [];
+        }
+        return [
+          {
+            id: item.id,
+            name: item.medicine_name_snapshot,
+            dose: item.dose_text,
+            instructions: item.instructions,
+            remaining,
+            unit,
+          },
+        ];
+      }) ?? [];
   }
-  validate(): string {
-    if (!this.date) return 'Enter a dispensing date.';
-    if (!this.quantities.some((q) => Number(q) > 0))
-      return 'Enter a positive quantity for at least one medicine.';
-    if (
-      this.quantities.some(
-        (q, i) =>
-          !Number.isFinite(Number(q)) ||
-          Number(q) < 0 ||
-          Number(q) > this.remaining(this.items[i]) ||
-          (this.items[i].step === 1 && !Number.isInteger(Number(q))),
-      )
-    )
-      return 'Enter valid quantities within the remaining amounts.';
-    return '';
-  }
-  save(): string {
-    const error = this.validate();
-    if (error) return error;
-    this.items.forEach((item, i) => {
-      const quantity = Number(this.quantities[i]);
-      if (quantity > 0)
-        this.events.unshift({
-          id: ++this.sequence,
-          item: item.name,
-          quantity,
-          unit: item.unit,
-          date: this.date,
-          notes: this.notes.trim(),
-          status: 'Recorded',
-        });
-    });
-    this.quantities = this.items.map(() => 0);
+
+  clearDraft(): void {
+    this.quantities = {};
     this.notes = '';
-    return '';
   }
-  validateCorrection(id: number, quantity: number, reason: string): string {
-    const event = this.events.find(
-      (e) => e.id === id && (e.status === 'Recorded' || e.status === 'Correction'),
-    );
-    if (!event) return 'This entry is no longer available for correction.';
-    if (!reason.trim()) return 'Enter a reason for the correction.';
-    const item = this.items.find((i) => i.name === event.item);
-    if (
-      !item ||
-      quantity == null ||
-      !Number.isFinite(Number(quantity)) ||
-      Number(quantity) < 0 ||
-      (item.step === 1 && !Number.isInteger(Number(quantity))) ||
-      Number(quantity) > this.remaining(item) + event.quantity
-    )
-      return 'Enter a valid corrected quantity within the available amount.';
-    return '';
+
+  validate(): string {
+    if (!this.details || Date.parse(this.details.expiresAt) <= Date.now()) {
+      return 'A current confirmed prescription share is required.';
+    }
+    for (const item of this.items) {
+      const quantity = this.quantities[item.id] ?? 0;
+      if (
+        !Number.isFinite(quantity) ||
+        quantity < 0 ||
+        quantity > item.remaining ||
+        (item.unit === 'mL'
+          ? !/^\d+(\.\d{1,3})?$/.test(String(quantity))
+          : !Number.isInteger(quantity))
+      ) {
+        return 'Enter whole tablet or capsule counts, or mL to three decimal places, within the remaining amount.';
+      }
+    }
+    if (!this.items.some((item) => (this.quantities[item.id] ?? 0) > 0)) {
+      return 'Enter a positive quantity for at least one medicine.';
+    }
+    return this.notes.trim().length > 1000 ? 'Use 1,000 characters or fewer for notes.' : '';
   }
-  correct(id: number, quantity: number, reason: string): string {
-    const error = this.validateCorrection(id, quantity, reason);
-    if (error) return error;
-    const event = this.events.find(
-      (e) => e.id === id && (e.status === 'Recorded' || e.status === 'Correction'),
-    )!;
-    if (Number(quantity) === 0) return this.reverse(id, reason);
-    event.status = 'Reversed';
-    this.events.unshift({
-      id: ++this.sequence,
-      item: event.item,
-      quantity: Number(quantity),
-      unit: event.unit,
-      date: localDate(),
-      notes: event.notes,
-      status: 'Correction',
-      reason: reason.trim(),
-      originalId: event.id,
-      originalQuantity: event.quantity,
+
+  payload(): DispensingInput | null {
+    if (this.validate() || !this.details) return null;
+    const items: SupplyItem[] = this.items.flatMap(({ id, unit }) => {
+      const quantity = this.quantities[id] ?? 0;
+      return quantity > 0 ? [{ prescription_item_id: id, quantity, quantity_unit: unit }] : [];
     });
-    return '';
-  }
-  reverse(id: number, reason: string): string {
-    const event = this.events.find(
-      (e) => e.id === id && (e.status === 'Recorded' || e.status === 'Correction'),
-    );
-    if (!event) return 'This entry is no longer available for reversal.';
-    if (!reason.trim()) return 'Enter a reason for the reversal.';
-    event.status = 'Reversed';
-    this.events.unshift({
-      id: ++this.sequence,
-      item: event.item,
-      quantity: event.quantity,
-      unit: event.unit,
-      date: localDate(),
-      notes: '',
-      status: 'Reversal',
-      reason: reason.trim(),
-      originalId: event.id,
-    });
-    return '';
+    return {
+      share_id: this.details.shareId,
+      organization_id: this.details.organizationId,
+      items,
+      notes: this.notes.trim() || null,
+    };
   }
 }

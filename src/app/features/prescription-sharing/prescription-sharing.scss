@@ -103,7 +103,8 @@ textarea {
 select {
   margin-bottom: 0.5rem;
 }
-button {
+button,
+a.button-link {
   min-height: 2.75rem;
   padding: 0.65rem 1rem;
   font: inherit;
@@ -243,4 +244,13 @@ h3 {
 }
 h4 {
   overflow-wrap: anywhere;
+}
+
+a.button-link {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  margin-inline-start: 0.5rem;
+  vertical-align: middle;
+  text-decoration: none;
 }

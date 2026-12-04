@@ -1,4 +1,4 @@
-:host {
+﻿:host {
   display: block;
   color: #1b3b54;
 }
@@ -110,7 +110,8 @@ a {
   font: inherit;
   cursor: pointer;
 }
-button {
+button,
+a.button-link {
   border: 1px solid #dce8ef;
   background: white;
   border-radius: 9px;
@@ -188,4 +189,8 @@ textarea {
   border-radius: 12px;
   padding: 18px;
   margin-top: 22px;
+}
+
+a.button-link {
+  text-decoration: none;
 }
