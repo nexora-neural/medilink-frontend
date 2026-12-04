@@ -1,36 +1,35 @@
 <section class="pharmacist-dashboard" aria-labelledby="pharmacist-dashboard-heading">
   <app-pharmacist-dashboard-heading
-    [pharmacistName]="pharmacistName"
+    [pharmacistName]="pharmacistName()"
     [blocked]="!!blockedState()"
   />
 
-  @if (showPreviewTools()) {
-    <nav class="preview-tools" aria-label="Dashboard visual preview states">
-      <span>Sample states:</span>
-      @for (preview of ['ready', 'loading', 'empty', 'error', 'denied', 'expired']; track preview) {
-        <a
-          [routerLink]="[]"
-          [queryParams]="{ preview: preview }"
-          [attr.aria-current]="state() === preview ? 'true' : null"
-          >{{ preview }}</a
-        >
-      }
-    </nav>
-  }
-
   @if (blockedState(); as blocked) {
-    <app-pharmacist-dashboard-status-panel [state]="blocked" (retryRequested)="retry()" />
+    <app-pharmacist-dashboard-status-panel
+      [state]="blocked"
+      (retryRequested)="retry()"
+    />
   } @else {
     <div [attr.aria-busy]="state() === 'loading'">
-      <app-pharmacist-summary-cards [summary]="summary()" [loading]="state() === 'loading'" />
+      <button type="button" (click)="refresh()" [disabled]="state() === 'loading'">
+        Refresh dashboard
+      </button>
+
+      <app-pharmacist-summary-cards
+        [summary]="summary()"
+        [loading]="state() === 'loading'"
+      />
+
       <div class="dashboard-grid">
-        <app-prescription-shares-panel [shares]="shares()" [loading]="state() === 'loading'" />
-        <app-recent-dispensing-panel [events]="events()" [loading]="state() === 'loading'" />
+        <app-prescription-shares-panel
+          [shares]="shares()"
+          [loading]="state() === 'loading'"
+        />
+        <app-recent-dispensing-panel
+          [events]="events()"
+          [loading]="state() === 'loading'"
+        />
       </div>
     </div>
   }
-  <p class="sample-notice">
-    Sample dashboard · Illustrative information only. No live prescription or dispensing data is
-    shown.
-  </p>
 </section>
