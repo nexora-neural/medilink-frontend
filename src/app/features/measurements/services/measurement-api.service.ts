@@ -102,7 +102,6 @@ export class MeasurementApiService {
     return result;
   }
 
-
   async loadTrendRecords(patientId: string, kind: MeasurementKind): Promise<MeasurementRecord[]> {
     const type = kind === 'glucose' ? 'blood_glucose' : kind;
     const path = `patients/${encodeURIComponent(patientId)}/measurements?type=${type}`;
