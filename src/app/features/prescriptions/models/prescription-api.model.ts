@@ -37,6 +37,7 @@ export interface PrescriptionRecordResponse {
   issued_at: string | null;
   starts_on: string | null;
   ends_on: string | null;
+  evidence_prescription_id?: string | null;
   previous_prescription_id: string | null;
   original_document_id: string | null;
   created_by: string;

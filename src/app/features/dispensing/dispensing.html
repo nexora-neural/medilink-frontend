@@ -1,239 +1,229 @@
-<main class="dispensing">
-  <p class="preview">
-    Preview · Sample data only. Changes are kept in memory and reset on refresh. Real prescription
-    access and dispensing are not connected.
-  </p>
+<main class="dispensing" [attr.aria-busy]="busy">
+  <nav class="actions" aria-label="Dispensing workflow">
+    <a class="button-link" routerLink="/workspace/pharmacist/prescription-shares">
+      Prescription shares
+    </a>
+    @if (page !== 'history') {
+      <button type="button" (click)="go('history')" [disabled]="busy">Dispensing history</button>
+    }
+    @if (shareId && page !== 'prescription') {
+      <button type="button" (click)="go('prescription')" [disabled]="busy || !!pending">
+        Prescription details
+      </button>
+    }
+  </nav>
+
   @if (message) {
-    <p class="notice" role="status">
-      {{ message }}
-      <button type="button" (click)="message = ''" aria-label="Dismiss message">×</button>
-    </p>
+    <p class="notice" role="status">{{ message }}</p>
   }
   @if (error) {
     <p class="error" role="alert">{{ error }}</p>
   }
-  @if (state === 'loading') {
-    <section class="panel" role="status">
-      <h1 tabindex="-1">Loading prescription</h1>
-      <p>Please wait.</p>
-    </section>
-  } @else if (state === 'error') {
-    <section class="panel" role="alert">
-      <h1 tabindex="-1">Unable to load prescription</h1>
-      <p>Please try again.</p>
-      <button type="button" (click)="load()">Try again</button>
-    </section>
-  } @else if (state === 'empty') {
+  @if (busy) {
+    <p role="status">Saving…</p>
+  } @else if (pending) {
+    <button type="button" class="primary" (click)="submitPending()">Retry save</button>
+  }
+
+  @if (!authorized) {
     <section class="panel">
-      <h1 tabindex="-1">No prescription available</h1>
-      <p>Claim a prescription share to continue.</p>
-      <a routerLink="/workspace/pharmacist/prescription-shares">Claim a share</a>
+      <h1 tabindex="-1">Dispensing access denied</h1>
+      <p>Open the pharmacist workspace to continue.</p>
     </section>
-  } @else {
-    @switch (page) {
-      @case ('prescription') {
-        <div class="heading">
-          <div>
-            <div class="eyebrow">LIMITED PRESCRIPTION VIEW</div>
-            <h1 tabindex="-1">Prescription details</h1>
-            <p>Confirm the patient and prescription before recording dispensing.</p>
-          </div>
-        </div>
-        <section class="panel">
-          <div class="section-title">
-            <div>
-              <h2>RX-1042</h2>
-              <p>2026-10-30 · Expires 2026-12-31</p>
-            </div>
-            <span class="badge green">Doctor-issued</span><span class="badge">Active</span>
-          </div>
-          <div class="record"><strong>Patient</strong><span>Nadeesha Perera (sample)</span></div>
-          <div class="record">
-            <strong>Issuing doctor</strong><span>Dr. Maya Perera (sample)</span>
-          </div>
-          @for (item of store.items; track item.name) {
-            <div class="record">
-              <div>
-                <strong>{{ item.name }} · {{ item.dose }}</strong
-                ><small
-                  >{{ item.instructions }} · {{ item.prescribed }} {{ item.unit }} prescribed</small
-                >
+  } @else if (page === 'history') {
+    <section class="panel">
+      <h1 tabindex="-1">Dispensing history</h1>
+      @switch (historyState) {
+        @case ('loading') {
+          <p role="status">Loading history…</p>
+        }
+        @case ('denied') {
+          <p role="alert">History requires an active pharmacy membership.</p>
+          <button type="button" (click)="loadHistory()">Check again</button>
+        }
+        @case ('error') {
+          <p role="alert">Unable to load history. Please try again.</p>
+          <button type="button" (click)="loadHistory()">Retry history</button>
+        }
+        @case ('ready') {
+          @for (event of history; track event.id) {
+            <article class="record">
+              <div class="grow">
+                <strong>
+                  {{ event.dispensed_at | date: 'medium' }}
+                  ·
+                  {{
+                    event.reversal_of_id ? 'Reversal' : canReverse(event) ? 'Recorded' : 'Reversed'
+                  }}
+                </strong>
+                <small>Prescription {{ event.prescription_reference }}</small>
+                <small>Event {{ event.id }}</small>
+                @if (event.reversal_of_id) {
+                  <small>Reverses event {{ event.reversal_of_id }}</small>
+                  @if (event.reason) {
+                    <small>Reason for reversal</small>
+                    <span>{{ event.reason }}</span>
+                  }
+                }
+                <ul>
+                  @for (item of event.items; track item.id) {
+                    <li>
+                      {{ item.quantity }} {{ item.quantity_unit }} · Item
+                      {{ item.prescription_item_id }}
+                    </li>
+                  }
+                </ul>
               </div>
-              <span>{{ store.remaining(item) }} {{ item.unit }} remaining</span>
-            </div>
-          }
-          <p class="tip">
-            Only active doctor-issued prescriptions are eligible for dispensing. Patient-added
-            records are not eligible.
-          </p>
-          <div class="actions">
-            <button class="primary" (click)="go('dispense')">Record dispensing →</button
-            ><button (click)="go('history')">Dispensing history</button
-            ><a routerLink="/workspace/pharmacist/prescription-shares">Claim prescription</a>
-          </div>
-        </section>
-      }
-      @case ('dispense') {
-        <button class="back" (click)="go('prescription')">← Prescription details</button>
-        <h1 tabindex="-1">Record dispensing</h1>
-        <p>Enter the quantity supplied for each medicine.</p>
-        <section class="panel form-panel">
-          @for (item of store.items; track item.name; let i = $index) {
-            <div class="record">
-              <div>
-                <strong>{{ item.name }} · {{ item.dose }}</strong
-                ><small
-                  >{{ item.instructions }} · {{ store.remaining(item) }}
-                  {{ item.unit }} remaining</small
-                >
-              </div>
-              <label
-                >Quantity ({{ item.unit }})<input
-                  type="number"
-                  min="0"
-                  [attr.aria-label]="'Quantity for ' + item.name + ' (' + item.unit + ')'"
-                  [step]="item.step"
-                  [max]="store.remaining(item)"
-                  [(ngModel)]="store.quantities[i]"
-              /></label>
-            </div>
-          }
-          <label>Dispensing date<input type="date" [(ngModel)]="store.date" /></label
-          ><label
-            >Notes<textarea
-              rows="3"
-              [(ngModel)]="store.notes"
-              placeholder="Optional notes"
-            ></textarea>
-          </label>
-          <p class="tip">
-            You may record a partial supply. Quantities cannot exceed the remaining amount.
-          </p>
-          <button class="primary" (click)="review()">Review dispensing →</button>
-        </section>
-      }
-      @case ('confirm') {
-        <button class="back" (click)="go('dispense')">← Edit quantities</button>
-        <section class="panel">
-          <div class="eyebrow">CONFIRM DISPENSING</div>
-          <h1 tabindex="-1">Review before recording</h1>
-          <p>Check the patient, prescription and quantities.</p>
-          <div class="record"><strong>Patient</strong><span>Nadeesha Perera (sample)</span></div>
-          <div class="record">
-            <strong>Prescription</strong><span>RX-1042 · Dr. Maya Perera (sample)</span>
-          </div>
-          @for (item of store.items; track item.name; let i = $index) {
-            @if (store.quantities[i] > 0) {
-              <div class="record">
-                <strong>{{ item.name }}</strong
-                ><span
-                  >{{ store.quantities[i] }} {{ item.unit }} ·
-                  {{ store.quantities[i] < store.remaining(item) ? 'Partial' : 'Complete' }}</span
-                >
-              </div>
-            }
-          }
-          <div class="record">
-            <strong>Date</strong><span>{{ store.date }}</span>
-          </div>
-          <div class="record">
-            <strong>Notes</strong><span>{{ store.notes || 'None' }}</span>
-          </div>
-          <div class="actions">
-            <button (click)="go('dispense')">Back</button
-            ><button class="primary" (click)="save()">Confirm and record</button>
-          </div>
-        </section>
-      }
-      @case ('history') {
-        <div class="heading">
-          <div>
-            <h1 tabindex="-1">Dispensing history</h1>
-            <p>Review recorded quantities and reversals.</p>
-          </div>
-          <button (click)="go('prescription')">Prescription details</button>
-        </div>
-        <section class="panel">
-          @if (!store.events.length) {
+              @if (canReverse(event)) {
+                <button type="button" (click)="selectReversal(event)" [disabled]="!!pending">
+                  Reverse event
+                </button>
+              }
+            </article>
+          } @empty {
             <p class="empty">No dispensing events have been recorded.</p>
           }
-          @for (event of store.events; track event.id) {
-            <div class="record">
-              <div class="grow">
-                <strong>{{ event.item }} · {{ event.quantity }} {{ event.unit }}</strong
-                ><small
-                  >{{ event.date }} · {{ event.status }}
-                  @if (event.reason) {
-                    · Reason: {{ event.reason }}
-                  }
-                </small>
-                @if (event.originalQuantity !== undefined) {
-                  <small>Previous quantity: {{ event.originalQuantity }}</small>
-                }
-                @if (event.notes) {
-                  <small>{{ event.notes }}</small>
-                }
-              </div>
-              <span class="badge">{{ event.status }}</span>
-              @if (event.status === 'Recorded' || event.status === 'Correction') {
-                <button (click)="selectReversal(event.id)">Correct</button>
-              }
-            </div>
+        }
+      }
+    </section>
+  } @else if (page === 'reversal') {
+    <section class="panel form-panel">
+      @if (selected; as event) {
+        <h1 tabindex="-1">Review reversal</h1>
+        <p>This restores every quantity in the event and keeps the original in history.</p>
+        <ul>
+          @for (item of event.items; track item.id) {
+            <li>
+              {{ item.quantity }} {{ item.quantity_unit }} · Item {{ item.prescription_item_id }}
+            </li>
           }
-          <div class="tip">
-            Remaining:
-            @for (item of store.items; track item.name) {
-              <span>{{ item.name }} {{ store.remaining(item) }} {{ item.unit }} · </span>
+        </ul>
+        <label>
+          Reason for reversal
+          <textarea
+            rows="3"
+            maxlength="1000"
+            [(ngModel)]="reason"
+            [disabled]="!!pending"
+            required
+          ></textarea>
+        </label>
+        <button type="button" class="primary" (click)="reverse()" [disabled]="!!pending">
+          Confirm reversal
+        </button>
+      } @else {
+        <h1 tabindex="-1">Select a dispensing event</h1>
+        <p>Open dispensing history and choose an event to reverse.</p>
+      }
+    </section>
+  } @else if (!shareId) {
+    <section class="panel">
+      <h1 tabindex="-1">Select a prescription share</h1>
+      <p>Open a patient-confirmed share to record dispensing.</p>
+    </section>
+  } @else if (prescriptionState === 'loading') {
+    <section class="panel" role="status">
+      <h1 tabindex="-1">Loading prescription</h1>
+    </section>
+  } @else if (prescriptionState === 'denied' || prescriptionState === 'error') {
+    <section class="panel">
+      @if (prescriptionState === 'denied') {
+        <h1 tabindex="-1">Prescription access unavailable</h1>
+        <p>A current confirmed share for your pharmacy is required.</p>
+      } @else {
+        <h1 tabindex="-1">Unable to load prescription</h1>
+      }
+      <button type="button" (click)="loadPrescription()" [disabled]="busy">
+        Retry prescription
+      </button>
+    </section>
+  } @else if (store.details; as details) {
+    <section class="panel form-panel">
+      <h1 tabindex="-1">
+        {{
+          page === 'prescription'
+            ? 'Prescription details'
+            : page === 'confirm'
+              ? 'Review dispensing'
+              : 'Record dispensing'
+        }}
+      </h1>
+      <div class="record">
+        <strong>Prescription</strong><span>{{ details.prescription.prescription_id }}</span>
+      </div>
+      <div class="record">
+        <strong>Patient</strong><span>{{ details.prescription.patient.display_name }}</span>
+      </div>
+      <div class="record">
+        <strong>Issuing doctor</strong><span>{{ details.prescription.issuer.display_name }}</span>
+      </div>
+      <div class="record">
+        <strong>Pharmacy</strong><span>{{ details.pharmacy }}</span>
+      </div>
+      @for (item of store.items; track item.id) {
+        @if (page !== 'confirm' || (store.quantities[item.id] ?? 0) > 0) {
+          <div class="record">
+            <div>
+              <strong>{{ item.name }} · {{ item.dose }}</strong>
+              @if (item.instructions) {
+                <small>{{ item.instructions }}</small>
+              }
+              <small>{{ item.remaining }} {{ item.unit }} remaining</small>
+            </div>
+            @if (page === 'dispense' && item.remaining > 0) {
+              <label>
+                Quantity for {{ item.name }} ({{ item.unit }})
+                <input
+                  type="number"
+                  min="0"
+                  [max]="item.remaining"
+                  [step]="item.unit === 'mL' ? 0.001 : 1"
+                  [(ngModel)]="store.quantities[item.id]"
+                  [disabled]="!!pending"
+                />
+              </label>
+            } @else if (page === 'confirm') {
+              <span>{{ store.quantities[item.id] }} {{ item.unit }} to dispense</span>
             }
           </div>
-        </section>
+        }
+      } @empty {
+        <p>There are no items with a supported dispensing quantity.</p>
       }
-      @case ('reversal') {
-        <button class="back" (click)="go('history')">← Dispensing history</button>
-        <section class="panel form-panel">
-          @if (selected; as event) {
-            <div class="eyebrow">DISPENSING CORRECTION</div>
-            <h1 tabindex="-1">Correct dispensing entry</h1>
-            <p>{{ event.item }} · {{ event.quantity }} {{ event.unit }}</p>
-            <label
-              >Correct quantity ({{ event.unit }})<input
-                type="number"
-                min="0"
-                step="1"
-                [disabled]="confirming"
-                [(ngModel)]="correctionQuantity" /></label
-            ><label
-              >Reason for correction<textarea
-                rows="3"
-                [(ngModel)]="reason"
-                [disabled]="confirming"
-                placeholder="Explain the change"
-                required
-              ></textarea>
-            </label>
-            <p class="tip">The original entry stays in history. Enter 0 to reverse it.</p>
-            <div class="actions">
-              <button (click)="go('history')">Cancel</button
-              ><button class="primary" (click)="reviewCorrection()">Review correction</button>
-            </div>
-            @if (confirming) {
-              <div class="confirm" role="group" aria-label="Confirm correction">
-                <strong>Confirm correction?</strong>
-                <p>
-                  {{ event.item }}: {{ event.quantity }} → {{ correctionQuantity }} {{ event.unit }}
-                </p>
-                <p>Reason: {{ reason }}</p>
-                <p>The original entry remains in history.</p>
-                <button (click)="confirming = false">Back</button>
-                <button class="primary" (click)="reverse()">Confirm correction</button>
-              </div>
-            }
-          } @else {
-            <h1 tabindex="-1">Select an entry first</h1>
-            <button (click)="go('history')">Go to history →</button>
+      @switch (page) {
+        @case ('prescription') {
+          <button type="button" class="primary" (click)="go('dispense')" [disabled]="!!pending">
+            Record dispensing
+          </button>
+        }
+        @case ('dispense') {
+          <label>
+            Notes
+            <textarea
+              rows="3"
+              maxlength="1000"
+              [(ngModel)]="store.notes"
+              [disabled]="!!pending"
+            ></textarea>
+          </label>
+          <button type="button" class="primary" (click)="review()" [disabled]="!!pending">
+            Review dispensing
+          </button>
+        }
+        @case ('confirm') {
+          @if (store.notes.trim()) {
+            <p>{{ store.notes }}</p>
           }
-        </section>
+          <div class="actions">
+            <button type="button" (click)="go('dispense')" [disabled]="!!pending">
+              Edit quantities
+            </button>
+            <button type="button" class="primary" (click)="save()" [disabled]="!!pending">
+              Confirm and record
+            </button>
+          </div>
+        }
       }
-    }
+    </section>
   }
 </main>

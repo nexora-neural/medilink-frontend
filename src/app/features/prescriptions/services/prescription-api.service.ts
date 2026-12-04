@@ -4,9 +4,12 @@ import {
   PrescriptionDetailPageResponse,
   PrescriptionDetailResponse,
   PrescriptionInput,
+  PrescriptionReviewResponse,
   PrescriptionStatusAction,
   PrescriptionVersionAction,
 } from '../models/prescription-api.model';
+
+export class EvidenceLinkUnavailableError extends Error {}
 
 @Injectable({ providedIn: 'root' })
 export class PrescriptionApiService {
@@ -50,12 +53,29 @@ export class PrescriptionApiService {
     };
   }
 
-  create(patientId: string, payload: PrescriptionInput): Promise<PrescriptionDetailResponse> {
+  async create(
+    patientId: string,
+    payload: PrescriptionInput & { evidence_prescription_id?: string },
+  ): Promise<PrescriptionDetailResponse> {
+    if (payload.evidence_prescription_id) {
+      const evidence = await this.get(payload.evidence_prescription_id);
+      if (evidence.prescription.evidence_prescription_id === undefined) {
+        throw new EvidenceLinkUnavailableError('Linked drafts are unavailable on this server.');
+      }
+    }
     return this.auth.postAuthorized<PrescriptionDetailResponse>(
       `patients/${encodeURIComponent(patientId)}/prescriptions`,
       payload,
     );
   }
+  reviewEvidence(id: string, outcome: string, notes: string | null, key: string) {
+    return this.auth.postAuthorizedWithKey<PrescriptionReviewResponse>(
+      `prescriptions/${encodeURIComponent(id)}/reviews`,
+      { outcome, ...(notes?.trim() ? { notes: notes.trim() } : {}) },
+      key,
+    );
+  }
+
   update(
     prescriptionId: string,
     version: number,

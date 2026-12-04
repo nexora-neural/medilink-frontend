@@ -6,12 +6,12 @@
     </div>
 
     <a class="link" routerLink="/workspace/pharmacist/prescription-shares">
-      Claim share <span aria-hidden="true">→</span>
+      Claim share <span aria-hidden="true">ΓåÆ</span>
     </a>
   </div>
 
   @if (loading()) {
-    <p class="empty" role="status">Loading prescription shares…</p>
+    <p class="empty" role="status">Loading prescription sharesΓÇª</p>
   } @else {
     @for (share of shares(); track share.id) {
       <a class="patient-row" routerLink="/workspace/pharmacist/prescription-shares">

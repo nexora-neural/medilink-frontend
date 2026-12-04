@@ -92,6 +92,20 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
                 >
                   View details
                 </a>
+                @if (
+                  detail.prescription.source === 'patient' &&
+                  detail.prescription.status === 'active'
+                ) {
+                  <a
+                    routerLink="/workspace/doctor/prescription-review"
+                    [queryParams]="{
+                      prescriptionId: detail.prescription.id,
+                      consultationId: consultationId() || null,
+                    }"
+                  >
+                    Review evidence
+                  </a>
+                }
               </article>
             } @empty {
               <p>No prescriptions are available for this patient.</p>

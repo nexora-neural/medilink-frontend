@@ -11,7 +11,10 @@ import {
   PrescriptionInput,
   PrescriptionItemInput,
 } from '../../models/prescription-api.model';
-import { PrescriptionApiService } from '../../services/prescription-api.service';
+import {
+  EvidenceLinkUnavailableError,
+  PrescriptionApiService,
+} from '../../services/prescription-api.service';
 import {
   PrescriptionLibraryApi,
   PrescriptionLibraryEntry,
@@ -51,6 +54,7 @@ export class PrescriptionLiveEditor {
   readonly newConsultationId = signal('');
   readonly creating = signal(false);
   private requestNumber = 0;
+  private evidenceId = '';
 
   readonly detail = signal<PrescriptionDetailResponse | null>(null);
   readonly errors = signal<string[]>([]);
@@ -99,6 +103,7 @@ export class PrescriptionLiveEditor {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.newPatientId.set(params.get('patientId')?.trim() ?? '');
       this.newConsultationId.set(params.get('consultationId')?.trim() ?? '');
+      this.evidenceId = params.get('evidenceId') ?? '';
     });
 
     effect(() => {
@@ -575,7 +580,10 @@ export class PrescriptionLiveEditor {
 
     try {
       if (this.creating()) {
-        const created = await this.api.create(this.newPatientId(), payload);
+        const created = await this.api.create(this.newPatientId(), {
+          ...payload,
+          ...(this.evidenceId ? { evidence_prescription_id: this.evidenceId } : {}),
+        });
 
         prescriptionId = created.prescription.id;
       } else if (detail) {
@@ -586,6 +594,14 @@ export class PrescriptionLiveEditor {
       }
     } catch (error) {
       if (requestNumber !== this.requestNumber) return;
+
+      if (error instanceof EvidenceLinkUnavailableError) {
+        this.errors.set([
+          'Linked drafts are unavailable on this server. Try again after the backend update.',
+        ]);
+        this.saving.set(false);
+        return;
+      }
 
       const status = error instanceof HttpErrorResponse ? error.status : 0;
 
@@ -604,7 +620,9 @@ export class PrescriptionLiveEditor {
       } else {
         this.errors.set([
           status === 422
-            ? 'The server rejected some draft fields. Return to editing and check them.'
+            ? this.creating() && this.evidenceId
+              ? "The selected patient evidence is no longer valid. Return to the patient's evidence list and select an active, reviewed record."
+              : 'The server rejected some draft fields. Return to editing and check them.'
             : this.creating()
               ? 'Saving could not be confirmed. Check the patient prescription list before creating another draft.'
               : 'Saving could not be confirmed. Reload the draft to check its latest saved content.',

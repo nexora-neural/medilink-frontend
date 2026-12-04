@@ -67,11 +67,14 @@ describe('PharmacistDashboard', () => {
     expect(element().textContent).toContain('No dispensing activity yet.');
     for (const href of [
       '/workspace/pharmacist/prescription-shares',
-      '/workspace/pharmacist/dispensing#dispense',
       '/workspace/pharmacist/dispensing#history',
     ]) {
       expect(element().querySelector('a[href="' + href + '"]')).not.toBeNull();
     }
+    const chooseShare = element().querySelector(
+      'app-recent-dispensing-panel a[href="/workspace/pharmacist/prescription-shares"]',
+    );
+    expect(chooseShare?.textContent).toContain('Choose prescription share');
   });
 
   it('shows loading and then replaces the displayed data after refresh', async () => {
