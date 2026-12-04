@@ -170,6 +170,14 @@
                   >
                     View patient records
                   </a>
+                  @if (patient.hasMeasurementAccess) {
+                    <a
+                      class="secondary-button"
+                      [routerLink]="['/workspace/doctor/patients', patient.id, 'measurement-trends']"
+                    >
+                      View measurement trends
+                    </a>
+                  }
                   @if (patient.hasPrescriptionAccess) {
                     <a
                       class="secondary-button"

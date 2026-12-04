@@ -199,4 +199,44 @@ describe('MeasurementApiService integration', () => {
     expect(result.history).toEqual([]);
     expect(result.historyUnavailable).toBe(false);
   });
+  it('loads every active chart page without fetching history', async () => {
+    const first = Array.from({ length: 100 }, (_, i) => measurement(`row-${i}`));
+    auth.getAuthorized.mockResolvedValueOnce(page(first, 101)).mockResolvedValueOnce({
+      ...page([measurement('last')], 101),
+      page: 2,
+    });
+    const result = await service.loadTrendRecords(patientId, 'weight');
+    expect(result).toHaveLength(101);
+    expect(auth.getAuthorized.mock.calls).toEqual([
+      [`${base}?type=weight&page=1&page_size=100`],
+      [`${base}?type=weight&page=2&page_size=100`],
+    ]);
+  });
+
+  it('maps glucose and rejects invalid or cross-patient chart rows', async () => {
+    auth.getAuthorized.mockResolvedValueOnce(
+      page([measurement('glucose', { type: 'blood_glucose', unit: 'mmol/L', value: 5.4 })]),
+    );
+    expect((await service.loadTrendRecords(patientId, 'glucose'))[0].reading).toEqual({
+      kind: 'glucose',
+      unit: 'mmol/L',
+      value: 5.4,
+    });
+    auth.getAuthorized.mockResolvedValueOnce(
+      page([measurement('other', { patient_user_id: 'other' })]),
+    );
+    await expect(service.loadTrendRecords(patientId, 'weight')).rejects.toThrow('Unexpected');
+    auth.getAuthorized.mockResolvedValueOnce(
+      page([measurement('bp', { type: 'blood_pressure', unit: 'mmHg', secondary_value: null })]),
+    );
+    await expect(service.loadTrendRecords(patientId, 'blood_pressure')).rejects.toThrow('Invalid');
+  });
+
+  it('rejects a later-page authorization failure rather than returning partial records', async () => {
+    auth.getAuthorized.mockResolvedValueOnce(page([measurement('first')], 2));
+    auth.getAuthorized.mockRejectedValueOnce(new HttpErrorResponse({ status: 404 }));
+    await expect(service.loadTrendRecords(patientId, 'weight')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
 });

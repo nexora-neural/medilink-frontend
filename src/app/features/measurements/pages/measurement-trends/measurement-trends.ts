@@ -1,116 +1,111 @@
-import { Component } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { MeasurementKind } from '../../models/measurement.model';
+import { MeasurementApiService } from '../../services/measurement-api.service';
+import { buildCharts, Chart, Point, selectPoints } from './measurement-trend-series';
 
-type PreviewState = 'ready' | 'loading' | 'empty' | 'error';
-type Point = {
-  date: string;
-  value: number;
-  unit: string;
-  kind: MeasurementKind;
-  component: string;
-};
-type Chart = {
-  label: string;
-  unit: string;
-  points: Point[];
-  dots: { x: number; y: number }[];
-  line: string;
-  yTicks: { y: number; label: string }[];
-  xTicks: { x: number; label: string }[];
-  color: string;
-};
-
-// Synthetic examples for the ML-203 screen preview. ML-142 will provide authorized records.
-const EXAMPLES: Point[] = [
-  {
-    kind: 'weight',
-    date: '2026-09-04',
-    value: 63,
-    unit: 'kg',
-    component: 'Weight',
-  },
-  {
-    kind: 'weight',
-    date: '2026-10-10',
-    value: 62.5,
-    unit: 'kg',
-    component: 'Weight',
-  },
-  {
-    kind: 'weight',
-    date: '2026-11-15',
-    value: 138,
-    unit: 'lb',
-    component: 'Weight',
-  },
-  {
-    kind: 'blood_pressure',
-    date: '2026-09-04',
-    value: 120,
-    unit: 'mmHg',
-    component: 'Systolic',
-  },
-  {
-    kind: 'blood_pressure',
-    date: '2026-09-04',
-    value: 80,
-    unit: 'mmHg',
-    component: 'Diastolic',
-  },
-  {
-    kind: 'blood_pressure',
-    date: '2026-10-10',
-    value: 118,
-    unit: 'mmHg',
-    component: 'Systolic',
-  },
-  {
-    kind: 'blood_pressure',
-    date: '2026-10-10',
-    value: 78,
-    unit: 'mmHg',
-    component: 'Diastolic',
-  },
-  {
-    kind: 'glucose',
-    date: '2026-09-04',
-    value: 95,
-    unit: 'mg/dL',
-    component: 'Glucose',
-  },
-  {
-    kind: 'glucose',
-    date: '2026-10-10',
-    value: 100,
-    unit: 'mg/dL',
-    component: 'Glucose',
-  },
-  {
-    kind: 'glucose',
-    date: '2026-11-15',
-    value: 5.4,
-    unit: 'mmol/L',
-    component: 'Glucose',
-  },
-];
+type PageState = 'ready' | 'loading' | 'empty' | 'denied' | 'expired' | 'error';
 
 @Component({
   selector: 'app-measurement-trends',
   standalone: true,
   imports: [FormsModule, RouterLink],
+  providers: [MeasurementApiService],
   templateUrl: './measurement-trends.html',
   styleUrl: './measurement-trends.scss',
 })
 export class MeasurementTrends {
-  kind: MeasurementKind = 'weight';
+  private readonly api = inject(MeasurementApiService);
+  private readonly roles = inject(ActiveRoleService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly params = toSignal(this.route.paramMap, {
+    initialValue: this.route.snapshot.paramMap,
+  });
+  readonly doctor = this.route.snapshot.data['audience'] === 'doctor';
+  readonly kind = signal<MeasurementKind>('weight');
   from = '';
   to = '';
-  private appliedFrom = '';
-  private appliedTo = '';
+  private readonly applied = signal({ from: '', to: '' });
+  private readonly revision = signal(0);
   validation = '';
-  state: PreviewState = 'ready';
+
+  private readonly request = computed(() => {
+    const role = this.doctor ? 'Doctor' : 'Patient';
+    const account =
+      this.roles.activeRole() === role && this.roles.roles().includes(role)
+        ? this.roles.activeAccountId()
+        : null;
+    return {
+      account,
+      patient: this.doctor ? (this.params()?.get('id') ?? '') : account,
+      kind: this.kind(),
+      dates: this.applied(),
+      revision: this.revision(),
+    };
+  });
+  private readonly result = signal<{
+    request: ReturnType<MeasurementTrends['request']>;
+    state: PageState;
+    points: Point[];
+  } | null>(null);
+  readonly view = computed<{ state: PageState; points: Point[] }>(() => {
+    const request = this.request();
+    if (!request.account || !request.patient) return { state: 'denied' as const, points: [] };
+    const result = this.result();
+    return result?.request === request ? result : { state: 'loading' as const, points: [] };
+  });
+
+  constructor() {
+    effect((cleanup) => {
+      const request = this.request();
+      // Clear old results whenever the account, patient, kind, dates or refresh changes.
+      this.result.set(null);
+      if (!request.account || !request.patient) return;
+      const requestedPatient = request.patient;
+      let current = true;
+      cleanup(() => {
+        current = false;
+      });
+      const stillCurrent = () => current && this.request() === request;
+      void (async () => {
+        try {
+          const patient = this.doctor ? requestedPatient : await this.api.getPatientId();
+          if (!stillCurrent()) return;
+          if (patient !== requestedPatient) {
+            this.result.set({ request, state: 'denied', points: [] });
+            return;
+          }
+          const records = await this.api.loadTrendRecords(patient, request.kind);
+          if (!stillCurrent()) return;
+          const { from, to } = request.dates;
+          const points = selectPoints(records, request.kind, from, to);
+          this.result.set({ request, state: points.length ? 'ready' : 'empty', points });
+        } catch (error) {
+          if (stillCurrent()) this.result.set({ request, state: this.failure(error), points: [] });
+        }
+      })();
+    });
+  }
+
+  private failure(error: unknown): PageState {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 401) return 'expired';
+      if (error.status === 403 || error.status === 404) return 'denied';
+    }
+    if (error instanceof Error && error.message.startsWith('Please sign in')) return 'expired';
+    if (error instanceof Error && error.message.startsWith('A patient profile is required')) {
+      return 'denied';
+    }
+    return 'error';
+  }
+
+  refresh(): void {
+    this.revision.update((value) => value + 1);
+  }
 
   applyDates(): void {
     if (this.from && this.to && this.from > this.to) {
@@ -118,8 +113,7 @@ export class MeasurementTrends {
       return;
     }
     this.validation = '';
-    this.appliedFrom = this.from;
-    this.appliedTo = this.to;
+    this.applied.set({ from: this.from, to: this.to });
   }
 
   clearDates(): void {
@@ -129,70 +123,12 @@ export class MeasurementTrends {
   }
 
   get records(): Point[] {
-    return EXAMPLES.filter(
-      (p) =>
-        p.kind === this.kind &&
-        (!this.appliedFrom || p.date >= this.appliedFrom) &&
-        (!this.appliedTo || p.date <= this.appliedTo),
-    ).sort((a, b) => a.date.localeCompare(b.date));
+    return this.view().points;
   }
 
+  private readonly chartSeries = computed(() => buildCharts(this.view().points));
+
   get charts(): Chart[] {
-    const groups = new Map<string, Point[]>();
-    for (const point of this.records) {
-      const key = `${point.component}|${point.unit}`;
-      groups.set(key, [...(groups.get(key) ?? []), point]);
-    }
-    return [...groups.entries()].map(([key, points], index) => {
-      const [label, unit] = key.split('|');
-      const values = points.map((point) => point.value);
-      const min = Math.min(...values);
-      const max = Math.max(...values);
-      // Use labelled, padded scales instead of normalizing values to an unlabeled 0–100 range.
-      const span = max - min || Math.max(Math.abs(max) * 0.1, 0.1);
-      const rawStep = span / 3;
-      const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-      const step = ([1, 2, 2.5, 5, 10].find((n) => n * magnitude >= rawStep) ?? 10) * magnitude;
-      const lower = Math.floor((min - span * 0.1) / step) * step;
-      const upper = Math.ceil((max + span * 0.1) / step) * step;
-      const tickCount = Math.round((upper - lower) / step);
-      const yFor = (value: number) => 238 - ((value - lower) / (upper - lower)) * 212;
-      const first = Date.parse(points[0].date);
-      const last = Date.parse(points[points.length - 1].date);
-      const xFor = (date: string) =>
-        first === last ? 396 : 68 + ((Date.parse(date) - first) / (last - first)) * 656;
-      const dots = points.map((point) => ({ x: xFor(point.date), y: yFor(point.value) }));
-      const dates = [...new Set(points.map((point) => point.date))];
-      // Keep date labels readable, while retaining the true time position of every point.
-      const xTicks: Chart['xTicks'] = [];
-      for (const date of dates) {
-        const x = xFor(date);
-        const previous = xTicks[xTicks.length - 1];
-        if (!previous || x - previous.x >= 110) xTicks.push({ x, label: date });
-        else if (date === dates[dates.length - 1] && xTicks.length > 1) {
-          xTicks[xTicks.length - 1] = { x, label: date };
-        }
-      }
-      // Cubic segments stay within adjacent recorded values (no overshoot).
-      const line = dots.reduce((path, point, i) => {
-        if (i === 0) return `M ${point.x} ${point.y}`;
-        const prev = dots[i - 1];
-        const midX = (prev.x + point.x) / 2;
-        return `${path} C ${midX} ${prev.y}, ${midX} ${point.y}, ${point.x} ${point.y}`;
-      }, '');
-      return {
-        label,
-        unit,
-        points,
-        dots,
-        line,
-        yTicks: Array.from({ length: tickCount + 1 }, (_, i) => {
-          const value = lower + i * step;
-          return { y: yFor(value), label: String(Number(value.toPrecision(10))) };
-        }),
-        xTicks,
-        color: index % 2 === 0 ? '#3865ce' : '#8474c5',
-      };
-    });
+    return this.chartSeries();
   }
 }

@@ -5,31 +5,22 @@
       <p>Review values, units and dates over time.</p>
     </div>
 
-    <a
-      class="back-link"
-      routerLink="/workspace/patient/measurements"
-    >
-      ← Back to measurements
+    <a class="back-link" [routerLink]="doctor ? '/workspace/doctor/patients' : '/workspace/patient/measurements'">
+      ← {{ doctor ? 'Back to patient queue' : 'Back to measurements' }}
     </a>
   </header>
-
-  <p class="preview-notice">
-    <strong>Preview:</strong>
-    The charts below use synthetic example values, not your measurements.
-    Real data will be connected later.
-  </p>
 
   <section class="panel" aria-labelledby="filter-title">
     <div class="panel-title">
       <h2 id="filter-title">Filter measurements</h2>
-      <p>Choose a measurement and an optional date range.</p>
+      <p>Choose a measurement and an optional inclusive date range (UTC).</p>
     </div>
 
     <div class="filters">
       <label>
         Measurement
 
-        <select [(ngModel)]="kind">
+        <select [ngModel]="kind()" (ngModelChange)="kind.set($event)">
           <option value="weight">Weight</option>
           <option value="blood_pressure">Blood pressure</option>
           <option value="glucose">Blood glucose</option>
@@ -77,16 +68,7 @@
       </p>
     }
 
-    <label class="preview-select">
-      Preview state
-
-      <select [(ngModel)]="state">
-        <option value="ready">Example data</option>
-        <option value="loading">Loading</option>
-        <option value="empty">Empty</option>
-        <option value="error">Error</option>
-      </select>
-    </label>
+    <button class="secondary" type="button" (click)="refresh()">Refresh measurements</button>
   </section>
 
   <section class="panel" aria-labelledby="chart-title">
@@ -95,30 +77,42 @@
       <p>Values, units and dates from the selected period.</p>
     </div>
 
-    @if (state === 'loading') {
+    @if (view().state === 'loading') {
       <div class="state" role="status">
         <h3>Loading measurements</h3>
         <p>Please wait while measurements are loaded.</p>
       </div>
-    } @else if (state === 'error') {
+    } @else if (view().state === 'denied') {
+      <div class="state" role="alert">
+        <h3>Access unavailable</h3>
+        <p>These measurements are not available to this account or permission.</p>
+        <button type="button" (click)="refresh()">Try again</button>
+      </div>
+    } @else if (view().state === 'expired') {
+      <div class="state" role="alert">
+        <h3>Session expired</h3>
+        <p>Sign in again to view measurements.</p>
+        <a routerLink="/login">Sign in</a>
+      </div>
+    } @else if (view().state === 'error') {
       <div class="state" role="alert">
         <h3>Measurements unavailable</h3>
         <p>We could not load the measurements. Please try again.</p>
 
-        <button type="button" (click)="state = 'ready'">
+        <button type="button" (click)="refresh()">
           Try again
         </button>
       </div>
-    } @else if (state === 'empty' || records.length === 0) {
+    } @else if (view().state === 'empty') {
       <div class="state">
         <h3>No measurements found</h3>
-        <p>There are no example values for this selection.</p>
+        <p>There are no recorded measurements for this selection.</p>
       </div>
     } @else {
       <p class="chart-help">
         Each chart has its own scale. Different units and blood pressure
         components are shown separately. Dots are recorded values; curves are visual guides,
-        not measured values between dates. Exact values are listed below.
+        not measured values between dates. Axis dates use UTC; exact recorded timestamps and values are listed below. No diagnosis is provided.
       </p>
 
       @for (chart of charts; track chart.label + chart.unit) {
@@ -142,7 +136,7 @@
                 </text>
               }
               <line x1="68" y1="238" x2="724" y2="238" class="axis" />
-              @for (tick of chart.xTicks; track tick.label) {
+              @for (tick of chart.xTicks; track $index) {
                 <text [attr.x]="tick.x" y="259" class="axis-label" text-anchor="middle">
                   {{ tick.label }}
                 </text>
@@ -162,7 +156,7 @@
         <table>
           <thead>
           <tr>
-            <th scope="col">Date</th>
+            <th scope="col">Recorded date/time (with timezone)</th>
             <th scope="col">Measurement</th>
             <th scope="col">Value</th>
             <th scope="col">Unit</th>
