@@ -1,139 +1,192 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it } from 'vitest';
-
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ActiveRoleService } from '../../core/context/active-role.service';
+import { Adherence, MedicationSummaryApi } from './medication-summary-api.service';
 import { MedicationSummary } from './medication-summary';
 
-describe('MedicationSummary', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [MedicationSummary],
-      providers: [
-        provideRouter([]),
+const data: Adherence = {
+  taken: 2,
+  skipped: 1,
+  unreported: 1,
+  eligible: 4,
+  percentage: 50,
+  label: 'Patient-reported adherence',
+  doses: [
+    {
+      id: 'dose-1',
+      scheduled_for: '2026-01-01T08:00:00Z',
+      medicine: 'Stored medicine',
+      response: 'taken',
+    },
+  ],
+};
+const setup = async (doctor = false, patient = '') => {
+  const account = signal<string | null>(doctor ? 'doctor-1' : 'patient-1');
+  const api = {
+    adherence: vi.fn().mockResolvedValue(data),
+    patients: vi.fn().mockResolvedValue([
+      {
+        id: 'patient-2',
+        name: 'Authorized patient',
+        medicationUntil: Date.now() + 600000,
+        dispensingUntil: Date.now() + 600000,
+      },
+    ]),
+    dispensing: vi.fn().mockResolvedValue({
+      count: 1,
+      supplies: [
         {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              data: {
-                audience: 'patient',
-              },
-            },
-          },
+          id: 's1',
+          day: '2026-01-01T08:00:00Z',
+          medicine: 'Stored medicine',
+          quantity: 10,
+          unit: 'tablet',
+          reversal: false,
         },
       ],
-    }).compileComponents();
-  });
-
-  it('shows the patient adherence summary and patient-reported label', () => {
-    const fixture = TestBed.createComponent(MedicationSummary);
-
-    fixture.detectChanges();
-
-    const content = fixture.nativeElement.textContent;
-
-    expect(content).toContain('Medication adherence');
-    expect(content).toContain('Patient-reported');
-    expect(content).toContain('50%');
-    expect(content).toContain('2 of 4 eligible doses');
-  });
-
-  it('shows an error for an invalid date range', () => {
-    const fixture = TestBed.createComponent(MedicationSummary);
-    const component = fixture.componentInstance;
-
-    component.start = '2026-01-10';
-    component.end = '2026-01-01';
-
-    component.apply();
-    fixture.detectChanges();
-
-    expect(component.validation).toContain('Enter a valid date range');
-    expect(fixture.nativeElement.textContent).toContain('Enter a valid date range');
-  });
-
-  it('shows no eligible doses when the selected period has no sample doses', () => {
-    const fixture = TestBed.createComponent(MedicationSummary);
-    const component = fixture.componentInstance;
-
-    component.start = '2000-01-01';
-    component.end = '2000-01-02';
-
-    component.apply();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('No eligible doses');
-  });
-
-  it('shows the loading preview state', () => {
-    const fixture = TestBed.createComponent(MedicationSummary);
-    const component = fixture.componentInstance;
-
-    component.state = 'loading';
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Loading summary');
-  });
-
-  it('shows the empty preview state', () => {
-    const fixture = TestBed.createComponent(MedicationSummary);
-    const component = fixture.componentInstance;
-
-    component.state = 'empty';
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('No eligible doses');
-  });
-
-  it('shows an error and returns to the summary when retry is selected', () => {
-    const fixture = TestBed.createComponent(MedicationSummary);
-    const component = fixture.componentInstance;
-
-    component.state = 'error';
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Unable to load summary');
-
-    const retryButton = Array.from(
-      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
-    ).find((button) => button.textContent?.includes('Try again'));
-
-    expect(retryButton).toBeDefined();
-
-    retryButton?.click();
-    fixture.detectChanges();
-
-    expect(component.state).toBe('ready');
-    expect(fixture.nativeElement.textContent).toContain('Dose summary');
-  });
-});
-
-describe('MedicationSummary doctor preview', () => {
-  it('shows the dispensing summary for the doctor audience', async () => {
-    await TestBed.configureTestingModule({
-      imports: [MedicationSummary],
-      providers: [
-        provideRouter([]),
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              data: {
-                audience: 'doctor',
-              },
-            },
+    }),
+  };
+  await TestBed.configureTestingModule({
+    imports: [MedicationSummary],
+    providers: [
+      provideRouter([]),
+      {
+        provide: ActivatedRoute,
+        useValue: {
+          snapshot: {
+            data: { audience: doctor ? 'doctor' : 'patient' },
+            queryParamMap: convertToParamMap({ patient }),
           },
         },
-      ],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(MedicationSummary);
+      },
+      {
+        provide: ActiveRoleService,
+        useValue: {
+          activeAccountId: account,
+          activeRole: () => (doctor ? 'Doctor' : 'Patient'),
+          roles: () => [doctor ? 'Doctor' : 'Patient'],
+        },
+      },
+      { provide: MedicationSummaryApi, useValue: api },
+    ],
+  }).compileComponents();
+  const fixture = TestBed.createComponent(MedicationSummary);
+  const settle = async () => {
+    for (let i = 0; i < 5; i++) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await Promise.resolve();
+    }
 
     fixture.detectChanges();
+  };
+  return {
+    fixture,
+    api,
+    account,
+    settle,
+    component: fixture.componentInstance,
+    content: () => fixture.nativeElement.textContent as string,
+  };
+};
 
-    const content = fixture.nativeElement.textContent;
-
-    expect(content).toContain('Patient medication summary');
-    expect(content).toContain('Dispensing summary');
-    expect(content).toContain('sample data');
+describe('ML-214 live medication summary', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+  it('loads the signed-in patient and shows server totals and patient-reported label', async () => {
+    const t = await setup();
+    await t.settle();
+    expect(t.api.adherence).toHaveBeenCalledWith('patient-1', t.component.start, t.component.end);
+    expect(t.content()).toContain('50%');
+    expect(t.content()).toContain('2 of 4 eligible doses');
+    expect(t.content()).toContain('Patient-reported adherence');
+    expect(t.content()).toContain('Stored medicine');
+    expect(t.content()).not.toContain('sample data');
+    expect(t.api.dispensing).not.toHaveBeenCalled();
+  });
+  it('rejects invalid dates without loading a new period', async () => {
+    const t = await setup();
+    await t.settle();
+    t.api.adherence.mockClear();
+    t.component.start = '2026-01-10';
+    t.component.end = '2026-01-01';
+    t.component.apply();
+    await t.settle();
+    expect(t.content()).toContain('Enter a valid date range');
+    expect(t.api.adherence).not.toHaveBeenCalled();
+  });
+  it('shows no eligible doses instead of a false zero percent', async () => {
+    const t = await setup();
+    t.api.adherence.mockResolvedValue({
+      ...data,
+      eligible: 0,
+      taken: 0,
+      skipped: 0,
+      unreported: 0,
+      percentage: null,
+      doses: [],
+    });
+    await t.settle();
+    expect(t.content()).toContain('No eligible doses');
+    expect(t.content()).not.toContain('0%');
+  });
+  it('clears stale totals during service failure and reloads on retry', async () => {
+    const t = await setup();
+    await t.settle();
+    t.api.adherence.mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }));
+    t.component.retry();
+    await t.settle();
+    expect(t.content()).toContain('Unable to load summary');
+    expect(t.content()).not.toContain('50%');
+    t.component.retry();
+    await t.settle();
+    expect(t.content()).toContain('50%');
+  });
+  it('shows access denial rather than an empty summary', async () => {
+    const t = await setup();
+    t.api.adherence.mockRejectedValue(new HttpErrorResponse({ status: 404 }));
+    await t.settle();
+    expect(t.content()).toContain('Medication summary access unavailable');
+    expect(t.content()).not.toContain('No eligible doses');
+  });
+  it('restores an authorized doctor patient selection and shows dispensing', async () => {
+    const t = await setup(true, 'patient-2');
+    await t.settle();
+    expect(t.api.adherence).toHaveBeenCalledWith('patient-2', t.component.start, t.component.end);
+    expect(t.content()).toContain('Dispensing summary');
+    expect(t.content()).toContain('10 tablet');
+    expect(t.content()).toContain('50%');
+  });
+  it('never requests an unauthorized patient from a deep link', async () => {
+    const t = await setup(true, 'unauthorized');
+    await t.settle();
+    expect(t.api.adherence).not.toHaveBeenCalled();
+    expect(t.api.dispensing).not.toHaveBeenCalled();
+    expect(t.content()).toContain('Access unavailable for the selected patient');
+  });
+  it('keeps independently authorized adherence when dispensing is denied', async () => {
+    const t = await setup(true, 'patient-2');
+    t.api.dispensing.mockRejectedValue(new HttpErrorResponse({ status: 403 }));
+    await t.settle();
+    expect(t.content()).toContain('50%');
+    expect(t.content()).toContain('Dispensing access unavailable');
+  });
+  it('does not display results from a request resolved after logout', async () => {
+    const t = await setup();
+    let resolve!: (value: Adherence) => void;
+    t.api.adherence.mockReturnValue(
+      new Promise<Adherence>((r) => {
+        resolve = r;
+      }),
+    );
+    await t.settle();
+    t.account.set(null);
+    await t.settle();
+    resolve(data);
+    await t.settle();
+    expect(t.content()).not.toContain('50%');
+    expect(t.content()).toContain('Medication summary access unavailable');
   });
 });

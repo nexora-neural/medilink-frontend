@@ -1,122 +1,118 @@
 <section class="summary" aria-labelledby="summary-title">
   <header class="heading">
     <div>
-      <p class="eyebrow">
-        {{ doctor ? 'DOCTOR WORKSPACE' : 'YOUR MEDICATION' }}
-      </p>
-
+      <p class="eyebrow">{{ doctor ? 'DOCTOR WORKSPACE' : 'YOUR MEDICATION' }}</p>
       <h1 id="summary-title">
         {{ doctor ? 'Patient medication summary' : 'Medication adherence' }}
       </h1>
-
-      <p>Review dose responses for a selected period.</p>
+      <p>Review recorded dose responses for a selected period.</p>
     </div>
-
     <a
       class="link-button"
-      [routerLink]="doctor ? '/workspace/doctor/records' : '/workspace/patient/medications'"
+      [routerLink]="doctor ? '/workspace/doctor/patients' : '/workspace/patient/medications'"
     >
-      {{ doctor ? 'Patient records' : 'Medication schedule' }}
+      {{ doctor ? 'Patient queue' : 'Medication schedule' }}
     </a>
   </header>
-
-  <div class="notice">
-    <strong>Preview only · sample data</strong>
-
-    <p>
-      {{
-        doctor
-          ? 'This example does not show a real patient or verify patient access. Patient selection and access checks will be connected during integration.'
-          : 'This example is not connected to your medication records.'
-      }}
-    </p>
-  </div>
-
+  @if (doctor) {
+    <section class="panel" aria-labelledby="patient-heading">
+      <h2 id="patient-heading">Choose a patient</h2>
+      <p>Only patients with current medication-log or prescription grants appear here.</p>
+      @if (queue().kind === 'loading') {
+        <p role="status">Loading authorized patients…</p>
+      } @else if (queue().kind === 'expired') {
+        <p role="alert">Session expired. <a routerLink="/login">Sign in again</a>.</p>
+      } @else if (queue().kind === 'denied') {
+        <p role="alert">Access unavailable. A verified doctor account is required.</p>
+        <button type="button" (click)="retry()">Check access again</button>
+      } @else if (queue().kind === 'error') {
+        <p role="alert">Unable to load authorized patients.</p>
+        <button type="button" (click)="retry()">Try again</button>
+      } @else if (!patients().length) {
+        <p>No patients with current medication or prescription access.</p>
+        <button type="button" (click)="retry()">Check access again</button>
+      } @else {
+        <label for="patient">Patient</label>
+        <select id="patient" [ngModel]="selected()" (ngModelChange)="selectPatient($event)">
+          <option value="">Select a patient</option>
+          @for (patient of patients(); track patient.id) {
+            <option [value]="patient.id">{{ patient.name }} ({{ patient.id }})</option>
+          }
+        </select>
+        @if (selected() && adherence().kind === 'idle') {
+          <p role="alert">
+            Access unavailable for the selected patient. Choose an authorized patient.
+          </p>
+        }
+      }
+    </section>
+  }
   <form class="panel filters" (ngSubmit)="apply()" novalidate>
     <div>
       <h2>Choose a period</h2>
-      <p>Choose dates up to today.</p>
+      <p>Choose dates up to today (local time, inclusive).</p>
     </div>
-
     <div class="fields">
-      <label for="start">
-        Start date
-
+      <label for="start"
+        >Start date
         <input
           id="start"
           name="start"
           type="date"
           [(ngModel)]="start"
           [max]="today"
-          [attr.aria-invalid]="!!validation"
-          aria-describedby="date-error"
+          [attr.aria-invalid]="!!validation()"
+          [attr.aria-describedby]="validation() ? 'date-error' : null"
         />
       </label>
-
-      <label for="end">
-        End date
-
+      <label for="end"
+        >End date
         <input
           id="end"
           name="end"
           type="date"
           [(ngModel)]="end"
           [max]="today"
-          [attr.aria-invalid]="!!validation"
-          aria-describedby="date-error"
+          [attr.aria-invalid]="!!validation()"
+          [attr.aria-describedby]="validation() ? 'date-error' : null"
         />
       </label>
-
       <button type="submit">Apply period</button>
+      <button type="button" (click)="retry()">Refresh summary</button>
     </div>
-
-    @if (validation) {
-      <p id="date-error" class="error" role="alert">
-        {{ validation }}
-      </p>
+    @if (validation()) {
+      <p id="date-error" class="error" role="alert">{{ validation() }}</p>
     }
   </form>
-
-  <div class="preview">
-    <label for="preview-state">Preview state</label>
-
-    <select
-      id="preview-state"
-      [value]="state"
-      (change)="changePreview($event)"
-    >
-      <option value="ready">Sample data</option>
-      <option value="loading">Loading</option>
-      <option value="empty">Empty</option>
-      <option value="error">Error</option>
-    </select>
-  </div>
-
-  @if (state === 'loading') {
+  @let doseState = adherence();
+  @if (doseState.kind === 'loading') {
     <section class="panel" role="status">
       <h2>Loading summary</h2>
-      <p>Please wait while the summary loads.</p>
+      <p>Getting recorded medication responses.</p>
     </section>
-  } @else if (state === 'error') {
+  } @else if (doseState.kind === 'denied') {
+    <section class="panel" role="alert">
+      <h2>Medication summary access unavailable</h2>
+      <p>Current medication-log access is required.</p>
+      <button type="button" (click)="retry()">Check access again</button>
+    </section>
+  } @else if (doseState.kind === 'expired') {
+    <section class="panel" role="alert">
+      <h2>Session expired</h2>
+      <a routerLink="/login">Sign in again</a>
+    </section>
+  } @else if (doseState.kind === 'error') {
     <section class="panel" role="alert">
       <h2>Unable to load summary</h2>
       <p>Please try again.</p>
-
       <button type="button" (click)="retry()">Try again</button>
     </section>
-  } @else {
+  } @else if (doseState.kind === 'ready') {
+    @let data = doseState.data;
     <section class="panel" aria-labelledby="dose-heading">
-      <div class="section-title">
-        <div>
-          <h2 id="dose-heading">Dose summary</h2>
-
-          <p>
-            {{ appliedStart }} to {{ appliedEnd }} · Patient-reported
-          </p>
-        </div>
-      </div>
-
-      @if (state === 'empty' || filtered.length === 0) {
+      <h2 id="dose-heading">Dose summary</h2>
+      <p>{{ period().start }} to {{ period().end }} · Patient-reported adherence</p>
+      @if (data.eligible === 0) {
         <div class="empty">
           <h3>No eligible doses</h3>
           <p>There are no eligible doses in this period.</p>
@@ -124,88 +120,93 @@
       } @else {
         <div class="stats">
           <div class="stat accent">
-            <span>Reported taken</span>
-            <strong>{{ percent }}%</strong>
-
-            <small>
-              {{ count('Taken') }} of {{ filtered.length }} eligible doses
-            </small>
+            <span>Reported taken</span><strong>{{ data.percentage | number: '1.0-2' }}%</strong
+            ><small>{{ data.taken }} of {{ data.eligible }} eligible doses</small>
           </div>
-
           <div class="stat">
-            <span>Taken</span>
-            <strong>{{ count('Taken') }}</strong>
+            <span>Taken</span><strong>{{ data.taken }}</strong>
           </div>
-
           <div class="stat">
-            <span>Skipped</span>
-            <strong>{{ count('Skipped') }}</strong>
+            <span>Skipped</span><strong>{{ data.skipped }}</strong>
           </div>
-
           <div class="stat">
-            <span>Unreported</span>
-            <strong>{{ count('Unreported') }}</strong>
+            <span>Unreported</span><strong>{{ data.unreported }}</strong>
           </div>
         </div>
-
-        <h3>Dose log</h3>
-
-        <ul class="records">
-          @for (dose of filtered; track $index) {
-            <li>
-              <div>
-                <strong>{{ dose.medicine }}</strong>
-
-                <small>
-                  {{ dose.day }} ·
-                  {{
-                    dose.status === 'Unreported'
-                      ? 'No response reported'
-                      : 'Patient-reported'
-                  }}
-                </small>
-              </div>
-
-              <span class="badge">{{ dose.status }}</span>
-            </li>
+        @if (data.doses; as doses) {
+          <h3>Dose log</h3>
+          @if (doses.length < data.eligible) {
+            <p>
+              Showing the latest {{ doses.length }} of {{ data.eligible }} eligible doses. Totals
+              cover the full period.
+            </p>
           }
-        </ul>
-      }
-
-      <p class="explanation">
-        Taken means reported by the patient; it does not independently confirm
-        ingestion. Eligible past doses include Taken, Skipped and Unreported.
-        Future, cancelled and as-needed (PRN) doses are excluded.
-      </p>
-    </section>
-
-    @if (doctor) {
-      <section class="panel" aria-labelledby="dispense-heading">
-        <h2 id="dispense-heading">Dispensing summary</h2>
-
-        <p>Recorded supplies in the selected period · sample data</p>
-
-        @if (state === 'empty' || supplies.length === 0) {
-          <p class="empty">No dispensing records for this period.</p>
-        } @else {
-          <p>
-            <strong>{{ supplies.length }}</strong> dispensing records
-          </p>
-
           <ul class="records">
-            @for (item of supplies; track $index) {
+            @for (dose of doses; track dose.id) {
               <li>
                 <div>
-                  <strong>{{ item.medicine }}</strong>
-                  <small>{{ item.day }}</small>
+                  <strong>{{ dose.medicine }}</strong
+                  ><small
+                    >{{ dose.scheduled_for | date: 'medium' }} ·
+                    {{
+                      dose.response === 'unreported' ? 'No response reported' : 'Patient-reported'
+                    }}</small
+                  >
                 </div>
-
-                <span>{{ item.quantity }}</span>
+                <span class="badge">{{ dose.response | titlecase }}</span>
               </li>
             }
           </ul>
         }
-      </section>
-    }
+      }
+      <p class="explanation">
+        Taken means reported by the patient; it does not independently confirm ingestion. Eligible
+        past doses include Taken, Skipped and Unreported. Future, cancelled and as-needed (PRN)
+        doses are excluded.
+      </p>
+    </section>
+  }
+  @if (doctor && dispensing().kind !== 'idle') {
+    @let supplyState = dispensing();
+    <section class="panel" aria-labelledby="dispense-heading">
+      <h2 id="dispense-heading">Dispensing summary</h2>
+      @if (supplyState.kind === 'loading') {
+        <p role="status">Loading dispensing records…</p>
+      } @else if (supplyState.kind === 'denied') {
+        <p role="alert">Dispensing access unavailable. Current prescription access is required.</p>
+        <button type="button" (click)="retry()">Check access again</button>
+      } @else if (supplyState.kind === 'expired') {
+        <p role="alert">Session expired. <a routerLink="/login">Sign in again</a>.</p>
+      } @else if (supplyState.kind === 'error') {
+        <p role="alert">Unable to load dispensing records.</p>
+        <button type="button" (click)="retry()">Try again</button>
+      } @else if (supplyState.kind === 'ready') {
+        <p>
+          Recorded supplies in the selected period. Dispensing does not confirm ingestion. Reversals
+          are identified separately.
+        </p>
+        @if (!supplyState.data.count) {
+          <p class="empty">No dispensing records for this period.</p>
+        } @else {
+          <p>
+            <strong>{{ supplyState.data.count }}</strong> dispensing records (including reversals)
+          </p>
+          <ul class="records">
+            @for (item of supplyState.data.supplies; track item.id) {
+              <li>
+                <div>
+                  <strong>{{ item.medicine }}</strong
+                  ><small
+                    >{{ item.day | date: 'medium' }} ·
+                    {{ item.reversal ? 'Reversal' : 'Dispensed' }}</small
+                  >
+                </div>
+                <span>{{ item.quantity }} {{ item.unit }}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
   }
 </section>
