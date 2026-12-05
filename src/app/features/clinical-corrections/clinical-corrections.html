@@ -10,6 +10,14 @@
     @if (mode !== 'request') { <div class="actions"><button type="button" (click)="load()" [disabled]="loading">Load {{ mode === 'history' ? 'history' : mode === 'decision' ? 'requests' : 'record' }}</button></div> }
     @if (loading) { <p role="status">Loading or saving…</p> }
     @if (error) { <p class="error" role="alert">{{ error }}</p> }
+    @if (existingRequest; as request) {
+      <article aria-labelledby="existing-request-title">
+        <h2 id="existing-request-title">Existing correction request</h2>
+        <p>{{ request.reason }}</p>
+        <p>Status: {{ request.request_status }}</p>
+        <p>Request ID: {{ request.id }}</p>
+      </article>
+    }
     @if (success) { <p role="status">{{ success }}</p> }
     @if (mode === 'history') {
       @for (item of recordHistory; track item.id) {

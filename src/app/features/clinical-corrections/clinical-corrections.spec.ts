@@ -44,6 +44,58 @@ describe('ClinicalCorrections', () => {
     expect(component.success).toContain('request-1');
   });
 
+  it('shows the existing open request after the backend rejects a duplicate', async () => {
+    const fixture = TestBed.createComponent(ClinicalCorrections);
+    const component = fixture.componentInstance;
+    component.recordId = 'record-1';
+    component.reason = 'Please review again';
+
+    auth.postAuthorizedWithKey.mockRejectedValue(
+      new HttpErrorResponse({ status: 409, error: { code: 'DUPLICATE_CORRECTION_REQUEST' } }),
+    );
+    auth.getAuthorized.mockResolvedValue({
+      items: [
+        {
+          id: 'request-1',
+          reason: 'Please review',
+          request_status: 'open',
+        },
+      ],
+      page: 1,
+      page_size: 100,
+      total: 1,
+    });
+
+    await component.submit();
+    fixture.detectChanges();
+
+    expect(auth.postAuthorizedWithKey).toHaveBeenCalledTimes(1);
+    expect(auth.getAuthorized).toHaveBeenCalledWith(
+      'clinical-records/record-1/correction-requests?page=1&page_size=100',
+    );
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      'An open correction request already exists for this record.',
+    );
+    expect(fixture.nativeElement.textContent).toContain('Status: open');
+    expect(fixture.nativeElement.textContent).toContain('Request ID: request-1');
+    expect(component.success).toBe('');
+  });
+
+  it('keeps the stale-record message for other conflicts', async () => {
+    const component = TestBed.createComponent(ClinicalCorrections).componentInstance;
+    component.recordId = 'record-1';
+    component.reason = 'Please review';
+
+    auth.postAuthorizedWithKey.mockRejectedValue(
+      new HttpErrorResponse({ status: 409, error: { code: 'INVALID_STATE' } }),
+    );
+
+    await component.submit();
+
+    expect(component.error).toBe('The record or request has changed. Reload it and try again.');
+    expect(auth.getAuthorized).not.toHaveBeenCalled();
+  });
+
   it('reuses the idempotency key after a service failure', async () => {
     const component = TestBed.createComponent(ClinicalCorrections).componentInstance;
 

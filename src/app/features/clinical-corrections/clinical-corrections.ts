@@ -72,11 +72,18 @@ export class ClinicalCorrections {
   error = '';
   success = '';
 
+  private duplicateRequest: { recordId: string; request: CorrectionRequest } | null = null;
   private loadedRecordId = '';
   private pending: { signature: string; key: string } | null = null;
 
   constructor() {
     if (this.recordId && this.mode !== 'request') void this.load();
+  }
+
+  get existingRequest(): CorrectionRequest | null {
+    return this.duplicateRequest?.recordId === this.recordId.trim()
+      ? this.duplicateRequest.request
+      : null;
   }
 
   get isValid(): boolean {
@@ -174,13 +181,17 @@ export class ClinicalCorrections {
   }
 
   async submit(): Promise<void> {
+    if (this.loading) return;
+
+    this.duplicateRequest = null;
     this.submitted = true;
     this.error = '';
     this.success = '';
 
     if (!this.isValid) return;
 
-    const id = encodeURIComponent(this.recordId.trim());
+    const recordId = this.recordId.trim();
+    const id = encodeURIComponent(recordId);
     let path: string;
     let body: object;
 
@@ -244,10 +255,39 @@ export class ClinicalCorrections {
       if (this.mode === 'correction') this.record = null;
       this.loadedRecordId = id;
     } catch (e) {
-      this.error = this.message(e);
+      if (
+        this.mode === 'request' &&
+        e instanceof HttpErrorResponse &&
+        e.status === 409 &&
+        e.error?.code === 'DUPLICATE_CORRECTION_REQUEST'
+      ) {
+        this.pending = null;
+        await this.loadExistingRequest(recordId, path);
+      } else {
+        this.error = this.message(e);
+      }
     } finally {
       this.loading = false;
       this.changeDetector.markForCheck();
+    }
+  }
+
+  private async loadExistingRequest(recordId: string, path: string): Promise<void> {
+    this.error = 'An open correction request already exists for this record.';
+
+    try {
+      const requests = await this.allPages<CorrectionRequest>(path);
+      const openRequest = requests.find((request) => request.request_status === 'open');
+      const request = openRequest ?? requests[0];
+
+      if (request) this.duplicateRequest = { recordId, request };
+      if (!openRequest) {
+        this.error = request
+          ? 'The correction request status has changed. Check its current status below.'
+          : 'No open correction request was found. You can try submitting again.';
+      }
+    } catch {
+      this.error += ' The existing request details could not be loaded.';
     }
   }
 }
