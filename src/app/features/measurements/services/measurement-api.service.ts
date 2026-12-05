@@ -6,6 +6,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import {
   MeasurementDraft,
+  MeasurementKind,
   MeasurementRecord,
   MeasurementReading,
   MeasurementSource,
@@ -99,6 +100,40 @@ export class MeasurementApiService {
       page++;
     }
     return result;
+  }
+
+  async loadTrendRecords(patientId: string, kind: MeasurementKind): Promise<MeasurementRecord[]> {
+    const type = kind === 'glucose' ? 'blood_glucose' : kind;
+    const path = `patients/${encodeURIComponent(patientId)}/measurements?type=${type}`;
+    const rows = await this.getAll(path);
+    const roots = new Map<string, string>();
+    const unique = new Map<string, MeasurementRecord>();
+    for (const row of rows) {
+      if (row.patient_user_id !== patientId || row.type !== type) {
+        throw new Error('Unexpected measurement response.');
+      }
+      if (row.status !== 'active') continue;
+      const validUnit =
+        kind === 'weight'
+          ? ['kg', 'lb'].includes(row.unit)
+          : kind === 'glucose'
+            ? ['mg/dL', 'mmol/L'].includes(row.unit)
+            : row.unit === 'mmHg';
+      if (
+        !validUnit ||
+        !Number.isFinite(Date.parse(row.measured_at)) ||
+        !Number.isFinite(row.value) ||
+        row.value <= 0 ||
+        (kind === 'blood_pressure' &&
+          (row.secondary_value === null ||
+            !Number.isFinite(row.secondary_value) ||
+            row.secondary_value <= 0))
+      ) {
+        throw new Error('Invalid measurement response.');
+      }
+      unique.set(row.id, toRecord(row, roots));
+    }
+    return [...unique.values()];
   }
 
   async load(patientId: string): Promise<{

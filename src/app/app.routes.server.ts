@@ -145,6 +145,8 @@ export const serverRoutes: ServerRoute[] = [
     path: 'workspace/professional-verification/membership-request',
     renderMode: RenderMode.Client,
   },
+  { path: 'workspace/patient/measurement-trends', renderMode: RenderMode.Client },
+  { path: 'workspace/doctor/patients/:id/measurement-trends', renderMode: RenderMode.Client },
   {
     path: 'workspace/patient/measurements',
     renderMode: RenderMode.Client,
