@@ -86,6 +86,11 @@ export class ClinicalCorrections {
       : null;
   }
 
+  onRecordIdChange(): void {
+    this.duplicateRequest = null;
+    this.error = '';
+    this.success = '';
+  }
   get isValid(): boolean {
     if (!this.recordId.trim() || !this.reason.trim() || this.reason.trim().length > 1000)
       return false;

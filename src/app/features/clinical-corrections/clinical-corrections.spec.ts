@@ -79,6 +79,16 @@ describe('ClinicalCorrections', () => {
     expect(fixture.nativeElement.textContent).toContain('Status: open');
     expect(fixture.nativeElement.textContent).toContain('Request ID: request-1');
     expect(component.success).toBe('');
+
+    const recordInput: HTMLInputElement = fixture.nativeElement.querySelector('#record');
+    recordInput.value = 'record-2';
+    recordInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component.recordId).toBe('record-2');
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Existing correction request');
+    expect(fixture.nativeElement.textContent).not.toContain('Request ID: request-1');
   });
 
   it('keeps the stale-record message for other conflicts', async () => {
