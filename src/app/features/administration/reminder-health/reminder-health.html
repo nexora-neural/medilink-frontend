@@ -1,0 +1,35 @@
+<section class="health" aria-labelledby="health-title">
+  <header>
+    <p class="eyebrow">OPERATIONS</p>
+    <h1 id="health-title">Reminder worker health</h1>
+    <p>Monitor completed dose and vaccination reminder processing passes. Status refreshes every 30 seconds.</p>
+    <button type="button" (click)="refresh()" [disabled]="loading() || view().kind === 'denied' || view().kind === 'expired'">Refresh status</button>
+  </header>
+  @let current = view();
+  @if (current.kind === 'loading') {
+    <p role="status">Loading reminder worker status…</p>
+  } @else if (current.kind === 'denied') {
+    <p role="alert">Access unavailable. Sign in with an authorized admin account to view worker health.</p>
+  } @else if (current.kind === 'expired') {
+    <div role="alert"><h2>Session expired</h2><p>Sign in again to view reminder worker health.</p><a routerLink="/login">Go to sign in</a></div>
+  } @else if (current.kind === 'unavailable') {
+    <div role="alert"><h2>Worker status unavailable</h2><p>Could not retrieve reminder worker status. Try again shortly.</p><p>Dose reminders: unavailable</p><p>Vaccination reminders: unavailable</p></div>
+  } @else if (current.kind === 'ready') {
+    <div class="jobs" aria-live="polite">
+      @for (job of [{key: 'doses', label: 'Dose reminders'}, {key: 'vaccinations', label: 'Vaccination reminders'}]; track job.key) {
+        @let item = job.key === 'doses' ? current.data.doses : current.data.vaccinations;
+        @let isRecovered = job.key === 'doses' ? recovered().doses : recovered().vaccinations;
+        <article class="job">
+          <h2>{{ job.label }}</h2>
+          <p class="status" [attr.data-status]="item.status">{{ item.status }}</p>
+          @if (isRecovered) { <p>Recovered: status is healthy after requiring attention or being unavailable.</p> }
+          @if (item.status === 'unknown') { <p>No completed pass has been recorded yet.</p> }
+          @if (item.status === 'failed') { <p>The latest recorded pass failed.</p> }
+          @if (item.status === 'stale') { <p>No recent successful pass has been recorded.</p> }
+          <p>Last completed: {{ item.last_completed_at ? (item.last_completed_at | date:'medium') : 'Not recorded' }}</p>
+        </article>
+      }
+    </div>
+    <p>Health reflects completed processing passes and does not guarantee notification delivery.</p>
+  }
+</section>
