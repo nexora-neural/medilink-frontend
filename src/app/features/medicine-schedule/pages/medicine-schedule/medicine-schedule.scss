@@ -350,6 +350,9 @@
   display: flex;
   align-items: flex-start;
   gap: 9px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   margin-top: 16px;
   color: #34465b;
   font-size: 12px;
@@ -357,8 +360,14 @@
 }
 
 .confirm-check input {
-  flex-shrink: 0;
-  margin-top: 2px;
+  flex: 0 0 auto;
+  margin: 2px 0 0;
+}
+
+.confirm-check-text {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .medicine-actions {
