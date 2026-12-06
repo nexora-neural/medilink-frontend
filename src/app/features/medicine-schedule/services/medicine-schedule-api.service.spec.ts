@@ -272,18 +272,18 @@ describe('buildMedicationScheduleInput', () => {
     expect(() =>
       buildMedicationScheduleInput(item, ['08:00', '20:00'], new Date('2026-12-05T12:00:00Z')),
     ).toThrow('course has ended');
-    expect(() => buildMedicationScheduleInput(item, ['08:00', '08:00'])).toThrow(
-      'Choose a unique reminder time',
-    );
-    expect(() => buildMedicationScheduleInput(item, ['08:00'])).toThrow(
-      'Choose a unique reminder time',
-    );
-    expect(() => buildMedicationScheduleInput(item, ['24:00', '20:00'])).toThrow(
-      'Enter a valid time',
-    );
-    expect(() => buildMedicationScheduleInput(item, ['08:60', '20:00'])).toThrow(
-      'Enter a valid time',
-    );
+    expect(() =>
+      buildMedicationScheduleInput(item, ['08:00', '08:00'], new Date('2026-11-25T12:00:00Z')),
+    ).toThrow('Choose a unique reminder time');
+    expect(() =>
+      buildMedicationScheduleInput(item, ['08:00'], new Date('2026-11-25T12:00:00Z')),
+    ).toThrow('Choose a unique reminder time');
+    expect(() =>
+      buildMedicationScheduleInput(item, ['24:00', '20:00'], new Date('2026-11-25T12:00:00Z')),
+    ).toThrow('Enter a valid time');
+    expect(() =>
+      buildMedicationScheduleInput(item, ['08:60', '20:00'], new Date('2026-11-25T12:00:00Z')),
+    ).toThrow('Enter a valid time');
 
     const startsAtCourseBoundary = buildMedicationScheduleInput(
       item,
