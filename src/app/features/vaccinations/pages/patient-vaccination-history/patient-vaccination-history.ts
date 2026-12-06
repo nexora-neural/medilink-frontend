@@ -1,5 +1,6 @@
 ﻿import { Component, computed, inject, OnInit, signal } from '@angular/core';
 
+import { AuthService } from '../../../../core/auth.service';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 
 import { VaccinationRecord } from '../../models/vaccination.model';
@@ -16,6 +17,7 @@ type PageState = 'ready' | 'loading' | 'empty' | 'error';
 })
 export class PatientVaccinationHistory implements OnInit {
   private readonly store = inject(VaccinationStore);
+  private readonly auth = inject(AuthService);
 
   readonly vaccinations = this.store.current;
 
@@ -28,11 +30,6 @@ export class PatientVaccinationHistory implements OnInit {
     [...this.vaccinations()].sort((a, b) => b.administeredOn.localeCompare(a.administeredOn)),
   );
 
-  /**
-   * Groups each current vaccination record with only its own
-   * previous versions. Grouping is based on record IDs and
-   * supersedesId relationships, never on vaccine names.
-   */
   readonly vaccinationGroups = computed(() =>
     this.sortedVaccinations().map((record) => ({
       record,
@@ -49,7 +46,14 @@ export class PatientVaccinationHistory implements OnInit {
     this.error.set('');
 
     try {
-      await this.store.load();
+      const profile = await this.auth.getOwnProfile();
+      const patientUserId = profile.user.id;
+
+      if (!patientUserId) {
+        throw new Error('Unable to identify your MediLink patient account.');
+      }
+
+      await this.store.load(patientUserId);
 
       this.pageState.set(this.vaccinations().length > 0 ? 'ready' : 'empty');
     } catch (error) {

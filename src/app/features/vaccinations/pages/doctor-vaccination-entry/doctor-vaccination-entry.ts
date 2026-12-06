@@ -1,4 +1,10 @@
-﻿import { Component, computed, inject, signal } from '@angular/core';
+﻿import { Component, computed, inject, OnInit, signal } from '@angular/core';
+
+import {
+  Consultation,
+  DoctorPatientQueueApi,
+  QueueEntry,
+} from '../../../doctors/pages/doctor-patient-queue/doctor-patient-queue-api.service';
 
 import { VaccinationDraft, VaccinationRecord } from '../../models/vaccination.model';
 import { VaccinationStore } from '../../services/vaccination-store';
@@ -10,10 +16,26 @@ interface ConsultationPatient {
   id: string;
   name: string;
   referenceNumber: string;
-  readAccess: 'active' | 'expired' | 'revoked';
-  consultationPermission: 'granted' | 'not-granted' | 'expired';
+  consultationPermission: 'granted' | 'not-granted';
+  hasMeasurementAccess: boolean;
   consultationId: string;
   status: ConsultationStatus;
+}
+
+interface ConsultationPage {
+  items: Consultation[];
+  page: number;
+  page_size: number;
+  total: number;
+}
+
+function getLocalDateString(): string {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+
+  return `${year}-${month}-${day}`;
 }
 
 @Component({
@@ -22,40 +44,12 @@ interface ConsultationPatient {
   templateUrl: './doctor-vaccination-entry.html',
   styleUrl: './doctor-vaccination-entry.scss',
 })
-export class DoctorVaccinationEntry {
+export class DoctorVaccinationEntry implements OnInit {
   private readonly store = inject(VaccinationStore);
+  private readonly queueApi = inject(DoctorPatientQueueApi);
 
-  readonly patients = signal<ConsultationPatient[]>([
-    {
-      id: 'P-1085',
-      name: 'Kasun Fernando',
-      referenceNumber: 'ML-P-1085',
-      readAccess: 'active',
-      consultationPermission: 'granted',
-      consultationId: 'consultation-1085',
-      status: 'in-consultation',
-    },
-    {
-      id: 'P-1042',
-      name: 'Nadeesha Perera',
-      referenceNumber: 'ML-P-1042',
-      readAccess: 'active',
-      consultationPermission: 'granted',
-      consultationId: 'consultation-1042',
-      status: 'waiting',
-    },
-    {
-      id: 'P-1120',
-      name: 'Amaya Silva',
-      referenceNumber: 'ML-P-1120',
-      readAccess: 'active',
-      consultationPermission: 'not-granted',
-      consultationId: '',
-      status: 'completed',
-    },
-  ]);
-
-  readonly selectedPatientId = signal('P-1085');
+  readonly patients = signal<ConsultationPatient[]>([]);
+  readonly selectedPatientId = signal('');
 
   readonly selectedPatient = computed(
     () => this.patients().find((patient) => patient.id === this.selectedPatientId()) ?? null,
@@ -66,14 +60,18 @@ export class DoctorVaccinationEntry {
 
     return (
       patient !== null &&
-      patient.readAccess === 'active' &&
       patient.consultationPermission === 'granted' &&
+      patient.hasMeasurementAccess &&
       patient.status === 'in-consultation' &&
       Boolean(patient.consultationId)
     );
   });
 
-  readonly records = computed(() => this.store.recordsForPatient(this.selectedPatientId()));
+  readonly records = computed(() => {
+    const patient = this.selectedPatient();
+
+    return patient ? this.store.recordsForPatient(patient.id) : [];
+  });
 
   readonly sortedRecords = computed(() =>
     [...this.records()].sort((a, b) => b.administeredOn.localeCompare(a.administeredOn)),
@@ -84,20 +82,155 @@ export class DoctorVaccinationEntry {
   readonly correctionReason = signal('');
 
   readonly vaccineName = signal('');
-  readonly administeredOn = signal(new Date().toISOString().slice(0, 10));
+  readonly administeredOn = signal(getLocalDateString());
   readonly doseDetails = signal('');
   readonly nextDoseOn = signal('');
   readonly notes = signal('');
 
   readonly saving = signal(false);
+  readonly loadingPatients = signal(true);
   readonly error = signal('');
   readonly message = signal('');
 
+  ngOnInit(): void {
+    void this.loadPatients();
+  }
+
+  private async loadAllQueueEntries(): Promise<QueueEntry[]> {
+    const firstPage = await this.queueApi.list(1);
+    const entries = [...firstPage.items];
+
+    const pageCount = Math.ceil(firstPage.total / firstPage.page_size);
+
+    for (let page = 2; page <= pageCount; page += 1) {
+      const nextPage = await this.queueApi.list(page);
+      entries.push(...nextPage.items);
+    }
+
+    return entries;
+  }
+
+  private async loadAllConsultations(patientId: string): Promise<Consultation[]> {
+    const firstPage: ConsultationPage = await this.queueApi.listConsultations(patientId, 1);
+    const consultations = [...firstPage.items];
+
+    const pageCount = Math.ceil(firstPage.total / firstPage.page_size);
+
+    for (let page = 2; page <= pageCount; page += 1) {
+      const nextPage: ConsultationPage = await this.queueApi.listConsultations(patientId, page);
+      consultations.push(...nextPage.items);
+    }
+
+    return consultations;
+  }
+
+  private async loadConsultationPatients(entries: QueueEntry[]): Promise<ConsultationPatient[]> {
+    const grouped = new Map<string, QueueEntry[]>();
+
+    for (const entry of entries) {
+      const patientId = entry.patient.patient_user_id;
+      const existing = grouped.get(patientId) ?? [];
+
+      existing.push(entry);
+      grouped.set(patientId, existing);
+    }
+
+    return Promise.all(
+      [...grouped.entries()].map(async ([patientId, patientEntries]) => {
+        const measurementEntries = patientEntries.filter((entry) =>
+          entry.categories.includes('measurements_vaccinations'),
+        );
+
+        const measurementGrantIds = new Set(measurementEntries.map((entry) => entry.grant_id));
+
+        const hasMeasurementAccess = measurementEntries.length > 0;
+
+        const consultationPermission = measurementEntries.some((entry) => entry.allow_consultation);
+
+        let activeConsultation: Consultation | undefined;
+
+        if (hasMeasurementAccess && consultationPermission) {
+          const consultations = await this.loadAllConsultations(patientId);
+
+          activeConsultation = consultations.find(
+            (consultation) =>
+              consultation.patient_user_id === patientId &&
+              measurementGrantIds.has(consultation.grant_id) &&
+              consultation.ended_at === null,
+          );
+        }
+
+        const patient = patientEntries[0].patient;
+
+        return {
+          id: patientId,
+          name: patient.display_name,
+          referenceNumber: patientId,
+          consultationPermission: consultationPermission ? 'granted' : 'not-granted',
+          hasMeasurementAccess,
+          consultationId: activeConsultation?.id ?? '',
+          status: activeConsultation ? 'in-consultation' : 'waiting',
+        };
+      }),
+    );
+  }
+
+  private async loadPatients(): Promise<void> {
+    this.loadingPatients.set(true);
+    this.error.set('');
+
+    try {
+      const entries = await this.loadAllQueueEntries();
+      const patients = await this.loadConsultationPatients(entries);
+
+      this.patients.set(patients);
+
+      const preferredPatient =
+        patients.find(
+          (patient) =>
+            patient.status === 'in-consultation' &&
+            patient.hasMeasurementAccess &&
+            patient.consultationPermission === 'granted',
+        ) ?? patients[0];
+
+      if (preferredPatient) {
+        this.selectedPatientId.set(preferredPatient.id);
+        await this.store.load(preferredPatient.id);
+      }
+    } catch (error) {
+      this.error.set(
+        error instanceof Error ? error.message : 'Unable to load the doctor patient queue.',
+      );
+    } finally {
+      this.loadingPatients.set(false);
+    }
+  }
+
   updatePatient(value: string): void {
     this.selectedPatientId.set(value);
+
     this.cancelCorrection();
+
     this.error.set('');
     this.message.set('');
+
+    void this.loadSelectedPatientRecords(value);
+  }
+
+  private async loadSelectedPatientRecords(patientUserId: string): Promise<void> {
+    if (!patientUserId) {
+      return;
+    }
+
+    try {
+      await this.store.load(patientUserId);
+    } catch (error) {
+      this.error.set(
+        error instanceof Error
+          ? error.message
+          : 'Unable to load this patient’s vaccination records.',
+      );
+    }
   }
 
   startCorrection(record: VaccinationRecord): void {
@@ -119,12 +252,13 @@ export class DoctorVaccinationEntry {
     this.formMode.set('baseline');
     this.correctingRecordId.set(null);
     this.correctionReason.set('');
+
     this.resetForm();
   }
 
   private resetForm(): void {
     this.vaccineName.set('');
-    this.administeredOn.set(new Date().toISOString().slice(0, 10));
+    this.administeredOn.set(getLocalDateString());
     this.doseDetails.set('');
     this.nextDoseOn.set('');
     this.notes.set('');
@@ -147,8 +281,9 @@ export class DoctorVaccinationEntry {
 
     if (!patient || !this.canRecord()) {
       this.error.set(
-        'An active consultation, valid patient access and consultation permission are required.',
+        'An active consultation, vaccination access and consultation permission are required.',
       );
+
       return;
     }
 
@@ -188,6 +323,7 @@ export class DoctorVaccinationEntry {
         await this.store.add(draft, patient.consultationId, patient.id);
 
         this.message.set('Vaccination record saved successfully.');
+
         this.resetForm();
       }
     } catch (error) {
