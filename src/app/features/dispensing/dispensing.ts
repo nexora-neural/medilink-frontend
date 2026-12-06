@@ -1,127 +1,356 @@
-import {
-  afterEveryRender,
-  ChangeDetectorRef,
-  Component,
-  ElementRef,
-  inject,
-  OnInit,
-} from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { afterEveryRender, ChangeDetectorRef, Component, ElementRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest, startWith } from 'rxjs';
+import { ActiveRoleService } from '../../core/context/active-role.service';
+import { PrescriptionSharingApiService } from '../prescription-sharing/prescription-sharing-api.service';
+import {
+  DispensingApiService,
+  DispensingHistoryEvent,
+  DispensingInput,
+} from './dispensing-api.service';
 import { DispensingStore } from './dispensing.store';
 
 type Page = 'prescription' | 'dispense' | 'confirm' | 'history' | 'reversal';
+type LoadState = 'idle' | 'loading' | 'ready' | 'error' | 'denied';
+type PendingWrite =
+  | { kind: 'dispense'; key: string; payload: DispensingInput }
+  | { kind: 'reverse'; key: string; eventId: string; reason: string };
+
 @Component({
   selector: 'app-dispensing',
-  imports: [FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink],
+  providers: [DispensingApiService, DispensingStore, PrescriptionSharingApiService],
   templateUrl: './dispensing.html',
   styleUrl: './dispensing.scss',
 })
-export class Dispensing implements OnInit {
+export class Dispensing {
   readonly store = inject(DispensingStore);
-  private readonly element = inject(ElementRef<HTMLElement>);
+  private readonly api = inject(DispensingApiService);
+  private readonly role = inject(ActiveRoleService);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+
+  page: Page = 'prescription';
+  shareId: string | null = null;
+  authorized = false;
+  prescriptionState: LoadState = 'idle';
+  historyState: LoadState = 'idle';
+  history: DispensingHistoryEvent[] = [];
+  reversedIds = new Set<string>();
+  selected: DispensingHistoryEvent | null = null;
+  reason = '';
+  busy = false;
+  pending: PendingWrite | null = null;
+  error = '';
+  message = '';
+
+  private account: string | null = null;
+  private context = 0;
+  private historyRequest = 0;
+  private expiryTimer?: ReturnType<typeof setTimeout>;
   private focusHeading = false;
+
   constructor() {
-    this.route.fragment.pipe(takeUntilDestroyed()).subscribe((fragment) => {
-      const pages: Page[] = ['prescription', 'dispense', 'confirm', 'history', 'reversal'];
-      let page = pages.find((item) => item === fragment) ?? 'prescription';
-      if (page === 'confirm' && this.store.validate()) {
-        page = 'dispense';
-        void this.router.navigate([], {
-          relativeTo: this.route,
-          fragment: 'dispense',
-          replaceUrl: true,
-        });
-      }
-      if (this.page !== page) {
+    combineLatest([
+      this.route.queryParamMap,
+      this.route.fragment,
+      this.role.workspaceChanges$.pipe(startWith(undefined)),
+    ])
+      .pipe(takeUntilDestroyed())
+      .subscribe(([params, fragment]) => {
+        const account = this.pharmacistAccount();
+        const shareId = params.get('shareId');
+        const changed = account !== this.account || shareId !== this.shareId;
+        if (changed) this.reset(account, shareId);
+
+        const pages: Page[] = ['prescription', 'dispense', 'confirm', 'history', 'reversal'];
+        const page = pages.find((candidate) => candidate === fragment) ?? 'prescription';
+        if (page === 'confirm' && !this.store.payload() && this.pending?.kind !== 'dispense') {
+          this.go('dispense', true);
+          return;
+        }
+
+        const previous = this.page;
         this.page = page;
-        this.error = '';
-        this.message = '';
-        this.focusHeading = true;
+        if (page !== previous) {
+          if (!this.pending) this.error = '';
+          this.focusHeading = true;
+        }
+        if (page === 'history' && (changed || page !== previous)) {
+          void this.loadHistory();
+        } else if (
+          ['prescription', 'dispense'].includes(page) &&
+          (changed ||
+            this.prescriptionState === 'idle' ||
+            previous === 'history' ||
+            previous === 'reversal')
+        ) {
+          void this.loadPrescription();
+        }
         this.changeDetector.markForCheck();
-      }
-    });
+      });
+
     afterEveryRender(() => {
       if (this.focusHeading) {
         this.focusHeading = false;
-        (this.element.nativeElement.querySelector('h1') as HTMLElement | null)?.focus();
+        this.element.nativeElement.querySelector<HTMLElement>('h1')?.focus();
       }
     });
   }
-  page: Page = 'prescription';
-  state: 'ready' | 'loading' | 'error' | 'empty' = 'loading';
-  ngOnInit(): void {
-    void this.load();
+
+  ngOnDestroy(): void {
+    ++this.context;
+    clearTimeout(this.expiryTimer);
   }
-  async load(): Promise<void> {
-    this.state = 'loading';
-    try {
-      this.state = (await this.store.load()).length ? 'ready' : 'empty';
-    } catch {
-      this.state = 'error';
-    }
-    this.changeDetector.markForCheck();
-  }
-  error = '';
-  message = '';
-  reason = '';
-  selectedId = 0;
-  correctionQuantity = 0;
-  confirming = false;
-  go(page: Page): void {
-    this.page = page;
-    this.error = '';
-    this.message = '';
-    this.focusHeading = true;
+
+  go(page: Page, replaceUrl = false): void {
     void this.router.navigate([], {
       relativeTo: this.route,
+      queryParamsHandling: 'preserve',
       fragment: page === 'prescription' ? undefined : page,
+      replaceUrl,
     });
   }
+
+  async loadPrescription(): Promise<void> {
+    if (!this.authorized || !this.shareId || this.prescriptionState === 'loading') return;
+    const context = this.context;
+    this.prescriptionState = 'loading';
+    this.changeDetector.markForCheck();
+    try {
+      const details = await this.api.prescription(this.shareId);
+      if (!this.isCurrent(context)) return;
+      this.store.setPrescription(details);
+      this.prescriptionState = details ? 'ready' : 'denied';
+      clearTimeout(this.expiryTimer);
+      if (details) {
+        this.expiryTimer = setTimeout(
+          () => {
+            if (this.isCurrent(context)) {
+              this.hidePrescription();
+              this.changeDetector.markForCheck();
+            }
+          },
+          Math.max(0, Date.parse(details.expiresAt) - Date.now()),
+        );
+      }
+    } catch (error) {
+      if (!this.isCurrent(context)) return;
+      if (this.denied(error)) {
+        this.hidePrescription();
+      } else {
+        this.store.setPrescription(null);
+        this.prescriptionState = 'error';
+      }
+    } finally {
+      if (this.isCurrent(context)) this.changeDetector.markForCheck();
+    }
+  }
+
+  async loadHistory(refresh = false): Promise<void> {
+    if (!this.authorized || (!refresh && this.historyState === 'loading')) return;
+    const context = this.context;
+    const request = ++this.historyRequest;
+    const isCurrent = () => this.isCurrent(context) && request === this.historyRequest;
+    this.historyState = 'loading';
+    this.changeDetector.markForCheck();
+    try {
+      const history = await this.api.history();
+      if (!isCurrent()) return;
+      this.history = history;
+      this.reversedIds = new Set(history.flatMap((event) => event.reversal_of_id ?? []));
+      this.historyState = 'ready';
+    } catch (error) {
+      if (!isCurrent()) return;
+      this.history = [];
+      this.reversedIds.clear();
+      this.historyState = this.denied(error) ? 'denied' : 'error';
+    } finally {
+      if (isCurrent()) this.changeDetector.markForCheck();
+    }
+  }
+
   review(): void {
+    if (this.pending || this.prescriptionState !== 'ready') return;
+    this.message = '';
     this.error = this.store.validate();
     if (!this.error) this.go('confirm');
   }
-  save(): void {
-    const error = this.store.save();
-    if (error) {
-      this.go('dispense');
-      this.error = error;
+
+  async save(): Promise<void> {
+    if (this.pending || !this.authorized || this.page !== 'confirm') return;
+    const payload = this.store.payload();
+    if (!payload) {
+      this.error = this.store.validate();
       return;
     }
-    this.go('history');
-    this.message = 'Dispensing recorded for this preview session.';
+    this.pending = { kind: 'dispense', key: crypto.randomUUID(), payload };
+    await this.submitPending();
   }
-  selectReversal(id: number): void {
-    this.selectedId = id;
+
+  selectReversal(event: DispensingHistoryEvent): void {
+    if (this.pending || this.historyState !== 'ready' || !this.canReverse(event)) return;
+    this.selected = event;
     this.reason = '';
-    this.correctionQuantity = this.store.events.find((e) => e.id === id)?.quantity ?? 0;
-    this.confirming = false;
+    this.message = '';
     this.go('reversal');
   }
-  reviewCorrection(): void {
-    this.error = this.store.validateCorrection(
-      this.selectedId,
-      this.correctionQuantity,
-      this.reason,
-    );
-    if (this.error) return;
-    this.confirming = true;
+
+  canReverse(event: DispensingHistoryEvent): boolean {
+    return !event.reversal_of_id && !this.reversedIds.has(event.id);
   }
-  reverse(): void {
-    this.error = this.store.correct(this.selectedId, this.correctionQuantity, this.reason);
-    if (!this.error) {
-      this.go('history');
-      this.message = 'Correction recorded for this preview session.';
+
+  async reverse(): Promise<void> {
+    if (this.pending || !this.authorized || this.page !== 'reversal' || !this.selected) return;
+    const reason = this.reason.trim();
+    if (!reason || reason.length > 1000) {
+      this.error = 'Enter a reversal reason of 1–1,000 characters.';
+      return;
+    }
+    this.pending = { kind: 'reverse', key: crypto.randomUUID(), eventId: this.selected.id, reason };
+    await this.submitPending();
+  }
+
+  async submitPending(): Promise<void> {
+    const write = this.pending;
+    if (!write || this.busy || !this.authorized) return;
+    const context = this.context;
+    this.busy = true;
+    this.error = '';
+    this.message = '';
+    try {
+      if (write.kind === 'dispense') {
+        const bytes = new TextEncoder().encode(JSON.stringify([this.account, write.payload]));
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        if (!this.isCurrent(context)) return;
+        const fingerprint = Array.from(new Uint8Array(digest), (byte) =>
+          byte.toString(16).padStart(2, '0'),
+        ).join('');
+        const storageKey = 'ml188-pending-dispense:' + fingerprint;
+        write.key = this.rememberDispensingKey(storageKey, write.key);
+        await this.api.dispense(write.payload, write.key);
+        this.forgetDispensingKey(storageKey, write.key);
+      } else {
+        await this.api.reverse(write.eventId, write.reason, write.key);
+      }
+      if (!this.isCurrent(context)) return;
+      this.pending = null;
+      this.store.clearDraft();
+      this.selected = null;
+      this.reason = '';
+      this.message = write.kind === 'dispense' ? 'Dispensing recorded.' : 'Reversal recorded.';
+      if (this.page === 'history') {
+        void this.loadHistory(true);
+      } else {
+        this.go('history', true);
+      }
+    } catch (error) {
+      if (this.isCurrent(context)) this.handleWriteError(error, write);
+    } finally {
+      if (this.isCurrent(context)) {
+        this.busy = false;
+        this.changeDetector.markForCheck();
+      }
     }
   }
-  get selected() {
-    return this.store.events.find(
-      (e) => e.id === this.selectedId && (e.status === 'Recorded' || e.status === 'Correction'),
-    );
+
+  private rememberDispensingKey(storageKey: string, key: string): string {
+    // Store the request fingerprint and key for tab reloads.
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) return saved;
+      sessionStorage.setItem(storageKey, key);
+    } catch {
+      // In-page retries still use the key held by the pending write.
+    }
+    return key;
+  }
+
+  private forgetDispensingKey(storageKey: string, key: string): void {
+    try {
+      if (sessionStorage.getItem(storageKey) === key) sessionStorage.removeItem(storageKey);
+    } catch {
+      // The API has already confirmed the save.
+    }
+  }
+
+  private handleWriteError(error: unknown, write: PendingWrite): void {
+    if (
+      !(error instanceof HttpErrorResponse) ||
+      error.status === 0 ||
+      error.status >= 500 ||
+      [408, 429].includes(error.status)
+    ) {
+      this.error =
+        'The save could not be confirmed. Retry the same request when the service is available.';
+      return;
+    }
+    this.pending = null;
+    if (this.denied(error)) {
+      if (write.kind === 'dispense') this.hidePrescription();
+      this.error =
+        'Access denied. Check the current share or pharmacy membership and review history before trying again.';
+      return;
+    }
+    if (error.status === 409 && write.kind === 'reverse') {
+      this.selected = null;
+      this.reason = '';
+      this.go('history', true);
+      return;
+    }
+    if (error.status === 409 && write.kind === 'dispense') {
+      void this.loadPrescription();
+    }
+    this.error =
+      error.error?.code === 'QUANTITY_EXCEEDED'
+        ? 'The quantity exceeds the current remaining amount. Go back and review the updated quantities.'
+        : 'The request was declined. Check the latest prescription or history before trying again.';
+  }
+
+  private denied(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && [401, 403, 404].includes(error.status);
+  }
+
+  private pharmacistAccount(): string | null {
+    return this.role.activeRole() === 'Pharmacist' && this.role.roles().includes('Pharmacist')
+      ? this.role.activeAccountId()
+      : null;
+  }
+
+  private isCurrent(context: number): boolean {
+    return this.context === context && this.account === this.pharmacistAccount();
+  }
+
+  private hidePrescription(): void {
+    clearTimeout(this.expiryTimer);
+    this.store.setPrescription(null);
+    this.store.clearDraft();
+    this.prescriptionState = 'denied';
+  }
+
+  private reset(account: string | null, shareId: string | null): void {
+    ++this.context;
+    clearTimeout(this.expiryTimer);
+    this.account = account;
+    this.authorized = !!account;
+    this.shareId = shareId;
+    this.store.setPrescription(null);
+    this.store.clearDraft();
+    this.history = [];
+    this.reversedIds = new Set();
+    this.prescriptionState = 'idle';
+    this.historyState = 'idle';
+    this.selected = null;
+    this.reason = '';
+    this.pending = null;
+    this.busy = false;
+    this.error = '';
+    this.message = '';
   }
 }

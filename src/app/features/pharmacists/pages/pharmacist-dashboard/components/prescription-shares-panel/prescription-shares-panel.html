@@ -4,20 +4,26 @@
       <h2 id="prescription-shares-heading">Prescription shares</h2>
       <p>Review only prescriptions shared with you.</p>
     </div>
-    <a class="link" routerLink="/workspace/pharmacist/prescription-shares"
-      >Claim share <span aria-hidden="true">→</span></a
-    >
+
+    <a class="link" routerLink="/workspace/pharmacist/prescription-shares">
+      Claim share <span aria-hidden="true">&rarr;</span>
+    </a>
   </div>
+
   @if (loading()) {
-    <p class="empty" role="status">Loading prescription shares…</p>
+    <p class="empty" role="status">Loading prescription shares&hellip;</p>
   } @else {
     @for (share of shares(); track share.id) {
-      <a class="patient-row" routerLink="/workspace/pharmacist/dispensing" fragment="dispense">
-        <span class="icon material-symbols-outlined" aria-hidden="true">prescriptions</span>
-        <span class="grow">
-          <strong>{{ share.reference }}</strong
-          ><small>{{ share.detail }}</small>
+      <a class="patient-row" routerLink="/workspace/pharmacist/prescription-shares">
+        <span class="icon material-symbols-outlined" aria-hidden="true">
+          prescriptions
         </span>
+
+        <span class="grow">
+          <strong>{{ share.reference }}</strong>
+          <small>{{ share.detail }}</small>
+        </span>
+
         <span class="badge">{{ share.status }}</span>
         <span aria-hidden="true">&rsaquo;</span>
       </a>

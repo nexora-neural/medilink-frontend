@@ -54,16 +54,6 @@ h1 {
   padding: 20px;
 }
 
-.preview-notice {
-  background: #eaf6fc;
-  border: 1px solid #dceff8;
-  border-radius: 11px;
-  color: #416579;
-  line-height: 1.5;
-  padding: 16px;
-  font-size: 13px;
-}
-
 .panel-title {
   margin-bottom: 18px;
 }
@@ -125,9 +115,8 @@ button.secondary {
   outline-offset: 3px;
 }
 
-.preview-select {
-  max-width: 210px;
-  margin-top: 18px;
+.filters + .secondary, .error + .secondary {
+  margin-top: 12px;
 }
 
 .error {

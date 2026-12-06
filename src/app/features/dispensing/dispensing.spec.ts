@@ -1,108 +1,156 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { ActiveRoleService } from '../../core/context/active-role.service';
+import { DispensingApiService, DispensingHistoryEvent } from './dispensing-api.service';
 import { Dispensing } from './dispensing';
 import { DispensingStore } from './dispensing.store';
+import { prescription } from './dispensing-test-data';
 
-describe('Dispensing preview workflow', () => {
-  it('renders prescription, validates, records and reverses a partial supply', async () => {
-    await TestBed.configureTestingModule({
-      imports: [Dispensing],
-      providers: [provideRouter([]), DispensingStore],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(Dispensing);
-    const component = fixture.componentInstance;
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges(false);
-    await fixture.whenStable();
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges(false);
-    const text = () => fixture.nativeElement.textContent as string;
-    expect(text()).toContain('Sample data only');
-    expect(text()).toContain('30 tablets remaining');
-    component.go('dispense');
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges(false);
-    expect(
-      fixture.nativeElement.querySelector('input[aria-label="Quantity for Amlodipine (tablets)"]'),
-    ).not.toBeNull();
-    expect(
-      fixture.nativeElement.querySelector('input[aria-label="Quantity for Metformin (tablets)"]'),
-    ).not.toBeNull();
-    component.review();
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges(false);
-    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
-      'positive quantity',
+const original: DispensingHistoryEvent = {
+  id: 'event-1',
+  prescription_reference: 'rx-1',
+  organization_id: 'pharmacy-1',
+  dispensed_at: '2026-12-01T08:00:00Z',
+  reversal_of_id: null,
+  reason: null,
+  items: [{ id: 'line-1', prescription_item_id: 'item-1', quantity: 8, quantity_unit: 'tablet' }],
+};
+
+describe('Dispensing integration UI', () => {
+  const api = {
+    prescription: vi.fn(),
+    history: vi.fn(),
+    dispense: vi.fn(),
+    reverse: vi.fn(),
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    sessionStorage.clear();
+    api.prescription.mockImplementation(() => Promise.resolve(prescription()));
+    api.history.mockResolvedValue([original]);
+    api.dispense.mockResolvedValue(undefined);
+    api.reverse.mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'dispensing', component: Dispensing },
+          { path: '', children: [] },
+        ]),
+      ],
+    }).overrideComponent(Dispensing, {
+      set: { providers: [{ provide: DispensingApiService, useValue: api }, DispensingStore] },
+    });
+    TestBed.inject(ActiveRoleService).setAccountRoles('pharmacist-1', ['pharmacist']);
+  });
+
+  async function open(url: string) {
+    const harness = await RouterTestingHarness.create();
+    const component = await harness.navigateByUrl(url, Dispensing);
+    await harness.fixture.whenStable();
+    return { harness, component };
+  }
+
+  async function openReview() {
+    const context = await open('/dispensing?shareId=share-1#dispense');
+    context.component.store.quantities['item-1'] = 8;
+    context.component.review();
+    await context.harness.fixture.whenStable();
+    expect(context.component.page).toBe('confirm');
+    return context;
+  }
+
+  it('retries an uncertain save using the same key and payload and loads persisted history', async () => {
+    const { component, harness } = await openReview();
+    api.dispense.mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }));
+    await component.save();
+    const first = api.dispense.mock.calls[0];
+    expect(component.pending).not.toBeNull();
+    expect(component.error).toContain('could not be confirmed');
+    await component.submitPending();
+    await harness.fixture.whenStable();
+    expect(api.dispense.mock.calls[1]).toEqual(first);
+    expect(first[1]).toHaveLength(36);
+    expect(component.page).toBe('history');
+    expect(component.history).toEqual([original]);
+    expect(component.message).toBe('Dispensing recorded.');
+  });
+
+  it('reuses an unconfirmed dispensing key after leaving and reopening the page', async () => {
+    const { component, harness } = await openReview();
+    api.dispense.mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }));
+    await component.save();
+    const first = api.dispense.mock.calls[0];
+
+    await harness.navigateByUrl('/');
+    const reopened = await harness.navigateByUrl(
+      '/dispensing?shareId=share-1#dispense',
+      Dispensing,
     );
-    component.store.quantities = [10, 0];
-    component.review();
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges(false);
-    expect(text()).toContain('Partial');
-    component.save();
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges(false);
-    expect(text()).toContain('20 tablets');
-    expect(text()).toContain('Recorded');
-    component.selectReversal(component.store.events[0].id);
-    component.reverse();
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges(false);
-    expect(text()).toContain('Enter a reason');
-    component.reason = 'Recorded in error';
-    component.correctionQuantity = 0;
-    component.reviewCorrection();
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges(false);
-    expect(text()).toContain('Confirm correction?');
-    component.reverse();
-    fixture.changeDetectorRef.markForCheck();
-    fixture.detectChanges(false);
-    expect(text()).toContain('Recorded in error');
-    expect(text()).toContain('30 tablets');
-    fixture.destroy();
+    await harness.fixture.whenStable();
+    reopened.store.quantities['item-1'] = 8;
+    reopened.review();
+    await harness.fixture.whenStable();
+    await reopened.save();
+
+    expect(reopened).not.toBe(component);
+    expect(api.dispense.mock.calls[1]).toEqual(first);
+    expect(
+      Object.keys(sessionStorage).some((key) => key.startsWith('ml188-pending-dispense:')),
+    ).toBe(false);
   });
-  it('renders loading, empty and error states', async () => {
-    await TestBed.configureTestingModule({
-      imports: [Dispensing],
-      providers: [provideRouter([]), DispensingStore],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(Dispensing);
-    fixture.detectChanges(false);
-    await fixture.whenStable();
-    for (const [state, expected] of [
-      ['loading', 'Loading prescription'],
-      ['empty', 'No prescription available'],
-      ['error', 'Unable to load prescription'],
-    ] as const) {
-      fixture.componentInstance.state = state;
-      fixture.changeDetectorRef.markForCheck();
-      fixture.detectChanges(false);
-      expect(fixture.nativeElement.textContent).toContain(expected);
-    }
-    fixture.destroy();
+
+  it('clears prescription details when the save is denied after review', async () => {
+    const { component } = await openReview();
+    api.dispense.mockRejectedValueOnce(new HttpErrorResponse({ status: 403 }));
+    await component.save();
+    expect(component.error).toContain('Access denied');
+    expect(component.store.details).toBeNull();
+    expect(component.pending).toBeNull();
+    expect(api.history).not.toHaveBeenCalled();
   });
-  it('loads, shows errors, retries and shows an empty result', async () => {
-    await TestBed.configureTestingModule({
-      imports: [Dispensing],
-      providers: [provideRouter([]), DispensingStore],
-    }).compileComponents();
-    const store = TestBed.inject(DispensingStore);
-    const load = vi
-      .spyOn(store, 'load')
-      .mockRejectedValueOnce(new Error('unavailable'))
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce(store.items);
-    const fixture = TestBed.createComponent(Dispensing);
-    fixture.detectChanges(false);
-    expect(fixture.componentInstance.state).toBe('loading');
-    await fixture.whenStable();
-    expect(fixture.componentInstance.state).toBe('error');
-    await fixture.componentInstance.load();
-    expect(fixture.componentInstance.state).toBe('empty');
-    await fixture.componentInstance.load();
-    expect(fixture.componentInstance.state).toBe('ready');
-    expect(load).toHaveBeenCalledTimes(3);
-    fixture.destroy();
+
+  it('loads history without a share, reverses a whole event and renders the persisted reason', async () => {
+    const { component, harness } = await open('/dispensing#history');
+    expect(api.prescription).not.toHaveBeenCalled();
+    component.selectReversal(original);
+    await harness.fixture.whenStable();
+    expect(component.page).toBe('reversal');
+    await component.reverse();
+    expect(api.reverse).not.toHaveBeenCalled();
+    component.reason = ' Incorrect supply ';
+    api.history.mockResolvedValue([
+      { ...original, id: 'event-2', reversal_of_id: original.id, reason: 'Incorrect supply' },
+      original,
+    ]);
+    await component.reverse();
+    await harness.fixture.whenStable();
+    expect(api.reverse).toHaveBeenCalledWith('event-1', 'Incorrect supply', expect.any(String));
+    expect(component.canReverse(original)).toBe(false);
+    expect(harness.routeNativeElement?.textContent).toContain('Incorrect supply');
+  });
+
+  it('loads the prescription but redirects a refreshed confirmation with no draft', async () => {
+    const { component } = await open('/dispensing?shareId=share-1#confirm');
+    expect(TestBed.inject(Router).url).toBe('/dispensing?shareId=share-1#dispense');
+    expect(component.prescriptionState).toBe('ready');
+    expect(api.dispense).not.toHaveBeenCalled();
+  });
+
+  it('ignores an earlier history response when the account changes', async () => {
+    let resolve!: (events: DispensingHistoryEvent[]) => void;
+    api.history.mockReturnValueOnce(
+      new Promise<DispensingHistoryEvent[]>((done) => {
+        resolve = done;
+      }),
+    );
+    const { component, harness } = await open('/dispensing#history');
+    api.history.mockResolvedValue([]);
+    TestBed.inject(ActiveRoleService).setAccountRoles('other-pharmacist', ['pharmacist']);
+    resolve([original]);
+    await harness.fixture.whenStable();
+    expect(component.history).toEqual([]);
   });
 });

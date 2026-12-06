@@ -1,8 +1,8 @@
-import { PharmacistDashboardHeading } from './components/dashboard-heading/dashboard-heading';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
+import { PharmacistDashboardHeading } from './components/dashboard-heading/dashboard-heading';
 import { PharmacistSummaryCards } from './components/pharmacist-summary-cards/pharmacist-summary-cards';
 import { PrescriptionSharesPanel } from './components/prescription-shares-panel/prescription-shares-panel';
 import { RecentDispensingPanel } from './components/recent-dispensing-panel/recent-dispensing-panel';
@@ -13,12 +13,15 @@ import {
   PharmacistDashboardState,
   PharmacistDashboardSummary,
 } from './models/pharmacist-dashboard.models';
+import {
+  DashboardPermissionError,
+  PharmacistDashboardApiService,
+} from './pharmacist-dashboard-api.service';
 
 @Component({
   selector: 'app-pharmacist-dashboard',
   standalone: true,
   imports: [
-    RouterLink,
     PharmacistDashboardHeading,
     PharmacistSummaryCards,
     PrescriptionSharesPanel,
@@ -29,74 +32,107 @@ import {
   styleUrl: './pharmacist-dashboard.scss',
 })
 export class PharmacistDashboard {
-  private readonly route = inject(ActivatedRoute);
   private readonly roles = inject(ActiveRoleService);
-  private readonly previewState = signal<PharmacistDashboardState>('empty');
+  private readonly api = inject(PharmacistDashboardApiService);
+  private readonly destroyRef = inject(DestroyRef);
+  private generation = 0;
 
-  // ML-236 is a UI deliverable. These fixtures never represent live authorization,
-  // verification or clinical data. ML-242 replaces them with server-scoped data.
-  readonly pharmacistName = 'Kavindi';
-  readonly showPreviewTools = signal(false);
-  readonly state = computed<PharmacistDashboardState>(() => {
-    if (!this.roles.activeAccountId()) return 'expired';
-    if (this.roles.activeRole() !== 'Pharmacist' || !this.roles.roles().includes('Pharmacist'))
-      return 'denied';
-    return this.previewState();
+  readonly pharmacistName = signal('Pharmacist');
+  readonly state = signal<PharmacistDashboardState>('loading');
+
+  readonly summary = signal<PharmacistDashboardSummary>({
+    claimedShares: 0,
+    dispensingEvents: 0,
+    pharmacy: '—',
+    verification: '—',
   });
+
+  readonly shares = signal<PharmacistDashboardShare[]>([]);
+  readonly events = signal<PharmacistDashboardEvent[]>([]);
+
   readonly blockedState = computed(() => {
     const state = this.state();
+
     return state === 'error' || state === 'denied' || state === 'expired' ? state : null;
   });
-  readonly summary = computed<PharmacistDashboardSummary>(() => ({
-    claimedShares: this.state() === 'ready' ? 1 : 0,
-    dispensingEvents: this.state() === 'ready' ? 1 : 0,
-    pharmacy: 'Lakeside Pharmacy',
-    verification: 'Verified',
-  }));
-  readonly shares = computed<PharmacistDashboardShare[]>(() =>
-    this.state() === 'ready'
-      ? [
-          {
-            id: 'sample-share',
-            reference: 'Sample prescription',
-            detail: 'Illustrative claimed share',
-            status: 'Claimed',
-          },
-        ]
-      : [],
-  );
-  readonly events = computed<PharmacistDashboardEvent[]>(() =>
-    this.state() === 'ready'
-      ? [
-          {
-            id: 'sample-event',
-            item: 'Sample medicine',
-            quantity: 10,
-            unit: 'tablets',
-            date: '2026-12-01',
-            status: 'Recorded',
-          },
-        ]
-      : [],
-  );
 
   constructor() {
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      const preview = params.get('preview');
-      this.showPreviewTools.set(params.has('preview'));
-      const states: PharmacistDashboardState[] = [
-        'ready',
-        'loading',
-        'empty',
-        'error',
-        'denied',
-        'expired',
-      ];
-      this.previewState.set(states.find((state) => state === preview) ?? 'empty');
+    this.roles.workspaceChanges$.pipe(takeUntilDestroyed()).subscribe(() => void this.refresh());
+
+    void this.refresh();
+  }
+
+  async refresh(): Promise<void> {
+    const request = ++this.generation;
+
+    this.pharmacistName.set('Pharmacist');
+    this.summary.set({
+      claimedShares: 0,
+      dispensingEvents: 0,
+      pharmacy: '-',
+      verification: '-',
     });
+    this.shares.set([]);
+    this.events.set([]);
+
+    const account = this.roles.activeAccountId();
+
+    if (!account) {
+      this.state.set('expired');
+      return;
+    }
+
+    if (this.roles.activeRole() !== 'Pharmacist' || !this.roles.roles().includes('Pharmacist')) {
+      this.state.set('denied');
+      return;
+    }
+
+    this.state.set('loading');
+
+    try {
+      const data = await this.api.load(account, () => this.isCurrent(request, account));
+
+      if (!this.isCurrent(request, account)) {
+        return;
+      }
+
+      this.pharmacistName.set(data.pharmacistName);
+      this.summary.set(data.summary);
+      this.shares.set(data.shares);
+      this.events.set(data.events);
+      this.state.set(data.shares.length || data.events.length ? 'ready' : 'empty');
+    } catch (error) {
+      if (!this.isCurrent(request, account)) {
+        return;
+      }
+
+      this.state.set(
+        error instanceof DashboardPermissionError ||
+          (error instanceof HttpErrorResponse && error.status === 403)
+          ? 'denied'
+          : (error instanceof HttpErrorResponse && error.status === 401) ||
+              (error instanceof Error &&
+                (('code' in error &&
+                  (error.code === 'auth/user-token-expired' ||
+                    error.code === 'auth/invalid-user-token')) ||
+                  error.message === 'Please sign in to continue.' ||
+                  error.message === 'Please sign in to view your profile.'))
+            ? 'expired'
+            : 'error',
+      );
+    }
   }
 
   retry(): void {
-    this.previewState.set('empty');
+    void this.refresh();
+  }
+
+  private isCurrent(request: number, account: string): boolean {
+    return (
+      !this.destroyRef.destroyed &&
+      request === this.generation &&
+      this.roles.activeAccountId() === account &&
+      this.roles.activeRole() === 'Pharmacist'
+    );
   }
 }

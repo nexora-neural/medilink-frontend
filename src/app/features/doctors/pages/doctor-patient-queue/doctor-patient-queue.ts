@@ -17,6 +17,7 @@ interface QueuePatient {
   lastVisit: string;
   readAccess: AccessStatus;
   hasPrescriptionAccess: boolean;
+  hasMeasurementAccess: boolean;
   consultationPermission: ConsultationPermission;
   consultationContext: string;
   status: QueueStatus;
@@ -80,7 +81,9 @@ export class DoctorPatientQueue {
       } while (all.length < total);
       const grouped = new Map<
         string,
-        Omit<QueuePatient, 'hasPrescriptionAccess'> & { categories: Set<string> }
+        Omit<QueuePatient, 'hasPrescriptionAccess' | 'hasMeasurementAccess'> & {
+          categories: Set<string>;
+        }
       >();
       for (const x of all) {
         const id = x.patient.patient_user_id;
@@ -114,6 +117,7 @@ export class DoctorPatientQueue {
       const active = [...grouped.values()].map(({ categories, ...patient }) => ({
         ...patient,
         hasPrescriptionAccess: categories.has('prescriptions'),
+        hasMeasurementAccess: categories.has('measurements_vaccinations'),
         consultationContext: [...categories].join(', '),
       }));
       this.patients.set(active);
