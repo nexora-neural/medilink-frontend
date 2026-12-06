@@ -1,10 +1,22 @@
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  PLATFORM_ID,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { fromEvent, merge, timer } from 'rxjs';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import { PatientNotification, PatientNotificationStore } from './patient-notification.store';
+
+const NOTIFICATION_REFRESH_INTERVAL_MS = 15_000;
 
 type NotificationPageState = 'loading' | 'ready' | 'error' | 'expired' | 'denied';
 
@@ -18,6 +30,8 @@ type NotificationPageState = 'loading' | 'ready' | 'error' | 'expired' | 'denied
 export class PatientNotifications implements OnInit {
   private readonly roles = inject(ActiveRoleService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly platformId = inject(PLATFORM_ID);
   readonly store = inject(PatientNotificationStore);
 
   readonly state = signal<NotificationPageState>('loading');
@@ -38,9 +52,26 @@ export class PatientNotifications implements OnInit {
 
   ngOnInit(): void {
     void this.refresh();
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    merge(
+      timer(NOTIFICATION_REFRESH_INTERVAL_MS, NOTIFICATION_REFRESH_INTERVAL_MS),
+      fromEvent(this.document, 'visibilitychange'),
+    )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (
+          this.document.visibilityState === 'visible' &&
+          !this.refreshing() &&
+          this.roles.activeRole() === 'Patient' &&
+          (this.state() === 'ready' || this.state() === 'error')
+        ) {
+          void this.refresh(true);
+        }
+      });
   }
 
-  async refresh(): Promise<void> {
+  async refresh(background = false): Promise<void> {
     const accountId = this.roles.activeAccountId();
     if (!accountId) {
       this.notifications.set([]);
@@ -52,9 +83,11 @@ export class PatientNotifications implements OnInit {
     const requestVersion = ++this.refreshRequestVersion;
     const initialLoad = this.state() === 'loading' || this.state() === 'error';
     this.refreshing.set(true);
-    this.error.set('');
-    this.message.set('');
-    if (initialLoad) this.state.set('loading');
+    if (!background) {
+      this.error.set('');
+      this.message.set('');
+    }
+    if (initialLoad && !background) this.state.set('loading');
 
     try {
       const result = await this.store.listFor(accountId);
@@ -64,9 +97,10 @@ export class PatientNotifications implements OnInit {
       ) {
         return;
       }
+      this.error.set('');
       this.notifications.set(result);
       this.state.set('ready');
-      this.message.set('Notifications refreshed.');
+      if (!background) this.message.set('Notifications refreshed.');
     } catch (error: unknown) {
       if (
         requestVersion !== this.refreshRequestVersion ||

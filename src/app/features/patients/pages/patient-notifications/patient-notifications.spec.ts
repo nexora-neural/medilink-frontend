@@ -37,7 +37,10 @@ describe('PatientNotifications', () => {
   let roles: ActiveRoleService;
   let store: { unreadCount: ReturnType<typeof signal<number | null>> };
 
-  async function setup(list = vi.fn().mockResolvedValue([doseNotification, accountNotification])) {
+  async function setup(
+    list = vi.fn().mockResolvedValue([doseNotification, accountNotification]),
+    fakeTimers = false,
+  ) {
     listFor = list;
     markRead = vi.fn().mockResolvedValue(undefined);
     isMarking = vi.fn().mockReturnValue(false);
@@ -56,8 +59,10 @@ describe('PatientNotifications', () => {
     roles = TestBed.inject(ActiveRoleService);
     roles.setAccountRoles('patient-test-a', ['patient']);
     const fixture = TestBed.createComponent(PatientNotifications);
+    if (fakeTimers) vi.useFakeTimers();
     fixture.detectChanges();
-    await fixture.whenStable();
+    if (fakeTimers) await Promise.resolve();
+    else await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
   }
@@ -77,6 +82,35 @@ describe('PatientNotifications', () => {
       element.querySelector('button[aria-label="Mark Medication reminder as read"]'),
     ).not.toBeNull();
     expect(listFor).toHaveBeenCalledWith('patient-test-a');
+  });
+
+  it('refreshes every 15 seconds while visible, pauses while hidden, and refreshes on return', async () => {
+    const fixture = await setup(undefined, true);
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('visible');
+    listFor.mockClear();
+
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(listFor).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(listFor).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(listFor).toHaveBeenCalledTimes(2);
+
+    visibility.mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(listFor).toHaveBeenCalledTimes(2);
+
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await Promise.resolve();
+    expect(listFor).toHaveBeenCalledTimes(3);
+    fixture.destroy();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(listFor).toHaveBeenCalledTimes(3);
+    visibility.mockRestore();
+    vi.useRealTimers();
   });
 
   it('marks an unread item read only after the API action succeeds', async () => {
