@@ -292,6 +292,171 @@ describe('MedicineSchedule live confirmation workflow', () => {
     expect(component.error()).toContain('changed on the server');
   });
 
+  it('does not claim a failed save was reloaded when the follow-up load also fails', async () => {
+    const component = await createPage();
+    const item = entry();
+    component.setConfirmed(`${itemId}:new`, true);
+    api.create.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+    api.load.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+
+    await component.confirmNewSchedule(item);
+    fixture.detectChanges();
+
+    expect(component.pageState()).toBe('error');
+    expect(component.schedules()).toEqual([]);
+    expect(component.error()).toContain('save could not be confirmed');
+    expect(component.error()).toContain('latest server state could not be loaded');
+    expect(component.error()).not.toContain('reloaded');
+    expect(fixture.nativeElement.textContent).toContain('Try again');
+    expect(fixture.nativeElement.textContent).not.toContain('Saved reminder times');
+  });
+
+  it('shows the persisted schedule if a save response is lost but reload succeeds', async () => {
+    const persisted = savedSchedule();
+    const component = await createPage();
+    component.setConfirmed(`${itemId}:new`, true);
+    api.create.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+    api.load.mockResolvedValueOnce({
+      patientId,
+      prescriptionItems: [entry()],
+      schedules: [persisted],
+    });
+
+    await component.confirmNewSchedule(entry());
+    fixture.detectChanges();
+
+    expect(component.pageState()).toBe('ready');
+    expect(component.currentSchedule(itemId)?.schedule.id).toBe(persisted.schedule.id);
+    expect(component.error()).toContain('could not be confirmed');
+    expect(component.error()).toContain('latest server state was reloaded');
+    expect(fixture.nativeElement.textContent).toContain('Saved reminder times');
+  });
+
+  it('reports a conflict without claiming a reload when reloading the conflict fails', async () => {
+    const component = await createPage([savedSchedule()]);
+    api.changeStatus.mockRejectedValueOnce(new HttpErrorResponse({ status: 409 }));
+    api.load.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+    const schedule = component.currentSchedule(itemId)!;
+    component.beginStatusChange(schedule, 'paused');
+    component.setStatusReason('Synthetic conflict test');
+
+    await component.confirmStatusChange(schedule);
+    fixture.detectChanges();
+
+    expect(component.pageState()).toBe('error');
+    expect(component.schedules()).toEqual([]);
+    expect(component.error()).toContain('schedule changed on the server');
+    expect(component.error()).toContain('could not be loaded');
+    expect(component.error()).not.toContain('reloaded');
+    expect(fixture.nativeElement.textContent).toContain('Try again');
+  });
+
+  const statusFailureScenarios = [
+    { name: 'pause', from: 'active', to: 'paused' },
+    { name: 'resume', from: 'paused', to: 'active' },
+    { name: 'stop', from: 'active', to: 'cancelled' },
+  ] as const;
+
+  it.each(statusFailureScenarios)(
+    'shows the reloaded server state after a failed $name request when reload succeeds',
+    async ({ from, to }) => {
+      const base = savedSchedule();
+      const current = { ...base, schedule: { ...base.schedule, status: from } };
+      const latest = { ...current, schedule: { ...current.schedule, status: to, version: 2 } };
+      const component = await createPage([current]);
+      api.changeStatus.mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }));
+      api.load.mockResolvedValueOnce({
+        patientId,
+        prescriptionItems: [entry()],
+        schedules: [latest],
+      });
+      component.beginStatusChange(current, to);
+      component.setStatusReason(`Synthetic ${to} reload test`);
+
+      await component.confirmStatusChange(current);
+
+      expect(component.pageState()).toBe('ready');
+      expect(component.schedules()[0].schedule.status).toBe(to);
+      expect(component.error()).toContain('status change could not be confirmed');
+      expect(component.error()).toContain('latest server state was reloaded');
+    },
+  );
+
+  it.each(statusFailureScenarios)(
+    'keeps a retryable unavailable state after a failed $name request and failed reload',
+    async ({ from, to }) => {
+      const base = savedSchedule();
+      const current = { ...base, schedule: { ...base.schedule, status: from } };
+      const component = await createPage([current]);
+      api.changeStatus.mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }));
+      api.load.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+      component.beginStatusChange(current, to);
+      component.setStatusReason(`Synthetic ${to} unavailable test`);
+
+      await component.confirmStatusChange(current);
+      fixture.detectChanges();
+
+      expect(component.pageState()).toBe('error');
+      expect(component.schedules()).toEqual([]);
+      expect(component.error()).toContain('status change could not be confirmed');
+      expect(component.error()).toContain('latest server state could not be loaded');
+      expect(component.error()).not.toContain('reloaded');
+      expect(fixture.nativeElement.textContent).toContain('Try again');
+    },
+  );
+
+  it('reports a validation rejection without claiming a reload when reloading fails', async () => {
+    const component = await createPage();
+    component.setConfirmed(`${itemId}:new`, true);
+    api.create.mockRejectedValueOnce(new HttpErrorResponse({ status: 422 }));
+    api.load.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+
+    await component.confirmNewSchedule(entry());
+
+    expect(component.pageState()).toBe('error');
+    expect(component.error()).toContain('server rejected the save');
+    expect(component.error()).toContain('latest schedule could not be loaded');
+    expect(component.error()).not.toContain('reloaded');
+  });
+
+  it('preserves the patient access message when a failed status change cannot reload access', async () => {
+    const component = await createPage([savedSchedule()]);
+    api.changeStatus.mockRejectedValueOnce(new HttpErrorResponse({ status: 503 }));
+    api.load.mockRejectedValueOnce(new HttpErrorResponse({ status: 403 }));
+    const schedule = component.currentSchedule(itemId)!;
+    component.beginStatusChange(schedule, 'paused');
+    component.setStatusReason('Synthetic access test');
+
+    await component.confirmStatusChange(schedule);
+
+    expect(component.pageState()).toBe('denied');
+    expect(component.schedules()).toEqual([]);
+    expect(component.error()).toContain('active patient account');
+    expect(component.error()).not.toContain('status change could not be confirmed');
+  });
+
+  it('lets the patient retry after a failed save reload and then shows the current server state', async () => {
+    const component = await createPage();
+    component.setConfirmed(`${itemId}:new`, true);
+    api.create.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+    api.load.mockRejectedValueOnce(new HttpErrorResponse({ status: 0 }));
+
+    await component.confirmNewSchedule(entry());
+    expect(component.pageState()).toBe('error');
+
+    const persisted = savedSchedule();
+    api.load.mockResolvedValueOnce({
+      patientId,
+      prescriptionItems: [entry()],
+      schedules: [persisted],
+    });
+    component.retry();
+    await vi.waitFor(() => expect(component.pageState()).toBe('ready'));
+
+    expect(component.currentSchedule(itemId)?.schedule.id).toBe(persisted.schedule.id);
+    expect(component.error()).toBe('');
+  });
+
   it('reloads persisted schedule state instead of using a local confirmation flag', async () => {
     const component = await createPage();
     api.load.mockResolvedValueOnce({
