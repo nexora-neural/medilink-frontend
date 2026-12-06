@@ -8,13 +8,12 @@
     </div>
   </header>
 
-  <div class="preview-notice" role="note">
-    <span class="material-symbols-outlined" aria-hidden="true">info</span>
-    <p>
-      Preview mode: Patient and consultation information is sample data.
-      Records are stored locally and are not sent to the backend.
-    </p>
-  </div>
+  @if (loadingPatients()) {
+    <div class="form-message" role="status">
+      <span class="material-symbols-outlined spinning" aria-hidden="true">progress_activity</span>
+      Loading doctor patient queue...
+    </div>
+  }
 
   <section class="vaccination-card patient-card">
     <div class="section-heading">
@@ -29,7 +28,12 @@
       <select
         [value]="selectedPatientId()"
         (change)="updatePatient($any($event.target).value)"
+        [disabled]="loadingPatients() || patients().length === 0"
       >
+        @if (patients().length === 0) {
+          <option value="">No patients available in your queue</option>
+        }
+
         @for (patient of patients(); track patient.id) {
           <option [value]="patient.id">
             {{ patient.name }} ({{ patient.referenceNumber }})
@@ -44,16 +48,7 @@
           <span class="summary-label">Patient</span>
           <strong>{{ patient.name }}</strong>
         </div>
-        <div>
-          <span class="summary-label">Medical record access</span>
-          <span
-            class="status-badge"
-            [class.status-success]="patient.readAccess === 'active'"
-            [class.status-danger]="patient.readAccess !== 'active'"
-          >
-            {{ patient.readAccess === 'active' ? 'Active' : patient.readAccess }}
-          </span>
-        </div>
+
         <div>
           <span class="summary-label">Consultation permission</span>
           <span
@@ -61,9 +56,14 @@
             [class.status-success]="patient.consultationPermission === 'granted'"
             [class.status-danger]="patient.consultationPermission !== 'granted'"
           >
-            {{ patient.consultationPermission === 'granted' ? 'Granted' : patient.consultationPermission }}
+            {{
+              patient.consultationPermission === 'granted'
+                ? 'Granted'
+                : patient.consultationPermission
+            }}
           </span>
         </div>
+
         <div>
           <span class="summary-label">Consultation status</span>
           <span
@@ -81,8 +81,8 @@
       <div class="access-warning" role="alert">
         <span class="material-symbols-outlined" aria-hidden="true">lock</span>
         <p>
-          Vaccination entry is unavailable. An active consultation, active
-          medical record access and granted consultation permission are required.
+          Vaccination entry is unavailable. An active consultation, vaccination
+          access and granted consultation permission are required.
         </p>
       </div>
     } @else {
@@ -215,10 +215,12 @@
           <button
             type="submit"
             class="primary-button"
-            [disabled]="!canRecord() || saving()"
+            [disabled]="!canRecord() || saving() || loadingPatients()"
           >
             @if (saving()) {
-              <span class="material-symbols-outlined spinning" aria-hidden="true">progress_activity</span>
+              <span class="material-symbols-outlined spinning" aria-hidden="true">
+                progress_activity
+              </span>
               Saving...
             } @else {
               <span class="material-symbols-outlined" aria-hidden="true">save</span>
@@ -243,7 +245,7 @@
       <div class="records-empty" role="status">
         <span class="material-symbols-outlined" aria-hidden="true">vaccines</span>
         <h3>No vaccination records</h3>
-        <p>There are no active vaccination records available in this preview.</p>
+        <p>There are no active vaccination records available for this patient.</p>
       </div>
     } @else {
       <div class="record-list">
