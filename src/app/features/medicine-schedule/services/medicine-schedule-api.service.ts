@@ -128,19 +128,6 @@ export function buildMedicationScheduleInput(
 ): MedicationScheduleInput {
   const { prescription } = item;
   const timezone = MEDICATION_SCHEDULE_TIMEZONE;
-  const startsOn =
-    prescription.starts_on ?? dateInZone(prescription.issued_at ?? now.toISOString(), timezone);
-  const endCandidates: string[] = [];
-  if (prescription.ends_on) endCandidates.push(addDays(prescription.ends_on, 1));
-  if (item.item.duration_days) endCandidates.push(addDays(startsOn, item.item.duration_days));
-  const endsOnExclusive = endCandidates.sort()[0] ?? null;
-
-  const courseStart = zonedDateTime(startsOn, '00:00', timezone);
-  const startsAt = now > courseStart ? now : courseStart;
-  const endsAt = endsOnExclusive ? zonedDateTime(endsOnExclusive, '00:00', timezone) : null;
-  if (endsAt && startsAt >= endsAt) {
-    throw new Error('This prescription course has ended and cannot start a reminder schedule.');
-  }
 
   const times = selectedTimes.map((value) => {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
@@ -148,6 +135,7 @@ export function buildMedicationScheduleInput(
     }
     return `${value}:00`;
   });
+
   if (
     item.requiredDailyTimes === null ||
     times.length !== item.requiredDailyTimes ||
@@ -156,6 +144,31 @@ export function buildMedicationScheduleInput(
     throw new Error('Choose a unique reminder time for each prescribed daily dose.');
   }
 
+  const startsOn =
+    prescription.starts_on ?? dateInZone(prescription.issued_at ?? now.toISOString(), timezone);
+
+  const endCandidates: string[] = [];
+
+  if (prescription.ends_on) {
+    endCandidates.push(addDays(prescription.ends_on, 1));
+  }
+
+  if (item.item.duration_days) {
+    endCandidates.push(addDays(startsOn, item.item.duration_days));
+  }
+
+  const endsOnExclusive = endCandidates.sort()[0] ?? null;
+
+  const courseStart = zonedDateTime(startsOn, '00:00', timezone);
+  const startsAt = now > courseStart ? now : courseStart;
+
+  const endsAt = endsOnExclusive ? zonedDateTime(endsOnExclusive, '00:00', timezone) : null;
+
+  if (endsAt && startsAt >= endsAt) {
+    throw new Error('This prescription course has ended and cannot start a reminder schedule.');
+  }
+
+  // 4. Return validated schedule input.
   return {
     prescription_item_id: item.item.id,
     timezone,
