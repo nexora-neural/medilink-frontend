@@ -59,7 +59,7 @@ export class MedicineSchedule {
     void this.load();
   }
 
-  async load(): Promise<void> {
+  async load(): Promise<PageState> {
     this.pageState.set('loading');
     this.patientId.set('');
     this.prescriptionItems.set([]);
@@ -87,6 +87,7 @@ export class MedicineSchedule {
         ),
       );
       this.pageState.set('ready');
+      return 'ready';
     } catch (cause) {
       this.prescriptionItems.set([]);
       this.schedules.set([]);
@@ -94,9 +95,11 @@ export class MedicineSchedule {
       if (status === 401 || status === 403) {
         this.pageState.set('denied');
         this.error.set('Sign in with an active patient account to view your medicine schedules.');
+        return 'denied';
       } else {
         this.pageState.set('error');
         this.error.set('The latest prescription and schedule data could not be loaded.');
+        return 'error';
       }
     }
   }
@@ -247,12 +250,8 @@ export class MedicineSchedule {
           'Your patient session or access is no longer valid. Sign in again to continue.',
         );
       } else {
-        await this.load();
-        this.error.set(
-          status === 409
-            ? 'The schedule changed on the server. The latest schedule data has been reloaded; review it before trying again.'
-            : 'The status change could not be confirmed. The latest server state was reloaded; review it before trying again.',
-        );
+        const reloadState = await this.load();
+        this.setActionFailure('status change', status, reloadState);
       }
     } finally {
       this.setSaving(key, false);
@@ -361,14 +360,8 @@ export class MedicineSchedule {
           'Your patient session or access is no longer valid. Sign in again to continue.',
         );
       } else {
-        await this.load();
-        this.error.set(
-          status === 409
-            ? 'The schedule changed on the server. The latest schedule data has been reloaded; review it before trying again.'
-            : status === 422
-              ? 'The server rejected this reminder schedule. Review the times and prescription dates, then try again.'
-              : 'The save could not be confirmed. The latest server state was reloaded; review it before trying again.',
-        );
+        const reloadState = await this.load();
+        this.setActionFailure('save', status, reloadState);
       }
     } finally {
       this.setSaving(key, false);
@@ -382,6 +375,35 @@ export class MedicineSchedule {
           ? keys
           : [...keys, key]
         : keys.filter((current) => current !== key),
+    );
+  }
+
+  private setActionFailure(
+    action: 'save' | 'status change',
+    status: number | null,
+    reloadState: PageState,
+  ): void {
+    if (reloadState === 'denied') return;
+
+    if (reloadState === 'error') {
+      this.error.set(
+        status === 422
+          ? `The server rejected the ${action}. The latest schedule could not be loaded. Check your connection and try again.`
+          : status === 409
+            ? `The schedule changed on the server, but the latest schedule could not be loaded. Check your connection and try again.`
+            : `The ${action} could not be confirmed, and the latest server state could not be loaded. Check your connection and try again.`,
+      );
+      return;
+    }
+
+    this.error.set(
+      status === 409
+        ? 'The schedule changed on the server. The latest schedule data was reloaded; review it before trying again.'
+        : status === 422
+          ? action === 'save'
+            ? 'The server rejected this reminder schedule. Review the times and prescription dates, then try again.'
+            : 'The server rejected the status change. Review the reason and try again.'
+          : `The ${action} could not be confirmed. The latest server state was reloaded; review it before trying again.`,
     );
   }
 
