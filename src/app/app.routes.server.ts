@@ -44,6 +44,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
+    path: 'super-admin/reminder-health',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: 'super-admin/organizations/preview/:id',
     renderMode: RenderMode.Client,
   },
@@ -77,6 +81,10 @@ export const serverRoutes: ServerRoute[] = [
   },
   {
     path: 'workspace/admin/dashboard',
+    renderMode: RenderMode.Client,
+  },
+  {
+    path: 'workspace/admin/reminder-health',
     renderMode: RenderMode.Client,
   },
   {
