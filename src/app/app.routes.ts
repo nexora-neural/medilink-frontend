@@ -554,6 +554,16 @@ export const routes: Routes = [
         },
       },
       {
+        path: 'admin/reminder-health',
+        loadComponent: () =>
+          import('./features/administration/reminder-health/reminder-health').then(
+            (m) => m.ReminderHealth,
+          ),
+        canActivate: [roleGuard],
+        title: 'Reminder worker health | MediLink',
+        data: { allowedRoles: ['Admin'] },
+      },
+      {
         path: 'admin/applications',
         loadComponent: () =>
           import('./features/administration/professional-applications/professional-applications').then(
@@ -696,6 +706,14 @@ export const routes: Routes = [
             (m) => m.SuperAdminDashboard,
           ),
         title: 'Platform overview | MediLink',
+      },
+      {
+        path: 'reminder-health',
+        loadComponent: () =>
+          import('./features/administration/reminder-health/reminder-health').then(
+            (m) => m.ReminderHealth,
+          ),
+        title: 'Reminder worker health | MediLink',
       },
       {
         path: 'organizations/preview/:id',
