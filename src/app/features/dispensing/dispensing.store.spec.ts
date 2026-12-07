@@ -5,6 +5,7 @@ describe('DispensingStore', () => {
   it('sends only a positive item quantity with the exact backend IDs and unit', () => {
     const store = new DispensingStore();
     store.setPrescription(prescription());
+    expect(store.items[0].strength).toBe('500 mg');
     store.quantities = { 'item-1': 8, stale: 5 };
     store.notes = '  supplied  ';
     expect(store.payload()).toEqual({
@@ -13,6 +14,12 @@ describe('DispensingStore', () => {
       items: [{ prescription_item_id: 'item-1', quantity: 8, quantity_unit: 'tablet' }],
       notes: 'supplied',
     });
+  });
+
+  it('preserves a missing optional medicine strength as null', () => {
+    const store = new DispensingStore();
+    store.setPrescription(prescription('tablet', null));
+    expect(store.items[0].strength).toBeNull();
   });
 
   it('rejects empty, negative, fractional count and over-remaining quantities', () => {

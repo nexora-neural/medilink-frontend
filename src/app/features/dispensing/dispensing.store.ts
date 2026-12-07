@@ -9,6 +9,7 @@ import {
 interface Medicine {
   id: string;
   name: string;
+  strength: string | null;
   dose: string;
   instructions: string | null;
   remaining: number;
@@ -40,6 +41,7 @@ export class DispensingStore {
           {
             id: item.id,
             name: item.medicine_name_snapshot,
+            strength: item.strength ?? null,
             dose: item.dose_text,
             instructions: item.instructions,
             remaining,

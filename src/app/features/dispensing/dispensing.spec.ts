@@ -139,6 +139,22 @@ describe('Dispensing integration UI', () => {
     expect(api.dispense).not.toHaveBeenCalled();
   });
 
+  it('shows a separate medicine strength to pharmacists', async () => {
+    const { component, harness } = await open('/dispensing?shareId=share-1');
+    const text = () => harness.routeNativeElement?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(text()).toContain('Test Medicine · 500 mg · 1 tablet');
+    expect(component.store.items[0].strength).toBe('500 mg');
+  });
+
+  it('handles prescriptions with no supplied strength in the pharmacist view', async () => {
+    api.prescription.mockResolvedValueOnce(prescription('tablet', null));
+    const { harness } = await open('/dispensing?shareId=share-1');
+    const text = () => harness.routeNativeElement?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(text()).toContain('Test Medicine · 1 tablet');
+    expect(text()).not.toContain('Test Medicine · 500 mg');
+    expect(text()).not.toMatch(/undefined|null/);
+  });
+
   it('ignores an earlier history response when the account changes', async () => {
     let resolve!: (events: DispensingHistoryEvent[]) => void;
     api.history.mockReturnValueOnce(

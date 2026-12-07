@@ -33,7 +33,8 @@ const prescription: SharedPrescription = {
         prescription_id: 'rx-179',
         medicine_id: null,
         medicine_name_snapshot: 'Sample medicine',
-        dose_text: '500 mg',
+        strength: '500 mg',
+        dose_text: '1 tablet',
         route: 'oral',
         frequency: 'Twice daily',
         duration_days: 7,
@@ -127,6 +128,8 @@ describe('live shared prescription review and revocation', () => {
       'Sample Clinic',
       'Sample medicine',
       '500 mg',
+      'Strength',
+      '1 tablet',
       'oral',
       'Twice daily',
       '7 days',
@@ -154,6 +157,7 @@ describe('live shared prescription review and revocation', () => {
     response.patient.date_of_birth = null;
     response.issuer.organization_name = null;
     Object.assign(response.items[0].item, {
+      strength: null,
       route: null,
       duration_days: null,
       instructions: null,

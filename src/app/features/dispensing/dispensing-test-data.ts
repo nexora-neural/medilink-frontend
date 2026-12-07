@@ -1,6 +1,9 @@
 import { ConfirmedPrescription, DispensingUnit } from './dispensing-api.service';
 
-export function prescription(unit: DispensingUnit = 'tablet'): ConfirmedPrescription {
+export function prescription(
+  unit: DispensingUnit = 'tablet',
+  strength: string | null = '500 mg',
+): ConfirmedPrescription {
   return {
     shareId: 'share-1',
     organizationId: 'pharmacy-1',
@@ -26,7 +29,8 @@ export function prescription(unit: DispensingUnit = 'tablet'): ConfirmedPrescrip
             prescription_id: 'rx-1',
             medicine_id: null,
             medicine_name_snapshot: 'Test Medicine',
-            dose_text: '5 mg',
+            strength,
+            dose_text: '1 tablet',
             route: null,
             frequency: 'Daily',
             duration_days: null,
