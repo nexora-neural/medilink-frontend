@@ -7,6 +7,11 @@ import { AuthService } from '../../core/auth.service';
 import { PrescriptionDetailResponse } from '../prescriptions/models/prescription-api.model';
 import { FhirExportsApiService, fhirExportFailure } from './fhir-exports-api.service';
 import { FhirMedicationRequestExport, FhirPatientExport } from './fhir-export.models';
+import {
+  fhirPatientReferenceMatches,
+  fhirResourceIdMatches,
+  normalizeFhirUuid,
+} from './fhir-uuid.util';
 
 type ExportState =
   'idle' | 'loading' | 'ready' | 'empty' | 'denied' | 'expired' | 'invalid' | 'error';
@@ -78,8 +83,8 @@ export class FhirExports implements OnInit, OnDestroy {
 
   async loadPrescriptions(context = ++this.contextVersion): Promise<void> {
     this.clearResults();
-    const id = this.patientId().trim();
-    if (!this.isUuid(id)) {
+    const id = normalizeFhirUuid(this.patientId());
+    if (!id) {
       this.listState.set('invalid');
       this.listMessage.set('Enter a valid patient ID before loading saved prescription items.');
       return;
@@ -111,8 +116,8 @@ export class FhirExports implements OnInit, OnDestroy {
     this.cancelBatchExport();
     this.patientResult.set(null);
     this.patientMessage.set('');
-    const id = this.patientId().trim();
-    if (!this.isUuid(id)) {
+    const id = normalizeFhirUuid(this.patientId());
+    if (!id) {
       this.patientState.set('invalid');
       this.patientMessage.set('Enter a valid patient ID before exporting the Patient resource.');
       return;
@@ -123,7 +128,7 @@ export class FhirExports implements OnInit, OnDestroy {
     try {
       const resource = await this.api.patient(id);
       if (context !== this.contextVersion) return;
-      if (resource.resourceType !== 'Patient' || resource.id !== id) {
+      if (resource.resourceType !== 'Patient' || !fhirResourceIdMatches(resource.id, id)) {
         throw new Error('The export service returned a resource that does not match the request.');
       }
       this.patientResult.set(resource);
@@ -144,13 +149,18 @@ export class FhirExports implements OnInit, OnDestroy {
     this.removeItemResult(itemId);
     this.busyItemIds.update((ids) => (ids.includes(itemId) ? ids : [...ids, itemId]));
     try {
-      const resource = await this.api.medicationRequest(itemId);
+      const requestedItemId = normalizeFhirUuid(itemId);
+      const requestedPatientId = normalizeFhirUuid(this.patientId());
+      if (!requestedItemId || !requestedPatientId) {
+        throw new Error('The saved prescription or patient has an invalid identifier.');
+      }
+
+      const resource = await this.api.medicationRequest(requestedItemId);
       if (context !== this.contextVersion) return;
-      const patientReference = `Patient/${this.patientId().trim()}`;
       if (
         resource.resourceType !== 'MedicationRequest' ||
-        resource.id !== itemId ||
-        resource.subject.reference !== patientReference
+        !fhirResourceIdMatches(resource.id, requestedItemId) ||
+        !fhirPatientReferenceMatches(resource.subject.reference, requestedPatientId)
       ) {
         throw new Error('The export service returned a resource that does not match the request.');
       }
@@ -184,6 +194,15 @@ export class FhirExports implements OnInit, OnDestroy {
       return;
     }
 
+    const patientId = normalizeFhirUuid(this.patientId());
+    const itemIds = eligibleItems.map((item) => normalizeFhirUuid(item.id));
+    if (!patientId || itemIds.some((id) => !id)) {
+      this.itemResults.set({});
+      this.itemMessages.set({});
+      this.listMessage.set('A valid patient and prescription item ID are required for export.');
+      return;
+    }
+
     this.contextVersion++;
     this.itemResults.set({});
     this.itemMessages.set({});
@@ -193,19 +212,18 @@ export class FhirExports implements OnInit, OnDestroy {
 
     try {
       const resources = await Promise.all(
-        eligibleItems.map((item) => this.api.medicationRequest(item.id)),
+        itemIds.map((itemId) => this.api.medicationRequest(itemId!)),
       );
       if (context !== this.contextVersion) return;
-      const patientReference = `Patient/${this.patientId().trim()}`;
       const valid = resources.every(
         (resource, index) =>
           resource.resourceType === 'MedicationRequest' &&
-          resource.id === eligibleItems[index].id &&
-          resource.subject.reference === patientReference,
+          fhirResourceIdMatches(resource.id, itemIds[index]!) &&
+          fhirPatientReferenceMatches(resource.subject.reference, patientId),
       );
       if (!valid) throw new Error('The export service returned resources that did not match.');
       this.itemResults.set(
-        Object.fromEntries(resources.map((resource) => [resource.id, resource])),
+        Object.fromEntries(resources.map((resource, index) => [eligibleItems[index].id, resource])),
       );
       this.listMessage.set(
         `${resources.length} MedicationRequest resource(s) loaded from the backend.`,
@@ -285,9 +303,5 @@ export class FhirExports implements OnInit, OnDestroy {
     this.listState.set('idle');
     this.listMessage.set('');
     if (this.activeRole() === 'Patient') void this.loadOwnPatientData();
-  }
-
-  private isUuid(value: string): boolean {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
   }
 }

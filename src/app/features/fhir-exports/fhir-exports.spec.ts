@@ -7,11 +7,14 @@ import { PrescriptionDetailResponse } from '../prescriptions/models/prescription
 import { FhirExportsApiService } from './fhir-exports-api.service';
 import { FhirExports } from './fhir-exports';
 
-const patientId = '11111111-1111-4111-8111-111111111111';
-const otherPatientId = '22222222-2222-4222-8222-222222222222';
-const doctorItemId = '33333333-3333-4333-8333-333333333333';
-const patientItemId = '44444444-4444-4444-8444-444444444444';
-const secondDoctorItemId = '55555555-5555-4555-8555-555555555555';
+const patientId = 'a1111111-1111-4111-8111-1111111111af';
+const otherPatientId = 'b2222222-2222-4222-8222-2222222222bf';
+const doctorItemId = 'c3333333-3333-4333-8333-33333333333c';
+const patientItemId = 'd4444444-4444-4444-8444-44444444444d';
+const secondDoctorItemId = 'e5555555-5555-4555-8555-55555555555e';
+const uppercasePatientId = patientId.toUpperCase();
+const mixedCasePatientId = `${patientId.slice(0, 1).toUpperCase()}${patientId.slice(1)}`;
+const uppercaseDoctorItemId = doctorItemId.toUpperCase();
 
 const patientResource = {
   resourceType: 'Patient' as const,
@@ -154,6 +157,160 @@ describe('FhirExports', () => {
     expect(auth.getOwnProfile).toHaveBeenCalledTimes(2);
     expect(api.prescriptionItems).toHaveBeenCalledTimes(2);
     expect(page.itemResults()).toEqual({});
+  });
+
+  it.each([patientId, uppercasePatientId, mixedCasePatientId, ` ${uppercasePatientId} `])(
+    'normalizes a %s patient UUID before exporting the Patient resource',
+    async (enteredId) => {
+      await setup('Doctor');
+      page.patientId.set(enteredId);
+      api.patient.mockResolvedValueOnce({ ...patientResource, id: uppercasePatientId });
+
+      await page.exportPatient();
+
+      expect(api.patient).toHaveBeenCalledExactlyOnceWith(patientId);
+      expect(page.patientState()).toBe('ready');
+      expect(page.patientResult()?.id.toLowerCase()).toBe(patientId);
+    },
+  );
+
+  it.each([
+    ['a different patient UUID', { ...patientResource, id: otherPatientId }],
+    ['an unexpected resource type', { ...patientResource, resourceType: 'Observation' }],
+  ])('rejects a Patient export with %s', async (_reason, response) => {
+    await setup('Doctor');
+    page.patientId.set(uppercasePatientId);
+    api.patient.mockResolvedValueOnce(response);
+
+    await page.exportPatient();
+
+    expect(api.patient).toHaveBeenCalledExactlyOnceWith(patientId);
+    expect(page.patientResult()).toBeNull();
+    expect(page.patientState()).toBe('error');
+    expect(page.patientMessage()).toContain('FHIR exports are unavailable');
+  });
+
+  it('normalizes the patient UUID before loading saved prescription items', async () => {
+    await setup('Doctor');
+    page.patientId.set(` ${uppercasePatientId} `);
+
+    await page.loadPrescriptions();
+
+    expect(api.prescriptionItems).toHaveBeenCalledExactlyOnceWith(patientId);
+    expect(page.listState()).toBe('ready');
+  });
+
+  it.each([uppercasePatientId, mixedCasePatientId])(
+    'accepts equivalent patient and item UUID casing for an individual MedicationRequest',
+    async (enteredPatientId) => {
+      await setup('Doctor');
+      page.patientId.set(enteredPatientId);
+      api.medicationRequest.mockResolvedValueOnce({
+        ...medicationResource,
+        id: uppercaseDoctorItemId,
+        subject: { reference: `Patient/${uppercasePatientId}` },
+      });
+
+      await page.exportMedicationRequest(` ${uppercaseDoctorItemId} `);
+
+      expect(api.medicationRequest).toHaveBeenCalledExactlyOnceWith(doctorItemId);
+      expect(page.itemResults()[` ${uppercaseDoctorItemId} `].id).toBe(uppercaseDoctorItemId);
+      expect(page.itemMessages()).toEqual({});
+    },
+  );
+
+  it('exports a batch with mixed-case patient references and item IDs using canonical request IDs', async () => {
+    await setup('Doctor');
+    page.patientId.set(uppercasePatientId);
+    api.prescriptionItems.mockResolvedValueOnce([
+      prescription('doctor', uppercaseDoctorItemId),
+      prescription('doctor', secondDoctorItemId),
+    ]);
+    api.medicationRequest.mockImplementation(async (id: string) =>
+      id === doctorItemId
+        ? {
+            ...medicationResource,
+            id: uppercaseDoctorItemId,
+            subject: { reference: `Patient/${mixedCasePatientId}` },
+          }
+        : {
+            ...secondMedicationResource,
+            subject: { reference: `Patient/${patientId}` },
+          },
+    );
+    await page.loadPrescriptions();
+
+    await page.exportAllEligible();
+
+    expect(api.medicationRequest).toHaveBeenNthCalledWith(1, doctorItemId);
+    expect(api.medicationRequest).toHaveBeenNthCalledWith(2, secondDoctorItemId);
+    expect(page.itemResults()[uppercaseDoctorItemId].id).toBe(uppercaseDoctorItemId);
+    expect(page.itemResults()[secondDoctorItemId].subject.reference).toBe(`Patient/${patientId}`);
+    expect(page.listMessage()).toContain('2 MedicationRequest');
+  });
+
+  it.each([
+    ['a different item UUID', { ...medicationResource, id: secondDoctorItemId }],
+    [
+      'a different patient UUID',
+      {
+        ...medicationResource,
+        subject: { reference: `Patient/${otherPatientId}` },
+      },
+    ],
+    [
+      'a malformed patient reference',
+      {
+        ...medicationResource,
+        subject: { reference: `Patient/${patientId}/_history/1` },
+      },
+    ],
+    ['a malformed item UUID', { ...medicationResource, id: 'not-a-uuid' }],
+    ['an unexpected resource type', { ...medicationResource, resourceType: 'Observation' }],
+  ])('rejects an individual MedicationRequest with %s', async (_reason, response) => {
+    await setup('Doctor');
+    page.patientId.set(uppercasePatientId);
+    api.medicationRequest.mockResolvedValueOnce(response);
+
+    await page.exportMedicationRequest(uppercaseDoctorItemId);
+
+    expect(page.itemResults()).toEqual({});
+    expect(page.itemMessages()[uppercaseDoctorItemId]).toBeTruthy();
+  });
+
+  it.each([
+    ['a mismatched item ID', { ...secondMedicationResource, id: doctorItemId }],
+    [
+      'a mismatched patient reference',
+      {
+        ...secondMedicationResource,
+        subject: { reference: `Patient/${otherPatientId}` },
+      },
+    ],
+    [
+      'a malformed patient reference',
+      {
+        ...secondMedicationResource,
+        subject: { reference: `Patient/${patientId}/extra` },
+      },
+    ],
+    ['an unexpected resource type', { ...secondMedicationResource, resourceType: 'Observation' }],
+  ])('rejects the entire batch when one resource has %s', async (_reason, badResource) => {
+    await setup('Doctor');
+    page.patientId.set(uppercasePatientId);
+    api.prescriptionItems.mockResolvedValueOnce([
+      prescription('doctor', doctorItemId),
+      prescription('doctor', secondDoctorItemId),
+    ]);
+    api.medicationRequest.mockImplementation(async (id: string) =>
+      id === doctorItemId ? medicationResource : badResource,
+    );
+    await page.loadPrescriptions();
+
+    await page.exportAllEligible();
+
+    expect(page.itemResults()).toEqual({});
+    expect(page.listMessage()).toContain('FHIR exports are unavailable');
   });
 
   it('clears displayed data when an item is unavailable by source or access policy', async () => {
@@ -331,9 +488,23 @@ describe('FhirExports', () => {
     page.patientId.set('not-a-uuid');
 
     await page.exportPatient();
-
     expect(page.patientState()).toBe('invalid');
+    await page.loadPrescriptions();
+
+    expect(page.listState()).toBe('invalid');
     expect(api.patient).not.toHaveBeenCalled();
+    expect(api.prescriptionItems).not.toHaveBeenCalled();
+  });
+
+  it('rejects a malformed prescription item ID before requesting the FHIR resource', async () => {
+    await setup('Doctor');
+    page.patientId.set(patientId);
+
+    await page.exportMedicationRequest('not-a-uuid');
+
+    expect(api.medicationRequest).not.toHaveBeenCalled();
+    expect(page.itemResults()).toEqual({});
+    expect(page.itemMessages()['not-a-uuid']).toBeTruthy();
   });
 
   it('clears account-specific results when the authenticated account changes', async () => {
