@@ -12,6 +12,11 @@ export function createPrescriptionItemForm(
       validators: [Validators.required, Validators.maxLength(200)],
     }),
 
+    strength: new FormControl(item?.strength ?? '', {
+      nonNullable: true,
+      validators: [Validators.maxLength(100)],
+    }),
+
     dose_text: new FormControl(item?.dose_text ?? '', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(200)],

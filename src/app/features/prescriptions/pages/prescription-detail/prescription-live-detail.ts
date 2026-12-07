@@ -289,6 +289,10 @@ const lifecycleActions = [
 
                 <dl>
                   <div>
+                    <dt>Strength</dt>
+                    <dd>{{ item.strength ?? 'Not supplied' }}</dd>
+                  </div>
+                  <div>
                     <dt>Dose</dt>
                     <dd>{{ item.dose_text }}</dd>
                   </div>
