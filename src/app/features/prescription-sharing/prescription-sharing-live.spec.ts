@@ -170,6 +170,9 @@ describe('live shared prescription review and revocation', () => {
     const panel = fixture.nativeElement.querySelector('[aria-label="Shared prescription details"]');
     expect(panel.textContent).toContain('Not provided');
     expect(panel.textContent).not.toMatch(/undefined|null/);
+    const strengthLabel = panel.querySelector('ul.prescription-medicines .identity dt');
+    expect(strengthLabel?.textContent?.trim()).toBe('Strength');
+    expect(strengthLabel?.nextElementSibling?.textContent?.trim()).toBe('Not provided');
     const values = Array.from(panel.querySelectorAll('dd')).map((node) =>
       (node as HTMLElement).textContent!.trim(),
     );
