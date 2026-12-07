@@ -278,15 +278,28 @@
               </p>
             </div>
 
-            <button
-              type="button"
-              class="secondary-button correction-button"
-              (click)="startCorrection(record)"
-              [disabled]="!canRecord() || saving()"
-            >
-              <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-              Correct record
-            </button>
+            @if (canCorrect(record)) {
+              <button
+                type="button"
+                class="secondary-button correction-button"
+                (click)="startCorrection(record)"
+                [disabled]="!canRecord() || saving()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                Correct record
+              </button>
+
+            } @else {
+              <span class="field-hint">
+                @if (record.source === 'patient') {
+                  Patient-entered records cannot be corrected from the doctor workspace.
+                } @else {
+                  Only the doctor who originally recorded this vaccination can correct it.
+                }
+              </span>
+            }
+
+
           </article>
         }
       </div>

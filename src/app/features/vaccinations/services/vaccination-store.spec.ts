@@ -13,7 +13,7 @@ interface ApiRecord {
   dose_details: string | null;
   next_dose_on: string | null;
   recorded_by: string;
-  source: 'doctor';
+  source: 'doctor' | 'patient';
   organization_id: string | null;
   notes: string | null;
   created_at: string;
@@ -43,10 +43,20 @@ describe('VaccinationStore', () => {
 
   let store: VaccinationStore;
 
+  const authSessionListeners = new Set<() => void>();
+
   const authMock = {
     getAuthorized: vi.fn(),
     postAuthorized: vi.fn(),
     postAuthorizedWithKey: vi.fn(),
+    getOwnProfile: vi.fn(),
+    onAuthSessionChanged: vi.fn((listener: () => void) => {
+      authSessionListeners.add(listener);
+
+      return () => {
+        authSessionListeners.delete(listener);
+      };
+    }),
   };
 
   function createRecord(overrides: Partial<ApiRecord> = {}): ApiRecord {
@@ -93,10 +103,20 @@ describe('VaccinationStore', () => {
   }
 
   beforeEach(() => {
+    authSessionListeners.clear();
     vi.clearAllMocks();
 
     authMock.getAuthorized.mockResolvedValue(createPage([]));
     authMock.postAuthorized.mockResolvedValue(createRecord());
+
+    authMock.getOwnProfile.mockResolvedValue({
+      user: {
+        id: 'doctor-001',
+        status: 'active',
+      },
+      roles: ['doctor'],
+    });
+
     authMock.postAuthorizedWithKey.mockResolvedValue(
       createRecord({
         id: 'vaccination-corrected-001',
@@ -143,9 +163,7 @@ describe('VaccinationStore', () => {
     });
 
     authMock.getAuthorized.mockResolvedValueOnce(createPage([first], { total: 101 }));
-
     authMock.getAuthorized.mockResolvedValueOnce(createPage([second], { page: 2, total: 101 }));
-
     authMock.getAuthorized.mockResolvedValueOnce(createPage([first]));
     authMock.getAuthorized.mockResolvedValueOnce(createPage([second]));
 
@@ -196,11 +214,9 @@ describe('VaccinationStore', () => {
     });
 
     authMock.getAuthorized.mockResolvedValueOnce(createPage([current]));
-
     authMock.getAuthorized.mockResolvedValueOnce(
       createPage([current, firstPrevious], { total: 101 }),
     );
-
     authMock.getAuthorized.mockResolvedValueOnce(
       createPage([secondPrevious], { page: 2, total: 101 }),
     );
@@ -316,7 +332,7 @@ describe('VaccinationStore', () => {
     });
   });
 
-  it('returns records belonging to the requested patient', async () => {
+  it('does not expose records belonging to another patient', async () => {
     const first = createRecord();
 
     const second = createRecord({
@@ -325,14 +341,222 @@ describe('VaccinationStore', () => {
     });
 
     authMock.getAuthorized.mockResolvedValueOnce(createPage([first, second]));
-
     authMock.getAuthorized.mockResolvedValueOnce(createPage([first]));
-    authMock.getAuthorized.mockResolvedValueOnce(createPage([second]));
 
     await store.load(patientId);
 
     expect(store.recordsForPatient(patientId)).toHaveLength(1);
-    expect(store.recordsForPatient('patient-user-002')).toHaveLength(1);
+    expect(store.recordsForPatient('patient-user-002')).toHaveLength(0);
+    expect(store.current().map((record) => record.patientUserId)).toEqual([patientId]);
+  });
+
+  it('clears vaccination data when the authentication session changes', async () => {
+    const current = createRecord();
+
+    const previous = createRecord({
+      id: 'vaccination-previous-001',
+      dose_details: 'Previous version',
+    });
+
+    authMock.getAuthorized.mockResolvedValueOnce(createPage([current]));
+    authMock.getAuthorized.mockResolvedValueOnce(createPage([current, previous]));
+
+    await store.load(patientId);
+
+    expect(store.current()).toHaveLength(1);
+    expect(store.history()).toHaveLength(1);
+    expect(store.totalCount()).toBe(2);
+
+    for (const listener of authSessionListeners) {
+      listener();
+    }
+
+    expect(store.current()).toEqual([]);
+    expect(store.history()).toEqual([]);
+    expect(store.totalCount()).toBe(0);
+    expect(store.recordsForPatient(patientId)).toEqual([]);
+    expect(store.historyForPatient(patientId)).toEqual([]);
+  });
+
+  it('does not apply a delayed save response after switching patients', async () => {
+    const firstPatientId = 'patient-user-001';
+    const secondPatientId = 'patient-user-002';
+
+    const firstPatientRecord = createRecord({
+      id: 'vaccination-first-patient',
+      patient_user_id: firstPatientId,
+    });
+
+    const secondPatientRecord = createRecord({
+      id: 'vaccination-second-patient',
+      patient_user_id: secondPatientId,
+    });
+
+    await store.load(firstPatientId);
+
+    let resolveSave!: (record: ApiRecord) => void;
+
+    const pendingSave = new Promise<ApiRecord>((resolve) => {
+      resolveSave = resolve;
+    });
+
+    authMock.postAuthorized.mockReturnValueOnce(pendingSave);
+
+    const saveRequest = store.add(draft, consultationId, firstPatientId);
+
+    authMock.getAuthorized.mockResolvedValue(createPage([secondPatientRecord]));
+
+    await store.load(secondPatientId);
+
+    resolveSave(firstPatientRecord);
+
+    const result = await saveRequest;
+
+    expect(result).toEqual({ refreshed: false });
+    expect(store.current().map((record) => record.id)).toEqual([secondPatientRecord.id]);
+    expect(store.recordsForPatient(firstPatientId)).toEqual([]);
+    expect(store.recordsForPatient(secondPatientId).map((record) => record.id)).toEqual([
+      secondPatientRecord.id,
+    ]);
+  });
+
+  it('does not apply a delayed save response after sign out', async () => {
+    await store.load(patientId);
+
+    let resolveSave!: (record: ApiRecord) => void;
+
+    const pendingSave = new Promise<ApiRecord>((resolve) => {
+      resolveSave = resolve;
+    });
+
+    authMock.postAuthorized.mockReturnValueOnce(pendingSave);
+
+    const saveRequest = store.add(draft, consultationId, patientId);
+
+    for (const listener of authSessionListeners) {
+      listener();
+    }
+
+    resolveSave(
+      createRecord({
+        id: 'vaccination-delayed-save',
+      }),
+    );
+
+    const result = await saveRequest;
+
+    expect(result).toEqual({ refreshed: false });
+    expect(store.current()).toEqual([]);
+    expect(store.history()).toEqual([]);
+    expect(store.totalCount()).toBe(0);
+  });
+
+  it('does not apply a delayed correction response after switching patients', async () => {
+    const firstPatientId = 'patient-user-001';
+    const secondPatientId = 'patient-user-002';
+
+    const original = createRecord({
+      id: 'vaccination-first-patient-original',
+      patient_user_id: firstPatientId,
+    });
+
+    const secondPatientRecord = createRecord({
+      id: 'vaccination-second-patient-record',
+      patient_user_id: secondPatientId,
+    });
+
+    authMock.getAuthorized.mockResolvedValue(createPage([original]));
+
+    await store.load(firstPatientId);
+
+    let resolveCorrection!: (record: ApiRecord) => void;
+
+    const pendingCorrection = new Promise<ApiRecord>((resolve) => {
+      resolveCorrection = resolve;
+    });
+
+    authMock.postAuthorizedWithKey.mockReturnValueOnce(pendingCorrection);
+
+    const correctionRequest = store.correct(
+      original.id,
+      draft,
+      'Delayed correction',
+      consultationId,
+      firstPatientId,
+    );
+
+    await vi.waitFor(() => {
+      expect(authMock.postAuthorizedWithKey).toHaveBeenCalledTimes(1);
+    });
+
+    authMock.getAuthorized.mockResolvedValue(createPage([secondPatientRecord]));
+
+    await store.load(secondPatientId);
+
+    resolveCorrection(
+      createRecord({
+        id: 'vaccination-delayed-correction',
+        patient_user_id: firstPatientId,
+        supersedes_id: original.id,
+        correction_reason: 'Delayed correction',
+      }),
+    );
+
+    const result = await correctionRequest;
+
+    expect(result).toEqual({ refreshed: false });
+    expect(store.current().map((record) => record.id)).toEqual([secondPatientRecord.id]);
+    expect(store.recordsForPatient(firstPatientId)).toEqual([]);
+    expect(store.recordsForPatient(secondPatientId).map((record) => record.id)).toEqual([
+      secondPatientRecord.id,
+    ]);
+  });
+
+  it('does not apply a delayed correction response after sign out', async () => {
+    const original = createRecord();
+
+    authMock.getAuthorized.mockResolvedValue(createPage([original]));
+
+    await store.load(patientId);
+
+    let resolveCorrection!: (record: ApiRecord) => void;
+
+    const pendingCorrection = new Promise<ApiRecord>((resolve) => {
+      resolveCorrection = resolve;
+    });
+
+    authMock.postAuthorizedWithKey.mockReturnValueOnce(pendingCorrection);
+
+    const correctionRequest = store.correct(
+      original.id,
+      draft,
+      'Delayed correction',
+      consultationId,
+      patientId,
+    );
+
+    await vi.waitFor(() => {
+      expect(authMock.postAuthorizedWithKey).toHaveBeenCalledTimes(1);
+    });
+
+    for (const listener of authSessionListeners) {
+      listener();
+    }
+
+    resolveCorrection(
+      createRecord({
+        id: 'vaccination-correction-after-signout',
+        supersedes_id: original.id,
+        correction_reason: 'Delayed correction',
+      }),
+    );
+
+    const result = await correctionRequest;
+
+    expect(result).toEqual({ refreshed: false });
+    expect(store.current()).toEqual([]);
+    expect(store.history()).toEqual([]);
+    expect(store.totalCount()).toBe(0);
   });
 
   it('adds a vaccination using the patient API', async () => {
@@ -487,6 +711,8 @@ describe('VaccinationStore', () => {
       patientId,
     );
 
+    expect(authMock.getOwnProfile).toHaveBeenCalledTimes(1);
+
     expect(authMock.postAuthorizedWithKey).toHaveBeenCalledWith(
       `vaccinations/${original.id}/versions`,
       {
@@ -513,6 +739,136 @@ describe('VaccinationStore', () => {
     expect(store.current()[0].supersedesId).toBe(original.id);
     expect(store.current()[0].correctionReason).toBe('Corrected dose details');
     expect(store.totalCount()).toBe(2);
+  });
+
+  it('rejects correcting a patient-authored vaccination record', async () => {
+    const original = createRecord({
+      id: 'vaccination-patient-authored',
+      source: 'patient',
+      recorded_by: patientId,
+    });
+
+    authMock.getAuthorized.mockResolvedValue(createPage([original]));
+
+    await store.load(patientId);
+
+    await expect(
+      store.correct(original.id, draft, 'Correction reason', consultationId, patientId),
+    ).rejects.toThrow('You can only correct vaccination records that you originally recorded.');
+
+    expect(authMock.getOwnProfile).toHaveBeenCalledTimes(1);
+    expect(authMock.postAuthorizedWithKey).not.toHaveBeenCalled();
+  });
+
+  it('rejects correcting a vaccination recorded by another doctor', async () => {
+    const original = createRecord({
+      recorded_by: 'doctor-002',
+    });
+
+    authMock.getAuthorized.mockResolvedValueOnce(createPage([original]));
+    authMock.getAuthorized.mockResolvedValueOnce(createPage([original]));
+
+    await store.load(patientId);
+
+    await expect(
+      store.correct(original.id, draft, 'Correction reason', consultationId, patientId),
+    ).rejects.toThrow('You can only correct vaccination records that you originally recorded.');
+
+    expect(authMock.getOwnProfile).toHaveBeenCalledTimes(1);
+    expect(authMock.postAuthorizedWithKey).not.toHaveBeenCalled();
+  });
+
+  it('rejects correction when the current user is not an active doctor', async () => {
+    const original = createRecord();
+
+    authMock.getAuthorized.mockResolvedValueOnce(createPage([original]));
+    authMock.getAuthorized.mockResolvedValueOnce(createPage([original]));
+
+    authMock.getOwnProfile.mockResolvedValueOnce({
+      user: {
+        id: 'doctor-001',
+        status: 'inactive',
+      },
+      roles: ['doctor'],
+    });
+
+    await store.load(patientId);
+
+    await expect(
+      store.correct(original.id, draft, 'Correction reason', consultationId, patientId),
+    ).rejects.toThrow('You can only correct vaccination records that you originally recorded.');
+
+    expect(authMock.postAuthorizedWithKey).not.toHaveBeenCalled();
+  });
+
+  it('reuses the same idempotency key when retrying a failed correction', async () => {
+    const original = createRecord();
+
+    authMock.getAuthorized.mockResolvedValueOnce(createPage([original]));
+    authMock.getAuthorized.mockResolvedValueOnce(createPage([original]));
+
+    await store.load(patientId);
+
+    const corrected = createRecord({
+      id: 'vaccination-corrected-retry',
+      supersedes_id: original.id,
+      correction_reason: 'Retry correction',
+    });
+
+    authMock.postAuthorizedWithKey
+      .mockRejectedValueOnce(new Error('Request timed out'))
+      .mockResolvedValueOnce(corrected);
+
+    await expect(
+      store.correct(original.id, draft, 'Retry correction', consultationId, patientId),
+    ).rejects.toThrow('Request timed out');
+
+    await store.correct(original.id, draft, 'Retry correction', consultationId, patientId);
+
+    expect(authMock.postAuthorizedWithKey).toHaveBeenCalledTimes(2);
+
+    const firstKey = authMock.postAuthorizedWithKey.mock.calls[0][2];
+    const retryKey = authMock.postAuthorizedWithKey.mock.calls[1][2];
+
+    expect(firstKey).toEqual(expect.any(String));
+    expect(retryKey).toBe(firstKey);
+
+    expect(store.current()[0].id).toBe(corrected.id);
+  });
+
+  it('uses a new idempotency key when the correction payload changes', async () => {
+    const original = createRecord();
+
+    authMock.getAuthorized.mockResolvedValueOnce(createPage([original]));
+    authMock.getAuthorized.mockResolvedValueOnce(createPage([original]));
+
+    await store.load(patientId);
+
+    authMock.postAuthorizedWithKey
+      .mockRejectedValueOnce(new Error('Request timed out'))
+      .mockResolvedValueOnce(
+        createRecord({
+          id: 'vaccination-corrected-new-payload',
+          supersedes_id: original.id,
+        }),
+      );
+
+    await expect(
+      store.correct(original.id, draft, 'First correction reason', consultationId, patientId),
+    ).rejects.toThrow('Request timed out');
+
+    await store.correct(
+      original.id,
+      { ...draft, doseDetails: 'Different dose details' },
+      'Second correction reason',
+      consultationId,
+      patientId,
+    );
+
+    const firstKey = authMock.postAuthorizedWithKey.mock.calls[0][2];
+    const secondKey = authMock.postAuthorizedWithKey.mock.calls[1][2];
+
+    expect(secondKey).not.toBe(firstKey);
   });
 
   it('rejects a correction without a consultation', async () => {
@@ -626,9 +982,7 @@ describe('VaccinationStore', () => {
     });
 
     authMock.getAuthorized.mockResolvedValueOnce(createPage([firstOriginal, secondOriginal]));
-
     authMock.getAuthorized.mockResolvedValueOnce(createPage([firstOriginal]));
-
     authMock.getAuthorized.mockResolvedValueOnce(createPage([secondOriginal]));
 
     await store.load(patientId);

@@ -48,6 +48,18 @@ interface SaveResult {
   refreshed: boolean;
 }
 
+interface PatientContext {
+  patientUserId: string;
+  requestId: number;
+  isCurrent: boolean;
+}
+
+interface PendingCorrection {
+  patientUserId: string;
+  recordId: string;
+  key: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -57,12 +69,19 @@ export class VaccinationStore {
   private readonly activeState = signal<VaccinationRecord[]>([]);
   private readonly historyState = signal<VaccinationRecord[]>([]);
 
+  private readonly pendingCorrectionKeys = new Map<string, PendingCorrection>();
+
   private loadRequestId = 0;
+  private activePatientUserId: string | null = null;
 
   readonly current = this.activeState.asReadonly();
   readonly history = this.historyState.asReadonly();
 
   readonly totalCount = computed(() => this.current().length + this.history().length);
+
+  constructor() {
+    this.auth.onAuthSessionChanged?.(() => this.clear());
+  }
 
   private mapRecord(record: VaccinationApiRecord): VaccinationRecord {
     return {
@@ -127,7 +146,10 @@ export class VaccinationStore {
     return items;
   }
 
-  private async fetchHistory(recordId: string): Promise<VaccinationRecord[]> {
+  private async fetchHistory(
+    recordId: string,
+    patientUserId: string,
+  ): Promise<VaccinationRecord[]> {
     const records = await this.fetchAllPages<VaccinationApiRecord>((page) =>
       this.auth.getAuthorized<VaccinationApiPage>(
         `vaccinations/${encodeURIComponent(recordId)}/history?page=${page}&page_size=100`,
@@ -135,8 +157,84 @@ export class VaccinationStore {
     );
 
     return records
-      .filter((record) => record.id !== recordId)
+      .filter((record) => record.id !== recordId && record.patient_user_id === patientUserId)
       .map((record) => this.mapRecord(record));
+  }
+
+  private correctionIdentity(
+    patientUserId: string,
+    recordId: string,
+    request: VaccinationVersionRequest,
+  ): string {
+    return JSON.stringify([patientUserId, recordId, request]);
+  }
+
+  private getCorrectionKey(
+    patientUserId: string,
+    recordId: string,
+    request: VaccinationVersionRequest,
+  ): string {
+    const identity = this.correctionIdentity(patientUserId, recordId, request);
+
+    const existing = this.pendingCorrectionKeys.get(identity);
+
+    if (existing) {
+      return existing.key;
+    }
+
+    const key = crypto.randomUUID();
+
+    this.pendingCorrectionKeys.set(identity, {
+      patientUserId,
+      recordId,
+      key,
+    });
+
+    return key;
+  }
+
+  private clearPendingCorrectionKeysForRecord(patientUserId: string, recordId: string): void {
+    for (const [identity, pending] of this.pendingCorrectionKeys) {
+      if (pending.patientUserId === patientUserId && pending.recordId === recordId) {
+        this.pendingCorrectionKeys.delete(identity);
+      }
+    }
+  }
+
+  clear(): void {
+    this.loadRequestId += 1;
+    this.activePatientUserId = null;
+
+    this.activeState.set([]);
+    this.historyState.set([]);
+
+    this.pendingCorrectionKeys.clear();
+  }
+
+  private capturePatientContext(patientUserId: string): PatientContext {
+    if (this.activePatientUserId !== patientUserId) {
+      this.loadRequestId += 1;
+      this.activePatientUserId = patientUserId;
+
+      this.activeState.set([]);
+      this.historyState.set([]);
+
+      this.pendingCorrectionKeys.clear();
+    }
+
+    return {
+      patientUserId,
+      requestId: this.loadRequestId,
+      isCurrent: this.activePatientUserId === patientUserId,
+    };
+  }
+
+  private isContextCurrent(context: PatientContext): boolean {
+    return (
+      context.isCurrent &&
+      context.requestId === this.loadRequestId &&
+      context.patientUserId === this.activePatientUserId
+    );
   }
 
   async load(patientUserId: string): Promise<void> {
@@ -144,9 +242,14 @@ export class VaccinationStore {
       throw new Error('A valid patient account is required to load vaccinations.');
     }
 
+    if (this.activePatientUserId !== patientUserId) {
+      this.pendingCorrectionKeys.clear();
+    }
+
     const requestId = ++this.loadRequestId;
 
-    // Clear the previous patient's data immediately.
+    this.activePatientUserId = patientUserId;
+
     this.activeState.set([]);
     this.historyState.set([]);
 
@@ -156,14 +259,19 @@ export class VaccinationStore {
       ),
     );
 
-    const currentRecords = records.map((record) => this.mapRecord(record));
+    if (requestId !== this.loadRequestId || this.activePatientUserId !== patientUserId) {
+      return;
+    }
+
+    const currentRecords = records
+      .filter((record) => record.patient_user_id === patientUserId)
+      .map((record) => this.mapRecord(record));
 
     const historyGroups = await Promise.all(
-      currentRecords.map((record) => this.fetchHistory(record.id)),
+      currentRecords.map((record) => this.fetchHistory(record.id, patientUserId)),
     );
 
-    // Ignore responses belonging to an older patient selection.
-    if (requestId !== this.loadRequestId) {
+    if (requestId !== this.loadRequestId || this.activePatientUserId !== patientUserId) {
       return;
     }
 
@@ -172,10 +280,18 @@ export class VaccinationStore {
   }
 
   recordsForPatient(patientUserId: string): VaccinationRecord[] {
+    if (this.activePatientUserId !== patientUserId) {
+      return [];
+    }
+
     return this.current().filter((record) => record.patientUserId === patientUserId);
   }
 
   historyForPatient(patientUserId: string): VaccinationRecord[] {
+    if (this.activePatientUserId !== patientUserId) {
+      return [];
+    }
+
     return this.history().filter((record) => record.patientUserId === patientUserId);
   }
 
@@ -198,10 +314,24 @@ export class VaccinationStore {
       throw new Error('Select a valid patient before adding a vaccination.');
     }
 
+    const context = this.capturePatientContext(patientUserId);
+
+    if (!this.isContextCurrent(context)) {
+      return { refreshed: false };
+    }
+
     const response = await this.auth.postAuthorized<VaccinationApiRecord>(
       `patients/${encodeURIComponent(patientUserId)}/vaccinations`,
       this.buildRequest(draft, consultationId),
     );
+
+    if (!this.isContextCurrent(context)) {
+      return { refreshed: false };
+    }
+
+    if (response.patient_user_id !== patientUserId) {
+      throw new Error('The saved vaccination does not belong to the selected patient.');
+    }
 
     const savedRecord = this.mapRecord(response);
 
@@ -244,8 +374,29 @@ export class VaccinationStore {
       (record) => record.id === currentId && record.patientUserId === patientUserId,
     );
 
-    if (!original) {
+    if (!original || this.activePatientUserId !== patientUserId) {
       throw new Error('Only an active vaccination record can be corrected.');
+    }
+
+    const context = this.capturePatientContext(patientUserId);
+
+    if (!this.isContextCurrent(context)) {
+      return { refreshed: false };
+    }
+
+    const profile = await this.auth.getOwnProfile();
+
+    if (!this.isContextCurrent(context)) {
+      return { refreshed: false };
+    }
+
+    if (
+      profile.user.status !== 'active' ||
+      !profile.roles.includes('doctor') ||
+      original.source !== 'doctor' ||
+      original.recordedBy !== profile.user.id
+    ) {
+      throw new Error('You can only correct vaccination records that you originally recorded.');
     }
 
     const request: VaccinationVersionRequest = {
@@ -253,11 +404,21 @@ export class VaccinationStore {
       reason: reason.trim(),
     };
 
+    const idempotencyKey = this.getCorrectionKey(patientUserId, currentId, request);
+
     const response = await this.auth.postAuthorizedWithKey<VaccinationApiRecord>(
       `vaccinations/${encodeURIComponent(currentId)}/versions`,
       request,
-      crypto.randomUUID(),
+      idempotencyKey,
     );
+
+    if (!this.isContextCurrent(context)) {
+      return { refreshed: false };
+    }
+
+    if (response.patient_user_id !== patientUserId) {
+      throw new Error('The corrected vaccination does not belong to the selected patient.');
+    }
 
     const correctedRecord = this.mapRecord(response);
 
@@ -271,14 +432,14 @@ export class VaccinationStore {
       ...records.filter((record) => record.id !== original.id),
     ]);
 
+    this.clearPendingCorrectionKeysForRecord(patientUserId, currentId);
+
     return { refreshed: true };
   }
 
-  /**
-   * Returns newer records that supersede the supplied record.
-   */
   versionsFor(recordId: string): VaccinationRecord[] {
     const allRecords = [...this.current(), ...this.history()];
+
     const versions: VaccinationRecord[] = [];
     const visited = new Set<string>([recordId]);
 
@@ -295,16 +456,13 @@ export class VaccinationStore {
 
       versions.push(nextRecord);
       visited.add(nextRecord.id);
+
       nextId = nextRecord.id;
     }
 
     return versions;
   }
 
-  /**
-   * Returns previous versions belonging to one current record.
-   * The lookup follows supersedesId, not vaccine names.
-   */
   previousVersionsFor(recordId: string): VaccinationRecord[] {
     const currentRecord = this.current().find((record) => record.id === recordId);
 
@@ -313,6 +471,7 @@ export class VaccinationStore {
     }
 
     const allRecords = [...this.current(), ...this.history()];
+
     const versions: VaccinationRecord[] = [];
     const visited = new Set<string>([recordId]);
 
@@ -326,7 +485,8 @@ export class VaccinationStore {
       }
 
       versions.push(previousRecord);
-      visited.add(previousRecord.id);
+      visited.add(previousId);
+
       previousId = previousRecord.supersedesId;
     }
 

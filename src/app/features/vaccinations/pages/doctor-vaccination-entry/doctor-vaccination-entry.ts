@@ -1,5 +1,6 @@
 ﻿import { Component, computed, inject, OnInit, signal } from '@angular/core';
 
+import { AuthService } from '../../../../core/auth.service';
 import {
   Consultation,
   DoctorPatientQueueApi,
@@ -47,6 +48,9 @@ function getLocalDateString(): string {
 export class DoctorVaccinationEntry implements OnInit {
   private readonly store = inject(VaccinationStore);
   private readonly queueApi = inject(DoctorPatientQueueApi);
+  private readonly auth = inject(AuthService);
+
+  readonly doctorUserId = signal<string | null>(null);
 
   readonly patients = signal<ConsultationPatient[]>([]);
   readonly selectedPatientId = signal('');
@@ -179,6 +183,20 @@ export class DoctorVaccinationEntry implements OnInit {
     this.loadingPatients.set(true);
     this.error.set('');
 
+    // Load the authenticated doctor's identity independently.
+    // A profile lookup failure should not prevent the queue from loading.
+    try {
+      const profile = await this.auth.getOwnProfile();
+
+      this.doctorUserId.set(
+        profile.user.status === 'active' && profile.roles.includes('doctor')
+          ? profile.user.id
+          : null,
+      );
+    } catch {
+      this.doctorUserId.set(null);
+    }
+
     try {
       const entries = await this.loadAllQueueEntries();
       const patients = await this.loadConsultationPatients(entries);
@@ -233,7 +251,18 @@ export class DoctorVaccinationEntry implements OnInit {
     }
   }
 
+  canCorrect(record: VaccinationRecord): boolean {
+    const doctorId = this.doctorUserId();
+
+    return Boolean(doctorId) && record.source === 'doctor' && record.recordedBy === doctorId;
+  }
+
   startCorrection(record: VaccinationRecord): void {
+    if (!this.canCorrect(record)) {
+      this.error.set('You can only correct vaccination records that you originally recorded.');
+      return;
+    }
+
     this.formMode.set('correction');
     this.correctingRecordId.set(record.id);
 
@@ -306,6 +335,12 @@ export class DoctorVaccinationEntry implements OnInit {
 
         if (!recordId) {
           throw new Error('Select a vaccination record to correct.');
+        }
+
+        const original = this.records().find((record) => record.id === recordId);
+
+        if (!original || !this.canCorrect(original)) {
+          throw new Error('You can only correct vaccination records that you originally recorded.');
         }
 
         await this.store.correct(
