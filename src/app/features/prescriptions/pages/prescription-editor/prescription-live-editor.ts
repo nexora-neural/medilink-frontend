@@ -75,6 +75,7 @@ export class PrescriptionLiveEditor {
       max: 200,
       required: true,
     },
+    { key: 'strength', label: 'Strength', max: 100, required: false },
     { key: 'dose_text', label: 'Dose', max: 200, required: true },
     { key: 'route', label: 'Route', max: 100, required: false },
     { key: 'frequency', label: 'Frequency', max: 200, required: true },
@@ -530,6 +531,7 @@ export class PrescriptionLiveEditor {
       items.push({
         medicine_id: item.medicine_id,
         medicine_name_snapshot: name,
+        strength: item.strength.trim() || null,
         dose_text: dose,
         route: item.route.trim() || null,
         frequency,

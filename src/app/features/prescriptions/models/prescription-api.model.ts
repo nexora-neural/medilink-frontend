@@ -3,6 +3,7 @@ export type PrescriptionQuantityUnit = 'tablet' | 'capsule' | 'mL';
 export interface PrescriptionItemInput {
   medicine_id: string | null;
   medicine_name_snapshot: string;
+  strength?: string | null;
   dose_text: string;
   route: string | null;
   frequency: string;
@@ -52,6 +53,7 @@ export interface PrescriptionItemResponse {
   prescription_id: string;
   medicine_id: string | null;
   medicine_name_snapshot: string;
+  strength?: string | null;
   dose_text: string;
   route: string | null;
   frequency: string;

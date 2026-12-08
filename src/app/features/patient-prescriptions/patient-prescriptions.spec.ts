@@ -43,6 +43,7 @@ describe('Patient-added prescriptions', () => {
         {
           medicine_id: null,
           medicine_name_snapshot: 'Sample medicine',
+          strength: '500 mg',
           dose_text: null,
           route: null,
           frequency: 'Daily',
@@ -198,7 +199,8 @@ describe('Patient-added prescriptions', () => {
     });
     page.medicines[0].setValue({
       name: 'Example medicine',
-      dose: '10 mg',
+      strength: '250 mg',
+      dose: '1 tablet',
       frequency: 'Daily',
       instructions: '',
       route: '',
@@ -217,7 +219,11 @@ describe('Patient-added prescriptions', () => {
     expect(store.createOcrDraft).toHaveBeenCalledOnce();
     expect(store.createOcrDraft).toHaveBeenCalledWith(
       sampleOcrJob.id,
-      expect.objectContaining({ prescriber: 'Dr Example', evidence: [originalFile] }),
+      expect.objectContaining({
+        prescriber: 'Dr Example',
+        evidence: [originalFile],
+        medicines: [expect.objectContaining({ strength: '250 mg', dose: '1 tablet' })],
+      }),
     );
     expect(page.selected()?.evidenceId).toBe('doc-id');
     expect(page.selected()?.status).toBe('draft');

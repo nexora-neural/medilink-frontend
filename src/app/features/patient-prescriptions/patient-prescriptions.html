@@ -423,6 +423,14 @@
                     />
                   </div>
                   <div>
+                    <label [for]="'strength-' + i">Medicine strength (optional)</label>
+                    <input
+                      [id]="'strength-' + i"
+                      formControlName="strength"
+                      maxlength="100"
+                    />
+                  </div>
+                  <div>
                     <label [for]="'frequency-' + i">Frequency as written *</label
                     ><input
                       [id]="'frequency-' + i"
@@ -583,6 +591,7 @@
         @for (item of record.medicines; track $index) {
           <div class="medicine">
             <strong>{{ item.name }}</strong>
+            <p>Strength: {{ item.strength || 'Not supplied' }}</p>
             <p>{{ item.dose }} · {{ item.frequency }}</p>
             <p>{{ item.instructions }}</p>
             @if (item.route || item.durationDays || item.quantity || item.isPrn) {

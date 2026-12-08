@@ -41,6 +41,10 @@ const medicine = () =>
       nonNullable: true,
       validators: [...requiredText, Validators.maxLength(160)],
     }),
+    strength: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(100)],
+    }),
     dose: new FormControl('', {
       nonNullable: true,
       validators: [...requiredText, Validators.maxLength(200)],
@@ -524,6 +528,7 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
       const group = medicine();
       group.patchValue({
         name: item.medicine_name_snapshot,
+        strength: item.strength ?? '',
         dose: item.dose_text ?? '',
         frequency: item.frequency,
         instructions: item.instructions ?? '',
@@ -645,6 +650,7 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
         .map((group) => group.getRawValue())
         .map((m) => ({
           name: m.name.trim(),
+          strength: m.strength.trim() || null,
           dose: m.dose.trim(),
           frequency: m.frequency.trim(),
           instructions: m.instructions.trim(),

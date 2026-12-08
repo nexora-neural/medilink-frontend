@@ -9,6 +9,7 @@ export type PrescriptionQuantityUnit = 'tablet' | 'capsule' | 'mL';
 
 export interface PrescriptionMedicineDraft {
   name: string;
+  strength?: string | null;
   dose: string;
   frequency: string;
   instructions: string;
@@ -48,6 +49,7 @@ export type PrescriptionOcrStatus =
 export interface PrescriptionOcrItemFields {
   medicine_id: string | null;
   medicine_name_snapshot: string;
+  strength?: string | null;
   dose_text: string | null;
   route: string | null;
   frequency: string;
@@ -228,6 +230,7 @@ export class PatientPrescriptionsStore {
       items: draft.medicines.map((item) => ({
         medicine_id: null,
         medicine_name_snapshot: item.name.trim(),
+        strength: item.strength?.trim() || null,
         dose_text: item.dose.trim(),
         route: item.route?.trim() || null,
         frequency: item.frequency.trim(),
@@ -310,6 +313,7 @@ export class PatientPrescriptionsStore {
           items: draft.medicines.map((item) => ({
             medicine_id: null,
             medicine_name_snapshot: item.name,
+            strength: item.strength?.trim() || null,
             dose_text: item.dose,
             frequency: item.frequency,
             instructions: item.instructions || null,
@@ -492,6 +496,7 @@ export class PatientPrescriptionsStore {
       evidenceId: prescription.original_document_id,
       medicines: items.map((item) => ({
         name: item.medicine_name_snapshot,
+        strength: item.strength ?? null,
         dose: item.dose_text,
         frequency: item.frequency,
         instructions: item.instructions ?? '',

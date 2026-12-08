@@ -58,6 +58,31 @@ describe('Doctor evidence review', () => {
     return fixture;
   }
 
+  it.each([
+    ['500 mg', 'Amoxicillin · 500 mg · 1 tablet · Daily'],
+    [null, 'Amoxicillin · 1 tablet · Daily'],
+    [undefined, 'Amoxicillin · 1 tablet · Daily'],
+  ])('shows evidence medicine with strength %s', async (strength, expected) => {
+    api.get.mockResolvedValue({
+      ...record,
+      items: [
+        {
+          id: 'item',
+          medicine_name_snapshot: 'Amoxicillin',
+          strength,
+          dose_text: '1 tablet',
+          frequency: 'Daily',
+        },
+      ],
+    });
+    const fixture = await open();
+    const medicine = fixture.nativeElement
+      .querySelector('li')
+      .textContent.replace(/\s+/g, ' ')
+      .trim();
+    expect(medicine).toBe(expected);
+  });
+
   it('loads persisted outcomes and exposes a separate linked order after refresh', async () => {
     api.get.mockResolvedValue({
       ...record,

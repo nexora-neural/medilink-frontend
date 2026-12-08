@@ -38,7 +38,11 @@
       <ul>
         @for (item of detail.items; track item.id) {
           <li>
-            {{ item.medicine_name_snapshot }} · {{ item.dose_text }} · {{ item.frequency }}
+            {{ item.medicine_name_snapshot }}
+            @if (item.strength) {
+              · {{ item.strength }}
+            }
+            · {{ item.dose_text }} · {{ item.frequency }}
             @if (item.instructions) {
               <p>{{ item.instructions }}</p>
             }

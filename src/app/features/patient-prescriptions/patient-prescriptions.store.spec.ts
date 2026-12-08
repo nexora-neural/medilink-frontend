@@ -14,6 +14,7 @@ describe('Patient prescription API workflow', () => {
   const id = 'saved-prescription';
   const medicine = {
     name: 'Sample tablet',
+    strength: null,
     dose: '1 tablet',
     frequency: 'Daily',
     instructions: '',
@@ -57,6 +58,7 @@ describe('Patient prescription API workflow', () => {
         {
           medicine_id: null,
           medicine_name_snapshot: 'Sample tablet',
+          strength: '500 mg',
           dose_text: null,
           route: null,
           frequency: 'Daily',
@@ -377,6 +379,7 @@ describe('Patient prescription API workflow', () => {
       medicines: [
         {
           name: 'Sample tablet',
+          strength: '250 mg',
           dose: '1 tablet',
           frequency: 'Daily',
           instructions: 'Take with water',
@@ -405,6 +408,7 @@ describe('Patient prescription API workflow', () => {
           {
             medicine_id: null,
             medicine_name_snapshot: 'Sample tablet',
+            strength: '250 mg',
             dose_text: '1 tablet',
             route: 'oral',
             frequency: 'Daily',

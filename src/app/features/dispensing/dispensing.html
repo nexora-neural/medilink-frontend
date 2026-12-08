@@ -164,7 +164,13 @@
         @if (page !== 'confirm' || (store.quantities[item.id] ?? 0) > 0) {
           <div class="record">
             <div>
-              <strong>{{ item.name }} · {{ item.dose }}</strong>
+              <strong>
+                {{ item.name }}
+                @if (item.strength) {
+                  · {{ item.strength }}
+                }
+                · {{ item.dose }}
+              </strong>
               @if (item.instructions) {
                 <small>{{ item.instructions }}</small>
               }
