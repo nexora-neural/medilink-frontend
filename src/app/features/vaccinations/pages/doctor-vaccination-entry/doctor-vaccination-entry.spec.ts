@@ -7,12 +7,13 @@ import { VaccinationRecord } from '../../models/vaccination.model';
 import { VaccinationStore } from '../../services/vaccination-store';
 import { DoctorVaccinationEntry } from './doctor-vaccination-entry';
 
-describe('DoctorVaccinationEntry correction permissions', () => {
+describe('DoctorVaccinationEntry', () => {
   let fixture: ComponentFixture<DoctorVaccinationEntry>;
   let component: DoctorVaccinationEntry;
 
   const patientId = 'patient-user-001';
   const doctorId = 'doctor-001';
+  const consultationId = 'consultation-001';
 
   const patientAuthoredRecord: VaccinationRecord = {
     id: 'vaccination-patient',
@@ -60,6 +61,8 @@ describe('DoctorVaccinationEntry correction permissions', () => {
 
   const storeMock = {
     load: vi.fn(),
+    add: vi.fn(),
+    correct: vi.fn(),
     recordsForPatient: vi.fn((id: string) => (id === patientId ? records : [])),
   };
 
@@ -96,7 +99,7 @@ describe('DoctorVaccinationEntry correction permissions', () => {
     queueMock.listConsultations.mockResolvedValue({
       items: [
         {
-          id: 'consultation-001',
+          id: consultationId,
           patient_user_id: patientId,
           doctor_user_id: doctorId,
           organization_id: 'organization-001',
@@ -112,6 +115,8 @@ describe('DoctorVaccinationEntry correction permissions', () => {
     });
 
     storeMock.load.mockResolvedValue(undefined);
+    storeMock.add.mockResolvedValue({ refreshed: true });
+    storeMock.correct.mockResolvedValue({ refreshed: true });
 
     await TestBed.configureTestingModule({
       imports: [DoctorVaccinationEntry],
@@ -200,5 +205,86 @@ describe('DoctorVaccinationEntry correction permissions', () => {
     expect(component.error()).toContain(
       'You can only correct vaccination records that you originally recorded.',
     );
+  });
+
+  it('does not show baseline success or reset the form when the store did not refresh', async () => {
+    storeMock.add.mockResolvedValueOnce({ refreshed: false });
+
+    component.vaccineName.set('Influenza vaccine');
+    component.administeredOn.set('2026-12-08');
+    component.doseDetails.set('First dose');
+
+    await component.save();
+
+    expect(storeMock.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        vaccineName: 'Influenza vaccine',
+        administeredOn: '2026-12-08',
+        doseDetails: 'First dose',
+      }),
+      consultationId,
+      patientId,
+    );
+
+    expect(component.message()).toBe('');
+    expect(component.vaccineName()).toBe('Influenza vaccine');
+    expect(component.administeredOn()).toBe('2026-12-08');
+    expect(component.doseDetails()).toBe('First dose');
+    expect(component.saving()).toBe(false);
+  });
+
+  it('shows baseline success and resets the form when the store refreshes', async () => {
+    storeMock.add.mockResolvedValueOnce({ refreshed: true });
+
+    component.vaccineName.set('Influenza vaccine');
+
+    await component.save();
+
+    expect(component.message()).toBe('Vaccination record saved successfully.');
+    expect(component.vaccineName()).toBe('');
+    expect(component.saving()).toBe(false);
+  });
+
+  it('does not show correction success or reset correction data when the store did not refresh', async () => {
+    storeMock.correct.mockResolvedValueOnce({ refreshed: false });
+
+    component.startCorrection(ownDoctorRecord);
+    component.correctionReason.set('Incorrect date entered');
+
+    await component.saveCorrection();
+
+    expect(storeMock.correct).toHaveBeenCalledWith(
+      ownDoctorRecord.id,
+      expect.objectContaining({
+        vaccineName: ownDoctorRecord.vaccineName,
+      }),
+      'Incorrect date entered',
+      consultationId,
+      patientId,
+    );
+
+    expect(component.message()).toBe('');
+    expect(component.formMode()).toBe('correction');
+    expect(component.correctingRecordId()).toBe(ownDoctorRecord.id);
+    expect(component.vaccineName()).toBe(ownDoctorRecord.vaccineName);
+    expect(component.correctionReason()).toBe('Incorrect date entered');
+    expect(component.saving()).toBe(false);
+  });
+
+  it('shows correction success and exits correction mode when the store refreshes', async () => {
+    storeMock.correct.mockResolvedValueOnce({ refreshed: true });
+
+    component.startCorrection(ownDoctorRecord);
+    component.correctionReason.set('Correcting the administered date');
+
+    await component.saveCorrection();
+
+    expect(component.message()).toBe(
+      'Correction saved. The original record is preserved in version history.',
+    );
+    expect(component.formMode()).toBe('baseline');
+    expect(component.correctingRecordId()).toBeNull();
+    expect(component.vaccineName()).toBe('');
+    expect(component.saving()).toBe(false);
   });
 });

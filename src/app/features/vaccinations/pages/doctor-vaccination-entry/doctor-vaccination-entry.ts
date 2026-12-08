@@ -121,7 +121,7 @@ export class DoctorVaccinationEntry implements OnInit {
     const pageCount = Math.ceil(firstPage.total / firstPage.page_size);
 
     for (let page = 2; page <= pageCount; page += 1) {
-      const nextPage: ConsultationPage = await this.queueApi.listConsultations(patientId, page);
+      const nextPage = await this.queueApi.listConsultations(patientId, page);
       consultations.push(...nextPage.items);
     }
 
@@ -343,7 +343,7 @@ export class DoctorVaccinationEntry implements OnInit {
           throw new Error('You can only correct vaccination records that you originally recorded.');
         }
 
-        await this.store.correct(
+        const result = await this.store.correct(
           recordId,
           draft,
           this.correctionReason(),
@@ -351,11 +351,23 @@ export class DoctorVaccinationEntry implements OnInit {
           patient.id,
         );
 
+        // The active patient context may have changed while the request was pending.
+        // Do not report success or reset the form unless the store refreshed that context.
+        if (!result.refreshed) {
+          return;
+        }
+
         this.message.set('Correction saved. The original record is preserved in version history.');
 
         this.cancelCorrection();
       } else {
-        await this.store.add(draft, patient.consultationId, patient.id);
+        const result = await this.store.add(draft, patient.consultationId, patient.id);
+
+        // The active patient context may have changed while the request was pending.
+        // Do not report success or reset the form unless the store refreshed that context.
+        if (!result.refreshed) {
+          return;
+        }
 
         this.message.set('Vaccination record saved successfully.');
 
