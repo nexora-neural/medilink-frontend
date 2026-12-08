@@ -10,7 +10,8 @@ import {
 } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter, Subscription } from 'rxjs';
 import { DocumentUpload } from '../../shared/components/document-upload/document-upload';
 import { UiState } from '../../shared/components/ui-state/ui-state';
 import {
@@ -35,6 +36,7 @@ type PrescriptionView =
 
 const requiredText = [Validators.required, Validators.pattern(/\S/)];
 const MAX_INSTRUCTIONS_LENGTH = 2000;
+const PATIENT_PRESCRIPTIONS_PATH = '/workspace/patient/prescriptions';
 const medicine = () =>
   new FormGroup({
     name: new FormControl('', {
@@ -85,6 +87,7 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   readonly maxOcrAttempts = 3;
   readonly maxInstructionsLength = MAX_INSTRUCTIONS_LENGTH;
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly router = inject(Router);
   private originalObjectUrl = '';
   private readonly store = inject(PatientPrescriptionsStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -113,6 +116,7 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   private loadGeneration = 0;
   private destroyed = false;
   private ocrSaveUncertain = false;
+  private routerEventsSubscription?: Subscription;
   readonly today = (() => {
     const date = new Date();
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -165,13 +169,32 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     );
   }
   ngOnInit(): void {
+    this.routerEventsSubscription = this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe((event) => {
+        if (
+          event.urlAfterRedirects.split(/[?#]/)[0] === PATIENT_PRESCRIPTIONS_PATH &&
+          this.view() !== 'list'
+        ) {
+          this.returnToList();
+        }
+      });
     void this.load();
   }
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.routerEventsSubscription?.unsubscribe();
     this.ocrGeneration++;
     this.loadGeneration++;
     this.releaseOriginalPreview();
+  }
+
+  returnToList(): void {
+    if (this.saving()) return;
+    this.ocrGeneration++;
+    this.resetEntry();
+    this.navigate('list');
+    void this.load();
   }
 
   async load(): Promise<void> {

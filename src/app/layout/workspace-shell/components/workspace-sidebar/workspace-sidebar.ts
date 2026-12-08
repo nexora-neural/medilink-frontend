@@ -14,6 +14,23 @@ import { ActiveOrganizationService } from '../../../../core/context/active-organ
 export class WorkspaceSidebar {
   private readonly router = inject(Router);
   readonly organizationContext = inject(ActiveOrganizationService);
+  private readonly patientPrescriptionsPath = '/workspace/patient/prescriptions';
+
+  isCurrentPatientPrescriptions(item: NavigationItem): boolean {
+    return (
+      item.path === this.patientPrescriptionsPath &&
+      this.router.url.split(/[?#]/)[0] === this.patientPrescriptionsPath
+    );
+  }
+
+  refreshPatientPrescriptions(event: MouseEvent, item: NavigationItem): void {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    this.closeMenu.emit();
+    void this.router.navigateByUrl(item.path, { onSameUrlNavigation: 'reload' });
+  }
 
   selectOrganization(event: Event): void {
     const select = event.target as HTMLSelectElement;
