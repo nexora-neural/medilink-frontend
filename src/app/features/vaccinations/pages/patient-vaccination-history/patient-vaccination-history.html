@@ -15,20 +15,6 @@
     </div>
   </header>
 
-  <aside class="preview-notice" aria-label="Preview notice">
-    <span class="material-symbols-outlined" aria-hidden="true">info</span>
-
-    <div>
-      <strong>Preview only — Sample data</strong>
-      <p>
-        The vaccination records displayed on this page are fictional sample
-        data for demonstration purposes only. They are not real patient records
-        and are not currently connected to the backend. Do not rely on this
-        information for medical decisions.
-      </p>
-    </div>
-  </aside>
-
   @if (pageState() === 'loading') {
     <app-ui-state
       kind="loading"

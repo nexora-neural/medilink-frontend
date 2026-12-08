@@ -90,37 +90,77 @@ export class AuthService {
   private readonly platform = inject(PLATFORM_ID);
   private readonly roleContext = inject(ActiveRoleService);
   private readonly organizationContext = inject(ActiveOrganizationService);
+
   private readonly connectedEmulators = new WeakSet<Auth>();
   private readonly observedAuth = new WeakSet<Auth>();
+
+  private readonly authSessionChangeListeners = new Set<() => void>();
+
   private authGeneration = 0;
+
+  /**
+   * Registers a listener that runs whenever the authenticated user changes
+   * or the current user signs out.
+   *
+   * Returns a function that unregisters the listener.
+   */
+  onAuthSessionChanged(listener: () => void): () => void {
+    this.authSessionChangeListeners.add(listener);
+
+    return () => {
+      this.authSessionChangeListeners.delete(listener);
+    };
+  }
+
+  private notifyAuthSessionChanged(): void {
+    for (const listener of this.authSessionChangeListeners) {
+      listener();
+    }
+  }
 
   private async firebase(): Promise<{ auth: Auth; config: MediLinkConfig }> {
     if (!isPlatformBrowser(this.platform) || !window.medilinkConfig?.firebase?.apiKey) {
       throw new Error('Authentication is not configured.');
     }
+
     const config = window.medilinkConfig;
+
     const app: FirebaseApp =
       getApps().find((item) => item.name === 'medilink') ??
       initializeApp(config.firebase, 'medilink');
+
     const auth = getAuth(app);
+
     if (config.authEmulatorUrl && !this.connectedEmulators.has(auth)) {
       connectAuthEmulator(auth, config.authEmulatorUrl, { disableWarnings: true });
       this.connectedEmulators.add(auth);
     }
+
     await setPersistence(auth, browserLocalPersistence);
     await auth.authStateReady();
+
     if (!this.observedAuth.has(auth)) {
       this.observedAuth.add(auth);
+
       let uid = auth.currentUser?.uid ?? null;
+
       onAuthStateChanged(auth, (user) => {
         const nextUid = user?.uid ?? null;
-        if (nextUid === uid) return;
+
+        if (nextUid === uid) {
+          return;
+        }
+
         uid = nextUid;
         this.authGeneration++;
+
         this.roleContext.clear();
         this.organizationContext.clear();
+
+        this.notifyAuthSessionChanged();
       });
     }
+
     return { auth, config };
   }
 
@@ -131,6 +171,7 @@ export class AuthService {
     headers: Record<string, string> = {},
   ): Promise<T> {
     const { auth, config } = await this.firebase();
+
     await auth.authStateReady();
 
     if (!auth.currentUser) {
@@ -139,7 +180,11 @@ export class AuthService {
 
     const token = await auth.currentUser.getIdToken();
     const url = `${config.apiBaseUrl}/${path.replace(/^\//, '')}`;
-    const options = { headers: { ...headers, Authorization: `Bearer ${token}` } };
+
+    const options = {
+      headers: { ...headers, Authorization: `Bearer ${token}` },
+    };
+
     const request =
       method === 'GET'
         ? this.http.get<T>(url, options)
@@ -155,9 +200,15 @@ export class AuthService {
     headers: { Authorization: string };
   }> {
     const { auth, config } = await this.firebase();
+
     await auth.authStateReady();
-    if (!auth.currentUser) throw new Error('Please sign in to continue.');
+
+    if (!auth.currentUser) {
+      throw new Error('Please sign in to continue.');
+    }
+
     const token = await auth.currentUser.getIdToken();
+
     return {
       url: config.apiBaseUrl,
       headers: { Authorization: `Bearer ${token}` },
@@ -171,6 +222,7 @@ export class AuthService {
   ): Promise<T> {
     const headers =
       typeof headersOrKey === 'string' ? { 'Idempotency-Key': headersOrKey } : headersOrKey;
+
     return this.authorizationHeaders().then(({ url, headers: authHeaders }) =>
       firstValueFrom(
         this.http
@@ -212,12 +264,14 @@ export class AuthService {
     return this.authorizationHeaders().then(({ url, headers }) => {
       const apiPrefix = '/api/v1';
       const apiBaseUrl = url.replace(/\/+$/, '');
+
       if (!apiBaseUrl.endsWith(apiPrefix)) {
         throw new Error('FHIR exports require an API base URL ending in /api/v1.');
       }
 
       const fhirBaseUrl = apiBaseUrl.slice(0, -apiPrefix.length);
       const resourcePath = path.replace(/^\/+/, '');
+
       return firstValueFrom(
         this.http
           .get<T>(`${fhirBaseUrl}/fhir/r4/${resourcePath}`, {
@@ -234,6 +288,7 @@ export class AuthService {
 
   async postAuthorizedWithoutBody<T>(path: string): Promise<T> {
     const { url, headers } = await this.authorizationHeaders();
+
     return firstValueFrom(
       this.http
         .post<T>(`${url}/${path.replace(/^\//, '')}`, null, { headers })
@@ -296,6 +351,7 @@ export class AuthService {
         .pipe(timeout(10000)),
     );
   }
+
   async updateOwnAccount(input: { name: string; phone: string }): Promise<MeResponse> {
     const { auth, config } = await this.firebase();
 
@@ -417,7 +473,10 @@ export class AuthService {
           .pipe(timeout(10000)),
       );
 
-      if (generation !== this.authGeneration || auth.currentUser?.uid !== uid) return false;
+      if (generation !== this.authGeneration || auth.currentUser?.uid !== uid) {
+        return false;
+      }
+
       this.roleContext.setAccountRoles(response.user.id, response.roles);
       this.organizationContext.setAccountMemberships(response.user.id, response.memberships);
 
@@ -431,9 +490,12 @@ export class AuthService {
 
   async signIn(email: string, password: string): Promise<void> {
     const { auth, config } = await this.firebase();
+
     const credential = await signInWithEmailAndPassword(auth, email, password);
+
     try {
       const token = await credential.user.getIdToken();
+
       await firstValueFrom(
         this.http
           .get(`${config.apiBaseUrl}/me`, {
@@ -452,6 +514,7 @@ export class AuthService {
     value: string,
   ): Promise<{ available: boolean; recoverable: boolean }> {
     const { config } = await this.firebase();
+
     const result = await firstValueFrom(
       this.http
         .post<{ available: boolean; recoverable: boolean }>(
@@ -463,6 +526,7 @@ export class AuthService {
         )
         .pipe(timeout(10000)),
     );
+
     return result;
   }
 
@@ -509,19 +573,24 @@ export class AuthService {
     recoverExisting?: boolean;
   }): Promise<void> {
     const { auth, config } = await this.firebase();
+
     await auth.authStateReady();
+
     const email = input.email.trim();
 
     const credential = input.recoverExisting
       ? await signInWithEmailAndPassword(auth, email, input.password)
       : await createUserWithEmailAndPassword(auth, email, input.password);
+
     try {
       const token = await credential.user.getIdToken();
+
       const onboarding: Record<string, string> = {
         display_name: input.displayName.trim(),
         phone: input.phone.trim(),
         requested_role: input.requestedRole,
       };
+
       if (input.requestedRole === 'patient') {
         onboarding['date_of_birth'] = input.dateOfBirth ?? '';
         onboarding['sex'] = input.sex ?? '';
@@ -530,6 +599,7 @@ export class AuthService {
           input.professionalRegistrationNumber?.trim() ?? '';
         onboarding['workplace'] = input.workplace?.trim() ?? '';
       }
+
       try {
         await firstValueFrom(
           this.http
