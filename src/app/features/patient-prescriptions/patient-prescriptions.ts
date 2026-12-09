@@ -270,11 +270,13 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
 
   startManualEntry(): void {
     if (this.saving()) return;
+    this.message.set('');
     this.entrySource.set('manual');
     this.navigate('form');
   }
 
   chooseOcrUpload(): void {
+    this.message.set('');
     this.attempt = {};
     this.activeOcrJob.set(null);
     this.ocrHasSuggestions.set(false);
@@ -416,6 +418,7 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
 
   async openOcrJob(job: PrescriptionOcrJob): Promise<void> {
     if (this.ocrInProgress()) return;
+    this.message.set('');
     this.ocrInProgress.set(true);
     this.ocrError.set('');
     const generation = this.beginOcrProcessing();
@@ -436,6 +439,7 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
 
   private async retryOcrJob(job: PrescriptionOcrJob): Promise<void> {
     if (this.ocrInProgress()) return;
+    this.message.set('');
     this.activeOcrJob.set(job);
     this.ocrInProgress.set(true);
     this.ocrError.set('');
@@ -604,6 +608,7 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   }
 
   useManualEntry(): void {
+    this.message.set('');
     const job = this.activeOcrJob();
     if (job?.status === 'ready_for_review' && this.files().length > 0) {
       this.entrySource.set('ocr');
