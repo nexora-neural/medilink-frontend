@@ -509,6 +509,16 @@ export class AuthService {
     }
   }
 
+  async logout(): Promise<void> {
+    const { auth } = await this.firebase();
+
+    await signOut(auth);
+    this.authGeneration++;
+    this.roleContext.clear();
+    this.organizationContext.clear();
+    this.notifyAuthSessionChanged();
+  }
+
   async registrationAvailable(
     field: 'email' | 'phone',
     value: string,

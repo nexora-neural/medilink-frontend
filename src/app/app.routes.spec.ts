@@ -336,6 +336,7 @@ describe('workspace routing', () => {
           provide: AuthService,
           useValue: {
             restoreSession: vi.fn().mockResolvedValue(true),
+            logout: vi.fn().mockResolvedValue(undefined),
             getOwnProfile: vi.fn(),
             getAuthorized: vi.fn().mockRejectedValue(new Error('API unavailable')),
             getAuthorizedBlob: vi.fn(),
@@ -409,6 +410,74 @@ describe('workspace routing', () => {
     vi.mocked(TestBed.inject(AuthService).restoreSession).mockResolvedValue(false);
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/workspace');
+    expect(TestBed.inject(Router).url).toBe('/login');
+  });
+
+  it.each([
+    ['Patient', 'patient', '/workspace'],
+    ['Doctor', 'doctor', '/workspace/doctor/dashboard'],
+    ['Pharmacist', 'pharmacist', '/workspace/pharmacist/dashboard'],
+    ['Lab Staff', 'lab_staff', '/workspace/lab-staff/dashboard'],
+    ['Admin', 'admin', '/workspace/admin/dashboard'],
+    ['Super Admin', 'super_admin', '/super-admin/dashboard'],
+  ])('redirects a signed-in %s away from login', async (_role, roleCode, expectedPath) => {
+    TestBed.inject(ActiveRoleService).setAccountRoles('signed-in-account', [roleCode]);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/login');
+
+    expect(TestBed.inject(Router).url).toBe(expectedPath);
+  });
+
+  it('keeps login accessible after a successful logout', async () => {
+    const auth = TestBed.inject(AuthService);
+    const roles = TestBed.inject(ActiveRoleService);
+    let signedIn = true;
+    vi.mocked(auth.restoreSession).mockImplementation(async () => signedIn);
+    vi.mocked(auth.logout).mockImplementation(async () => {
+      signedIn = false;
+      roles.clear();
+    });
+
+    const harness = await RouterTestingHarness.create('/workspace');
+    const logoutButton = harness.routeNativeElement?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Sign out"]',
+    );
+
+    expect(logoutButton).not.toBeNull();
+    logoutButton!.click();
+    await harness.fixture.whenStable();
+
+    expect(auth.logout).toHaveBeenCalledOnce();
+    expect(TestBed.inject(Router).url).toBe('/login');
+  });
+
+  it('logs out a Super Admin through the Super Admin navigation', async () => {
+    const auth = TestBed.inject(AuthService);
+    const roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('signed-in-super-admin', ['super_admin']);
+    vi.mocked(auth.logout).mockImplementation(async () => roles.clear());
+    vi.mocked(auth.restoreSession).mockImplementation(async () => roles.roles().length > 0);
+
+    const harness = await RouterTestingHarness.create('/super-admin/dashboard');
+    const logoutButton = harness.routeNativeElement?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Sign out"]',
+    );
+
+    expect(logoutButton).not.toBeNull();
+    logoutButton!.click();
+    await harness.fixture.whenStable();
+
+    expect(auth.logout).toHaveBeenCalledOnce();
+    expect(TestBed.inject(Router).url).toBe('/login');
+  });
+
+  it('keeps login accessible when no authenticated session exists', async () => {
+    vi.mocked(TestBed.inject(AuthService).restoreSession).mockResolvedValue(false);
+
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/login');
+
     expect(TestBed.inject(Router).url).toBe('/login');
   });
 

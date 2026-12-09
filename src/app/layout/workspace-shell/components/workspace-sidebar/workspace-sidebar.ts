@@ -44,6 +44,8 @@ export class WorkspaceSidebar {
 
   @Output() roleChange = new EventEmitter<ActiveRole>();
   @Output() closeMenu = new EventEmitter<void>();
+  @Output() logout = new EventEmitter<void>();
+  @Input() logoutFailed = false;
 
   get isDoctorWorkspace(): boolean {
     return this.activeRole === 'Doctor';

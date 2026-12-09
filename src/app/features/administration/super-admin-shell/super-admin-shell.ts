@@ -7,9 +7,10 @@ import {
   Injector,
   viewChild,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SuperAdminSidebar } from '../components/super-admin-sidebar/super-admin-sidebar';
 import { SuperAdminHeader } from '../components/super-admin-header/super-admin-header';
+import { AuthService } from '../../../core/auth.service';
 
 @Component({
   selector: 'app-super-admin-shell',
@@ -20,9 +21,24 @@ import { SuperAdminHeader } from '../components/super-admin-header/super-admin-h
 })
 export class SuperAdminShell {
   private readonly injector = inject(Injector);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly sidebar = viewChild.required('sidebar', { read: ElementRef<HTMLElement> });
   private menuButton?: HTMLButtonElement;
   sidebarOpen = false;
+  logoutFailed = false;
+
+  async logout(): Promise<void> {
+    this.logoutFailed = false;
+
+    try {
+      await this.auth.logout();
+      this.closeSidebar();
+      await this.router.navigate(['/login']);
+    } catch {
+      this.logoutFailed = true;
+    }
+  }
 
   toggleSidebar(button: HTMLButtonElement): void {
     if (this.sidebarOpen) {

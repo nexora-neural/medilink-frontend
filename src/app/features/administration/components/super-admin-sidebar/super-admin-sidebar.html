@@ -22,12 +22,27 @@
     }
   </nav>
 
-  <div class="footer-nav" aria-label="Additional options (preview)">
+  <div class="footer-nav" aria-label="Account options">
     @for (item of footerItems; track item.label) {
-      <span class="nav-item placeholder" [attr.aria-label]="item.label + ' (not implemented)'">
-        <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
-        <span>{{ item.label }}</span>
-      </span>
+      @if (item.label === 'Sign out') {
+        <button
+          class="nav-item sign-out-button"
+          type="button"
+          aria-label="Sign out"
+          (click)="logout.emit()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </button>
+      } @else {
+        <span class="nav-item placeholder" [attr.aria-label]="item.label + ' (not implemented)'">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+          <span>{{ item.label }}</span>
+        </span>
+      }
+    }
+    @if (logoutFailed()) {
+      <p class="logout-error" role="alert">Unable to sign out. Please try again.</p>
     }
   </div>
 </aside>

@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveRoleService } from './context/active-role.service';
+import { ActiveOrganizationService } from './context/active-organization.service';
 
 const firebaseMocks = vi.hoisted(() => {
   vi.resetModules();
@@ -310,6 +311,36 @@ describe('AuthService onboarding recovery', () => {
     await expect(service.restoreSession()).resolves.toBe(false);
     expect(roles.roles()).toEqual([]);
     http.expectNone('http://localhost:8000/api/v1/me');
+  });
+
+  it('signs out of Firebase and clears active account context', async () => {
+    const auth = {
+      authStateReady: vi.fn().mockResolvedValue(undefined),
+      currentUser: user,
+    };
+    firebaseMocks.getAuth.mockReturnValue(auth);
+    firebaseMocks.signOut.mockResolvedValue(undefined);
+
+    const roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('doctor-1', ['doctor']);
+    const organizations = TestBed.inject(ActiveOrganizationService);
+    organizations.setAccountMemberships('doctor-1', [
+      {
+        id: 'membership-1',
+        organization_id: 'organization-1',
+        user_id: 'doctor-1',
+        role: 'doctor',
+        status: 'approved',
+        verified_at: null,
+        created_at: '2026-01-01T00:00:00Z',
+      },
+    ]);
+
+    await service.logout();
+
+    expect(firebaseMocks.signOut).toHaveBeenCalledWith(auth);
+    expect(roles.roles()).toEqual([]);
+    expect(organizations.availableMemberships()).toEqual([]);
   });
 
   it('sends authenticated organization API GET requests', async () => {

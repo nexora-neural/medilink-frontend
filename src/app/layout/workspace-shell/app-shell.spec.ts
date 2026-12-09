@@ -2,6 +2,8 @@ import { provideRouter, Router } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActiveRoleService } from '../../core/context/active-role.service';
 import { AppShell } from './app-shell';
+import { AuthService } from '../../core/auth.service';
+import { vi } from 'vitest';
 
 describe('AppShell', () => {
   let fixture: ComponentFixture<AppShell>;
@@ -11,7 +13,10 @@ describe('AppShell', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppShell],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { logout: vi.fn().mockResolvedValue(undefined) } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AppShell);
