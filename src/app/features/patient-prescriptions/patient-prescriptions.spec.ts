@@ -488,6 +488,42 @@ describe('Patient-added prescriptions', () => {
     expect(page.files()).toEqual([]);
     expect(harness.routeNativeElement!.textContent).toContain('Dr Saved Record');
   });
+  it('preserves manual prescription details when the active sidebar link is clicked', async () => {
+    const harness = await RouterTestingHarness.create('/workspace/patient/prescriptions');
+    const page = harness.routeDebugElement!.componentInstance as PatientPrescriptions;
+    await harness.fixture.whenStable();
+    page.add();
+    page.startManualEntry();
+    page.form.controls.prescriber.setValue('Unsaved manual prescriber');
+    page.files.set([originalFile]);
+
+    await TestBed.inject(Router).navigateByUrl('/workspace/patient/prescriptions', {
+      onSameUrlNavigation: 'reload',
+    });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(page.view()).toBe('form');
+    expect(page.form.controls.prescriber.value).toBe('Unsaved manual prescriber');
+    expect(page.files()).toEqual([originalFile]);
+  });
+  it('preserves OCR review corrections when the active sidebar link is clicked', async () => {
+    const harness = await RouterTestingHarness.create('/workspace/patient/prescriptions');
+    const page = harness.routeDebugElement!.componentInstance as PatientPrescriptions;
+    await harness.fixture.whenStable();
+    await page.openOcrJob(sampleOcrJob);
+    page.form.controls.prescriber.setValue('Corrected OCR prescriber');
+
+    await TestBed.inject(Router).navigateByUrl('/workspace/patient/prescriptions', {
+      onSameUrlNavigation: 'reload',
+    });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(page.view()).toBe('ocr-review');
+    expect(page.form.controls.prescriber.value).toBe('Corrected OCR prescriber');
+    expect(page.files()).toEqual([originalFile]);
+  });
   it('allows a new manual or OCR workflow after returning from the retry limit screen', async () => {
     const harness = await RouterTestingHarness.create('/workspace/patient/prescriptions');
     const page = harness.routeDebugElement!.componentInstance as PatientPrescriptions;

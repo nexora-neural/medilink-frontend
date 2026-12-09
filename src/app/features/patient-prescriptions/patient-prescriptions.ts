@@ -172,9 +172,12 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     this.routerEventsSubscription = this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => {
+        const activeJob = this.activeOcrJob();
         if (
           event.urlAfterRedirects.split(/[?#]/)[0] === PATIENT_PRESCRIPTIONS_PATH &&
-          this.view() !== 'list'
+          this.view() === 'ocr-error' &&
+          activeJob?.status === 'failed' &&
+          activeJob.attempt_count >= this.maxOcrAttempts
         ) {
           this.returnToList();
         }
