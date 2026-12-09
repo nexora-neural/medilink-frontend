@@ -285,6 +285,34 @@ button.primary {
   background: #1769cf;
 }
 
+.navigation-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 16px;
+  border: 1px solid #b8c9dc;
+  border-radius: 8px;
+  color: #173252;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.navigation-action:hover {
+  border-color: #70b7d6;
+  background: #f5fbfe;
+}
+
+.navigation-action:focus-visible {
+  outline: 3px solid #70b7d6;
+  outline-offset: 2px;
+}
+
 button:disabled {
   opacity: 0.55;
   cursor: default;

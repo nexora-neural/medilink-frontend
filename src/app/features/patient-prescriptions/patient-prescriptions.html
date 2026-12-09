@@ -658,8 +658,12 @@
           </footer>
         } @else {
           <footer>
-            <button type="button" (click)="cancel()">Back to prescriptions</button
-            ><a routerLink="/workspace/patient/history">View medical history</a>
+            <button class="navigation-action" type="button" (click)="cancel()">
+              Back to prescriptions
+            </button>
+            <a class="navigation-action" routerLink="/workspace/patient/history">
+              View medical history
+            </a>
           </footer>
         }
       </article>
