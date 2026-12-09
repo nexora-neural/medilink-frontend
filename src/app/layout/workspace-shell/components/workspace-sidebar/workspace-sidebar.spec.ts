@@ -1,7 +1,11 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { WorkspaceSidebar } from './workspace-sidebar';
+
+@Component({ standalone: true, template: '' })
+class NavigationTarget {}
 
 describe('WorkspaceSidebar', () => {
   it('renders its content and controls', async () => {
@@ -38,5 +42,36 @@ describe('WorkspaceSidebar', () => {
     fixture.componentInstance.closeMenu.subscribe(() => (closed = true));
     (element.querySelector('.sidebar-scrim') as HTMLButtonElement).click();
     expect(closed).toBe(true);
+  });
+
+  it('reloads the active patient prescriptions route when its sidebar link is clicked', async () => {
+    await TestBed.configureTestingModule({
+      imports: [WorkspaceSidebar],
+      providers: [
+        provideRouter([{ path: 'workspace/patient/prescriptions', component: NavigationTarget }]),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(WorkspaceSidebar);
+    fixture.componentRef.setInput('activeRole', 'Patient');
+    fixture.componentRef.setInput('roles', ['Patient']);
+    fixture.componentRef.setInput('navigation', [
+      {
+        label: 'Prescriptions',
+        icon: 'prescriptions',
+        path: '/workspace/patient/prescriptions',
+      },
+    ]);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/workspace/patient/prescriptions');
+    fixture.detectChanges();
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    const link = fixture.nativeElement.querySelector('.primary-navigation a') as HTMLAnchorElement;
+    expect(link.getAttribute('aria-current')).toBe('page');
+    link.click();
+
+    expect(navigate).toHaveBeenCalledWith('/workspace/patient/prescriptions', {
+      onSameUrlNavigation: 'reload',
+    });
   });
 });

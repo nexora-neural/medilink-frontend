@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
 import { roleGuard } from '../../core/guards/role.guard';
 import { PatientPrescriptions } from './patient-prescriptions';
@@ -123,7 +124,12 @@ describe('Patient-added prescriptions', () => {
     };
     await TestBed.configureTestingModule({
       imports: [PatientPrescriptions],
-      providers: [provideRouter([]), { provide: PatientPrescriptionsStore, useValue: store }],
+      providers: [
+        provideRouter([
+          { path: 'workspace/patient/prescriptions', component: PatientPrescriptions },
+        ]),
+        { provide: PatientPrescriptionsStore, useValue: store },
+      ],
     }).compileComponents();
   });
   function create() {
@@ -443,6 +449,174 @@ describe('Patient-added prescriptions', () => {
     expect(page.ocrError()).toContain('retry limit has been reached');
     expect(fixture.nativeElement.textContent).toContain('upload another file');
     expect(fixture.nativeElement.textContent).not.toContain('Retry failed job');
+  });
+  it('returns from an exhausted OCR job to the refreshed prescription list', async () => {
+    const harness = await RouterTestingHarness.create('/workspace/patient/prescriptions');
+    const page = harness.routeDebugElement!.componentInstance as PatientPrescriptions;
+    await harness.fixture.whenStable();
+    const savedRecord: PatientPrescription = {
+      id: 'saved-prescription',
+      source: 'Patient-added',
+      verification: 'Not clinically verified',
+      status: 'active',
+      prescribedOn: '2026-01-01',
+      prescriber: 'Dr Saved Record',
+      endsOn: null,
+      evidenceId: null,
+      medicines: [],
+    };
+    vi.spyOn(store, 'list').mockResolvedValue([savedRecord]);
+    const exhausted: PrescriptionOcrJob = {
+      ...sampleOcrJob,
+      status: 'failed',
+      attempt_count: 3,
+      error_code: 'OCR_UNREADABLE',
+    };
+    vi.mocked(store.getOcrJob).mockResolvedValueOnce(exhausted);
+    page.ocrJobs.set([exhausted]);
+    await page.openOcrJob(exhausted);
+    harness.detectChanges();
+
+    expect(page.view()).toBe('ocr-error');
+    const returnButton = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Back to prescription list'),
+    );
+    expect(returnButton).toBeDefined();
+    returnButton!.focus();
+    expect(harness.routeNativeElement!.ownerDocument.activeElement).toBe(returnButton);
+    returnButton!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(page.view()).toBe('list');
+    expect(page.activeOcrJob()).toBeNull();
+    expect(page.ocrError()).toBe('');
+    expect(page.files()).toEqual([]);
+    expect(harness.routeNativeElement!.textContent).toContain('Dr Saved Record');
+  });
+  it('preserves manual prescription details when the active sidebar link is clicked', async () => {
+    const harness = await RouterTestingHarness.create('/workspace/patient/prescriptions');
+    const page = harness.routeDebugElement!.componentInstance as PatientPrescriptions;
+    await harness.fixture.whenStable();
+    page.add();
+    page.startManualEntry();
+    page.form.controls.prescriber.setValue('Unsaved manual prescriber');
+    page.files.set([originalFile]);
+
+    await TestBed.inject(Router).navigateByUrl('/workspace/patient/prescriptions', {
+      onSameUrlNavigation: 'reload',
+    });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(page.view()).toBe('form');
+    expect(page.form.controls.prescriber.value).toBe('Unsaved manual prescriber');
+    expect(page.files()).toEqual([originalFile]);
+  });
+  it('preserves OCR review corrections when the active sidebar link is clicked', async () => {
+    const harness = await RouterTestingHarness.create('/workspace/patient/prescriptions');
+    const page = harness.routeDebugElement!.componentInstance as PatientPrescriptions;
+    await harness.fixture.whenStable();
+    await page.openOcrJob(sampleOcrJob);
+    page.form.controls.prescriber.setValue('Corrected OCR prescriber');
+
+    await TestBed.inject(Router).navigateByUrl('/workspace/patient/prescriptions', {
+      onSameUrlNavigation: 'reload',
+    });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(page.view()).toBe('ocr-review');
+    expect(page.form.controls.prescriber.value).toBe('Corrected OCR prescriber');
+    expect(page.files()).toEqual([originalFile]);
+  });
+  it('allows a new manual or OCR workflow after returning from the retry limit screen', async () => {
+    const harness = await RouterTestingHarness.create('/workspace/patient/prescriptions');
+    const page = harness.routeDebugElement!.componentInstance as PatientPrescriptions;
+    await harness.fixture.whenStable();
+    const exhausted: PrescriptionOcrJob = {
+      ...sampleOcrJob,
+      status: 'failed',
+      attempt_count: 3,
+      error_code: 'OCR_UNREADABLE',
+    };
+    vi.mocked(store.getOcrJob).mockResolvedValueOnce(exhausted);
+    await page.openOcrJob(exhausted);
+    harness.detectChanges();
+
+    const returnButton = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Back to prescription list'),
+    );
+    expect(returnButton).toBeDefined();
+    returnButton!.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const addButton = harness.routeNativeElement!.querySelector(
+      '.page-heading button',
+    ) as HTMLButtonElement;
+    addButton.click();
+    harness.detectChanges();
+    const manualChoice = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Enter details manually'),
+    );
+    expect(manualChoice).toBeDefined();
+    manualChoice!.click();
+    harness.detectChanges();
+    expect(page.view()).toBe('form');
+    expect(page.activeOcrJob()).toBeNull();
+
+    page.cancel();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    const addAgain = harness.routeNativeElement!.querySelector(
+      '.page-heading button',
+    ) as HTMLButtonElement;
+    addAgain.click();
+    harness.detectChanges();
+    const uploadChoice = Array.from(harness.routeNativeElement!.querySelectorAll('button')).find(
+      (button) => button.textContent?.includes('Upload a prescription'),
+    );
+    expect(uploadChoice).toBeDefined();
+    uploadChoice!.click();
+    harness.detectChanges();
+
+    const replacement = new File(['synthetic replacement'], 'replacement.png', {
+      type: 'image/png',
+    });
+    page.onOcrFileSelected({
+      target: { files: [replacement], value: replacement.name },
+    } as unknown as Event);
+    harness.detectChanges();
+    expect(page.view()).toBe('ocr-upload');
+    expect(page.files()).toEqual([replacement]);
+  });
+  it('returns to the list when the active prescriptions route is reloaded', async () => {
+    const harness = await RouterTestingHarness.create('/workspace/patient/prescriptions');
+    const page = harness.routeDebugElement!.componentInstance as PatientPrescriptions;
+    await harness.fixture.whenStable();
+    const exhausted: PrescriptionOcrJob = {
+      ...sampleOcrJob,
+      status: 'failed',
+      attempt_count: 3,
+      error_code: 'OCR_UNREADABLE',
+    };
+    vi.mocked(store.getOcrJob).mockResolvedValueOnce(exhausted);
+    page.ocrJobs.set([exhausted]);
+    await page.openOcrJob(exhausted);
+    harness.detectChanges();
+    expect(page.view()).toBe('ocr-error');
+
+    await TestBed.inject(Router).navigateByUrl('/workspace/patient/prescriptions', {
+      onSameUrlNavigation: 'reload',
+    });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(page.view()).toBe('list');
+    expect(page.activeOcrJob()).toBeNull();
+    expect(page.ocrError()).toBe('');
+    expect(page.files()).toEqual([]);
   });
   it('returns focus to OCR upload after removing its file', async () => {
     const fixture = create();

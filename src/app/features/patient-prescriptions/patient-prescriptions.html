@@ -267,6 +267,9 @@
               </button>
             } @else {
               <p class="hint">The retry limit has been reached. Enter details manually or upload another file.</p>
+              <button type="button" class="back" (click)="returnToList()">
+                ← Back to prescription list
+              </button>
             }
           } @else if (job.status === 'draft_created') {
             <button

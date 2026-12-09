@@ -26,24 +26,34 @@
     aria-label="Workspace"
   >
     @for (item of navigation; track item.path) {
-      <a
-        [routerLink]="item.path"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{
-          exact: item.path === '/workspace' ||
-                 item.path === '/workspace/doctor/dashboard'
-        }"
-        (click)="closeMenu.emit()"
-      >
-        <span
-          class="material-symbols-outlined"
-          aria-hidden="true"
+      @if (isCurrentPatientPrescriptions(item)) {
+        <a
+          [href]="item.path"
+          class="active"
+          aria-current="page"
+          (click)="refreshPatientPrescriptions($event, item)"
         >
-          {{ item.icon }}
-        </span>
-
-        <span>{{ item.label }}</span>
-      </a>
+          <span class="material-symbols-outlined" aria-hidden="true">
+            {{ item.icon }}
+          </span>
+          <span>{{ item.label }}</span>
+        </a>
+      } @else {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{
+            exact: item.path === '/workspace' ||
+                   item.path === '/workspace/doctor/dashboard'
+          }"
+          (click)="closeMenu.emit()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">
+            {{ item.icon }}
+          </span>
+          <span>{{ item.label }}</span>
+        </a>
+      }
     }
   </nav>
 
