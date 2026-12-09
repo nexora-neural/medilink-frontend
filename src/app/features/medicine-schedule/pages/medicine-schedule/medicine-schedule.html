@@ -189,10 +189,10 @@
                   <p>
                     @if (pendingStatusAction()?.status === 'cancelled') {
                       This ends this reminder schedule and cancels future unanswered doses. Past
-                      doses are retained. Your prescription directions remain unchanged.
+                        doses are retained. Your prescription directions remain unchanged.
                     } @else {
                       This changes reminder delivery only. Your confirmed times and prescription
-                      directions remain unchanged.
+                        directions remain unchanged.
                     }
                   </p>
                   <label class="reason-field">
@@ -257,7 +257,9 @@
                       [checked]="confirmedTimes()[key] === true"
                       (change)="setConfirmed(key, $any($event.target).checked)"
                     />
-                    I confirm these reminder times. My prescription directions stay unchanged.
+                    <span class="confirm-check-text">
+                      I confirm these reminder times. My prescription directions stay unchanged.
+                    </span>
                   </label>
                   <div class="medicine-actions">
                     <button
@@ -315,8 +317,10 @@
                     [checked]="confirmedTimes()[key] === true"
                     (change)="setConfirmed(key, $any($event.target).checked)"
                   />
-                  I reviewed and confirm these reminder times. They do not change my prescribed
-                  dose, frequency or instructions.
+                  <span class="confirm-check-text">
+                    I reviewed and confirm these reminder times. They do not change my prescribed
+                    dose, frequency or instructions.
+                  </span>
                 </label>
                 <button
                   type="button"
@@ -337,7 +341,7 @@
               </p>
             } @else if (
               entry.prescription.status === 'active' && entry.requiredDailyTimes === null
-            ) {
+              ) {
               <p class="unavailable-note">
                 This instruction is not a supported daily fixed-time schedule. The prescription has
                 not been changed.
