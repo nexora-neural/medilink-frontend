@@ -359,9 +359,14 @@
   line-height: 1.5;
 }
 
-.confirm-check input {
-  flex: 0 0 auto;
+.confirm-check input[type='checkbox'] {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
   margin: 2px 0 0;
+  padding: 0;
 }
 
 .confirm-check-text {
