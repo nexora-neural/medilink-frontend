@@ -50,6 +50,5 @@ export class SuperAdminSidebar {
   readonly footerItems: NavigationItem[] = [
     { label: 'Settings', icon: 'settings' },
     { label: 'UI states', icon: 'space_dashboard' },
-    { label: 'Sign out', icon: 'logout' },
   ];
 }

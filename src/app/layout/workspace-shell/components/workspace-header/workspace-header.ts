@@ -2,11 +2,12 @@ import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ActiveRole, ActiveRoleService } from '../../../../core/context/active-role.service';
 import { PatientNotificationStore } from '../../../../features/patients/pages/patient-notifications/patient-notification.store';
+import { LogoutControl } from '../../../../shared/components/logout-control/logout-control';
 
 @Component({
   selector: 'app-workspace-header',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, LogoutControl],
   templateUrl: './workspace-header.html',
   styleUrl: './workspace-header.scss',
 })

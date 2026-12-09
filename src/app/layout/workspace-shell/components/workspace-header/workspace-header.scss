@@ -150,7 +150,7 @@
 
   .mobile-brand {
     display: flex;
-    width: 8rem;
+    width: 7rem;
     max-width: 100%;
     align-items: center;
   }
@@ -191,8 +191,7 @@
   }
 
   .role-chip {
-    padding: 0.35rem 0.55rem;
-    font-size: 0.65rem;
+    display: none;
   }
 }
 
