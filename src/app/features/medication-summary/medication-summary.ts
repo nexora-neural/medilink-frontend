@@ -13,6 +13,46 @@ import {
 } from './medication-summary-api.service';
 
 type State<T> = { kind: 'loading' | 'idle' | Failure } | { kind: 'ready'; data: T };
+
+function isValidAdherence(value: unknown): value is Adherence {
+  if (!value || typeof value !== 'object') return false;
+
+  const data = value as Record<string, unknown>;
+  const isCount = (field: unknown): field is number =>
+    typeof field === 'number' && Number.isSafeInteger(field) && field >= 0;
+
+  if (
+    !isCount(data['taken']) ||
+    !isCount(data['skipped']) ||
+    !isCount(data['unreported']) ||
+    !isCount(data['eligible']) ||
+    typeof data['label'] !== 'string' ||
+    !data['label'].trim() ||
+    !('percentage' in data) ||
+    !(
+      data['percentage'] === null ||
+      (typeof data['percentage'] === 'number' &&
+        Number.isFinite(data['percentage']) &&
+        data['percentage'] >= 0 &&
+        data['percentage'] <= 100)
+    ) ||
+    !(data['doses'] === null || Array.isArray(data['doses']))
+  ) {
+    return false;
+  }
+
+  const eligible = data['eligible'] as number;
+  const taken = data['taken'] as number;
+  const skipped = data['skipped'] as number;
+  const unreported = data['unreported'] as number;
+  const percentage = data['percentage'];
+
+  // A zero-eligible period is valid only when all totals are zero and no
+  // percentage is calculated. Non-zero periods require a numeric percentage.
+  if (taken + skipped + unreported !== eligible) return false;
+  if (eligible === 0) return percentage === null;
+  return typeof percentage === 'number';
+}
 function dateOffset(days: number): string {
   const date = new Date();
   date.setHours(12, 0, 0, 0);
@@ -155,8 +195,12 @@ export class MedicationSummary {
         if (patient) expire(patient.medicationUntil);
         void this.api.adherence(id, period.start, period.end).then(
           (data) => {
-            if (current() && (!patient || valid(patient.medicationUntil)))
-              this.adherenceResult.set({ request, state: { kind: 'ready', data } });
+            if (current() && (!patient || valid(patient.medicationUntil))) {
+              this.adherenceResult.set({
+                request,
+                state: isValidAdherence(data) ? { kind: 'ready', data } : { kind: 'error' },
+              });
+            }
           },
           (error: unknown) => {
             if (current())

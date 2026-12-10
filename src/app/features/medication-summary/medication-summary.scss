@@ -1,7 +1,20 @@
+
+:host {
+  display: block;
+  --medilink-navy: #142f50;
+  --medilink-blue: #2695c2;
+  --medilink-blue-dark: #176b98;
+  --medilink-bg: #f3f8fc;
+  --medilink-border: #dce8f0;
+  --medilink-muted: #667d90;
+  --medilink-highlight: #e8f4fa;
+}
+
 .summary {
   max-width: 1120px;
   margin: 0 auto;
-  color: #18344a;
+  padding: 0.25rem;
+  color: var(--medilink-navy);
   display: grid;
   gap: 1rem;
 }
@@ -16,49 +29,56 @@
   flex-wrap: wrap;
 }
 
-
-h1,h2,h3,
+h1,
+h2,
+h3,
 p {
   margin: 0 0 0.5rem;
 }
 
 h1 {
+  color: var(--medilink-navy);
   font-size: clamp(1.7rem, 4vw, 2.2rem);
+  font-weight: 750;
 }
 
 h2 {
+  color: var(--medilink-navy);
   font-size: 1.2rem;
+  font-weight: 700;
 }
 
 h3 {
+  color: var(--medilink-navy);
   font-size: 1rem;
   margin-top: 1rem;
 }
 
 p,
 small {
-  color: #526a7b;
+  color: var(--medilink-muted);
   line-height: 1.5;
 }
 
 .eyebrow {
-  color: #087c79;
-  font-weight: 700;
+  color: var(--medilink-blue-dark);
+  font-weight: 750;
   font-size: 0.75rem;
   letter-spacing: 0.08em;
 }
 
 .panel,
 .notice {
-  background: white;
-  border: 1px solid #dce8eb;
+  background: #fff;
+  border: 1px solid var(--medilink-border);
   border-radius: 14px;
   padding: 1.25rem;
+  box-shadow: 0 2px 8px rgb(20 47 80 / 4%);
 }
 
 .notice {
-  background: #eff9f8;
-  border-color: #b7dedb;
+  background: var(--medilink-highlight);
+  border-color: #c9e3f1;
 }
 
 .notice p {
@@ -72,6 +92,7 @@ small {
 label {
   display: grid;
   gap: 0.35rem;
+  color: var(--medilink-navy);
   font-weight: 600;
 }
 
@@ -87,18 +108,38 @@ button,
 
 input,
 select {
-  border: 1px solid #a8bdc5;
-  background: white;
-  color: inherit;
+  border: 1px solid #bdcfdd;
+  background: #fff;
+  color: var(--medilink-navy);
+}
+
+input:hover,
+select:hover {
+  border-color: var(--medilink-blue);
 }
 
 button,
 .link-button {
-  border: 1px solid #087c79;
-  background: #087c79;
-  color: white;
+  border: 1px solid var(--medilink-navy);
+  background: var(--medilink-navy);
+  color: #fff;
   cursor: pointer;
   text-decoration: none;
+  font-weight: 650;
+  transition: background-color 150ms ease,
+  border-color 150ms ease,
+  transform 150ms ease;
+}
+
+button:hover,
+.link-button:hover {
+  background: #1d4770;
+  border-color: #1d4770;
+}
+
+button:active,
+.link-button:active {
+  transform: translateY(1px);
 }
 
 .link-button {
@@ -107,7 +148,7 @@ button,
 }
 
 :focus-visible {
-  outline: 3px solid #e2a32c;
+  outline: 3px solid #83c8e7;
   outline-offset: 3px;
 }
 
@@ -129,19 +170,35 @@ select {
 }
 
 .stat {
-  background: #f5f8f9;
+  background: #f4f8fb;
+  border: 1px solid #e5edf3;
   border-radius: 10px;
   padding: 1rem;
   display: grid;
   gap: 0.25rem;
+  color: var(--medilink-navy);
 }
 
 .stat strong {
+  color: var(--medilink-navy);
   font-size: 1.7rem;
+  font-weight: 750;
 }
 
+.stat.accent,
 .accent {
-  background: #e5f5f2;
+  background: linear-gradient(135deg, #2b9fc8 0%, #176b98 100%);
+  border-color: transparent;
+  color: #fff;
+}
+
+.stat.accent span,
+.stat.accent strong,
+.stat.accent small,
+.accent span,
+.accent strong,
+.accent small {
+  color: #fff;
 }
 
 .stat span,
@@ -156,7 +213,7 @@ small {
 }
 
 .records li {
-  border-top: 1px solid #e3ecee;
+  border-top: 1px solid #e3edf4;
   padding: 0.85rem 0;
   display: flex;
   align-items: center;
@@ -169,17 +226,23 @@ small {
 }
 
 .badge {
-  background: #eaf5f3;
+  background: var(--medilink-highlight);
+  color: var(--medilink-blue-dark);
+  border: 1px solid #d3e9f4;
   border-radius: 999px;
   padding: 0.3rem 0.7rem;
+  font-weight: 650;
 }
 
 .empty {
-  padding: 1rem 0;
+  padding: 1rem;
+  background: var(--medilink-bg);
+  border: 1px dashed #c8dce9;
+  border-radius: 10px;
 }
 
 .explanation {
-  border-top: 1px solid #e3ecee;
+  border-top: 1px solid #e3edf4;
   padding-top: 0.8rem;
   margin-top: 0.5rem;
   font-size: 0.9rem;
@@ -187,7 +250,7 @@ small {
 
 @media (max-width: 650px) {
   .stats {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .fields,

@@ -117,6 +117,28 @@ describe('ML-214 live medication summary', () => {
     expect(t.content()).toContain('Enter a valid date range');
     expect(t.api.adherence).not.toHaveBeenCalled();
   });
+  it('rejects an incomplete adherence response and offers retry (ML219-43)', async () => {
+    const t = await setup();
+    t.api.adherence.mockResolvedValueOnce({
+      label: 'Patient-reported adherence',
+      doses: [],
+    } as unknown as Adherence);
+
+    await t.settle();
+
+    expect(t.content()).toContain('Unable to load summary');
+    expect(t.content()).toContain('Please try again.');
+    expect(t.content()).not.toContain('Dose summary');
+    expect(t.content()).not.toContain('%');
+    expect(t.content()).not.toContain('Taken');
+    expect(t.content()).not.toContain('Skipped');
+    expect(t.content()).not.toContain('Unreported');
+
+    t.component.retry();
+    await t.settle();
+    expect(t.content()).toContain('50%');
+    expect(t.content()).toContain('2 of 4 eligible doses');
+  });
   it('shows no eligible doses instead of a false zero percent', async () => {
     const t = await setup();
     t.api.adherence.mockResolvedValue({
