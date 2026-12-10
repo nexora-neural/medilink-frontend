@@ -738,6 +738,52 @@ describe('Patient-added prescriptions', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('View details');
   });
+  it('clears a saved draft message when opening a different saved prescription', async () => {
+    const fixture = create();
+    const page = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    fill(page);
+    page.review();
+    await page.save();
+    fixture.detectChanges();
+
+    const savedRecord = page.selected();
+    expect(savedRecord).not.toBeNull();
+    expect(page.message()).toContain('Saved for personal use.');
+
+    const backButton = fixture.nativeElement.querySelector(
+      'article footer button',
+    ) as HTMLButtonElement;
+    expect(backButton).not.toBeNull();
+    backButton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(page.view()).toBe('list');
+    expect(page.message()).toContain('Saved for personal use.');
+
+    const differentRecord: PatientPrescription = {
+      ...savedRecord!,
+      id: 'different-saved-prescription',
+      prescriber: 'Dr Different Record',
+    };
+    page.records.update((records) => [differentRecord, ...records]);
+    fixture.detectChanges();
+
+    const differentDetailsButton = fixture.nativeElement.querySelector(
+      'button[aria-label="View prescription from Dr Different Record"]',
+    ) as HTMLButtonElement;
+    expect(differentDetailsButton).not.toBeNull();
+    differentDetailsButton.click();
+    fixture.detectChanges();
+
+    expect(page.view()).toBe('detail');
+    expect(page.selected()?.id).toBe(differentRecord.id);
+    expect(page.message()).toBe('');
+    expect(fixture.nativeElement.querySelector('[role="status"]')).toBeNull();
+  });
   it('shows list errors and supports retry', async () => {
     const spy = vi.spyOn(store, 'list').mockRejectedValueOnce(new Error('offline'));
     const fixture = create();
