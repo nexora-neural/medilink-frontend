@@ -14,7 +14,6 @@ import {
 
 type State<T> = { kind: 'loading' | 'idle' | Failure } | { kind: 'ready'; data: T };
 
-
 function isValidAdherence(value: unknown): value is Adherence {
   if (!value || typeof value !== 'object') return false;
 
