@@ -127,6 +127,27 @@ describe('AuthService onboarding recovery', () => {
     },
   );
 
+  it('signs out Firebase and clears the active workspace context', async () => {
+    const auth = {
+      authStateReady: vi.fn().mockResolvedValue(undefined),
+      currentUser: { uid: 'admin-1', getIdToken: vi.fn().mockResolvedValue('token') },
+    };
+    firebaseMocks.getAuth.mockReturnValue(auth);
+    firebaseMocks.signOut.mockResolvedValue(undefined);
+
+    const roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('backend-admin-1', ['admin']);
+    const changed = vi.fn();
+    roles.workspaceChanges$.subscribe(changed);
+
+    await service.logout();
+
+    expect(firebaseMocks.signOut).toHaveBeenCalledWith(auth);
+    expect(roles.activeAccountId()).toBeNull();
+    expect(roles.roles()).toEqual([]);
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
   it('creates a Firebase account and sends authenticated onboarding', async () => {
     firebaseMocks.createUserWithEmailAndPassword.mockResolvedValue({ user });
 

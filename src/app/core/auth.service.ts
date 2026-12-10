@@ -93,6 +93,7 @@ export class AuthService {
 
   private readonly connectedEmulators = new WeakSet<Auth>();
   private readonly observedAuth = new WeakSet<Auth>();
+  private readonly observedUids = new WeakMap<Auth, string | null>();
 
   private readonly authSessionChangeListeners = new Set<() => void>();
 
@@ -141,27 +142,23 @@ export class AuthService {
 
     if (!this.observedAuth.has(auth)) {
       this.observedAuth.add(auth);
-
-      let uid = auth.currentUser?.uid ?? null;
-
-      onAuthStateChanged(auth, (user) => {
-        const nextUid = user?.uid ?? null;
-
-        if (nextUid === uid) {
-          return;
-        }
-
-        uid = nextUid;
-        this.authGeneration++;
-
-        this.roleContext.clear();
-        this.organizationContext.clear();
-
-        this.notifyAuthSessionChanged();
-      });
+      this.observedUids.set(auth, auth.currentUser?.uid ?? null);
+      onAuthStateChanged(auth, (user) => this.handleAuthStateChanged(auth, user));
     }
 
     return { auth, config };
+  }
+
+  private handleAuthStateChanged(auth: Auth, user: Auth['currentUser']): void {
+    const nextUid = user?.uid ?? null;
+
+    if (nextUid === this.observedUids.get(auth)) return;
+
+    this.observedUids.set(auth, nextUid);
+    this.authGeneration++;
+    this.roleContext.clear();
+    this.organizationContext.clear();
+    this.notifyAuthSessionChanged();
   }
 
   private async authorizedRequest<T>(
@@ -507,6 +504,12 @@ export class AuthService {
       await signOut(auth);
       throw error;
     }
+  }
+
+  async logout(): Promise<void> {
+    const { auth } = await this.firebase();
+    await signOut(auth);
+    this.handleAuthStateChanged(auth, null);
   }
 
   async registrationAvailable(

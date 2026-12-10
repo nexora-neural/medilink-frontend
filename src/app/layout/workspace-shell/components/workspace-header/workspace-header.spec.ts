@@ -6,6 +6,31 @@ import { PatientNotificationStore } from '../../../../features/patients/pages/pa
 import { WorkspaceHeader } from './workspace-header';
 
 describe('WorkspaceHeader', () => {
+  it.each(['Patient', 'Doctor', 'Pharmacist', 'Lab Staff', 'Admin'] as const)(
+    'shows an accessible logout option for the %s workspace',
+    async (activeRole) => {
+      await TestBed.configureTestingModule({
+        imports: [WorkspaceHeader],
+        providers: [
+          provideRouter([]),
+          {
+            provide: PatientNotificationStore,
+            useValue: { unreadCount: signal<number | null>(0) },
+          },
+        ],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(WorkspaceHeader);
+      fixture.componentRef.setInput('activeRole', activeRole);
+      fixture.detectChanges();
+
+      const logout = fixture.nativeElement.querySelector('.logout-button') as HTMLButtonElement;
+      expect(logout.getAttribute('aria-label')).toBe('Log out');
+      expect(logout.querySelector('.material-symbols-outlined')?.textContent?.trim()).toBe(
+        'logout',
+      );
+    },
+  );
+
   it('exposes the patient notification bell as a keyboard-accessible route link', async () => {
     await TestBed.configureTestingModule({
       imports: [WorkspaceHeader],

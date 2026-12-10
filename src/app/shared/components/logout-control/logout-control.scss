@@ -1,0 +1,77 @@
+:host {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.logout-button {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0 0.8rem;
+  color: #42647c;
+  background: #fff;
+  border: 1px solid #d5e2eb;
+  border-radius: 0.55rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.logout-button:hover:not(:disabled) {
+  color: #146f9c;
+  background: #f1f8fc;
+  border-color: #a9cde1;
+}
+
+.logout-button:focus-visible {
+  outline: 2px solid #3282c5;
+  outline-offset: 2px;
+}
+
+.logout-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.logout-button .material-symbols-outlined {
+  font-size: 1.15rem;
+}
+
+.logout-error {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 20;
+  max-width: min(18rem, calc(100vw - 2rem));
+  padding: 0.55rem 0.7rem;
+  color: #8b2929;
+  background: #fff5f4;
+  border: 1px solid #f0c6c2;
+  border-radius: 0.45rem;
+  box-shadow: 0 4px 12px #15314a1b;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 700px) {
+  .logout-button {
+    width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0;
+  }
+
+  .logout-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+}
