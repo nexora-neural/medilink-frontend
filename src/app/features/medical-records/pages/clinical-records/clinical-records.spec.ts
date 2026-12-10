@@ -92,6 +92,27 @@ describe('ClinicalRecords integration', () => {
     expect(fixture.nativeElement.querySelector('article button')).toBeNull();
   });
 
+  it('uses the same accessible outlined action style for correction and history links', async () => {
+    api.list.mockResolvedValue(page([{ ...original, status: 'active' }]));
+    configure('patient');
+    await expectView('ready');
+
+    const actions = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll(
+        '.correction-actions a, nav[aria-label="Record correction actions"] a',
+      ),
+    ) as HTMLAnchorElement[];
+
+    expect(actions.map((action) => action.textContent?.trim())).toEqual([
+      'Request a correction',
+      'Correction history',
+      'Request correction',
+      'View history',
+    ]);
+    expect(actions.every((action) => action.classList.contains('action-button'))).toBe(true);
+    expect(actions.every((action) => action.getAttribute('href'))).toBe(true);
+  });
+
   it('creates an own entry once and reloads from the server', async () => {
     configure('patient');
     await expectView('ready');

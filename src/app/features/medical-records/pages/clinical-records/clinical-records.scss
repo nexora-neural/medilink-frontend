@@ -305,28 +305,36 @@ textarea {
   }
 }
 
+.action-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 10px 16px;
+  border: 1px solid #193052;
+  border-radius: 8px;
+  background: #fff;
+  color: #193052;
+  line-height: 1.4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.action-button:hover {
+  background: #eef5fb;
+}
+
+.action-button:focus-visible {
+  outline: 3px solid #1689ba;
+  outline-offset: 3px;
+}
+
 .correction-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 24px;
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 10px 16px;
-    border: 1px solid #193052;
-    border-radius: 8px;
-    color: #193052;
-    text-decoration: underline;
-    overflow-wrap: anywhere;
-  }
-
-  a:focus-visible {
-    outline: 3px solid #1689ba;
-    outline-offset: 3px;
-  }
 }
 
 .entry-metadata dd {

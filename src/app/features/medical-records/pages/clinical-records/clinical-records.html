@@ -38,11 +38,19 @@
     @if (account() && view.kind !== 'denied' && view.kind !== 'expired') {
       <nav class="correction-actions" aria-label="Clinical corrections">
         @if (audience === 'patient') {
-          <a routerLink="/workspace/patient/correction-request">Request a correction</a>
-          <a routerLink="/workspace/patient/correction-history">Correction history</a>
+          <a class="action-button" routerLink="/workspace/patient/correction-request">
+            Request a correction
+          </a>
+          <a class="action-button" routerLink="/workspace/patient/correction-history">
+            Correction history
+          </a>
         } @else {
-          <a routerLink="/workspace/doctor/correction-requests">Correction requests</a>
-          <a routerLink="/workspace/doctor/correction-history">Correction history</a>
+          <a class="action-button" routerLink="/workspace/doctor/correction-requests">
+            Correction requests
+          </a>
+          <a class="action-button" routerLink="/workspace/doctor/correction-history">
+            Correction history
+          </a>
         }
       </nav>
     }
@@ -271,6 +279,7 @@
                       entry.status === 'active'
                       ) {
                       <a
+                        class="action-button"
                         routerLink="/workspace/patient/correction-request"
                         [queryParams]="{ record: entry.id }"
                       >
@@ -279,6 +288,7 @@
                     }
 
                     <a
+                      class="action-button"
                       [routerLink]="
       audience === 'patient'
         ? '/workspace/patient/correction-history'
@@ -295,6 +305,7 @@
                       entry.authorId === account()
                       ) {
                       <a
+                        class="action-button"
                         routerLink="/workspace/doctor/correction-requests"
                         [queryParams]="{ record: entry.id }"
                       >
@@ -303,6 +314,7 @@
 
                       @if (entry.status === 'active') {
                         <a
+                          class="action-button"
                           routerLink="/workspace/doctor/corrections"
                           [queryParams]="{ record: entry.id }"
                         >
