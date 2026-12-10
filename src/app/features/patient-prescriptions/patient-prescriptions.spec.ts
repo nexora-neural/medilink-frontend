@@ -753,11 +753,11 @@ describe('Patient-added prescriptions', () => {
     expect(savedRecord).not.toBeNull();
     expect(page.message()).toContain('Saved for personal use.');
 
-    const backButton = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
-      (button) => button.textContent?.includes('Back to prescriptions'),
-    );
-    expect(backButton).toBeDefined();
-    backButton!.click();
+    const backButton = fixture.nativeElement.querySelector(
+      'article footer button',
+    ) as HTMLButtonElement;
+    expect(backButton).not.toBeNull();
+    backButton.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
