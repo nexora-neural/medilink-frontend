@@ -126,7 +126,10 @@
                   · Draft awaiting confirmation
                 }
               </p>
-              <p>{{ record.medicines.length }} medicine(s)</p>
+              <p>
+                {{ record.medicines.length }}
+                {{ record.medicines.length === 1 ? 'medicine' : 'medicines' }}
+              </p>
             </div>
             <button
               type="button"
@@ -533,8 +536,13 @@
         </p>
       } @else {
         <p class="hint">
-          When you confirm, this file will be uploaded and saved to your patient record. Supporting
-          evidence does not clinically verify the prescription.
+          @if (files().length > 0) {
+            When you confirm, the selected file will be uploaded and saved to your patient record.
+          } @else {
+            Supporting evidence is optional. If you select a file, it will be uploaded and saved to
+            your patient record.
+          }
+          Supporting evidence does not clinically verify the prescription.
         </p>
       }
       <label class="confirmation"
@@ -600,15 +608,24 @@
             @if (item.route || item.durationDays || item.quantity || item.isPrn) {
               <p>
                 @if (item.route) {
-                  Route: {{ item.route }} ·
+                  Route: {{ item.route }}
                 }
                 @if (item.durationDays) {
-                  Duration: {{ item.durationDays }} days ·
+                  @if (item.route) {
+                    ·
+                  }
+                  Duration: {{ item.durationDays }} days
                 }
                 @if (item.quantity) {
-                  Quantity: {{ item.quantity }} {{ item.quantityUnit ?? '' }} ·
+                  @if (item.route || item.durationDays) {
+                    ·
+                  }
+                  Quantity: {{ item.quantity }} {{ item.quantityUnit ?? '' }}
                 }
                 @if (item.isPrn) {
+                  @if (item.route || item.durationDays || item.quantity) {
+                    ·
+                  }
                   As needed (PRN)
                 }
               </p>
