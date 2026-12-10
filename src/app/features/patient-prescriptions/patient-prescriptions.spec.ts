@@ -173,7 +173,9 @@ describe('Patient-added prescriptions', () => {
     fixture.componentInstance.startManualEntry();
     fixture.detectChanges();
     const text = fixture.nativeElement.textContent;
-    expect(text).toContain('uploaded and saved to your patient record');
+    expect(text).toContain('Supporting evidence is optional.');
+    expect(text).toContain('If you select a file, it will be uploaded and saved');
+    expect(text).not.toContain('this file will be uploaded');
     expect(text).toContain('does not clinically verify the prescription');
     expect(text).not.toContain('preview only');
     expect(fixture.nativeElement.querySelector('#prescribed-on').getAttribute('max')).toBe(
