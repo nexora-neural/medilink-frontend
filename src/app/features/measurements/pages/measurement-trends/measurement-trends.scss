@@ -1,5 +1,9 @@
+
 :host {
   display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   color: #122d50;
 }
 
@@ -9,8 +13,17 @@
 
 .trends {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 12px 0 40px;
+}
+
+.trends > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .page-heading {
@@ -19,7 +32,14 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 18px;
+  width: 100%;
+  min-width: 0;
   margin-bottom: 8px;
+}
+
+.page-heading > div {
+  min-width: 0;
+  max-width: 100%;
 }
 
 h1,
@@ -33,6 +53,7 @@ h1 {
   color: #122d50;
   font-size: 27px;
   letter-spacing: -0.8px;
+  overflow-wrap: anywhere;
 }
 
 .page-heading p {
@@ -45,9 +66,14 @@ h1 {
   color: #1984ae;
   font-size: 13px;
   font-weight: 700;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .panel {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   background: #fff;
   border: 1px solid #e8eff4;
   border-radius: 12px;
@@ -55,29 +81,43 @@ h1 {
 }
 
 .panel-title {
+  min-width: 0;
   margin-bottom: 18px;
 }
 
 .panel-title h2 {
   color: #23445b;
   font-size: 16px;
+  overflow-wrap: anywhere;
 }
 
 .panel-title p {
   color: #6c8595;
   font-size: 13px;
   margin-top: 6px;
+  overflow-wrap: anywhere;
 }
 
 .filters {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 180px), 1fr)
+  );
   gap: 12px;
   align-items: end;
+  width: 100%;
+  min-width: 0;
+}
+
+.filters > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 label {
   display: grid;
+  min-width: 0;
   gap: 6px;
   color: #49677a;
   font-size: 13px;
@@ -87,6 +127,9 @@ label {
 input,
 select,
 button {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 44px;
   font: inherit;
   border: 1px solid #c9dbe5;
@@ -115,7 +158,8 @@ button.secondary {
   outline-offset: 3px;
 }
 
-.filters + .secondary, .error + .secondary {
+.filters + .secondary,
+.error + .secondary {
   margin-top: 12px;
 }
 
@@ -123,21 +167,25 @@ button.secondary {
   color: #a02626;
   font-size: 13px;
   margin-top: 10px;
+  overflow-wrap: anywhere;
 }
 
 .chart-help {
   color: #607d8e;
   line-height: 1.5;
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .chart {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   background: #fff;
   border: 1px solid #edf0f5;
   border-radius: 8px;
   padding: 20px;
   margin-top: 16px;
-  min-width: 0;
   box-shadow: 0 3px 16px rgba(30, 41, 59, 0.04);
 }
 
@@ -145,6 +193,7 @@ button.secondary {
 .records-heading {
   font-size: 14px;
   color: #284c61;
+  overflow-wrap: anywhere;
 }
 
 .chart h3::after {
@@ -165,6 +214,7 @@ button.secondary {
   display: flex;
   justify-content: center;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   margin: 14px 0 4px;
   font-size: 12px;
@@ -172,20 +222,27 @@ button.secondary {
 }
 
 .legend-dot {
+  flex: 0 0 9px;
   width: 9px;
   height: 9px;
   border-radius: 50%;
 }
 
 .chart-scroll {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
 }
 
 svg {
+  display: block;
   width: 100%;
   min-width: 460px;
+  max-width: none;
   height: auto;
-  display: block;
 }
 
 .axis,
@@ -219,15 +276,22 @@ svg {
 }
 
 .records-heading {
+  min-width: 0;
   margin: 22px 0 10px;
 }
 
 .table-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
 }
 
 table {
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   text-align: left;
   font-size: 13px;
@@ -242,6 +306,8 @@ td {
 }
 
 .state {
+  width: 100%;
+  min-width: 0;
   text-align: center;
   padding: 36px 12px;
 }
@@ -258,27 +324,44 @@ td {
 }
 
 @media (max-width: 700px) {
+  .trends {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
   .page-heading {
+    flex-direction: column;
     align-items: flex-start;
+    gap: 12px;
   }
 
   h1 {
     font-size: 23px;
+    letter-spacing: -0.5px;
   }
 
   .panel {
     padding: 15px;
   }
 
-  .chart {
-    padding: 12px;
-  }
-
   .filters {
-    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
 
   .filters > * {
     width: 100%;
+  }
+
+  .chart {
+    padding: 12px;
+  }
+
+  .chart-scroll {
+    overflow-x: auto;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
   }
 }
