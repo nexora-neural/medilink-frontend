@@ -4,6 +4,7 @@ import { firstValueFrom, isObservable } from 'rxjs';
 import { authGuard } from '../auth.guard';
 import { AuthService } from '../auth.service';
 import { ActiveRole, ActiveRoleService } from '../context/active-role.service';
+import { isSessionExpiredError } from '../auth-session';
 
 export const roleGuard: CanActivateFn = async (route) => {
   const context = inject(ActiveRoleService);
@@ -15,8 +16,8 @@ export const roleGuard: CanActivateFn = async (route) => {
       if (!(await auth.restoreSession())) {
         return router.createUrlTree(['/login']);
       }
-    } catch {
-      return router.createUrlTree(['/login']);
+    } catch (error) {
+      return router.createUrlTree([isSessionExpiredError(error) ? '/session-expired' : '/login']);
     }
   }
 

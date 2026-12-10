@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import {
   ActivatedRouteSnapshot,
@@ -61,6 +62,16 @@ describe('roleGuard', () => {
 
     await expect(check(['Super Admin'])).resolves.toBe(true);
     expect(TestBed.inject(AuthService).restoreSession).toHaveBeenCalledOnce();
+  });
+
+  it('shows the session-expired route when session restoration returns 401', async () => {
+    vi.mocked(TestBed.inject(AuthService).restoreSession).mockRejectedValue(
+      new HttpErrorResponse({ status: 401 }),
+    );
+
+    const result = await check(['Patient']);
+
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/session-expired');
   });
 
   it('does not allow selecting an unassigned role', async () => {

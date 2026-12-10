@@ -1,5 +1,6 @@
 import { Route, Routes } from '@angular/router';
 import { authenticatedRoleGuard, roleGuard } from './core/guards/role.guard';
+import { workspaceHomeGuard } from './core/guards/workspace-home.guard';
 import { authGuard } from './core/auth.guard';
 import { ActiveRole } from './core/context/active-role.service';
 import { AppShell } from './layout/workspace-shell/app-shell';
@@ -354,6 +355,7 @@ export const routes: Routes = [
       {
         path: '',
         component: WorkspacePage,
+        canActivate: [workspaceHomeGuard],
         data: {
           title: 'Workspace overview',
           description: 'A responsive MediLink workspace foundation for role-aware navigation.',
