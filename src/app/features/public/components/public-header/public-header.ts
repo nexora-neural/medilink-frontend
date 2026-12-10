@@ -46,7 +46,8 @@ export class PublicHeader {
       });
 
     void this.refreshAuthState();
-    this.destroyRef.onDestroy(this.auth.onAuthSessionChanged(() => void this.refreshAuthState()));
+    const unsubscribe = this.auth.onAuthSessionChanged?.(() => void this.refreshAuthState());
+    if (unsubscribe) this.destroyRef.onDestroy(unsubscribe);
   }
 
   private async refreshAuthState(): Promise<void> {

@@ -462,7 +462,7 @@ describe('workspace routing', () => {
 
     const harness = await RouterTestingHarness.create('/super-admin/dashboard');
     const logoutButton = harness.routeNativeElement?.querySelector<HTMLButtonElement>(
-      'button[aria-label="Sign out"]',
+      'button[aria-label="Log out"]',
     );
 
     expect(logoutButton).not.toBeNull();

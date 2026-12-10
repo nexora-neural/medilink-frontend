@@ -337,7 +337,7 @@ describe('AuthService onboarding recovery', () => {
   it('signs out of Firebase and clears active account context', async () => {
     const auth = {
       authStateReady: vi.fn().mockResolvedValue(undefined),
-      currentUser: user,
+      currentUser: { ...user, uid: 'doctor-1' },
     };
     firebaseMocks.getAuth.mockReturnValue(auth);
     firebaseMocks.signOut.mockResolvedValue(undefined);
