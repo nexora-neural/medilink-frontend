@@ -1,4 +1,3 @@
-
 <aside
   class="sidebar"
   [class.open]="menuOpen"
@@ -96,6 +95,13 @@
     <span class="demo-note">
   Available roles and organizations come from your account.
 </span>
+    @if (logoutFailed) {
+      <p class="logout-error" role="alert">Unable to sign out. Please try again.</p>
+    }
+    <button class="sign-out-button" type="button" aria-label="Sign out" (click)="logout.emit()">
+      <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+      <span>Sign out</span>
+    </button>
   </div>
 </aside>
 

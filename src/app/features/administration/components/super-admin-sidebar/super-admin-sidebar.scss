@@ -98,6 +98,32 @@ a.nav-item.active {
   cursor: default;
 }
 
+.sign-out-button {
+  width: 100%;
+  color: #61738d;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sign-out-button:hover {
+  background: #f0f6fb;
+  color: #2b72a8;
+}
+
+.sign-out-button:focus-visible {
+  outline: 2px solid #3282c5;
+  outline-offset: 2px;
+}
+
+.logout-error {
+  margin: 0 0.8rem;
+  color: #a12a27;
+  font-size: 0.75rem;
+}
+
 .footer-nav {
   margin: 0 20px;
   padding: 14px 0 19px;

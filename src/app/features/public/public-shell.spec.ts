@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { ActiveRoleService } from '../../core/context/active-role.service';
+import { AuthService } from '../../core/auth.service';
 import { PublicShell } from './public-shell';
 
 describe('PublicShell', () => {
@@ -16,6 +18,15 @@ describe('PublicShell', () => {
       imports: [PublicShell],
       providers: [
         provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            restoreSession: vi.fn().mockResolvedValue(false),
+            hasCurrentFirebaseUser: vi.fn().mockResolvedValue(false),
+            onAuthSessionChanged: vi.fn().mockReturnValue(() => undefined),
+          },
+        },
+        ActiveRoleService,
         {
           provide: ActivatedRoute,
           useValue: { data: of(data), queryParams: of({}), snapshot: { data } },

@@ -5,6 +5,15 @@ import { Subject } from 'rxjs';
 export type ActiveRole =
   'Patient' | 'Doctor' | 'Pharmacist' | 'Lab Staff' | 'Admin' | 'Super Admin';
 
+export const workspaceRouteByRole: Record<ActiveRole, string> = {
+  Patient: '/workspace',
+  Doctor: '/workspace/doctor/dashboard',
+  Pharmacist: '/workspace/pharmacist/dashboard',
+  'Lab Staff': '/workspace/lab-staff/dashboard',
+  Admin: '/workspace/admin/dashboard',
+  'Super Admin': '/super-admin/dashboard',
+};
+
 const roleNames: Record<string, ActiveRole> = {
   patient: 'Patient',
   doctor: 'Doctor',

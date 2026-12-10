@@ -95,6 +95,17 @@
   line-height: 1.4;
 }
 
+.sign-out-button {
+  width: 100%;
+  color: #6d8192;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sign-out-button:hover {
+  color: #137fac;
+}
+
 .sidebar-scrim {
   display: none;
 }
@@ -131,7 +142,6 @@
     transition: none;
   }
 }
-
 
 /* =========================================
        Doctor Dashboard Sidebar

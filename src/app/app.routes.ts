@@ -1,6 +1,7 @@
 import { Route, Routes } from '@angular/router';
 import { authenticatedRoleGuard, roleGuard } from './core/guards/role.guard';
 import { authGuard } from './core/auth.guard';
+import { guestOnlyGuard } from './core/guest-only.guard';
 import { ActiveRole } from './core/context/active-role.service';
 import { AppShell } from './layout/workspace-shell/app-shell';
 import { StatusPage } from './pages/errors/status-page/status-page';
@@ -316,6 +317,7 @@ export const routes: Routes = [
       ].map((page) => ({
         path: page,
         component: PublicAuth,
+        ...(page === 'login' ? { canActivate: [guestOnlyGuard] } : {}),
         data: { page },
       })),
       ...['about', 'contact', 'privacy', 'terms'].map((page) => ({

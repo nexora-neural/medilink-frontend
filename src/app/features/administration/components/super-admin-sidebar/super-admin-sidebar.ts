@@ -16,7 +16,9 @@ interface NavigationItem {
 })
 export class SuperAdminSidebar {
   readonly isOpen = input(false);
+  readonly logoutFailed = input(false);
   readonly closeSidebar = output<void>();
+  readonly logout = output<void>();
 
   readonly mainItems: NavigationItem[] = [
     { label: 'Overview', icon: 'dashboard', route: '/super-admin/dashboard' },

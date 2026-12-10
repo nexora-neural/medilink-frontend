@@ -6,6 +6,8 @@
     [menuOpen]="menuOpen"
     (roleChange)="selectRole($event)"
     (closeMenu)="closeMenu()"
+    (logout)="logout()"
+    [logoutFailed]="logoutFailed"
   />
 
   <div class="main-shell" [class.doctor-dashboard-main]="activeRole() === 'Doctor'">

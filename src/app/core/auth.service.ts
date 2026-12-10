@@ -444,6 +444,12 @@ export class AuthService {
     );
   }
 
+  async hasCurrentFirebaseUser(): Promise<boolean> {
+    const { auth } = await this.firebase();
+
+    return auth.currentUser !== null;
+  }
+
   async restoreSession(): Promise<boolean> {
     try {
       const { auth, config } = await this.firebase();
