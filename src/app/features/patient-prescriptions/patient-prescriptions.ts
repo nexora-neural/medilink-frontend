@@ -668,6 +668,7 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     }
   }
   details(record: PatientPrescription): void {
+    if (this.selected()?.id !== record.id) this.message.set('');
     this.selected.set(record);
     this.navigate('detail');
   }
