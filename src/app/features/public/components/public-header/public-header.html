@@ -36,7 +36,11 @@
         }
       </div>
       </div>
-    } @else {
+    } @else if (authenticated()) {
+      <a class="btn btn-small" [routerLink]="dashboardRoute()" (click)="menuOpen = false">
+        Dashboard <span class="material-symbols-outlined">dashboard</span>
+      </a>
+    } @else if (authCheckComplete()) {
       <a class="login-link" routerLink="/login" (click)="menuOpen = false">Log in</a>
       <a class="btn btn-small" routerLink="/register" (click)="menuOpen = false">
         Get started <span class="material-symbols-outlined">arrow_forward</span>

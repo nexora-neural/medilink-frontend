@@ -1,9 +1,11 @@
 import { Component, HostListener, output, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
+import { LogoutControl } from '../../../../shared/components/logout-control/logout-control';
 
 @Component({
   selector: 'app-super-admin-header',
   standalone: true,
+  imports: [LogoutControl],
   templateUrl: './super-admin-header.html',
   styleUrl: './super-admin-header.scss',
 })

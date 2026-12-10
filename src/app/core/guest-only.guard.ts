@@ -2,16 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { PLATFORM_ID, inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
-import { ActiveRoleService } from './context/active-role.service';
-
-const workspaceByRole = {
-  Patient: '/workspace',
-  Doctor: '/workspace/doctor/dashboard',
-  Pharmacist: '/workspace/pharmacist/dashboard',
-  'Lab Staff': '/workspace/lab-staff/dashboard',
-  Admin: '/workspace/admin/dashboard',
-  'Super Admin': '/super-admin/dashboard',
-} as const;
+import { ActiveRoleService, workspaceRouteByRole } from './context/active-role.service';
 
 /** Keep an active account out of guest-only pages such as login. */
 export const guestOnlyGuard: CanActivateFn = async () => {
@@ -21,12 +12,23 @@ export const guestOnlyGuard: CanActivateFn = async () => {
   const router = inject(Router);
   const roles = inject(ActiveRoleService);
 
-  try {
-    if (!(await auth.restoreSession())) return true;
+  const keepActiveSessionOutOfLogin = async () => {
+    try {
+      return (await auth.hasCurrentFirebaseUser()) ? router.parseUrl('/access-denied') : true;
+    } catch {
+      return true;
+    }
+  };
 
-    return router.parseUrl(workspaceByRole[roles.activeRole()] ?? '/workspace');
+  try {
+    if (!(await auth.restoreSession())) return keepActiveSessionOutOfLogin();
+
+    const role = roles.activeRole();
+    return router.parseUrl(
+      roles.roles().includes(role) ? workspaceRouteByRole[role] : '/access-denied',
+    );
   } catch {
-    // Let the user reach login if the current session cannot be verified.
-    return true;
+    // Do not show the login form over an existing Firebase session if profile restore fails.
+    return keepActiveSessionOutOfLogin();
   }
 };

@@ -15,11 +15,16 @@
   margin-left: 15rem;
 }
 
+
 .content {
   width: min(100%, 89.375rem);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   margin: 0 auto;
   padding: 2.25rem 2.4rem 4rem;
 }
+
 
 .patient-bottom-nav {
   display: none;
@@ -114,13 +119,7 @@
   .content:has(> app-pharmacist-dashboard) {
     padding: 28px 20px 100px;
   }
-}
 
-.content:has(> app-lab-dashboard) {
-  padding: 36px 38px 80px;
-}
-
-@media (max-width: 850px) {
   .content:has(> app-lab-dashboard) {
     padding: 28px 20px 100px;
   }

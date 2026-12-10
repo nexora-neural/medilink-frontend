@@ -336,6 +336,7 @@ describe('workspace routing', () => {
           provide: AuthService,
           useValue: {
             restoreSession: vi.fn().mockResolvedValue(true),
+            hasCurrentFirebaseUser: vi.fn().mockResolvedValue(false),
             logout: vi.fn().mockResolvedValue(undefined),
             getOwnProfile: vi.fn(),
             getAuthorized: vi.fn().mockRejectedValue(new Error('API unavailable')),

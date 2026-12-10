@@ -1,0 +1,15 @@
+<button
+  class="logout-button"
+  type="button"
+  [disabled]="isLoggingOut"
+  [attr.aria-label]="isLoggingOut ? 'Logging out' : 'Log out'"
+  (click)="logout()"
+>
+  <span class="material-symbols-outlined" aria-hidden="true">
+    {{ isLoggingOut ? 'progress_activity' : 'logout' }}
+  </span>
+  <span class="logout-label">{{ isLoggingOut ? 'Logging out…' : 'Log out' }}</span>
+</button>
+@if (errorMessage) {
+  <span class="logout-error" role="status">{{ errorMessage }}</span>
+}
