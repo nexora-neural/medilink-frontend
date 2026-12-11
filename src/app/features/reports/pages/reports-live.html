@@ -54,18 +54,19 @@
           </button>
 
           @if (resolved(); as request) {
-            <p>
-              Patient: {{ request.patient.display_name }} |
-              {{ request.patient.date_of_birth || 'Date of birth unavailable' }}
-            </p>
-            <p>
-              Laboratory: {{ request.laboratory_id }} | Expires
-              {{ request.expires_at | date: 'medium' }}
-            </p>
-            <label class="confirmation-checkbox">
-              <input type="checkbox" [(ngModel)]="confirmed" />
-              <span>I confirm this patient and laboratory.</span>
-            </label>
+            <section class="patient-confirmation" aria-labelledby="patient-confirmation-title">
+              <h3 id="patient-confirmation-title">Confirm patient and laboratory</h3>
+              <dl>
+                <div><dt>Patient</dt><dd>{{ request.patient.display_name }}</dd></div>
+                <div><dt>Date of birth</dt><dd>{{ request.patient.date_of_birth || 'Unavailable' }}</dd></div>
+                <div><dt>Laboratory ID</dt><dd>{{ request.laboratory_id }}</dd></div>
+                <div><dt>Request expires</dt><dd>{{ request.expires_at | date: 'medium' }}</dd></div>
+              </dl>
+              <label class="confirmation-checkbox">
+                <input type="checkbox" [(ngModel)]="confirmed" />
+                <span>I confirm this patient and laboratory.</span>
+              </label>
+            </section>
           }
         </fieldset>
       }
