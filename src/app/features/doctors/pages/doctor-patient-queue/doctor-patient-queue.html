@@ -1,287 +1,290 @@
 <div class="queue-page">
   <header class="page-heading">
     <div>
-      <span class="eyebrow">DOCTOR WORKSPACE</span>
-      <h1>Patient Queue</h1>
-      <p>Start consultations and reopen active ones.</p>
+      <span class="eyebrow">PATIENT CARE</span>
+      <h1>Patients</h1>
+      <p>Find patients who have shared access with you and manage their consultations.</p>
     </div>
+    <a class="primary-button qr-link" routerLink="/workspace/doctor/qr">
+      <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
+      Show my QR code
+    </a>
   </header>
 
-  <div class="queue-layout">
-    <main class="queue-main">
-      <section class="queue-card">
-        <div class="section-heading">
-          <h2>Patients</h2>
+  <nav class="queue-stats" aria-label="Filter patient queue by consultation status">
+    @for (filter of queueFilters; track filter.value) {
+      <button
+        type="button"
+        class="queue-stat"
+        [attr.aria-pressed]="selectedFilter() === filter.value"
+        (click)="updateFilter(filter.value)"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">{{ filter.icon }}</span>
+        <span>{{ filter.label }}</span>
+        <strong>{{ queueCounts()[filter.value] }}</strong>
+      </button>
+    }
+  </nav>
+
+  <main class="queue-main">
+    <section class="queue-card">
+      <div class="section-heading">
+        <h2>Patient queue</h2>
+      </div>
+
+      <div class="preview-notice" role="note">
+        <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
+        <p>You can see patients who have an active record-sharing grant for your account.</p>
+      </div>
+
+      @if (validationMessage()) {
+        <div class="validation-message" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">warning</span>
+          <p>{{ validationMessage() }}</p>
         </div>
+      }
 
-        <div class="preview-notice" role="note">
-          <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
-          <p>You can see patients who have an active record-sharing grant for your account.</p>
+      <div class="queue-controls">
+        <label class="field search-field">
+          <span>Search patients</span>
+          <div class="input-wrapper">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <input
+              type="search"
+              placeholder="Name or patient ID"
+              [value]="searchTerm()"
+              (input)="updateSearch($any($event.target).value)"
+            />
+          </div>
+        </label>
+      </div>
+
+      @if (loading()) {
+        <div class="state-card" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">progress_activity</span>
+          <h3>Loading patients…</h3>
         </div>
-
-        @if (validationMessage()) {
-          <div class="validation-message" role="alert">
-            <span class="material-symbols-outlined" aria-hidden="true">warning</span>
-            <p>{{ validationMessage() }}</p>
-          </div>
-        }
-
-        <div class="queue-controls">
-          <label class="field search-field">
-            <span>Search patients</span>
-            <div class="input-wrapper">
-              <span class="material-symbols-outlined" aria-hidden="true">search</span>
-              <input
-                type="search"
-                placeholder="Name or patient ID"
-                [value]="searchTerm()"
-                (input)="updateSearch($any($event.target).value)"
-              />
-            </div>
-          </label>
-
-          <label class="field filter-field">
-            <span>Filter by status</span>
-            <select [value]="selectedFilter()" (change)="updateFilter($any($event.target).value)">
-              <option value="all">All patients</option>
-              <option value="waiting">Waiting</option>
-              <option value="in-consultation">In consultation</option>
-              <option value="completed">Completed</option>
-            </select>
-          </label>
+      } @else if (errorMessage()) {
+        <div class="state-card error-state" role="alert">
+          <span class="material-symbols-outlined" aria-hidden="true">error</span>
+          <h3>Unable to load patients</h3>
+          <p>{{ errorMessage() }}</p>
+          <button type="button" class="secondary-button" (click)="retry()">Retry</button>
         </div>
+      } @else if (filteredPatients().length === 0) {
+        <div class="state-card">
+          <span class="material-symbols-outlined" aria-hidden="true">person_search</span>
+          @if (patients().length === 0) {
+            <h3>No patients in your queue</h3>
+            <p>Patients appear here when they share access to their records with you.</p>
+          } @else {
+            <h3>No matching patients</h3>
+            <p>Try a different search or status filter.</p>
+          }
+        </div>
+      } @else {
+        <div class="patient-list">
+          @for (patient of filteredPatients(); track patient.id) {
+            <article class="patient-item" [attr.data-patient-id]="patient.id">
+              <div class="patient-top">
+                <div class="patient-avatar" aria-hidden="true">
+                  {{ patient.name.charAt(0) }}
+                </div>
 
-        @if (loading()) {
-          <div class="state-card" role="status">
-            <span class="material-symbols-outlined" aria-hidden="true">progress_activity</span>
-            <h3>Loading patients…</h3>
-          </div>
-        } @else if (errorMessage()) {
-          <div class="state-card error-state" role="alert">
-            <span class="material-symbols-outlined" aria-hidden="true">error</span>
-            <h3>Unable to load patients</h3>
-            <p>{{ errorMessage() }}</p>
-            <button type="button" class="secondary-button" (click)="retry()">Retry</button>
-          </div>
-        } @else if (filteredPatients().length === 0) {
-          <div class="state-card">
-            <span class="material-symbols-outlined" aria-hidden="true">person_search</span>
-            @if (patients().length === 0) {
-              <h3>No patients in your queue</h3>
-              <p>Patients appear here when they share access to their records with you.</p>
-            } @else {
-              <h3>No matching patients</h3>
-              <p>Try a different search or status filter.</p>
-            }
-          </div>
-        } @else {
-          <div class="patient-list">
-            @for (patient of filteredPatients(); track patient.id) {
-              <article class="patient-item" [attr.data-patient-id]="patient.id">
-                <div class="patient-top">
-                  <div class="patient-avatar" aria-hidden="true">
-                    {{ patient.name.charAt(0) }}
-                  </div>
+                <div class="patient-details">
+                  <h3>{{ patient.name }}</h3>
+                  <p>Patient ID: {{ patient.referenceNumber }}</p>
+                </div>
 
-                  <div class="patient-details">
-                    <h3>{{ patient.name }}</h3>
-                    <p>Patient ID: {{ patient.referenceNumber }}</p>
-                  </div>
+                <span
+                  class="status-badge"
+                  [class.status-waiting]="patient.status === 'waiting'"
+                  [class.status-consultation]="patient.status === 'in-consultation'"
+                  [class.status-completed]="patient.status === 'completed'"
+                >
+                  @if (patient.status === 'waiting') {
+                    Waiting
+                  } @else if (patient.status === 'in-consultation') {
+                    In consultation
+                  } @else if (patient.status === 'unknown') {
+                    Status unavailable
+                  } @else {
+                    Completed
+                  }
+                </span>
+              </div>
 
+              <div class="patient-information">
+                <div class="information-item">
+                  <span class="information-label">Record access</span>
                   <span
-                    class="status-badge"
-                    [class.status-waiting]="patient.status === 'waiting'"
-                    [class.status-consultation]="patient.status === 'in-consultation'"
-                    [class.status-completed]="patient.status === 'completed'"
+                    class="permission-badge"
+                    [class.permission-active]="patient.readAccess === 'active'"
+                    [class.permission-inactive]="patient.readAccess !== 'active'"
                   >
-                    @if (patient.status === 'waiting') {
-                      Waiting
-                    } @else if (patient.status === 'in-consultation') {
-                      In consultation
-                    } @else if (patient.status === 'unknown') {
-                      Status unavailable
-                    } @else {
-                      Completed
-                    }
+                    {{ patient.readAccess === 'active' ? 'Active' : 'Expired or revoked' }}
                   </span>
                 </div>
 
-                <div class="patient-information">
-                  <div class="information-item">
-                    <span class="information-label">Record access</span>
-                    <span
-                      class="permission-badge"
-                      [class.permission-active]="patient.readAccess === 'active'"
-                      [class.permission-inactive]="patient.readAccess !== 'active'"
-                    >
-                      {{ patient.readAccess === 'active' ? 'Active' : 'Expired or revoked' }}
-                    </span>
-                  </div>
-
-                  <div class="information-item">
-                    <span class="information-label">Consultation permission</span>
-                    <span
-                      class="permission-badge"
-                      [class.permission-active]="patient.consultationPermission === 'granted'"
-                      [class.permission-inactive]="patient.consultationPermission !== 'granted'"
-                    >
-                      {{ patient.consultationPermission === 'granted' ? 'Granted' : 'Not granted' }}
-                    </span>
-                  </div>
+                <div class="information-item">
+                  <span class="information-label">Consultation permission</span>
+                  <span
+                    class="permission-badge"
+                    [class.permission-active]="patient.consultationPermission === 'granted'"
+                    [class.permission-inactive]="patient.consultationPermission !== 'granted'"
+                  >
+                    {{ patient.consultationPermission === 'granted' ? 'Granted' : 'Not granted' }}
+                  </span>
                 </div>
+              </div>
 
-                <div class="consultation-context">
-                  <span class="material-symbols-outlined" aria-hidden="true">description</span>
-                  <span><strong>Shared records:</strong> {{ patient.consultationContext || 'None listed' }}</span>
-                </div>
-                @if (consultationHistory()[patient.id]; as history) {
-                  @if (history.length) {
-                    <details class="consultation-history">
-                      <summary>
-                        <span class="history-icon material-symbols-outlined" aria-hidden="true">history</span>
-                        <span class="history-title">Consultation history</span>
-                        <span class="history-count">{{ history.length }}</span>
-                        <span class="history-chevron material-symbols-outlined" aria-hidden="true">
-                          expand_more
-                        </span>
-                      </summary>
-                      <ul class="history-list">
-                        @for (item of history; track item.id) {
-                          <li>
-                            <div class="history-dates">
-                              <span>
-                                <strong>Started</strong>
-                                <time [attr.datetime]="item.started_at">{{ item.started_at | date: 'medium' }}</time>
-                              </span>
-                              @if (item.ended_at; as endedAt) {
-                                <span>
-                                  <strong>Ended</strong>
-                                  <time [attr.datetime]="endedAt">{{ endedAt | date: 'medium' }}</time>
-                                </span>
-                              }
-                            </div>
-                            <span
-                              class="status-badge"
-                              [class.status-consultation]="!item.ended_at"
-                              [class.status-completed]="item.ended_at"
-                            >
-                              {{ item.ended_at ? 'Completed' : 'Active' }}
+              <div class="consultation-context">
+                <span class="material-symbols-outlined" aria-hidden="true">description</span>
+                <span
+                  ><strong>Shared records:</strong>
+                  {{ patient.consultationContext || 'None listed' }}</span
+                >
+              </div>
+              @if (consultationHistory()[patient.id]; as history) {
+                @if (history.length) {
+                  <details class="consultation-history">
+                    <summary>
+                      <span class="history-icon material-symbols-outlined" aria-hidden="true"
+                        >history</span
+                      >
+                      <span class="history-title">Consultation history</span>
+                      <span class="history-count">{{ history.length }}</span>
+                      <span class="history-chevron material-symbols-outlined" aria-hidden="true">
+                        expand_more
+                      </span>
+                    </summary>
+                    <ul class="history-list">
+                      @for (item of history; track item.id) {
+                        <li>
+                          <div class="history-dates">
+                            <span>
+                              <strong>Started</strong>
+                              <time [attr.datetime]="item.started_at">{{
+                                item.started_at | date: 'medium'
+                              }}</time>
                             </span>
-                          </li>
-                        }
-                      </ul>
-                    </details>
-                  }
+                            @if (item.ended_at; as endedAt) {
+                              <span>
+                                <strong>Ended</strong>
+                                <time [attr.datetime]="endedAt">{{
+                                  endedAt | date: 'medium'
+                                }}</time>
+                              </span>
+                            }
+                          </div>
+                          <span
+                            class="status-badge"
+                            [class.status-consultation]="!item.ended_at"
+                            [class.status-completed]="item.ended_at"
+                          >
+                            {{ item.ended_at ? 'Completed' : 'Active' }}
+                          </span>
+                        </li>
+                      }
+                    </ul>
+                  </details>
                 }
+              }
 
-                @if (patient.status === 'unknown') {
-                  <div role="alert">
-                    Consultation status is unavailable. Reload it to continue.
+              @if (patient.status === 'unknown') {
+                <div role="alert">
+                  Consultation status is unavailable. Reload it to continue.
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    (click)="refreshPatientHistory(patient.id)"
+                  >
+                    Reload status
+                  </button>
+                </div>
+              }
+
+              @if (patient.status === 'waiting' && startRestriction(patient); as restriction) {
+                <p class="consultation-restriction" [id]="'start-restriction-' + patient.id">
+                  <span class="material-symbols-outlined" aria-hidden="true">info</span>
+                  {{ restriction }}
+                </p>
+              }
+
+              <div class="patient-actions">
+                @if (patient.status === 'waiting') {
+                  <button
+                    type="button"
+                    class="primary-button"
+                    (click)="startConsultation(patient.id)"
+                    [disabled]="!!startRestriction(patient) || actionInProgress() !== null"
+                    [attr.aria-describedby]="
+                      startRestriction(patient) ? 'start-restriction-' + patient.id : null
+                    "
+                    [attr.aria-label]="'Start consultation with ' + patient.name"
+                  >
+                    {{ actionInProgress() === patient.id ? 'Starting…' : 'Start consultation' }}
+                    <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                  </button>
+                } @else if (patient.status === 'in-consultation') {
+                  <button
+                    type="button"
+                    class="primary-button"
+                    (click)="openConsultation(patient.id)"
+                    [disabled]="actionInProgress() !== null"
+                    [attr.aria-label]="'Open consultation for ' + patient.name"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">clinical_notes</span>
+                    Open consultation
+                  </button>
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    (click)="confirmingEnd.set(patient.id)"
+                    [disabled]="actionInProgress() !== null"
+                    [attr.aria-label]="'End consultation with ' + patient.name"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">stop_circle</span>
+                    {{ actionInProgress() === patient.id ? 'Ending…' : 'End consultation' }}
+                  </button>
+                } @else if (patient.status === 'completed') {
+                  <span class="completed-label">
+                    <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                    Consultation completed
+                  </span>
+                }
+              </div>
+
+              @if (confirmingEnd() === patient.id && patient.status === 'in-consultation') {
+                <div
+                  class="end-confirmation"
+                  role="group"
+                  [attr.aria-label]="'End consultation with ' + patient.name + '?'"
+                >
+                  <p role="status">End consultation with {{ patient.name }}?</p>
+                  <div class="confirmation-actions">
                     <button
                       type="button"
                       class="secondary-button"
-                      (click)="refreshPatientHistory(patient.id)"
+                      (click)="confirmingEnd.set(null)"
                     >
-                      Reload status
+                      No
+                    </button>
+                    <button
+                      type="button"
+                      class="primary-button"
+                      [disabled]="actionInProgress() !== null"
+                      (click)="endConsultation(patient.id)"
+                    >
+                      Yes, end consultation
                     </button>
                   </div>
-                }
-
-                <div class="patient-actions">
-                  @if (patient.status === 'waiting') {
-                    <button
-                      type="button"
-                      class="primary-button"
-                      (click)="startConsultation(patient.id)"
-                      [disabled]="
-                        patient.readAccess !== 'active' ||
-                        patient.consultationPermission !== 'granted' ||
-                        actionInProgress() !== null
-                      "
-                      [attr.aria-label]="'Start consultation with ' + patient.name"
-                    >
-                      {{ actionInProgress() === patient.id ? 'Starting…' : 'Start consultation' }}
-                      <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
-                    </button>
-                  } @else if (patient.status === 'in-consultation') {
-                    <button
-                      type="button"
-                      class="primary-button"
-                      (click)="openConsultation(patient.id)"
-                      [disabled]="actionInProgress() !== null"
-                      [attr.aria-label]="'Open consultation for ' + patient.name"
-                    >
-                      <span class="material-symbols-outlined" aria-hidden="true">clinical_notes</span>
-                      Open consultation
-                    </button>
-                    <button
-                      type="button"
-                      class="secondary-button"
-                      (click)="endConsultation(patient.id)"
-                      [disabled]="actionInProgress() !== null"
-                      [attr.aria-label]="'End consultation with ' + patient.name"
-                    >
-                      <span class="material-symbols-outlined" aria-hidden="true">stop_circle</span>
-                      {{ actionInProgress() === patient.id ? 'Ending…' : 'End consultation' }}
-                    </button>
-                  } @else if (patient.status === 'completed') {
-                    <span class="completed-label">
-                      <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-                      Consultation completed
-                    </span>
-                  }
                 </div>
-              </article>
-            }
-          </div>
-        }
-      </section>
-    </main>
-
-    <aside class="queue-sidebar">
-      <section class="sidebar-card">
-        <h2>Queue overview</h2>
-
-        <div class="summary-item">
-          <div class="summary-icon total-icon">
-            <span class="material-symbols-outlined" aria-hidden="true">groups</span>
-          </div>
-          <div>
-            <span>Total patients</span>
-            <strong>{{ patients().length }}</strong>
-          </div>
+              }
+            </article>
+          }
         </div>
-
-        <div class="summary-item">
-          <div class="summary-icon waiting-icon">
-            <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-          </div>
-          <div>
-            <span>Waiting</span>
-            <strong>{{ waitingCount() }}</strong>
-          </div>
-        </div>
-
-        <div class="summary-item">
-          <div class="summary-icon consultation-icon">
-            <span class="material-symbols-outlined" aria-hidden="true">stethoscope</span>
-          </div>
-          <div>
-            <span>In consultation</span>
-            <strong>{{ consultationCount() }}</strong>
-          </div>
-        </div>
-      </section>
-
-      <section class="sidebar-card access-card">
-        <div class="sidebar-heading-icon">
-          <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
-        </div>
-        <h2>Consultation access</h2>
-        <p>
-          You need active record access and permission to start a consultation.
-        </p>
-      </section>
-    </aside>
-  </div>
+      }
+    </section>
+  </main>
 </div>

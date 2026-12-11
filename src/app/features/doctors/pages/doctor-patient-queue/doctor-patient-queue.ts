@@ -5,7 +5,7 @@ import {
   ConsultationWorkspace,
   ConsultationWorkspaceData,
 } from '../consultation-workspace/consultation-workspace';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   DoctorPatientQueueApi,
   QueueEntry,
@@ -21,6 +21,21 @@ const recordCategoryLabels: Readonly<Record<string, string>> = {
 };
 
 type QueueStatus = 'waiting' | 'in-consultation' | 'completed' | 'unknown';
+type QueueFilter = 'all' | Exclude<QueueStatus, 'unknown'>;
+
+const queueOrder: Record<QueueStatus, number> = {
+  'in-consultation': 0,
+  waiting: 1,
+  completed: 2,
+  unknown: 3,
+};
+
+const queueFilters = [
+  { value: 'all', label: 'All patients', icon: 'groups' },
+  { value: 'in-consultation', label: 'In consultation', icon: 'stethoscope' },
+  { value: 'waiting', label: 'Waiting', icon: 'schedule' },
+  { value: 'completed', label: 'Completed', icon: 'check_circle' },
+] as const;
 type AccessStatus = 'active' | 'expired' | 'revoked';
 type ConsultationPermission = 'granted' | 'not-granted';
 interface QueuePatient {
@@ -40,7 +55,7 @@ interface QueuePatient {
 @Component({
   selector: 'app-doctor-patient-queue',
   standalone: true,
-  imports: [DatePipe, MatDialogModule],
+  imports: [DatePipe, MatDialogModule, RouterLink],
   templateUrl: './doctor-patient-queue.html',
   styleUrl: './doctor-patient-queue.scss',
 })
@@ -49,28 +64,35 @@ export class DoctorPatientQueue {
   private readonly dialog = inject(MatDialog);
   private readonly api = inject(DoctorPatientQueueApi);
   readonly searchTerm = signal('');
-  readonly selectedFilter = signal<'all' | QueueStatus>('all');
+  readonly selectedFilter = signal<QueueFilter>('all');
   readonly loading = signal(true);
   readonly errorMessage = signal('');
   readonly validationMessage = signal('');
   readonly actionInProgress = signal<string | null>(null);
+  readonly confirmingEnd = signal<string | null>(null);
+  readonly queueFilters = queueFilters;
   readonly patients = signal<QueuePatient[]>([]);
   readonly consultationHistory = signal<Record<string, Consultation[]>>({});
   readonly filteredPatients = computed(() => {
     const term = this.searchTerm().trim().toLowerCase(),
       filter = this.selectedFilter();
-    return this.patients().filter(
-      (p) =>
-        (p.name.toLowerCase().includes(term) || p.referenceNumber.toLowerCase().includes(term)) &&
-        (filter === 'all' || p.status === filter),
-    );
+    return this.patients()
+      .filter(
+        (patient) =>
+          (patient.name.toLowerCase().includes(term) ||
+            patient.referenceNumber.toLowerCase().includes(term)) &&
+          (filter === 'all' || patient.status === filter),
+      )
+      .sort((left, right) => queueOrder[left.status] - queueOrder[right.status]);
   });
-  readonly waitingCount = computed(
-    () => this.patients().filter((p) => p.status === 'waiting').length,
-  );
-  readonly consultationCount = computed(
-    () => this.patients().filter((p) => p.status === 'in-consultation').length,
-  );
+  readonly queueCounts = computed(() => {
+    const patients = this.patients();
+    const counts = { all: patients.length, waiting: 0, 'in-consultation': 0, completed: 0 };
+    for (const { status } of patients) {
+      if (status !== 'unknown') counts[status]++;
+    }
+    return counts;
+  });
   constructor() {
     this.route.queryParamMap.subscribe((params) => {
       if (params.has('preview')) {
@@ -169,10 +191,20 @@ export class DoctorPatientQueue {
     void this.loadQueue();
   }
   updateSearch(v: string): void {
+    this.confirmingEnd.set(null);
     this.searchTerm.set(v);
   }
-  updateFilter(v: 'all' | QueueStatus): void {
-    this.selectedFilter.set(v);
+  updateFilter(filter: QueueFilter): void {
+    this.confirmingEnd.set(null);
+    this.selectedFilter.set(filter);
+  }
+
+  startRestriction(patient: QueuePatient): string {
+    if (patient.readAccess !== 'active') return 'Active patient record access is required.';
+    if (patient.consultationPermission !== 'granted') {
+      return 'This patient has shared records with you. Consultation permission is still needed.';
+    }
+    return '';
   }
   async startConsultation(id: string): Promise<void> {
     const p = this.patients().find((x) => x.id === id);
@@ -200,15 +232,20 @@ export class DoctorPatientQueue {
     } finally {
       this.actionInProgress.set(null);
     }
-    this.openConsultation(id);
+    this.openConsultation(id, 'vaccinations');
   }
-  openConsultation(patientId: string): void {
+  openConsultation(
+    patientId: string,
+    initialSection: ConsultationWorkspaceData['initialSection'] = 'patient-records',
+  ): void {
+    this.confirmingEnd.set(null);
     const patient = this.patients().find((entry) => entry.id === patientId);
     if (!patient?.consultationId || patient.status !== 'in-consultation') return;
     this.dialog.open<ConsultationWorkspace, ConsultationWorkspaceData>(ConsultationWorkspace, {
       data: {
         patientId,
         patientName: patient.name,
+        initialSection,
         consultationId: patient.consultationId,
         hasMeasurementAccess: patient.hasMeasurementAccess,
         hasPrescriptionAccess: patient.hasPrescriptionAccess,
@@ -223,26 +260,22 @@ export class DoctorPatientQueue {
   async endConsultation(id: string): Promise<void> {
     const p = this.patients().find((x) => x.id === id);
     if (!p?.consultationId || p.status !== 'in-consultation' || this.actionInProgress()) return;
+    this.confirmingEnd.set(null);
     this.actionInProgress.set(id);
     this.validationMessage.set('');
     try {
-      await this.api.end(p.consultationId);
+      const ended = await this.api.end(p.consultationId);
       this.patchPatient(id, { status: 'completed', consultationId: null });
-      await this.loadHistory(p);
+      this.consultationHistory.update((history) => ({
+        ...history,
+        [id]: (history[id] ?? []).map((entry) => (entry.id === ended.id ? ended : entry)),
+      }));
     } catch (e) {
       this.validationMessage.set(
         this.message(e, 'Consultation could not be ended. Refresh and retry.'),
       );
     } finally {
       this.actionInProgress.set(null);
-    }
-  }
-  private async loadHistory(p: QueuePatient): Promise<void> {
-    try {
-      const history = await this.loadAllConsultations(p.id);
-      this.consultationHistory.update((h) => ({ ...h, [p.id]: history }));
-    } catch {
-      this.patchPatient(p.id, { status: 'unknown', consultationId: null });
     }
   }
   private async loadAllConsultations(patientId: string): Promise<Consultation[]> {

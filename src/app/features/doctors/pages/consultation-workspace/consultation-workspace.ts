@@ -12,6 +12,7 @@ import { DoctorVaccinationEntry } from '../../../vaccinations/pages/doctor-vacci
 
 export interface ConsultationWorkspaceData {
   patientId: string;
+  initialSection?: 'patient-records' | 'vaccinations';
   patientName: string;
   consultationId: string;
   hasMeasurementAccess: boolean;
@@ -46,7 +47,9 @@ export class ConsultationWorkspace {
     },
     this.vaccinationSection,
   ].filter((section) => section.available);
-  readonly selected = signal<(typeof this.sections)[number]>(this.vaccinationSection);
+  readonly selected = signal<(typeof this.sections)[number]>(
+    this.data.initialSection === 'patient-records' ? this.sections[0] : this.vaccinationSection,
+  );
   readonly embeddedInputs = { embedded: true };
 
   readonly patientContext = Injector.create({

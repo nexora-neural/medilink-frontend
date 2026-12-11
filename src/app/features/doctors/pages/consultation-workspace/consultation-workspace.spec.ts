@@ -36,6 +36,7 @@ describe('ConsultationWorkspace', () => {
       {
         data: {
           patientId: 'queue-patient',
+          initialSection: 'patient-records',
           patientName: 'Queue Patient',
           consultationId: 'active-consultation',
           hasMeasurementAccess: true,
@@ -53,7 +54,7 @@ describe('ConsultationWorkspace', () => {
     }
 
     await vi.waitFor(() =>
-      expect(document.querySelector('app-doctor-vaccination-entry')).toBeTruthy(),
+      expect(document.querySelector('app-doctor-patient-records')).toBeTruthy(),
     );
     const buttons = document.querySelectorAll('[role="dialog"] nav button');
     expect(Array.from(buttons, (button) => button.textContent.trim())).toEqual([
@@ -64,10 +65,10 @@ describe('ConsultationWorkspace', () => {
     ]);
     const content = document.querySelector<HTMLElement>('.consultation-content')!;
     content.scrollTop = 120;
-    select('Patient records');
+    select('Vaccinations');
     expect(content.scrollTop).toBe(0);
     await vi.waitFor(() =>
-      expect(document.querySelector('[role="dialog"] app-doctor-patient-records')).toBeTruthy(),
+      expect(document.querySelector('[role="dialog"] app-doctor-vaccination-entry')).toBeTruthy(),
     );
     select('Measurement trends');
     await vi.waitFor(() =>
