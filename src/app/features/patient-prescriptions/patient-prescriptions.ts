@@ -22,6 +22,7 @@ import {
   PrescriptionQuantityUnit,
   PrescriptionDraft,
 } from './patient-prescriptions.store';
+import { PrescriptionDetailResponse } from '../prescriptions/models/prescription-api.model';
 
 type PrescriptionView =
   | 'list'
@@ -98,6 +99,8 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   private readonly tasks = inject(PendingTasks);
   private attempt: SaveAttempt = {};
   readonly records = signal<PatientPrescription[]>([]);
+  readonly doctorRecords = signal<PrescriptionDetailResponse[]>([]);
+  readonly activeTab = signal<'doctor' | 'patient'>('patient');
   readonly ocrJobs = signal<PrescriptionOcrJob[]>([]);
   readonly ocrJobsError = signal('');
   readonly activeOcrJob = signal<PrescriptionOcrJob | null>(null);
@@ -208,17 +211,29 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     const generation = ++this.loadGeneration;
     const finish = this.tasks.add();
     this.records.set([]);
+    this.doctorRecords.set([]);
     this.ocrJobs.set([]);
     this.ocrJobsError.set('');
     this.state.set('loading');
     try {
-      const [records, jobs] = await Promise.allSettled([
+      const [records, doctorRecords, jobs] = await Promise.allSettled([
         this.store.list(),
+        this.store.listDoctorIssued?.() ?? Promise.resolve([]),
         this.store.listOcrJobs(),
       ]);
       if (generation !== this.loadGeneration || this.destroyed) return;
+      if (doctorRecords.status === 'fulfilled') {
+        this.doctorRecords.set(doctorRecords.value);
+      }
       if (records.status === 'fulfilled') {
         this.records.set(records.value);
+        if (
+          records.value.length === 0 &&
+          doctorRecords.status === 'fulfilled' &&
+          doctorRecords.value.length > 0
+        ) {
+          this.activeTab.set('doctor');
+        }
         this.state.set('ready');
       } else {
         this.state.set(
@@ -239,6 +254,19 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
       finish();
     }
   }
+  setActiveTab(tab: 'doctor' | 'patient'): void {
+    this.activeTab.set(tab);
+  }
+
+  doctorMedicinesSummary(record: PrescriptionDetailResponse): string {
+    if (!record.items.length) return 'No medicine items listed';
+    return record.items
+      .map((item) =>
+        [item.medicine_name_snapshot, item.strength, item.dose_text].filter(Boolean).join(' · '),
+      )
+      .join(', ');
+  }
+
   private navigate(view: PrescriptionView): void {
     if (view !== 'ocr-processing') this.ocrGeneration++;
     this.view.set(view);

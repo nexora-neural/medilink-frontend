@@ -18,76 +18,119 @@
   </a>
 
   <div class="breadcrumb">
-    @if (isDoctorWorkspace) {
-      <span>Doctor Workspace</span>
-      <span aria-hidden="true">/</span>
-      <strong>{{ doctorPageTitle }}</strong>
-    } @else {
-      <span>My care</span>
-      <span aria-hidden="true">/</span>
-      <strong>Workspace</strong>
-    }
+    <a class="breadcrumb-home" [routerLink]="workspaceHomePath">{{ activeRole }} Workspace</a>
+    <span aria-hidden="true">/</span>
+    <strong>{{ workspacePageTitle }}</strong>
   </div>
 
   <div class="topbar-actions">
-    @if (activeRole === 'Doctor') {
-      <span class="material-symbols-outlined notification-icon" aria-hidden="true"
-        >notifications</span
-      >
+    @if (activeRole === 'Patient') {
+      <div class="notifications-menu">
+        <button
+          type="button"
+          class="notification-icon patient-notifications-link"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="notificationsOpen()"
+          [attr.aria-label]="
+            patientUnreadCount ? 'Notifications, ' + patientUnreadCount + ' unread' : 'Notifications'
+          "
+          title="Notifications"
+          (click)="toggleNotifications($event)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+          @if (patientUnreadCount > 0) {
+            <span class="notification-count" aria-hidden="true">
+              {{ patientUnreadCount > 99 ? '99+' : patientUnreadCount }}
+            </span>
+          }
+        </button>
 
-      <div class="user-summary">
-        <span class="avatar" aria-hidden="true">MP</span>
+        @if (notificationsOpen()) {
+          <section class="notifications-popover" role="dialog" aria-label="Recent notifications">
+            <header class="notifications-popover-header">
+              <strong>Notifications</strong>
+              @if (patientUnreadCount > 0) {
+                <span class="popover-unread-badge">{{ patientUnreadCount }} unread</span>
+              }
+            </header>
 
-        <span>
-          <strong>Dr. Maya Perera</strong>
-          <small>Doctor account</small>
-        </span>
+            @if (loadingNotifications()) {
+              <p class="notifications-popover-empty" role="status">Loading notifications…</p>
+            } @else if (recentNotifications.length === 0) {
+              <p class="notifications-popover-empty">You have no notifications yet.</p>
+            } @else {
+              <ul class="notifications-popover-list">
+                @for (item of recentNotifications; track item.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="notifications-popover-item"
+                      [class.unread]="!item.read"
+                      (click)="openNotification(item)"
+                    >
+                      <span class="item-top">
+                        <strong>{{ item.title }}</strong>
+                        <small>{{ item.time }}</small>
+                      </span>
+                      <span class="item-body">{{ item.body }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
 
-        <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span>
-      </div>
-    } @else if (activeRole === 'Patient') {
-      <span class="role-chip">{{ activeRole }}</span>
-
-      <a
-        class="material-symbols-outlined notification-icon patient-notifications-link"
-        routerLink="/workspace/patient/notifications"
-        [attr.aria-label]="
-          patientUnreadCount ? 'Notifications, ' + patientUnreadCount + ' unread' : 'Notifications'
-        "
-        title="Notifications"
-      >
-        notifications
-        @if (patientUnreadCount > 0) {
-          <span class="notification-count" aria-hidden="true">
-            {{ patientUnreadCount > 99 ? '99+' : patientUnreadCount }}
-          </span>
+            <footer class="notifications-popover-footer">
+              <a
+                class="notifications-view-all"
+                routerLink="/workspace/patient/notifications"
+                (click)="closeNotifications()"
+              >
+                View all notifications
+              </a>
+            </footer>
+          </section>
         }
-      </a>
-
-      <div class="user-summary">
-        <span class="avatar" aria-hidden="true">P</span>
-
-        <span>
-          <strong>Patient</strong>
-          <small>MediLink account</small>
-        </span>
       </div>
     } @else {
-      <span class="role-chip">{{ activeRole }}</span>
-
       <span class="material-symbols-outlined notification-icon" aria-hidden="true"
         >notifications</span
       >
+    }
 
-      <div class="user-summary">
-        <span class="avatar" aria-hidden="true">{{ activeRole.slice(0, 1) }}</span>
+    <span class="header-divider" aria-hidden="true"></span>
+
+    <div class="profile-menu">
+      <button
+        type="button"
+        class="user-summary user-summary-trigger"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="profileMenuOpen()"
+        (click)="toggleProfileMenu($event)"
+      >
+        <span class="avatar" aria-hidden="true">{{ userInitials }}</span>
 
         <span>
-          <strong>{{ activeRole }}</strong>
-          <small>MediLink account</small>
+          <strong>{{ displayName }}</strong>
+          <small>{{ activeRole === 'Doctor' ? 'Doctor account' : activeRole }}</small>
         </span>
-      </div>
-    }
-    <app-logout-control />
+
+        <span class="material-symbols-outlined profile-chevron" aria-hidden="true">
+          keyboard_arrow_down
+        </span>
+      </button>
+
+      @if (profileMenuOpen()) {
+        <app-header-profile-dropdown
+          [activeRole]="activeRole"
+          [roles]="availableProfiles"
+          [displayName]="displayName"
+          [userInitials]="userInitials"
+          [userEmail]="userEmail()"
+          (selectProfile)="onSelectProfile($event)"
+          (closeMenu)="closeProfileMenu()"
+          (signOut)="signOut()"
+        />
+      }
+    </div>
   </div>
 </header>

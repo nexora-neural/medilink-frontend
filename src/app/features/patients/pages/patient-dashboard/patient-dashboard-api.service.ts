@@ -76,6 +76,7 @@ export class PatientDashboardApiService {
     });
 
     return {
+      patientId: patient.user_id,
       name: me.user.display_name,
       medicines: today.map((dose) => {
         const schedule = schedulesById.get(dose.schedule_id);
@@ -83,6 +84,7 @@ export class PatientDashboardApiService {
         const source = item?.source;
         return {
           id: dose.id,
+          status: dose.status,
           name: item?.medicine_name_snapshot ?? 'Medication reminder',
           dose: item?.dose_text ?? '',
           time: timeFormat.format(new Date(dose.scheduled_for)),
@@ -118,6 +120,21 @@ export class PatientDashboardApiService {
         };
       }),
     };
+  }
+
+  async recordDoseResponse(occurrenceId: string, response: 'taken' | 'skipped'): Promise<void> {
+    const key =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `dash-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    await this.auth.postAuthorizedWithKey(
+      `dose-occurrences/${encodeURIComponent(occurrenceId)}/responses`,
+      {
+        response,
+        reported_taken_at: response === 'taken' ? new Date().toISOString() : null,
+      },
+      key,
+    );
   }
 
   private async all<T>(path: string): Promise<T[]> {

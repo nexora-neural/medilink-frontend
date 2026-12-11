@@ -85,7 +85,7 @@
             (click)="startCamera()"
             [disabled]="cameraStartInProgress()"
           >
-            <span class="material-symbols-outlined">photo_camera</span>
+            <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
             Scan QR code
           </button>
         }
@@ -130,7 +130,9 @@
           (input)="onReferenceInput()"
         />
 
-        <p id="code-help" class="field-help">Enter the reference provided by the doctor.</p>
+        <p id="code-help" class="field-help">
+          Scan your doctor's QR code, or enter the MediLink Reference Code provided by your doctor.
+        </p>
 
         @if (codeForm.controls.doctorCode.invalid && codeForm.controls.doctorCode.touched) {
           <p id="code-error" class="error-message" role="alert">

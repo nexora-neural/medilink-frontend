@@ -4,6 +4,23 @@
     <p>The original record remains in the history. A correction retains its source.</p>
   </div></header>
   <div class="card">
+    @if (mode === 'request' && availableRecords.length > 0) {
+      <label for="record-picker">Choose record</label>
+      <select
+        id="record-picker"
+        name="recordPicker"
+        [ngModel]="recordId"
+        (ngModelChange)="selectPatientRecord($event)"
+        [disabled]="loading"
+      >
+        <option value="">Select a clinical record to prefill ID</option>
+        @for (item of availableRecords; track item.id) {
+          <option [value]="item.id">
+            {{ item.title }} ({{ item.type }} · {{ item.recorded_at | date: 'mediumDate' }}) · #{{ item.id.slice(0, 8) }}
+          </option>
+        }
+      </select>
+    }
     <label for="record">Clinical record ID <span aria-hidden="true">*</span></label>
     <input id="record" name="record" [(ngModel)]="recordId" (ngModelChange)="onRecordIdChange()" [disabled]="loading" autocomplete="off">
     @if ((submitted || loadAttempted) && !recordId.trim()) { <p class="field-error">Enter a record ID.</p> }

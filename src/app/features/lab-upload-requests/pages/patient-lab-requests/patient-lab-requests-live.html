@@ -15,15 +15,21 @@
 
       <div class="field">
         <label for="created-request-token">Upload request token</label>
-        <input
-          id="created-request-token"
-          type="text"
-          readonly
-          [value]="token"
-          aria-describedby="token-help"
-          autocomplete="off"
-          spellcheck="false"
-        />
+        <div class="token-copy-row">
+          <input
+            id="created-request-token"
+            class="token-code-input"
+            type="text"
+            readonly
+            [value]="token"
+            aria-describedby="token-help"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" class="secondary-button" (click)="copyToken()">
+            {{ copiedToken() ? 'Copied!' : 'Copy code' }}
+          </button>
+        </div>
       </div>
     </section>
   }

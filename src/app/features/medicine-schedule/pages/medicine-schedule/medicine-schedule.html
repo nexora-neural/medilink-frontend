@@ -299,18 +299,38 @@
                   </p>
                 }
                 <div class="time-grid">
-                  @for (slot of slots(entry); track slot) {
+                  @for (slot of slots(entry, key); track slot) {
                     <label [for]="'new-' + item.id + '-' + slot">
                       Daily reminder {{ slot + 1 }}
                     </label>
-                    <input
-                      [id]="'new-' + item.id + '-' + slot"
-                      type="time"
-                      [value]="selectedTime(key, slot)"
-                      (input)="setSelectedTime(key, slot, $any($event.target).value)"
-                    />
+                    <div class="custom-time-row">
+                      <input
+                        [id]="'new-' + item.id + '-' + slot"
+                        type="time"
+                        [value]="selectedTime(key, slot)"
+                        (input)="setSelectedTime(key, slot, $any($event.target).value)"
+                      />
+                      @if (entry.requiredDailyTimes === null && (selectedTimes()[key]?.length ?? 1) > 1) {
+                        <button
+                          type="button"
+                          class="secondary-button remove-time-btn"
+                          (click)="removeCustomTime(key, slot)"
+                        >
+                          Remove
+                        </button>
+                      }
+                    </div>
                   }
                 </div>
+                @if (entry.requiredDailyTimes === null && (selectedTimes()[key]?.length ?? 1) < 6) {
+                  <button
+                    type="button"
+                    class="secondary-button add-time-btn"
+                    (click)="addCustomTime(key)"
+                  >
+                    + Add reminder time
+                  </button>
+                }
                 <label class="confirm-check">
                   <input
                     type="checkbox"

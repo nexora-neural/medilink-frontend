@@ -1,0 +1,43 @@
+<section class="onboarding-card" role="dialog" aria-labelledby="onboarding-heading">
+  <div class="onboarding-header">
+    <div>
+      <h2 id="onboarding-heading">Basic Setup</h2>
+      <p class="onboarding-subtitle">Let’s get started with your MediLink setup.</p>
+      <span class="progress-pill">0/3 completed</span>
+    </div>
+  </div>
+  <ol class="onboarding-steps">
+    <li>
+      <a class="onboarding-step" routerLink="/workspace/patient/history">
+        <span class="step-circle" aria-hidden="true"></span>
+        <span class="step-label">Add allergies &amp; medical history</span>
+        <span class="material-symbols-outlined step-icon" aria-hidden="true">open_in_new</span>
+      </a>
+    </li>
+    <li>
+      <a class="onboarding-step" routerLink="/workspace/patient/prescriptions">
+        <span class="step-circle" aria-hidden="true"></span>
+        <span class="step-label">Add your prescription</span>
+        <span class="material-symbols-outlined step-icon" aria-hidden="true">open_in_new</span>
+      </a>
+    </li>
+    <li>
+      <a class="onboarding-step" routerLink="/workspace/patient/access">
+        <span class="step-circle" aria-hidden="true"></span>
+        <span class="step-label">Grant doctor or lab access</span>
+        <span class="material-symbols-outlined step-icon" aria-hidden="true">open_in_new</span>
+      </a>
+    </li>
+  </ol>
+  <div class="onboarding-footer">
+    <button
+      type="button"
+      class="onboarding-dismiss"
+      aria-label="Don't show this again"
+      (click)="dismiss.emit()"
+    >
+      <span class="dismiss-box" aria-hidden="true"></span>
+      <span>Don’t show this again</span>
+    </button>
+  </div>
+</section>

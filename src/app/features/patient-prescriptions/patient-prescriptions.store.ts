@@ -121,6 +121,26 @@ export class PatientPrescriptionsStore {
     }
   }
 
+  async listDoctorIssued(): Promise<PrescriptionDetailResponse[]> {
+    const patient = this.patientId();
+    const records: PrescriptionDetailResponse[] = [];
+    try {
+      for (let page = 1; ; page++) {
+        const result = await this.api.list(patient, page, 100);
+        this.ensurePatient(patient);
+        records.push(
+          ...result.items.filter(
+            ({ prescription }) =>
+              prescription.source === 'doctor' && prescription.patient_user_id === patient,
+          ),
+        );
+        if (!result.items.length || page * result.page_size >= result.total) return records;
+      }
+    } catch {
+      return [];
+    }
+  }
+
   async listOcrJobs(): Promise<PrescriptionOcrJob[]> {
     const patient = this.patientId();
     const jobs: PrescriptionOcrJob[] = [];

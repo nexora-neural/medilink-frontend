@@ -2,12 +2,14 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { AuthService } from '../../../../core/auth.service';
+import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { PatientNotificationStore } from '../../../../features/patients/pages/patient-notifications/patient-notification.store';
 import { WorkspaceHeader } from './workspace-header';
 
 describe('WorkspaceHeader', () => {
   it.each(['Patient', 'Doctor', 'Pharmacist', 'Lab Staff', 'Admin'] as const)(
-    'shows an accessible logout option for the %s workspace',
+    'shows the workspace breadcrumb without a header logout button for the %s workspace',
     async (activeRole) => {
       await TestBed.configureTestingModule({
         imports: [WorkspaceHeader],
@@ -23,22 +25,39 @@ describe('WorkspaceHeader', () => {
       fixture.componentRef.setInput('activeRole', activeRole);
       fixture.detectChanges();
 
-      const logout = fixture.nativeElement.querySelector('.logout-button') as HTMLButtonElement;
-      expect(logout.getAttribute('aria-label')).toBe('Log out');
-      expect(logout.querySelector('.material-symbols-outlined')?.textContent?.trim()).toBe(
-        'logout',
+      expect(fixture.nativeElement.querySelector('.logout-button')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.breadcrumb')?.textContent).toContain(
+        `${activeRole} Workspace`,
       );
     },
   );
 
-  it('exposes the patient notification bell as a keyboard-accessible route link', async () => {
+  it('opens a recent notifications popover with a View all link when clicking the patient bell', async () => {
+    const notifications = signal([
+      {
+        id: 'notif-1',
+        category: 'reports' as const,
+        icon: 'description',
+        title: 'Report available',
+        body: 'Your blood test report is ready to view.',
+        time: '2m ago',
+        createdAt: '2026-12-11T08:00:00Z',
+        path: '/workspace/patient/reports',
+        read: false,
+      },
+    ]);
     await TestBed.configureTestingModule({
       imports: [WorkspaceHeader],
       providers: [
         provideRouter([]),
         {
           provide: PatientNotificationStore,
-          useValue: { unreadCount: signal<number | null>(3) },
+          useValue: {
+            unreadCount: signal<number | null>(3),
+            notifications,
+            listFor: vi.fn().mockResolvedValue(notifications()),
+            markRead: vi.fn().mockResolvedValue(undefined),
+          },
         },
       ],
     }).compileComponents();
@@ -47,14 +66,27 @@ describe('WorkspaceHeader', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const link = fixture.nativeElement.querySelector(
+    const trigger = fixture.nativeElement.querySelector(
       '.patient-notifications-link',
-    ) as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('/workspace/patient/notifications');
-    expect(link.getAttribute('aria-label')).toBe('Notifications, 3 unread');
-    expect(elementCount(link)).toBe('3');
-    link.focus();
-    expect(document.activeElement).toBe(link);
+    ) as HTMLButtonElement;
+    expect(trigger.getAttribute('aria-label')).toBe('Notifications, 3 unread');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(elementCount(trigger)).toBe('3');
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    trigger.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const popover = fixture.nativeElement.querySelector('.notifications-popover') as HTMLElement;
+    expect(popover).not.toBeNull();
+    expect(popover.textContent).toContain('Report available');
+    const viewAll = popover.querySelector(
+      'a.notifications-view-all[href="/workspace/patient/notifications"]',
+    ) as HTMLAnchorElement | null;
+    expect(viewAll?.textContent).toContain('View all notifications');
   });
 
   it('renders its content and controls', async () => {
@@ -90,8 +122,109 @@ describe('WorkspaceHeader', () => {
     (element.querySelector('.menu-button') as HTMLButtonElement).click();
     expect(toggled).toBe(true);
   });
+
+  it('shows the signed-in display name, clickable breadcrumb link, and profile dropdown menu', async () => {
+    const logout = vi.fn().mockResolvedValue(undefined);
+    await TestBed.configureTestingModule({
+      imports: [WorkspaceHeader],
+      providers: [
+        provideRouter([]),
+        {
+          provide: PatientNotificationStore,
+          useValue: { unreadCount: signal<number | null>(0) },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            getOwnProfile: vi.fn().mockResolvedValue({
+              user: { display_name: 'Synthetic Patient', email: 'patient@medilink.lk' },
+            }),
+            logout,
+          },
+        },
+      ],
+    }).compileComponents();
+    const roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('patient-1', ['patient']);
+
+    const fixture = TestBed.createComponent(WorkspaceHeader);
+    fixture.componentRef.setInput('activeRole', 'Patient');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const breadcrumbHome = element.querySelector('.breadcrumb-home') as HTMLAnchorElement;
+    expect(breadcrumbHome.getAttribute('href')).toBe('/workspace');
+
+    const profileTrigger = element.querySelector('.user-summary-trigger') as HTMLButtonElement;
+    expect(profileTrigger.textContent).toContain('SP');
+    expect(profileTrigger.textContent).toContain('Synthetic Patient');
+    expect(profileTrigger.textContent).toContain('Patient');
+    expect(element.querySelector('.role-chip')).toBeNull();
+
+    profileTrigger.click();
+    fixture.detectChanges();
+
+    const dropdown = element.querySelector('.profile-dropdown') as HTMLElement;
+    expect(dropdown).not.toBeNull();
+    expect(dropdown.querySelector('.switch-profile-heading')?.textContent).toContain(
+      'Switch profile',
+    );
+    expect(
+      dropdown.querySelector('.switch-profile-item[data-profile="Patient"]')?.classList,
+    ).toContain('active');
+    expect(dropdown.querySelector('.profile-dropdown-header')?.textContent).toContain(
+      'patient@medilink.lk',
+    );
+    expect(dropdown.querySelector('a[href="/workspace/patient/profile"]')?.textContent).toContain(
+      'My profile',
+    );
+    expect(
+      dropdown.querySelector('a[href="/workspace/patient/notifications"]')?.textContent,
+    ).toContain('Notifications');
+    expect(dropdown.querySelector('a[href="/workspace/patient/settings"]')?.textContent).toContain(
+      'Settings',
+    );
+    expect(dropdown.querySelector('button.danger')?.textContent).toContain('Sign out');
+  });
+
+  it('switches profiles from the header Switch profile menu', async () => {
+    await TestBed.configureTestingModule({
+      imports: [WorkspaceHeader],
+      providers: [
+        provideRouter([]),
+        {
+          provide: PatientNotificationStore,
+          useValue: { unreadCount: signal<number | null>(0) },
+        },
+      ],
+    }).compileComponents();
+    const roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('multi-1', ['patient', 'doctor']);
+
+    const fixture = TestBed.createComponent(WorkspaceHeader);
+    fixture.componentRef.setInput('activeRole', 'Patient');
+    fixture.componentRef.setInput('roles', ['Patient', 'Doctor']);
+    let selected: string | null = null;
+    fixture.componentInstance.roleChange.subscribe((role) => (selected = role));
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.user-summary-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    (
+      fixture.nativeElement.querySelector(
+        '.switch-profile-item[data-profile="Doctor"]',
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+
+    expect(selected).toBe('Doctor');
+    expect(fixture.componentInstance.profileMenuOpen()).toBe(false);
+  });
 });
 
-function elementCount(link: HTMLAnchorElement): string {
-  return link.querySelector('.notification-count')?.textContent?.trim() ?? '';
+function elementCount(trigger: HTMLElement): string {
+  return trigger.querySelector('.notification-count')?.textContent?.trim() ?? '';
 }

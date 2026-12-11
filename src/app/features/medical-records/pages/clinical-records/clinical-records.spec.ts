@@ -83,7 +83,12 @@ describe('ClinicalRecords integration', () => {
     expect(api.list).toHaveBeenCalledExactlyOnceWith('patient-id', 1);
     expect(text()).toContain('Doctor-entered');
     expect(text()).toContain('Superseded');
-    expect(text()).toContain('other-doctor-id');
+    expect(text()).toContain('Verified doctor');
+    expect(
+      (fixture.nativeElement.querySelector('.id-badge') as HTMLElement | null)?.getAttribute(
+        'title',
+      ),
+    ).toBe('other-doctor-id');
     expect(text()).toContain('organization-id');
     expect(text()).not.toContain('Sample preview');
     expect(fixture.nativeElement.querySelector('time').getAttribute('datetime')).toBe(

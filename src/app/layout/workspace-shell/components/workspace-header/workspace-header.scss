@@ -12,8 +12,10 @@
   justify-content: space-between;
   gap: 1.2rem;
   padding: 0 2.4rem;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid #e8eff5;
+  box-shadow: 0 1px 2px rgba(18, 45, 80, 0.04);
 }
 
 .breadcrumb {
@@ -23,6 +25,16 @@
   color: #889aa8;
   font-size: 0.82rem;
   text-transform: capitalize;
+}
+
+.breadcrumb-home {
+  color: inherit;
+  text-decoration: none;
+}
+
+.breadcrumb-home:hover {
+  color: #1684b4;
+  text-decoration: underline;
 }
 
 .breadcrumb strong {
@@ -50,14 +62,140 @@
   font-size: 1.3rem;
 }
 
+.notifications-menu {
+  position: relative;
+}
+
 .patient-notifications-link {
   position: relative;
   display: grid;
   width: 2.5rem;
   height: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
   place-items: center;
   border-radius: 50%;
   text-decoration: none;
+  cursor: pointer;
+}
+
+.notifications-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 30;
+  width: min(22rem, calc(100vw - 2rem));
+  background: #fff;
+  border: 1px solid #dbe6ef;
+  border-radius: 0.85rem;
+  box-shadow: 0 12px 28px rgba(18, 45, 80, 0.14);
+  overflow: hidden;
+}
+
+.notifications-popover-header,
+.notifications-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #eef3f7;
+}
+
+.notifications-popover-header strong {
+  color: #173750;
+  font-size: 0.86rem;
+}
+
+.popover-unread-badge {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #b42318;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.notifications-popover-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 19rem;
+  overflow-y: auto;
+}
+
+.notifications-popover-item {
+  width: 100%;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notifications-popover-item.unread {
+  background: #f2f9fd;
+}
+
+.notifications-popover-item:hover {
+  background: #edf6fb;
+}
+
+.item-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.item-top strong {
+  color: #173750;
+  font-size: 0.8rem;
+}
+
+.item-top small {
+  color: #7c91a1;
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.item-body {
+  color: #556f82;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notifications-popover-empty {
+  margin: 0;
+  padding: 1.25rem 1rem;
+  text-align: center;
+  color: #6b8191;
+  font-size: 0.8rem;
+}
+
+.notifications-popover-footer {
+  justify-content: center;
+  border-bottom: 0;
+  border-top: 1px solid #eef3f7;
+  background: #f9fbfd;
+}
+
+.notifications-view-all {
+  color: #126f97;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.notifications-view-all:hover {
+  text-decoration: underline;
 }
 
 .notification-count {
@@ -88,6 +226,53 @@
   display: flex;
   align-items: center;
   gap: 0.55rem;
+}
+
+.header-divider {
+  width: 1px;
+  height: 1.75rem;
+  background: #e8eff5;
+}
+
+.profile-menu {
+  position: relative;
+}
+
+.user-summary-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.user-summary-trigger:hover {
+  background: #f4f8fb;
+}
+
+.user-summary-trigger strong,
+.user-summary-trigger small {
+  display: block;
+}
+
+.user-summary-trigger strong {
+  color: #26465e;
+  font-size: 0.78rem;
+}
+
+.user-summary-trigger small {
+  margin-top: 0.1rem;
+  color: #7b93a5;
+  font-size: 0.65rem;
+}
+
+.profile-chevron {
+  color: #6b8191;
+  font-size: 1.1rem;
 }
 
 .user-summary strong,
@@ -178,7 +363,10 @@
   }
 
   .topbar-actions .user-summary > span:not(.avatar),
-  .topbar-actions .user-summary small {
+  .topbar-actions .user-summary small,
+  .topbar-actions .user-summary-trigger > span:not(.avatar),
+  .topbar-actions .profile-chevron,
+  .header-divider {
     display: none;
   }
 

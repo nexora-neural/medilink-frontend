@@ -104,9 +104,33 @@ export class MedicineSchedule {
     }
   }
 
-  slots(item: SchedulePrescriptionItem): number[] {
+  slots(item: SchedulePrescriptionItem, key?: string): number[] {
     const count = item.requiredDailyTimes;
-    return count === null ? [] : Array.from({ length: count }, (_, index) => index);
+    if (count !== null) {
+      return Array.from({ length: count }, (_, index) => index);
+    }
+    const customLen = this.selectedTimes()[key ?? this.newScheduleKey(item.item.id)]?.length ?? 1;
+    return Array.from({ length: Math.max(1, customLen) }, (_, index) => index);
+  }
+
+  addCustomTime(key: string): void {
+    const defaults = ['08:00', '14:00', '20:00', '22:00', '10:00', '18:00'];
+    this.selectedTimes.update((entries) => {
+      const current = entries[key] ?? ['08:00'];
+      if (current.length >= 6) return entries;
+      const next = defaults.find((t) => !current.includes(t)) ?? '12:00';
+      return { ...entries, [key]: [...current, next] };
+    });
+    this.confirmedTimes.update((entries) => ({ ...entries, [key]: false }));
+  }
+
+  removeCustomTime(key: string, slot: number): void {
+    this.selectedTimes.update((entries) => {
+      const current = entries[key] ?? [];
+      if (current.length <= 1) return entries;
+      return { ...entries, [key]: current.filter((_, idx) => idx !== slot) };
+    });
+    this.confirmedTimes.update((entries) => ({ ...entries, [key]: false }));
   }
 
   currentSchedule(itemId: string): MedicationScheduleDetail | null {
@@ -141,7 +165,7 @@ export class MedicineSchedule {
     return (
       item.prescription.status === 'active' &&
       item.prescription.issued_at !== null &&
-      item.requiredDailyTimes !== null &&
+      !item.item.is_prn &&
       !this.courseEnded(item)
     );
   }
@@ -279,12 +303,16 @@ export class MedicineSchedule {
 
   canSubmit(item: SchedulePrescriptionItem, key: string): boolean {
     const times = this.selectedTimes()[key] ?? [];
+    const countValid =
+      item.requiredDailyTimes !== null
+        ? times.length === item.requiredDailyTimes
+        : times.length >= 1;
     return (
       this.pageState() === 'ready' &&
       !this.isSaving(key) &&
       this.confirmedTimes()[key] === true &&
-      item.requiredDailyTimes !== null &&
-      times.length === item.requiredDailyTimes &&
+      !item.item.is_prn &&
+      countValid &&
       times.every((value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)) &&
       new Set(times).size === times.length
     );
@@ -412,19 +440,25 @@ export class MedicineSchedule {
   }
 
   private initialTimes(suggested: string[], count: number | null): string[] {
-    if (count === null) return [];
     const times = suggested.map((time) => time.slice(0, 5));
+    if (count === null) {
+      return times.length ? times : ['08:00'];
+    }
     return times.length === count
       ? times
       : Array.from({ length: count }, (_, index) => times[index] ?? '');
   }
 
   private courseEnded(item: SchedulePrescriptionItem): boolean {
-    if (item.requiredDailyTimes === null) return false;
+    if (item.item.is_prn) return false;
+    const sampleCount = item.requiredDailyTimes ?? 1;
     try {
       buildMedicationScheduleInput(
         item,
-        Array.from({ length: item.requiredDailyTimes }, (_, index) => `${8 + index}:00`),
+        Array.from(
+          { length: sampleCount },
+          (_, index) => `${String(8 + index).padStart(2, '0')}:00`,
+        ),
       );
       return false;
     } catch (cause) {

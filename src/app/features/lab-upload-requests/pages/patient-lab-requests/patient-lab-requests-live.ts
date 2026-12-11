@@ -25,9 +25,11 @@ export class PatientLabRequestsLive {
 
   private operationVersion = 0;
   private destroyed = false;
+  private copyResetTimer?: ReturnType<typeof setTimeout>;
 
   readonly creating = signal(false);
   readonly createdToken = signal<string | null>(null);
+  readonly copiedToken = signal(false);
   readonly createError = signal('');
   readonly revoking = signal(false);
   readonly pendingRevokeId = signal<string | null>(null);
@@ -69,6 +71,8 @@ export class PatientLabRequestsLive {
         this.operationVersion++;
         this.creating.set(false);
         this.createdToken.set(null);
+        clearTimeout(this.copyResetTimer);
+        this.copiedToken.set(false);
         this.createError.set('');
         this.labControl.reset('', { emitEvent: false });
         this.revoking.set(false);
@@ -81,6 +85,7 @@ export class PatientLabRequestsLive {
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       this.operationVersion++;
+      clearTimeout(this.copyResetTimer);
     });
   }
 
@@ -114,6 +119,8 @@ export class PatientLabRequestsLive {
       if (!isCurrent()) return;
 
       this.createdToken.set(result.request_token);
+      clearTimeout(this.copyResetTimer);
+      this.copiedToken.set(false);
       this.labControl.reset('');
 
       await this.data.load(this.data.laboratoryPage(), 1);
@@ -127,6 +134,19 @@ export class PatientLabRequestsLive {
       if (isCurrent()) {
         this.creating.set(false);
       }
+    }
+  }
+
+  async copyToken(): Promise<void> {
+    const token = this.createdToken();
+    if (!token) return;
+    try {
+      await navigator.clipboard?.writeText(token);
+      this.copiedToken.set(true);
+      clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = setTimeout(() => this.copiedToken.set(false), 2000);
+    } catch {
+      // Clipboard API unavailable in this browser context.
     }
   }
 

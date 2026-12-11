@@ -41,28 +41,45 @@ describe('AppShell', () => {
   it('shows role-based navigation and passes the active role to the header', () => {
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('.workspace-label')?.textContent).toContain('Patient workspace');
-    expect(element.querySelector('.role-chip')?.textContent).toContain('Patient');
-    const profileLink = element.querySelector('a[href="/workspace/patient/profile"]');
-
-    expect(profileLink?.textContent).toContain('My profile');
+    expect(element.querySelector('.workspace-label')).toBeNull();
+    expect(element.querySelector('.breadcrumb-home')?.textContent).toContain('Patient Workspace');
+    expect(element.querySelector('.breadcrumb-home')?.getAttribute('href')).toBe('/workspace');
+    expect(element.querySelector('.user-summary-trigger')?.textContent).toContain('Patient');
+    expect(
+      element.querySelector('.sidebar-bottom a[href="/workspace/patient/profile"]')?.textContent,
+    ).toContain('My profile');
     expect(
       element.querySelector('.sidebar a[href="/workspace/patient/notifications"]'),
     ).not.toBeNull();
-    expect(element.querySelector('.sidebar a[href="/workspace/patient/settings"]')).not.toBeNull();
     expect(
-      element.querySelector('.patient-notifications-link[href="/workspace/patient/notifications"]'),
-    ).not.toBeNull();
+      element.querySelector('.sidebar-bottom a[href="/workspace/patient/settings"]')?.textContent,
+    ).toContain('Settings');
+    expect(element.querySelector('button.patient-notifications-link')).not.toBeNull();
     expect(element.querySelector('a[href="/workspace/professional-verification"]')).not.toBeNull();
     expect(element.querySelector('nav[aria-label="Patient navigation"]')).not.toBeNull();
     expect(element.querySelector('nav a[href="/workspace/patient/medications"]')).not.toBeNull();
     expect(element.querySelector('nav a[href="/workspace/patient/history"]')).not.toBeNull();
     expect(element.querySelector('nav a[href="/workspace/fhir-exports"]')?.textContent).toContain(
-      'FHIR exports',
+      'Export health data (FHIR)',
     );
+    expect(
+      element.querySelector('a[href="/workspace/professional-verification"]')?.textContent,
+    ).toContain('Apply as Healthcare Professional');
     expect(
       element.querySelector('.sidebar a[href="/workspace/patient/medicine-schedule"]'),
     ).not.toBeNull();
+
+    const headings = Array.from(element.querySelectorAll('.nav-section-heading')).map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(headings).toEqual([
+      'Daily Care',
+      'Prescriptions',
+      'Health Records',
+      'Access & Requests',
+      'Advanced',
+    ]);
+    expect(element.querySelector('.nav-section-toggle')).toBeNull();
   });
 
   it.each(['Doctor', 'Pharmacist', 'Lab Staff'] as const)(
@@ -118,9 +135,11 @@ describe('AppShell', () => {
     expect(element.querySelector('.menu-button')?.getAttribute('aria-expanded')).toBe('true');
     expect(element.querySelector('.sidebar')?.classList).toContain('open');
 
-    const select = element.querySelector('#active-role') as HTMLSelectElement;
-    select.value = 'Doctor';
-    select.dispatchEvent(new Event('change'));
+    (element.querySelector('.user-summary-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (
+      element.querySelector('.switch-profile-item[data-profile="Doctor"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     await fixture.whenStable();
 

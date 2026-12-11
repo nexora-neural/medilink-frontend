@@ -2,18 +2,16 @@
   <app-workspace-sidebar
     [activeRole]="activeRole()"
     [navigation]="navigation()"
-    [roles]="roles()"
     [menuOpen]="menuOpen"
-    (roleChange)="selectRole($event)"
     (closeMenu)="closeMenu()"
-    (logout)="logout()"
-    [logoutFailed]="logoutFailed"
   />
 
   <div class="main-shell" [class.doctor-dashboard-main]="activeRole() === 'Doctor'">
     <app-workspace-header
       [activeRole]="activeRole()"
+      [roles]="roles()"
       [menuOpen]="menuOpen"
+      (roleChange)="selectRole($event)"
       (menuToggle)="toggleMenu()"
     />
 
