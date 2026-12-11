@@ -391,3 +391,149 @@ button.claim-status-refresh:hover:not(:disabled) {
   max-width: none;
   margin: 0;
 }
+
+/* Claim page visual and filter update */
+.claim-form {
+  border-color: #dcebf3;
+  box-shadow: 0 8px 24px rgb(30 78 105 / 6%);
+}
+
+.claim-form-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.claim-form-heading .material-symbols-outlined {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 0.65rem;
+  background: #eaf5fc;
+  color: #137fac;
+  font-size: 1.25rem;
+}
+
+.claim-form-notice {
+  padding: 0.8rem 1rem;
+  border: 1px solid #d8edf7;
+  border-radius: 0.6rem;
+  background: #eff8fc;
+  color: #375f75;
+  font-size: 0.9rem;
+}
+
+.claim-form-fields,
+.claim-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.claim-form-field {
+  min-width: 0;
+}
+
+.claim-status-description {
+  margin: 0.35rem 0 0;
+  color: #526b7c;
+  font-size: 0.85rem;
+}
+
+.claim-filters {
+  margin: 0 0 1.25rem;
+  padding: 1rem;
+  border: 1px solid #e1ebf1;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.claim-filters label {
+  margin-top: 0;
+}
+
+.claim-filters select {
+  margin-bottom: 0;
+}
+
+.pharmacist-share-list > .share {
+  box-shadow: 0 6px 20px rgb(30 78 105 / 5%);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.pharmacist-share-list > .share:hover {
+  border-color: #bddbe9;
+  box-shadow: 0 10px 26px rgb(30 78 105 / 10%);
+}
+
+.pharmacist-share-list .access-closed-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.access-closed-notice .material-symbols-outlined {
+  flex: 0 0 auto;
+  font-size: 1rem;
+}
+
+@media (max-width: 700px) {
+  .claim-form-fields,
+  .claim-filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pharmacist-share-list > .share {
+    transition: none;
+  }
+}
+
+/* Pharmacist claim empty state */
+.claim-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+
+.claim-empty-icon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  margin-bottom: 0.9rem;
+  border-radius: 50%;
+  background: #eaf5fc;
+  color: #137fac;
+}
+
+.claim-empty-icon .material-symbols-outlined {
+  font-size: 1.6rem;
+}
+
+.claim-empty-state h3 {
+  margin: 0;
+  color: #173750;
+}
+
+.claim-empty-state p {
+  max-width: 26rem;
+  margin: 0.55rem 0 0;
+  color: #526b7c;
+}
+
+.claim-empty-state button {
+  margin-top: 1.1rem;
+  border-color: #bdd9e8;
+  color: #176f99;
+}
+
+.claim-empty-state button:hover:not(:disabled) {
+  background: #edf6fb;
+}

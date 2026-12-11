@@ -65,9 +65,41 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
     prescription: SharedPrescription;
   } | null>(null);
   readonly canShare = canShare;
+  readonly verificationFilter = signal('all');
+  readonly shareStatusFilter = signal('all');
+
   readonly visibleShares = computed(() =>
-    this.data().shares.filter((s) => this.filter() === 'all' || this.status(s) === this.filter()),
+    this.data().shares.filter((share) => {
+      if (this.audience === 'Patient') {
+        return this.filter() === 'all' || this.status(share) === this.filter();
+      }
+
+      const verification = share.identity?.verification?.trim().toLowerCase() || '';
+      const matchesVerification =
+        this.verificationFilter() === 'all' ||
+        (this.verificationFilter() === 'unknown'
+          ? !verification
+          : verification === this.verificationFilter());
+
+      const matchesShareStatus =
+        this.shareStatusFilter() === 'all' || this.status(share) === this.shareStatusFilter();
+
+      return matchesVerification && matchesShareStatus;
+    }),
   );
+
+  setClaimFilter(kind: 'verification' | 'share', event: Event): void {
+    const selected = this.value(event);
+
+    if (kind === 'verification') {
+      this.verificationFilter.set(selected);
+    } else {
+      this.shareStatusFilter.set(selected);
+    }
+
+    this.requestedClaimPage.set(1);
+    this.displayedPrescription.set(null);
+  }
   readonly claimPageSize = 10;
   readonly requestedClaimPage = signal(1);
 
@@ -156,6 +188,8 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
     return (event.target as HTMLInputElement).checked;
   }
   private reset(): void {
+    this.verificationFilter.set('all');
+    this.shareStatusFilter.set('all');
     this.requestedClaimPage.set(1);
     this.epoch++;
     this.accessCheck = null;
