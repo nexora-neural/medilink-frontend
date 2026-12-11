@@ -1,14 +1,21 @@
 <section class="support-page" aria-labelledby="page-title">
   <header class="page-header">
     <span class="eyebrow">Administration</span>
+
     <h1 id="page-title">Account support</h1>
+
     <p>Find an account and manage its account status.</p>
   </header>
 
   <p class="demo-notice">
-    Account status changes are saved to the backend. Enter a reason and confirm each change.
+    Account status changes are saved to the backend.
+    Enter a reason and confirm each change.
   </p>
-  <form class="search-panel" (submit)="$event.preventDefault(); search()">
+
+  <form
+    class="search-panel"
+    (submit)="$event.preventDefault(); search()"
+  >
     <label for="account-search">Search accounts</label>
 
     <div class="search-row">
@@ -16,33 +23,48 @@
         id="account-search"
         type="search"
         [formControl]="searchControl"
-        placeholder="Enter a name, email or account ID"
+        placeholder="Search by name, email or account ID"
         maxlength="100"
-        [attr.aria-invalid]="searchControl.invalid && searchControl.touched"
+        [readOnly]="saving() || pendingAccount() !== null"
+        [attr.aria-invalid]="
+          searchControl.invalid && searchControl.touched
+        "
         aria-describedby="search-help"
       />
 
       <button
         class="primary-button"
         type="submit"
-        [disabled]="loading() || saving() || pendingAccount() !== null"
+        [disabled]="
+          loading() ||
+          saving() ||
+          pendingAccount() !== null ||
+          searchControl.invalid ||
+          (inputQuery().length > 0 &&
+            inputQuery().length < 3)
+        "
       >
         Search
       </button>
     </div>
 
     <p id="search-help" class="help-text">
-      Search shows account details only. Medical records are not included.
+      Search shows account details only.
+      Medical records are not included.
     </p>
 
     @if (searchControl.invalid && searchControl.touched) {
-      <p class="error-text" role="alert">Use no more than 100 characters.</p>
+      <p class="error-text" role="alert">
+        Use no more than 100 characters.
+      </p>
     }
   </form>
 
   <div aria-live="polite" aria-atomic="true">
     @if (message()) {
-      <p class="success-message">{{ message() }}</p>
+      <p class="success-message">
+        {{ message() }}
+      </p>
     }
   </div>
 
@@ -52,39 +74,58 @@
       aria-labelledby="confirmation-title"
       cdkTrapFocus
       [cdkTrapFocusAutoCapture]="true"
-      (keydown.escape)="cancelChange(); $event.stopPropagation()"
+      (keydown.escape)="
+        cancelChange();
+        $event.stopPropagation()
+      "
     >
       <h2 id="confirmation-title">
-        {{ account.status === 'active' ? 'Suspend' : 'Reactivate' }}
+        {{ account.status === 'active'
+        ? 'Suspend'
+        : 'Reactivate' }}
         this account?
       </h2>
 
       <p>
         You are changing the account status for
-        <strong>{{ account.name }}</strong
-        >. This change will be saved.
+        <strong>{{ account.name }}</strong>.
+        This change will be saved.
       </p>
 
-      <label for="action-reason">Reason for action *</label>
+      <label for="action-reason">
+        Reason for action *
+      </label>
+
       <textarea
         id="action-reason"
         [formControl]="reasonControl"
         rows="3"
         maxlength="1000"
         [readOnly]="saving()"
-        [attr.aria-invalid]="reasonControl.invalid && reasonControl.touched"
+        [attr.aria-invalid]="
+          reasonControl.invalid && reasonControl.touched
+        "
         [attr.aria-describedby]="
-          reasonControl.invalid && reasonControl.touched ? 'action-reason-error' : null
+          reasonControl.invalid && reasonControl.touched
+            ? 'action-reason-error'
+            : null
         "
       ></textarea>
+
       @if (reasonControl.invalid && reasonControl.touched) {
-        <p id="action-reason-error" class="error-text" role="alert">
+        <p
+          id="action-reason-error"
+          class="error-text"
+          role="alert"
+        >
           Enter a reason for this action.
         </p>
       }
 
       @if (actionError()) {
-        <p class="error-text" role="alert">{{ actionError() }}</p>
+        <p class="error-text" role="alert">
+          {{ actionError() }}
+        </p>
       }
 
       <div class="confirmation-actions">
@@ -109,8 +150,13 @@
       </div>
     </section>
   }
+
   @if (loading()) {
-    <app-ui-state kind="loading" title="Searching accounts" description="Please wait." />
+    <app-ui-state
+      kind="loading"
+      title="Searching accounts"
+      description="Please wait."
+    />
   }
 
   @if (searchError()) {
@@ -123,76 +169,134 @@
     />
   }
 
-  <section class="results" aria-labelledby="results-title" [hidden]="loading() || !!searchError()">
+  <section
+    class="results"
+    aria-labelledby="results-title"
+    [hidden]="loading() || !!searchError()"
+  >
     <div class="results-header">
       <h2 id="results-title">Accounts</h2>
-      <span> {{ filteredAccounts().length }} shown / {{ totalAccounts() }} matching accounts </span>
+
+      <span>
+        {{ filteredAccounts().length }} shown /
+        {{ totalAccounts() }} matching accounts
+      </span>
     </div>
-
-    @if (searched()) {
-      <nav class="confirmation-actions" aria-label="Account search pages">
-        <button
-          type="button"
-          class="secondary-button"
-          [disabled]="loading() || saving() || pendingAccount() !== null || currentPage() <= 1"
-          (click)="search(currentPage() - 1)"
-        >
-          Previous
-        </button>
-
-        <span aria-live="polite">Page {{ currentPage() }}</span>
-
-        <button
-          type="button"
-          class="secondary-button"
-          [disabled]="
-            loading() ||
-            saving() ||
-            pendingAccount() !== null ||
-            currentPage() * pageSize >= totalAccounts()
-          "
-          (click)="search(currentPage() + 1)"
-        >
-          Next
-        </button>
-      </nav>
-    }
 
     @for (account of filteredAccounts(); track account.id) {
       <article class="account-card">
         <div class="account-details">
           <h3>{{ account.name }}</h3>
+
           <p>{{ account.email }}</p>
-          <p class="account-meta">{{ account.id }} · {{ account.role }}</p>
+
+          <p class="account-meta">
+            {{ account.id }} · {{ account.role }}
+          </p>
         </div>
 
-        <span class="status" [class.suspended]="account.status === 'suspended'">
+        <span
+          class="status"
+          [class.suspended]="account.status === 'suspended'"
+          [class.active]="account.status === 'active'"
+        >
           {{ account.status }}
         </span>
 
         @if (statusAction(account.status) !== null) {
           <button
-            class="secondary-button"
+            class="account-action"
             type="button"
-            [disabled]="loading() || saving() || pendingAccount() !== null"
+            [disabled]="
+              loading() ||
+              saving() ||
+              pendingAccount() !== null
+            "
             [attr.aria-label]="
-              (account.status === 'active' ? 'Suspend ' : 'Reactivate ') + account.name
+              (account.status === 'active'
+                ? 'Suspend '
+                : 'Reactivate ') + account.name
             "
             (click)="requestChange(account)"
           >
-            {{ account.status === 'active' ? 'Suspend' : 'Reactivate' }}
+            {{ account.status === 'active'
+            ? 'Suspend'
+            : 'Reactivate' }}
           </button>
         } @else {
-          <span class="help-text">
-            No suspend/reactivate action is available for this status.
-          </span>
-        }
+    <button
+      class="secondary-button unavailable-action"
+      type="button"
+      disabled
+      [attr.aria-label]="'Suspend unavailable for ' + account.name"
+    >
+      Suspend
+    </button>
+  }
       </article>
     } @empty {
       <div class="empty-state" role="status">
-        <h3>No accounts found</h3>
-        <p>Try another name, email or account ID.</p>
+        @if (searched()) {
+          <h3>No accounts found</h3>
+
+          <p>
+            Try another name, email or account ID.
+          </p>
+        } @else {
+          <h3>Search accounts</h3>
+
+          <p>
+            Find an account by name, email or account ID.
+          </p>
+        }
       </div>
     }
   </section>
+
+  @if (
+    searched() &&
+    !loading() &&
+    !searchError() &&
+    totalAccounts() > 0
+    ) {
+    <nav
+      class="pagination"
+      aria-label="Account search pages"
+    >
+      <button
+        class="pagination-button previous-button"
+        type="button"
+        [disabled]="
+          loading() ||
+          saving() ||
+          pendingAccount() !== null ||
+          currentPage() <= 1
+        "
+        (click)="search(currentPage() - 1)"
+      >
+        <span aria-hidden="true">‹</span>
+        Previous
+      </button>
+
+      <span class="pagination-info" aria-live="polite">
+        Page {{ currentPage() }} ·
+        {{ totalAccounts() }} items
+      </span>
+
+      <button
+        class="pagination-button next-button"
+        type="button"
+        [disabled]="
+          loading() ||
+          saving() ||
+          pendingAccount() !== null ||
+          currentPage() * pageSize >= totalAccounts()
+        "
+        (click)="search(currentPage() + 1)"
+      >
+        Next
+        <span aria-hidden="true">›</span>
+      </button>
+    </nav>
+  }
 </section>

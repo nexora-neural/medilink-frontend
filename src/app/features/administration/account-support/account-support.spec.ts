@@ -326,4 +326,111 @@ describe('AccountSupport API integration', () => {
     expect(component.saving()).toBe(false);
     expect(api.updateStatus).toHaveBeenCalledOnce();
   });
+
+  it('does not automatically search before three characters', async () => {
+    component.searchControl.setValue('Sa');
+
+    await new Promise((resolve) => setTimeout(resolve, 350));
+
+    expect(api.searchUsers).not.toHaveBeenCalled();
+  });
+
+  it('automatically searches after three characters', async () => {
+    component.searchControl.setValue('Sam');
+
+    await vi.waitFor(() => {
+      expect(api.searchUsers).toHaveBeenCalledWith('Sam', 1);
+
+      expect(component.accounts()).toHaveLength(1);
+    });
+  });
+
+  it('automatically updates results when the query changes', async () => {
+    component.searchControl.setValue('Sam');
+
+    await vi.waitFor(() => {
+      expect(api.searchUsers).toHaveBeenCalledWith('Sam', 1);
+    });
+
+    component.searchControl.setValue('Sample');
+
+    await vi.waitFor(() => {
+      expect(api.searchUsers).toHaveBeenLastCalledWith('Sample', 1);
+    });
+  });
+
+  it('automatically searches by email', async () => {
+    component.searchControl.setValue('patient@example.com');
+
+    await vi.waitFor(() => {
+      expect(api.searchUsers).toHaveBeenCalledWith('patient@example.com', 1);
+    });
+  });
+
+  it('automatically searches by account ID', async () => {
+    component.searchControl.setValue('test-user-001');
+
+    await vi.waitFor(() => {
+      expect(api.searchUsers).toHaveBeenCalledWith('test-user-001', 1);
+    });
+  });
+
+  it('clears search results when the input is cleared', async () => {
+    component.searchControl.setValue('Sample');
+
+    await component.search();
+
+    expect(component.accounts()).toHaveLength(1);
+
+    component.searchControl.setValue('');
+
+    expect(component.accounts()).toEqual([]);
+    expect(component.totalAccounts()).toBe(0);
+    expect(component.currentPage()).toBe(1);
+    expect(component.searched()).toBe(false);
+  });
+
+  it('clears results when the query becomes shorter than three characters', async () => {
+    component.searchControl.setValue('Sample');
+
+    await component.search();
+
+    component.searchControl.setValue('Sa');
+
+    expect(component.accounts()).toEqual([]);
+    expect(component.totalAccounts()).toBe(0);
+    expect(component.searchError()).toBe('');
+  });
+
+  it('ignores outdated search responses', async () => {
+    let finish!: (value: Awaited<ReturnType<AccountSupportApiService['searchUsers']>>) => void;
+
+    api.searchUsers.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+
+    component.searchControl.setValue('Old');
+
+    const oldSearch = component.search();
+
+    component.searchControl.setValue('Sample');
+
+    await component.search();
+
+    finish({
+      items: [],
+      page: 1,
+      page_size: 20,
+      total: 0,
+    });
+
+    await oldSearch;
+
+    expect(component.accounts()).toHaveLength(1);
+    expect(component.totalAccounts()).toBe(1);
+    expect(component.query()).toBe('Sample');
+  });
 });
