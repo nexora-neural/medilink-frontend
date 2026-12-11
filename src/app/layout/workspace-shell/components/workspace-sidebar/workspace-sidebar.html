@@ -98,10 +98,12 @@
     @if (logoutFailed) {
       <p class="logout-error" role="alert">Unable to sign out. Please try again.</p>
     }
-    <button class="sign-out-button" type="button" aria-label="Sign out" (click)="logout.emit()">
-      <span class="material-symbols-outlined" aria-hidden="true">logout</span>
-      <span>Sign out</span>
-    </button>
+    @if (activeRole !== 'Lab Staff') {
+      <button class="sign-out-button" type="button" aria-label="Sign out" (click)="logout.emit()">
+        <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+        <span>Sign out</span>
+      </button>
+    }
   </div>
 </aside>
 
