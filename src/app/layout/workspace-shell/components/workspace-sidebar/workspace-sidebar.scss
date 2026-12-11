@@ -128,6 +128,38 @@
   font-size: 1.25rem;
 }
 
+.sidebar-bottom {
+  display: grid;
+  flex-shrink: 0;
+  gap: 0.25rem;
+  padding: 0.65rem 0.95rem 0.85rem;
+  background: #fff;
+  border-top: 1px solid #edf2f6;
+}
+
+.sidebar-bottom a {
+  display: flex;
+  min-height: 2.4rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.7rem;
+  color: #6d8192;
+  border-radius: 0.5rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sidebar-bottom a:hover,
+.sidebar-bottom a.active {
+  color: #137fac;
+  background: #eaf5fc;
+}
+
+.sidebar-bottom .material-symbols-outlined {
+  font-size: 1.25rem;
+}
+
 .sidebar-scrim {
   display: none;
 }

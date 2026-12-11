@@ -75,6 +75,27 @@
     }
   </nav>
   </div>
+
+  @if (activeRole === 'Patient') {
+    <div class="sidebar-bottom" aria-label="Account links">
+      <a
+        routerLink="/workspace/patient/profile"
+        routerLinkActive="active"
+        (click)="closeMenu.emit()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">person</span>
+        <span>My profile</span>
+      </a>
+      <a
+        routerLink="/workspace/patient/settings"
+        routerLinkActive="active"
+        (click)="closeMenu.emit()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+        <span>Settings</span>
+      </a>
+    </div>
+  }
 </aside>
 
 @if (menuOpen) {
