@@ -39,6 +39,18 @@ describe('ConsultationWorkspace', () => {
           initialSection: 'patient-records',
           patientName: 'Queue Patient',
           consultationId: 'active-consultation',
+          history: [
+            {
+              id: 'active-consultation',
+              patient_user_id: 'queue-patient',
+              doctor_user_id: 'doctor-id',
+              organization_id: null,
+              grant_id: 'grant-id',
+              started_at: '2026-12-10T09:00:00Z',
+              ended_at: null,
+              summary: null,
+            },
+          ],
           hasMeasurementAccess: true,
           hasPrescriptionAccess: true,
         },
@@ -62,6 +74,7 @@ describe('ConsultationWorkspace', () => {
       'Prescriptions',
       'Measurement trends',
       'Vaccinations',
+      'Consultation history',
     ]);
     const content = document.querySelector<HTMLElement>('.consultation-content')!;
     content.scrollTop = 120;
@@ -76,6 +89,12 @@ describe('ConsultationWorkspace', () => {
     );
     select('Prescriptions');
     await vi.waitFor(() => expect(listPrescriptions).toHaveBeenCalledWith('queue-patient', 1, 20));
+    select('Consultation history');
+    await vi.waitFor(() => {
+      const history = document.querySelector('[role="dialog"] .workspace-history');
+      expect(history?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-10T09:00:00Z');
+      expect(history?.textContent).toContain('Active');
+    });
     expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
     ref.close();
   });

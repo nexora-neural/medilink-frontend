@@ -347,3 +347,60 @@ nav[aria-label='Record correction actions'] {
   gap: 12px;
   margin-bottom: 12px;
 }
+
+.records-page-embedded {
+  max-width: none;
+  padding: 0;
+
+  .page-heading {
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    margin: 0 0 4px;
+    color: #173750;
+    font-size: 1.125rem;
+  }
+
+  .subtitle,
+  > .help-text {
+    font-size: 0.85rem;
+  }
+
+  .panel {
+    margin-bottom: 12px;
+    padding: clamp(12px, 3vw, 20px);
+    border-color: #dce9f2;
+    border-radius: 12px;
+  }
+
+  .allergy-panel,
+  .entry-card {
+    background: #f5f9fc;
+    border-color: #dce9f2;
+  }
+
+  .allergy-panel {
+    h2 {
+      margin-bottom: 6px;
+    }
+
+    p {
+      margin: 0;
+      color: #36586f;
+    }
+  }
+
+  .section-heading h2 {
+    margin: 0;
+  }
+
+  .section-heading > span,
+  .entry-kind {
+    color: #36586f;
+  }
+
+  .correction-actions a {
+    color: #176a9a;
+  }
+}

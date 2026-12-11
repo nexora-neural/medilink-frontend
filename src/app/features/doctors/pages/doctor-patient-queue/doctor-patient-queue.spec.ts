@@ -51,6 +51,8 @@ describe('DoctorPatientQueue', () => {
     f.detectChanges();
     expect(api.list).toHaveBeenCalledOnce();
     expect(f.nativeElement.textContent).toContain('Synthetic Patient');
+    expect(f.nativeElement.querySelector('.patient-details').textContent).not.toContain('p1');
+    expect(f.nativeElement.querySelector('.consultation-history')).toBeNull();
     expect(f.nativeElement.textContent).toContain('Granted');
     expect(f.nativeElement.textContent).not.toContain('View prescriptions');
     expect(f.nativeElement.textContent).not.toContain('View measurement trends');
@@ -152,9 +154,12 @@ describe('DoctorPatientQueue', () => {
     f.detectChanges();
     expect(f.componentInstance.patients()).toHaveLength(1);
     expect(f.nativeElement.querySelectorAll('article.patient-item')).toHaveLength(1);
-    expect(f.componentInstance.patients()[0].consultationContext).toBe(
-      'Laboratory reports, Prescriptions, Measurements and vaccinations, Medical history and allergies',
-    );
+    expect(f.componentInstance.patients()[0].sharedRecordLabels).toEqual([
+      'Laboratory reports',
+      'Prescriptions',
+      'Measurements and vaccinations',
+      'Medical history and allergies',
+    ]);
     expect(f.nativeElement.querySelector('.patient-actions a')).toBeNull();
     await f.componentInstance.startConsultation('p1');
     expect(api.start).toHaveBeenCalledWith('consult-grant');
@@ -227,6 +232,14 @@ describe('DoctorPatientQueue', () => {
     f.nativeElement.querySelector('.confirmation-actions .primary-button').click();
     await vi.waitFor(() => expect(f.componentInstance.patients()[0].status).toBe('completed'));
     expect(api.end).toHaveBeenCalledWith('c1');
+    f.componentInstance.updateFilter('completed');
+    f.detectChanges();
+    f.nativeElement.querySelector('.patient-actions button').click();
+    expect(dialog.open.mock.lastCall?.[1].data).toMatchObject({
+      consultationId: null,
+      initialSection: 'history',
+      history: [{ id: 'c1', ended_at: '2099-01-01' }],
+    });
     expect(f.componentInstance.patients()[0].status).toBe('completed');
   });
   it('reconstructs an active consultation after reload from the server history', async () => {

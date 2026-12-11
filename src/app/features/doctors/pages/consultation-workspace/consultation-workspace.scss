@@ -87,3 +87,76 @@ button {
     outline-offset: 2px;
   }
 }
+
+.history-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  span {
+    color: #48677e;
+    font-size: 0.85rem;
+  }
+}
+
+.workspace-history {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid #dce9f2;
+    border-radius: 12px;
+    background: #f5f9fc;
+  }
+}
+
+.history-marker {
+  padding: 6px;
+  border-radius: 8px;
+  background: #e3f3fb;
+  color: #176a9a;
+  font-size: 1.125rem;
+}
+
+.history-times {
+  display: grid;
+  flex: 1 1 14rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  color: #36586f;
+  font-size: 0.85rem;
+}
+
+.history-status {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #eaf4fc;
+  color: #176a9a;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.history-completed {
+  background: #eaf7ef;
+  color: #167447;
+}
+
+.history-empty {
+  margin: 12px 0 0;
+  color: #48677e;
+}

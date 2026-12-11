@@ -231,14 +231,13 @@
 
 .patient-item {
   min-width: 0;
-  padding: 1rem;
-  border: 1px solid #e8eff4;
-  border-radius: 0.75rem;
-  background: #f6f9fc;
-  transition: border-color 0.2s ease;
+  padding: clamp(0.8rem, 2vw, 1.25rem);
+  border: 1px solid #dce9f2;
+  border-radius: 1rem;
+  background: #fff;
 
-  &:hover {
-    border-color: #c8e1ee;
+  &:has(.status-consultation) {
+    border-color: #9ccfe5;
   }
 }
 
@@ -255,7 +254,7 @@
   height: 42px;
   place-items: center;
   border-radius: 50%;
-  background: #eaf4f9;
+  background: #e3f3fb;
   color: #137fac;
   font-size: 1rem;
   font-weight: 700;
@@ -267,22 +266,10 @@
 
   h3 {
     overflow-wrap: anywhere;
-    margin: 0 0 0.25rem;
+    margin: 0;
     color: #173750;
-    font-size: 0.9rem;
-    font-weight: 650;
-  }
-
-  p {
-    margin: 0 0 0.2rem;
-    overflow-wrap: anywhere;
-    color: #607b8e;
-    font-size: 0.77rem;
-  }
-
-  > span {
-    color: #526f82;
-    font-size: 0.7rem;
+    font-size: 1rem;
+    font-weight: 700;
   }
 }
 
@@ -320,8 +307,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.85rem;
   margin-top: 1rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid #edf1f4;
+  padding: 0.75rem;
+  border-radius: 0.65rem;
+  background: #f5f9fc;
 }
 
 .information-item {
@@ -337,12 +325,6 @@
   font-size: 0.72rem;
 }
 
-.information-item strong {
-  color: #526f82;
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
 .permission-active {
   background: #eaf7ef;
   color: #167447;
@@ -353,107 +335,33 @@
   color: #a15c18;
 }
 
-/* Consultation context */
 .consultation-context {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
   margin-top: 0.9rem;
-  color: #607b8e;
-  font-size: 0.77rem;
 
-  .material-symbols-outlined {
-    font-size: 1rem;
-  }
-}
-
-.consultation-history {
-  margin-top: 0.85rem;
-  border: 1px solid #d8e6ee;
-  border-radius: 0.625rem;
-  background: #f5f9fb;
-
-  summary {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 42px;
-    padding: 0.5rem 0.7rem;
-    border-radius: 0.625rem;
-    color: #28647f;
+  h4,
+  p {
+    margin: 0 0 0.45rem;
+    color: #36586f;
     font-size: 0.8rem;
-    font-weight: 600;
-    list-style: none;
-    cursor: pointer;
-
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    &:hover {
-      background: #eaf4f9;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #137fac;
-      outline-offset: 2px;
-    }
-  }
-
-  &[open] .history-chevron {
-    transform: rotate(180deg);
   }
 }
 
-.history-title {
-  flex: 1;
-}
-
-.history-icon,
-.history-chevron {
-  font-size: 1.125rem;
-}
-
-.history-count {
-  padding: 0.12rem 0.45rem;
-  border-radius: 999px;
-  background: #e2f0f7;
-}
-
-.history-list {
-  display: grid;
-  gap: 0.4rem;
+.record-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   margin: 0;
-  padding: 0 0.45rem 0.45rem;
+  padding: 0;
   list-style: none;
 
   li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.55rem 0.65rem;
-    border: 1px solid #e3edf3;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid #dceaf2;
     border-radius: 0.5rem;
-    background: #fff;
-  }
-}
-
-.history-dates {
-  display: grid;
-  gap: 0.2rem;
-  color: #48677e;
-  font-size: 0.75rem;
-
-  span {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
-  }
-
-  strong {
-    color: #172b43;
+    background: #f1f8fc;
+    color: #36586f;
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
   }
 }
 

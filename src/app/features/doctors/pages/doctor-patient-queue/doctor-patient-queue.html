@@ -93,7 +93,6 @@
 
                 <div class="patient-details">
                   <h3>{{ patient.name }}</h3>
-                  <p>Patient ID: {{ patient.referenceNumber }}</p>
                 </div>
 
                 <span
@@ -139,57 +138,17 @@
               </div>
 
               <div class="consultation-context">
-                <span class="material-symbols-outlined" aria-hidden="true">description</span>
-                <span
-                  ><strong>Shared records:</strong>
-                  {{ patient.consultationContext || 'None listed' }}</span
-                >
-              </div>
-              @if (consultationHistory()[patient.id]; as history) {
-                @if (history.length) {
-                  <details class="consultation-history">
-                    <summary>
-                      <span class="history-icon material-symbols-outlined" aria-hidden="true"
-                        >history</span
-                      >
-                      <span class="history-title">Consultation history</span>
-                      <span class="history-count">{{ history.length }}</span>
-                      <span class="history-chevron material-symbols-outlined" aria-hidden="true">
-                        expand_more
-                      </span>
-                    </summary>
-                    <ul class="history-list">
-                      @for (item of history; track item.id) {
-                        <li>
-                          <div class="history-dates">
-                            <span>
-                              <strong>Started</strong>
-                              <time [attr.datetime]="item.started_at">{{
-                                item.started_at | date: 'medium'
-                              }}</time>
-                            </span>
-                            @if (item.ended_at; as endedAt) {
-                              <span>
-                                <strong>Ended</strong>
-                                <time [attr.datetime]="endedAt">{{
-                                  endedAt | date: 'medium'
-                                }}</time>
-                              </span>
-                            }
-                          </div>
-                          <span
-                            class="status-badge"
-                            [class.status-consultation]="!item.ended_at"
-                            [class.status-completed]="item.ended_at"
-                          >
-                            {{ item.ended_at ? 'Completed' : 'Active' }}
-                          </span>
-                        </li>
-                      }
-                    </ul>
-                  </details>
+                <h4>Shared records</h4>
+                @if (patient.sharedRecordLabels.length) {
+                  <ul class="record-tags">
+                    @for (label of patient.sharedRecordLabels; track $index) {
+                      <li>{{ label }}</li>
+                    }
+                  </ul>
+                } @else {
+                  <p>None listed</p>
                 }
-              }
+              </div>
 
               @if (patient.status === 'unknown') {
                 <div role="alert">
@@ -212,6 +171,19 @@
               }
 
               <div class="patient-actions">
+                @if (
+                  (patient.status === 'completed' || patient.status === 'waiting') &&
+                  consultationHistory()[patient.id]?.length
+                ) {
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    (click)="openConsultation(patient.id, 'history')"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">history</span> View
+                    history
+                  </button>
+                }
                 @if (patient.status === 'waiting') {
                   <button
                     type="button"

@@ -1,5 +1,4 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import {
   ConsultationWorkspace,
@@ -46,7 +45,7 @@ interface QueuePatient {
   hasPrescriptionAccess: boolean;
   hasMeasurementAccess: boolean;
   consultationPermission: ConsultationPermission;
-  consultationContext: string;
+  sharedRecordLabels: string[];
   status: QueueStatus;
   grantId: string;
   grantIds: string[];
@@ -55,7 +54,7 @@ interface QueuePatient {
 @Component({
   selector: 'app-doctor-patient-queue',
   standalone: true,
-  imports: [DatePipe, MatDialogModule, RouterLink],
+  imports: [MatDialogModule, RouterLink],
   templateUrl: './doctor-patient-queue.html',
   styleUrl: './doctor-patient-queue.scss',
 })
@@ -132,7 +131,7 @@ export class DoctorPatientQueue {
             // The server remains authoritative for expiry and revocation decisions.
             readAccess: 'active',
             consultationPermission: 'not-granted',
-            consultationContext: '',
+            sharedRecordLabels: [],
             status: 'unknown',
             grantId: x.grant_id,
             grantIds: [],
@@ -152,9 +151,9 @@ export class DoctorPatientQueue {
         ...patient,
         hasPrescriptionAccess: categories.has('prescriptions'),
         hasMeasurementAccess: categories.has('measurements_vaccinations'),
-        consultationContext: [...categories]
-          .map((category) => recordCategoryLabels[category] ?? category.replaceAll('_', ' '))
-          .join(', '),
+        sharedRecordLabels: [...categories].map(
+          (category) => recordCategoryLabels[category] ?? category.replaceAll('_', ' '),
+        ),
       }));
       this.patients.set(active);
       this.consultationHistory.set({});
@@ -240,12 +239,19 @@ export class DoctorPatientQueue {
   ): void {
     this.confirmingEnd.set(null);
     const patient = this.patients().find((entry) => entry.id === patientId);
-    if (!patient?.consultationId || patient.status !== 'in-consultation') return;
+    if (!patient) return;
+    const history = this.consultationHistory()[patientId] ?? [];
+    if (initialSection === 'history') {
+      if (history.length === 0) return;
+    } else if (!patient.consultationId || patient.status !== 'in-consultation') {
+      return;
+    }
     this.dialog.open<ConsultationWorkspace, ConsultationWorkspaceData>(ConsultationWorkspace, {
       data: {
         patientId,
         patientName: patient.name,
         initialSection,
+        history,
         consultationId: patient.consultationId,
         hasMeasurementAccess: patient.hasMeasurementAccess,
         hasPrescriptionAccess: patient.hasPrescriptionAccess,

@@ -1,4 +1,4 @@
-import { NgComponentOutlet } from '@angular/common';
+import { DatePipe, NgComponentOutlet } from '@angular/common';
 import { Component, Injector, Type, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -10,47 +10,71 @@ import { MeasurementTrends } from '../../../measurements/pages/measurement-trend
 import { PrescriptionLiveList } from '../../../prescriptions/pages/prescription-list/prescription-live-list';
 import { DoctorVaccinationEntry } from '../../../vaccinations/pages/doctor-vaccination-entry/doctor-vaccination-entry';
 
+import type { Consultation } from '../doctor-patient-queue/doctor-patient-queue-api.service';
+
 export interface ConsultationWorkspaceData {
   patientId: string;
-  initialSection?: 'patient-records' | 'vaccinations';
+  initialSection?: 'patient-records' | 'vaccinations' | 'history';
   patientName: string;
-  consultationId: string;
+  consultationId: string | null;
+  history: readonly Consultation[];
   hasMeasurementAccess: boolean;
   hasPrescriptionAccess: boolean;
 }
 
+interface WorkspaceSection {
+  id: NonNullable<ConsultationWorkspaceData['initialSection']> | 'prescriptions' | 'measurements';
+  label: string;
+  view: Type<unknown> | null;
+  available: boolean;
+  inputs?: Record<string, unknown>;
+}
+
 @Component({
   selector: 'app-consultation-workspace',
-  imports: [NgComponentOutlet],
+  imports: [DatePipe, NgComponentOutlet],
   templateUrl: './consultation-workspace.html',
   styleUrl: './consultation-workspace.scss',
 })
 export class ConsultationWorkspace {
   readonly data = inject<ConsultationWorkspaceData>(MAT_DIALOG_DATA);
   readonly dialog = inject(MatDialogRef<ConsultationWorkspace>);
-  readonly vaccinationSection = {
-    label: 'Vaccinations',
-    view: DoctorVaccinationEntry,
-    available: true,
-  };
-  readonly sections: { label: string; view: Type<unknown> }[] = [
-    { label: 'Patient records', view: DoctorPatientRecords, available: true },
-    {
-      label: 'Prescriptions',
-      view: PrescriptionLiveList,
-      available: this.data.hasPrescriptionAccess,
-    },
-    {
-      label: 'Measurement trends',
-      view: MeasurementTrends,
-      available: this.data.hasMeasurementAccess,
-    },
-    this.vaccinationSection,
-  ].filter((section) => section.available);
-  readonly selected = signal<(typeof this.sections)[number]>(
-    this.data.initialSection === 'patient-records' ? this.sections[0] : this.vaccinationSection,
+  readonly sections: WorkspaceSection[] = (
+    [
+      {
+        id: 'patient-records',
+        label: 'Patient records',
+        view: DoctorPatientRecords,
+        available: !!this.data.consultationId,
+        inputs: { embedded: true },
+      },
+      {
+        id: 'prescriptions',
+        label: 'Prescriptions',
+        view: PrescriptionLiveList,
+        available: !!this.data.consultationId && this.data.hasPrescriptionAccess,
+      },
+      {
+        id: 'measurements',
+        label: 'Measurement trends',
+        view: MeasurementTrends,
+        available: !!this.data.consultationId && this.data.hasMeasurementAccess,
+      },
+      {
+        id: 'vaccinations',
+        label: 'Vaccinations',
+        view: DoctorVaccinationEntry,
+        available: !!this.data.consultationId,
+        inputs: { embedded: true },
+      },
+      { id: 'history', label: 'Consultation history', view: null, available: true },
+    ] satisfies WorkspaceSection[]
+  ).filter((section) => section.available);
+
+  readonly selected = signal(
+    this.sections.find((section) => section.id === (this.data.initialSection ?? 'vaccinations')) ??
+      this.sections[0],
   );
-  readonly embeddedInputs = { embedded: true };
 
   readonly patientContext = Injector.create({
     parent: inject(Injector),
@@ -61,7 +85,7 @@ export class ConsultationWorkspace {
           const paramMap = convertToParamMap({ id: this.data.patientId });
           const queryParamMap = convertToParamMap({
             patientId: this.data.patientId,
-            consultationId: this.data.consultationId,
+            consultationId: this.data.consultationId ?? '',
           });
           return {
             paramMap: of(paramMap),

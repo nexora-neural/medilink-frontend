@@ -1,8 +1,14 @@
 @let view = state();
-<section class="records-page" aria-labelledby="doctor-records-title">
+<section
+  class="records-page"
+  [class.records-page-embedded]="embedded()"
+  aria-labelledby="doctor-records-title"
+>
   <header class="page-heading">
     <div>
-      <h1 id="doctor-records-title">Patient clinical records</h1>
+      <h1 id="doctor-records-title">
+        {{ embedded() ? 'Patient records' : 'Patient clinical records' }}
+      </h1>
       <p class="subtitle">Review conditions, allergies, diagnoses and clinical notes.</p>
     </div>
   </header>
@@ -40,7 +46,7 @@
       (action)="refresh()"
     />
   } @else if (view.kind === 'ready') {
-    <section class="panel">
+    <section class="panel" [class.allergy-panel]="embedded()">
       <h2>Allergy status</h2>
       @if (view.allergy === 'allergies-recorded') {
         <p>Allergies recorded. Review the individual entries and their recorded sources.</p>
@@ -119,8 +125,8 @@
                     <dt>Recorded at</dt>
                     <dd>
                       <time [attr.datetime]="entry.recordedAt">{{
-                          entry.recordedAt | date: 'medium'
-                        }}</time>
+                        entry.recordedAt | date: 'medium'
+                      }}</time>
                     </dd>
                   </div>
                 </dl>
@@ -142,14 +148,14 @@
           >
             Previous</button
           ><span>Page {{ view.history.page }}</span
-        ><button
-          type="button"
-          class="secondary-button"
-          [disabled]="view.history.page * view.history.pageSize >= view.history.total"
-          (click)="changePage(view.history.page + 1)"
-        >
-          Next
-        </button>
+          ><button
+            type="button"
+            class="secondary-button"
+            [disabled]="view.history.page * view.history.pageSize >= view.history.total"
+            (click)="changePage(view.history.page + 1)"
+          >
+            Next
+          </button>
         </nav>
       }
     </section>
