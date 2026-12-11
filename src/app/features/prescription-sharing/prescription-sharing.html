@@ -1,17 +1,13 @@
 <section class="sharing">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">PRESCRIPTION ACCESS</p>
-      <h1>{{ audience === 'Patient' ? 'Share a prescription' : 'Claim a prescription' }}</h1>
-      <p class="subtitle">
-        {{
-          audience === 'Patient'
-            ? 'Choose who can access one prescription, and stay in control.'
-            : 'Request access using the code provided by your patient.'
-        }}
-      </p>
-    </div>
-  </header>
+  <app-page-header
+    eyebrow="Prescription access"
+    [title]="audience === 'Patient' ? 'Share a prescription' : 'Claim a prescription'"
+    [subtitle]="audience === 'Patient' ? 'Choose who can access one prescription, and stay in control.' : 'Request access using the code provided by your patient.'"
+  >
+    <button class="secondary-button" type="button" page-header-action (click)="load()" [disabled]="busy() || !!modal() || state() === 'loading'">
+      Refresh
+    </button>
+  </app-page-header>
   @if (!authorized()) {
     <p role="alert" tabindex="-1" class="error">
       Your {{ audience }} session is unavailable. Return to your workspace and sign in with the
@@ -43,9 +39,12 @@
           <label for="share-prescription">Prescription *</label
           ><select
             id="share-prescription"
+            required
             [value]="prescriptionId()"
             (change)="prescriptionId.set(value($event))"
             [disabled]="busy() || !!modal()"
+            [attr.aria-invalid]="!prescriptionId()"
+            aria-describedby="share-prescription-help"
           >
             <option value="">Choose a prescription</option>
             @for (prescription of data().prescriptions; track prescription.id) {
@@ -54,9 +53,7 @@
               </option>
             }
           </select>
-          @if (data().prescriptions.length === 0) {
-            <p>No eligible prescriptions are available for sharing.</p>
-          }
+          <p id="share-prescription-help" class="hint">{{ shareablePrescriptions().length > 0 ? 'Select an active doctor-issued prescription to continue.' : 'No active doctor-issued prescriptions are available to share.' }}</p>
           <p class="hint">
             The code expires after 15 minutes and can be claimed once. Access starts only after you
             confirm the pharmacist and pharmacy.
@@ -65,7 +62,8 @@
             type="button"
             class="primary"
             (click)="create($event)"
-            [disabled]="busy() || !!modal() || data().prescriptions.length === 0"
+            [disabled]="!canCreateShare()"
+            [attr.aria-disabled]="!canCreateShare()"
           >
             {{ busy() ? 'Please wait…' : 'Create code' }}
           </button>
@@ -91,7 +89,6 @@
         }
         <div class="list-heading">
           <h2>Your prescription shares</h2>
-          <button type="button" (click)="load()" [disabled]="busy() || !!modal()">Reload</button>
         </div>
         <label for="share-filter">Filter by status</label
         ><select
@@ -144,7 +141,6 @@
           </button>
         </form>
         <h2>Claim status</h2>
-        <button type="button" (click)="load()" [disabled]="busy()">Reload</button>
       }
       @if (visibleShares().length === 0) {
         <div class="card">
@@ -193,7 +189,7 @@
                 </div>
                 <div>
                   <dt>Verification</dt>
-                  <dd>{{ share.identity.verification || share.identity.registration }}</dd>
+                  <dd>{{ verificationLabel(share.identity.verification || share.identity.registration) }}</dd>
                 </div>
                 <div>
                   <dt>Pharmacy</dt>
@@ -294,7 +290,7 @@
                       </div>
                       <div>
                         <dt>Prescriber verification</dt>
-                        <dd>{{ prescription.prescription.issuer.verification_status }}</dd>
+                        <dd>{{ verificationLabel(prescription.prescription.issuer.verification_status) }}</dd>
                       </div>
                       <div>
                         <dt>Prescriber organization</dt>
@@ -427,7 +423,7 @@
             </div>
             <div>
               <dt>Verification</dt>
-              <dd>{{ identity.verification || identity.registration }}</dd>
+              <dd>{{ verificationLabel(identity.verification || identity.registration) }}</dd>
             </div>
             <div>
               <dt>Pharmacy</dt>

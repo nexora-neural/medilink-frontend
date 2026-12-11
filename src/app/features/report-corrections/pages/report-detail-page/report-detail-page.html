@@ -1,3 +1,8 @@
+<app-page-header eyebrow="Report details" [title]="s.selected?.type || 'Report details'" subtitle="Review this report and its version history.">
+  <button class="secondary-button" type="button" page-header-action (click)="s.reload()" [disabled]="s.loading || s.pending || s.dirty">
+    Refresh
+  </button>
+</app-page-header>
 <a class="back" [routerLink]="s.base">← Uploaded reports</a>
 @if (s.selected; as report) {
   <app-report-details-card

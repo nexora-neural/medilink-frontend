@@ -96,7 +96,7 @@ describe('PatientDashboard', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Patient A');
     expect(fixture.nativeElement.textContent).toContain('Medicine A');
-    expect(fixture.nativeElement.textContent).toContain('Doctor-issued');
+    expect(fixture.nativeElement.textContent).not.toContain('Doctor-issued');
     expect(fixture.nativeElement.textContent).toContain('Quick actions');
     expect(fixture.componentInstance.responsePercent).toBe(100);
     expect(fixture.nativeElement.querySelector('.timeline-event').style.left).toMatch(/%$/);
@@ -266,7 +266,7 @@ describe('PatientDashboard', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const scanBtn = el.querySelector('.quick-action-primary') as HTMLButtonElement;
+    const scanBtn = el.querySelector('button.quick-action-btn') as HTMLButtonElement;
     scanBtn.click();
     await fixture.whenStable();
     fixture.detectChanges();

@@ -1,5 +1,10 @@
 :root {
   color-scheme: light;
+  --ml-font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ml-color-primary-action: #122d50;
+  --ml-color-primary-action-hover: #1a4771;
+  --ml-color-link: #137fac;
+  --ml-color-focus: #137fac;
   --ml-color-primary: #137fac;
   --ml-color-on-primary: #ffffff;
   --ml-color-surface: #ffffff;
@@ -16,6 +21,15 @@
   --ml-space-6: 1.5rem;
   --ml-space-8: 2rem;
   --ml-content-max-width: 89.375rem;
+  --ml-workspace-max-width: 75rem;
   --ml-radius-sm: 0.5rem;
   --ml-radius-md: 0.8125rem;
+  --ml-radius-card: 0.75rem;
+  --ml-page-title-size: 1.875rem;
+  --ml-page-subtitle-size: 0.875rem;
+  --ml-eyebrow-size: 0.75rem;
+  --ml-section-title-size: 1.125rem;
+  --ml-card-title-size: 1rem;
+  --ml-body-size: 0.875rem;
+  --ml-min-text-size: 0.75rem;
 }

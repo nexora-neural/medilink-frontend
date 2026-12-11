@@ -1,24 +1,21 @@
 <section class="reports-page" aria-labelledby="reports-title">
-  <header class="page-header">
-    <div>
-      <h1 id="reports-title">{{ lab ? 'Laboratory reports' : 'My reports' }}</h1>
-      <p>
-        {{
-          lab
-            ? 'Upload a report for a matching patient request.'
-            : 'Upload and view your own reports.'
-        }}
-      </p>
-    </div>
+  <app-page-header
+    eyebrow="Health records"
+    [title]="lab ? 'Laboratory reports' : 'My reports'"
+    [subtitle]="lab ? 'Upload a report for a matching patient request.' : 'Upload and view your own reports.'"
+    headingId="reports-title"
+  >
     <button
       class="secondary-button"
       type="button"
+      page-header-action
       (click)="load()"
       [disabled]="loading() || busy()"
     >
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
       Refresh
     </button>
-  </header>
+  </app-page-header>
 
   @if (!permitted()) {
     <p class="form-error" role="alert">Access denied.</p>

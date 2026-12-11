@@ -1,13 +1,7 @@
-<section class="schedule-page" aria-labelledby="schedule-title">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">PATIENT WORKSPACE</p>
-      <h1 id="schedule-title">Medicine schedule</h1>
-      <p class="subtitle">
-        Review clinician-entered reminder suggestions and confirm the daily times you want to use.
-      </p>
-    </div>
-  </header>
+<section class="schedule-page" [class.embedded]="embedded" aria-labelledby="schedule-title">
+  @if (!embedded) {
+    <app-page-header eyebrow="Patient workspace" title="Medicine schedule" subtitle="Review clinician-entered reminder suggestions and confirm the daily times you want to use." headingId="schedule-title" />
+  }
 
   <div class="information-notice" role="note">
     <span class="material-symbols-outlined" aria-hidden="true">info</span>

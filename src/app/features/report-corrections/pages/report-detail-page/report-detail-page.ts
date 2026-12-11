@@ -5,11 +5,12 @@ import { ReportCorrectionStore } from '../../services/report-correction.store';
 
 import { ReportDetailsCard } from '../../components/details-card/details-card';
 import { ReportEmptyState } from '../../components/empty-state/empty-state';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 
 @Component({
   selector: 'app-report-detail-page',
   standalone: true,
-  imports: [RouterLink, ReportDetailsCard, ReportEmptyState],
+  imports: [RouterLink, ReportDetailsCard, ReportEmptyState, PageHeader],
   templateUrl: './report-detail-page.html',
 })
 export class ReportDetailPage {

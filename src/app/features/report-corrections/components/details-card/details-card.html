@@ -1,11 +1,7 @@
 <section class="panel">
-  <div class="eyebrow">REPORT DETAILS</div>
-  <h1>
-    {{ report().type }}
-    @if (report().version) {
-      <span>· v{{ report().version }}</span>
-    }
-  </h1>
+  @if (report().version) {
+    <p class="version-label">Version {{ report().version }}</p>
+  }
   <p>
     <span
       class="badge"

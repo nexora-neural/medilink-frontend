@@ -1,4 +1,5 @@
 import type { MeasurementKind, MeasurementRecord } from '../../models/measurement.model';
+import { PATIENT_TIME_ZONE, patientDateKey } from '../../../../shared/utils/patient-time';
 
 export type Point = {
   date: string;
@@ -17,9 +18,17 @@ export type Chart = {
   color: string;
 };
 
-/** Use UTC calendar days consistently for filtering and axis labels. */
+/** Use the patient account timezone for filtering and axis labels. */
 function day(timestamp: string): string {
-  return new Date(timestamp).toISOString().slice(0, 10);
+  return patientDateKey(timestamp);
+}
+
+function dayLabel(timestamp: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: PATIENT_TIME_ZONE,
+    day: '2-digit',
+    month: 'short',
+  }).format(new Date(timestamp));
 }
 
 function pointsFor(record: MeasurementRecord): Point[] {
@@ -89,9 +98,9 @@ export function buildCharts(records: Point[]): Chart[] {
       const x = xFor(date);
       const previous = xTicks[xTicks.length - 1];
       if (!previous || x - previous.x >= 110) {
-        xTicks.push({ x, label: day(date) });
+        xTicks.push({ x, label: dayLabel(date) });
       } else if (date === dates[dates.length - 1] && xTicks.length > 1) {
-        xTicks[xTicks.length - 1] = { x, label: day(date) };
+        xTicks[xTicks.length - 1] = { x, label: dayLabel(date) };
       }
     }
     // Cubic segments stay within adjacent recorded values (no overshoot).

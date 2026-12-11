@@ -58,11 +58,13 @@
             @for (job of ocrJobs(); track job.id) {
               <article class="card record">
                 <div>
-                  <span class="badge">{{ job.status.replaceAll('_', ' ') }}</span>
+                  <span class="badge">{{ jobStatusLabel(job.status) }}</span>
                   <span class="badge warning">Original kept private</span>
                   <h3>Prescription document</h3>
                   <p>OCR attempts: {{ job.attempt_count }}</p>
-                  @if (job.error_code) {
+                  @if (job.status === 'failed') {
+                    <p class="hint">Auto-scan couldn't read this prescription. Please review or enter details manually.</p>
+                  } @else if (job.error_code) {
                     <p class="hint">Latest result: {{ job.error_code.replaceAll('_', ' ') }}</p>
                   }
                   @if (job.status === 'draft_created') {

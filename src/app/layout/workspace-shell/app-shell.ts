@@ -42,12 +42,6 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
       section: 'Daily Care',
     },
     {
-      label: 'Medicine schedule',
-      icon: 'schedule',
-      path: '/workspace/patient/medicine-schedule',
-      section: 'Daily Care',
-    },
-    {
       label: 'Medication adherence',
       icon: 'monitoring',
       path: '/workspace/patient/medication-summary',
@@ -96,12 +90,6 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
       section: 'Health Records',
     },
     {
-      label: 'Request a correction',
-      icon: 'edit_note',
-      path: '/workspace/patient/correction-request',
-      section: 'Health Records',
-    },
-    {
       label: 'Doctor access',
       icon: 'shield_person',
       path: '/workspace/patient/access',
@@ -118,18 +106,6 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
       icon: 'history',
       path: '/workspace/patient/access-history',
       section: 'Access & Requests',
-    },
-    {
-      label: 'Export health data (FHIR)',
-      icon: 'data_object',
-      path: '/workspace/fhir-exports',
-      section: 'Advanced',
-    },
-    {
-      label: 'Apply as Healthcare Professional',
-      icon: 'verified_user',
-      path: '/workspace/professional-verification',
-      section: 'Advanced',
     },
   ],
 

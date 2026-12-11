@@ -1,20 +1,15 @@
-<div class="page">
-  <header class="heading">
-    <div>
-      <p class="eyebrow">PATIENT WORKSPACE</p>
-      <h1>My medications</h1>
-      <p>Review your schedule and record your responses.</p>
-    </div>
-
+<section class="page" aria-labelledby="medications-heading">
+  <app-page-header eyebrow="Patient workspace" title="My medications" subtitle="Review your schedule and record your responses." headingId="medications-heading">
     <button
       type="button"
       class="secondary"
+      page-header-action
       [disabled]="saving || opening || state === 'loading'"
       (click)="load()"
     >
-      Refresh responses
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span>Refresh
     </button>
-  </header>
+  </app-page-header>
   @if (error) {
     <p class="error" role="alert">{{ error }}</p>
   }
@@ -33,7 +28,7 @@
       <p>Please try again.</p>
       <button type="button" (click)="retry()">Try again</button>
     </div>
-  } @else if (state === 'empty') {
+  } @else if (state === 'empty' && activeTab !== 'active-schedules') {
     <div class="panel">
       <h2>No medications scheduled</h2>
       <p>
@@ -41,75 +36,52 @@
       </p>
     </div>
   } @else if (view === 'schedule') {
-    <section class="stats" aria-label="Response summary">
-      <div>
-        <span>Scheduled</span>
-        <strong>{{ occurrences.length }}</strong>
-      </div>
-
-      <div>
-        <span>Responses recorded</span>
-        <strong>{{ reportedCount }}</strong>
-      </div>
-
-      <div>
-        <span>Awaiting response</span>
-        <strong>{{ awaitingCount }}</strong>
-      </div>
-    </section>
-
-    <section class="panel">
-      <h2 #scheduleHeading tabindex="-1">Medication schedule</h2>
-      <p class="muted">Choose an occurrence to record or review a response.</p>
-
-      @if (!occurrences.length) {
-        <p>No medications scheduled.</p>
-      }
-
-      <div class="cards">
-        @for (item of occurrences; track item.id) {
-          <article class="card">
-            <div class="card-top">
-              <div>
-                <h3>{{ item.medicineName }}</h3>
-                <p>{{ item.dosage }}</p>
-              </div>
-
-              <span class="badge">
-                {{ item.versions[0]?.response || item.status }}
-              </span>
-            </div>
-
-            <p class="scheduled">Scheduled: {{ item.scheduledFor | date: 'medium' }}</p>
-
-            <div class="actions">
-              <button
-                #scheduleAction
-                [attr.data-occurrence]="item.id"
-                data-action="response"
-                type="button"
-                [disabled]="saving || opening || mustRefresh || !canRespond(item)"
-                (click)="start(item)"
-              >
-                {{ hasResponse(item) ? 'Correct response' : 'Record response' }}
-              </button>
-
-              <button
-                #scheduleAction
-                [attr.data-occurrence]="item.id"
-                data-action="history"
-                type="button"
-                class="secondary"
-                [disabled]="saving || opening || mustRefresh"
-                (click)="history(item)"
-              >
-                Response history
-              </button>
-            </div>
-          </article>
+    <nav class="medication-tabs" aria-label="Medication views">
+      <button type="button" [class.active]="activeTab === 'today'" [attr.aria-current]="activeTab === 'today' ? 'page' : null" (click)="selectTab('today')">Today</button>
+      <button type="button" [class.active]="activeTab === 'history'" [attr.aria-current]="activeTab === 'history' ? 'page' : null" (click)="selectTab('history')">History</button>
+      <button type="button" [class.active]="activeTab === 'active-schedules'" [attr.aria-current]="activeTab === 'active-schedules' ? 'page' : null" (click)="selectTab('active-schedules')">Active Schedules</button>
+    </nav>
+    @if (activeTab === 'active-schedules') {
+      <app-medicine-schedule [embedded]="true" />
+    } @else {
+      <section class="stats" aria-label="Response summary">
+        <div><span>{{ activeTab === 'today' ? 'Today’s doses' : 'Historical doses' }}</span><strong>{{ activeTab === 'today' ? todayOccurrences.length : historyOccurrences.length }}</strong></div>
+        <div><span>Responses recorded</span><strong>{{ activeTab === 'today' ? reportedCount : historyReportedCount }}</strong></div>
+        @if (activeTab === 'today') {
+          <div><span>Awaiting response</span><strong>{{ awaitingCount }}</strong></div>
+        } @else {
+          <div><label for="history-range">History range</label><select id="history-range" [value]="historyRange" (change)="setHistoryRange($any($event.target).value)"><option value="30days">Last 30 days</option><option value="all">All available history</option></select></div>
         }
-      </div>
-    </section>
+      </section>
+
+      <section class="panel">
+        <h2 #scheduleHeading tabindex="-1">{{ activeTab === 'today' ? 'Today’s doses' : 'Dose history' }}</h2>
+        <p class="muted">{{ activeTab === 'today' ? 'Choose a dose to record or review a response.' : 'Past doses are shown newest first. Responses are patient-reported.' }}</p>
+        @let doseList = activeTab === 'today' ? todayOccurrences : historyOccurrences;
+        @if (!doseList.length) { <p>{{ activeTab === 'today' ? 'No doses are scheduled for today.' : 'No doses are available for this history range.' }}</p> }
+        <div class="cards">
+          @for (item of doseList; track item.id) {
+            <article class="card">
+              <div class="card-top"><div><h3>{{ item.medicineName }}</h3><p>{{ item.dosage }}</p></div><span class="badge" [class.overdue]="statusLabel(item) === 'Overdue'" [class.upcoming]="statusLabel(item) === 'Upcoming'">{{ statusLabel(item) }}</span></div>
+              <p class="scheduled">Scheduled: {{ item.scheduledFor | date: 'dd MMM yyyy, h:mm a' }}</p>
+              @if (!hasResponse(item) && statusLabel(item) === 'Overdue') { <p class="muted response-helper">No response recorded.</p> }
+              <div class="actions">
+                @if (activeTab === 'today') {
+                  <button #scheduleAction [attr.data-occurrence]="item.id" data-action="response" type="button" [disabled]="saving || opening || mustRefresh || !canRespond(item)" (click)="start(item)">{{ hasResponse(item) ? 'Correct response' : 'Record response' }}</button>
+                  <button #scheduleAction [attr.data-occurrence]="item.id" data-action="history" type="button" class="secondary" [disabled]="saving || opening || mustRefresh" (click)="history(item)">Response history</button>
+                  @if (snoozeEligible(item)) { <button type="button" class="secondary" [disabled]="snoozeBusyId !== null" (click)="toggleSnooze(item)">{{ snoozeBusyId === item.id ? 'Saving…' : 'Snooze reminder' }}</button> }
+                } @else {
+                  <button type="button" class="secondary" [disabled]="opening || mustRefresh" (click)="history(item)">View response history</button>
+                }
+              </div>
+              @if (selectedSnoozeId === item.id) {
+                <div class="snooze-options" aria-label="Snooze reminder duration"><span>Remind me again in</span><button type="button" [disabled]="snoozeBusyId !== null" (click)="snooze(item, 15)">15 minutes</button><button type="button" [disabled]="snoozeBusyId !== null" (click)="snooze(item, 30)">30 minutes</button></div>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
   } @else if (view === 'form' && selected) {
     <button
       type="button"
@@ -127,7 +99,7 @@
 
       <p>
         {{ selected.medicineName }} &middot; {{ selected.dosage }} &middot;
-        {{ selected.scheduledFor | date: 'medium' }}
+        {{ selected.scheduledFor | date: 'dd MMM yyyy, h:mm a' }}
       </p>
 
       <p class="muted">
@@ -266,7 +238,7 @@
                   <dd>
                     {{
                       version.reported_taken_at
-                        ? (version.reported_taken_at | date: 'medium')
+                        ? (version.reported_taken_at | date: 'dd MMM yyyy, h:mm a')
                         : 'Not applicable (Skipped)'
                     }}
                   </dd>
@@ -274,7 +246,7 @@
 
                 <div>
                   <dt>Entry time</dt>
-                  <dd>{{ version.recorded_at | date: 'medium' }}</dd>
+                  <dd>{{ version.recorded_at | date: 'dd MMM yyyy, h:mm a' }}</dd>
                 </div>
 
                 @if (version.correction_reason) {
@@ -303,8 +275,4 @@
     Taken and skipped are patient-reported responses; they do not confirm ingestion.
   </p>
 
-  <!-- Dose reminders and snooze functionality -->
-  @if (!denied && (state === 'ready' || state === 'empty')) {
-    <app-dose-occurrences [embedded]="true"></app-dose-occurrences>
-  }
-</div>
+</section>

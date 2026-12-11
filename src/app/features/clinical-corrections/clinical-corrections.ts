@@ -55,6 +55,8 @@ export class ClinicalCorrections {
   }
 
   recordId = this.route.snapshot.queryParamMap?.get('record') ?? '';
+  recordTypeFilter = '';
+  recordSearch = '';
   reason = '';
   decision = '';
   replacementId = '';
@@ -65,6 +67,8 @@ export class ClinicalCorrections {
 
   record: ClinicalRecord | null = null;
   availableRecords: ClinicalRecord[] = [];
+  recordsLoading = false;
+  recordsError = '';
   requests: CorrectionRequest[] = [];
   recordHistory: ClinicalRecord[] = [];
   requestId = '';
@@ -85,21 +89,55 @@ export class ClinicalCorrections {
   }
 
   selectPatientRecord(id: string): void {
+    this.recordsError = '';
     this.recordId = id;
+    this.recordSearch = this.availableRecords.find((item) => item.id === id)?.title ?? '';
     this.onRecordIdChange();
+  }
+
+  get recordTypes(): string[] {
+    return [...new Set(this.availableRecords.map((item) => item.type))].sort();
+  }
+
+  get filteredPatientRecords(): ClinicalRecord[] {
+    const term = this.recordSearch.trim().toLowerCase();
+    return this.availableRecords.filter(
+      (item) =>
+        (!this.recordTypeFilter || item.type === this.recordTypeFilter) &&
+        (!term || `${item.title} ${item.type} ${item.description ?? ''}`.toLowerCase().includes(term)),
+    );
   }
 
   private async loadAvailableRecords(): Promise<void> {
     const patientId = this.roles.activeRole() === 'Patient' ? this.roles.activeAccountId() : null;
-    if (!patientId) return;
+    if (!patientId) {
+      this.recordsError = 'Sign in with your patient account to choose a clinical record.';
+      return;
+    }
+    this.recordsLoading = true;
+    this.recordsError = '';
     try {
       const page = await this.auth.getAuthorized<Page<ClinicalRecord>>(
-        `patients/${encodeURIComponent(patientId)}/clinical-records?page=1&page_size=100`,
+        'patients/' + encodeURIComponent(patientId) + '/clinical-records?page=1&page_size=100',
       );
       this.availableRecords = page?.items ?? [];
-      this.changeDetector.markForCheck();
+      if (this.recordId) {
+        const linkedRecord = this.availableRecords.find((item) => item.id === this.recordId);
+        if (linkedRecord) {
+          this.recordTypeFilter = linkedRecord.type;
+          this.recordSearch = linkedRecord.title;
+        } else {
+          this.recordId = '';
+          this.recordsError =
+            'The record linked to this request is unavailable. Choose an available record below.';
+        }
+      }
     } catch {
       this.availableRecords = [];
+      this.recordsError = 'Clinical records could not be loaded. Please try again.';
+    } finally {
+      this.recordsLoading = false;
+      this.changeDetector.markForCheck();
     }
   }
 
@@ -114,6 +152,10 @@ export class ClinicalCorrections {
     this.error = '';
     this.success = '';
   }
+  get selectedRecordAvailable(): boolean {
+    return this.availableRecords.some((item) => item.id === this.recordId);
+  }
+
   get isValid(): boolean {
     if (!this.recordId.trim() || !this.reason.trim() || this.reason.trim().length > 1000)
       return false;
@@ -128,7 +170,7 @@ export class ClinicalCorrections {
 
     if (this.mode === 'correction') return !!this.record && !!this.title.trim();
 
-    return this.mode === 'request';
+    return this.mode === 'request' && this.selectedRecordAvailable;
   }
 
   private message(error: unknown): string {

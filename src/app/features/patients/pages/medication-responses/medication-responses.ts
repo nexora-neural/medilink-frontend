@@ -14,7 +14,15 @@ import {
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
-import { DoseOccurrences } from '../../../dose-occurrences/pages/dose-occurrences/dose-occurrences';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MedicineSchedule } from '../../../medicine-schedule/pages/medicine-schedule/medicine-schedule';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import {
+  patientDateKey,
+  patientLocalInputDateTime,
+  patientLocalDateTimeToIso,
+  patientMidnight,
+} from '../../../../shared/utils/patient-time';
 import { httpStatus } from '../../../medicine-schedule/services/medicine-schedule-api.service';
 import {
   MedicationResponse,
@@ -27,16 +35,17 @@ import {
 @Component({
   selector: 'app-medication-responses',
   standalone: true,
-  imports: [FormsModule, DatePipe, DoseOccurrences],
+  imports: [FormsModule, DatePipe, MedicineSchedule, PageHeader],
   templateUrl: './medication-responses.html',
   styleUrl: './medication-responses.scss',
 })
 export class MedicationResponses implements OnInit {
   private readonly api = inject(MedicationResponsesApiService);
   private readonly roles = inject(ActiveRoleService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
-  @ViewChild(DoseOccurrences) reminders?: DoseOccurrences;
   @ViewChild('scheduleHeading') scheduleHeading?: ElementRef<HTMLElement>;
   @ViewChild('viewHeading') viewHeading?: ElementRef<HTMLElement>;
   @ViewChildren('scheduleAction') scheduleActions?: QueryList<ElementRef<HTMLButtonElement>>;
@@ -47,6 +56,12 @@ export class MedicationResponses implements OnInit {
   private scheduleOrigin: 'response' | 'history' = 'response';
   state: 'loading' | 'ready' | 'empty' | 'error' = 'loading';
   view: 'schedule' | 'form' | 'history' = 'schedule';
+  activeTab: 'today' | 'history' | 'active-schedules' = 'today';
+  historyRange: '30days' | 'all' = '30days';
+  selectedSnoozeId: string | null = null;
+  snoozeBusyId: string | null = null;
+  snoozeMessage = '';
+  snoozeError = false;
   occurrences: ResponseOccurrence[] = [];
   selected: ResponseOccurrence | null = null;
   choice: 'taken' | 'skipped' | '' = '';
@@ -62,6 +77,11 @@ export class MedicationResponses implements OnInit {
 
   constructor() {
     afterEveryRender({ write: () => this.focusPending() });
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const tab = params.get('tab');
+      this.activeTab =
+        tab === 'active-schedules' || tab === 'history' ? tab : 'today';
+    });
     this.roles.workspaceChanges$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.generation++;
       this.clear();
@@ -102,7 +122,30 @@ export class MedicationResponses implements OnInit {
   }
 
   get reportedCount(): number {
-    return this.occurrences.filter((item) => this.hasResponse(item)).length;
+    return this.todayOccurrences.filter((item) => this.hasResponse(item)).length;
+  }
+
+  get todayOccurrences(): ResponseOccurrence[] {
+    const today = patientDateKey(new Date());
+    return this.occurrences
+      .filter((item) => patientDateKey(item.scheduledFor) === today)
+      .sort((left, right) => Date.parse(left.scheduledFor) - Date.parse(right.scheduledFor));
+  }
+
+  get historyOccurrences(): ResponseOccurrence[] {
+    const today = patientDateKey(new Date());
+    const todayStart = patientMidnight(today).getTime();
+    const cutoff = patientMidnight(today, -30).getTime();
+    return this.occurrences
+      .filter((item) => {
+        const scheduled = Date.parse(item.scheduledFor);
+        return scheduled < todayStart && (this.historyRange === 'all' || scheduled >= cutoff);
+      })
+      .sort((left, right) => Date.parse(right.scheduledFor) - Date.parse(left.scheduledFor));
+  }
+
+  get historyReportedCount(): number {
+    return this.historyOccurrences.filter((item) => this.hasResponse(item)).length;
   }
 
   hasResponse(item: ResponseOccurrence): boolean {
@@ -110,8 +153,82 @@ export class MedicationResponses implements OnInit {
   }
 
   get awaitingCount(): number {
-    return this.occurrences.filter((item) => item.status !== 'cancelled' && !this.hasResponse(item))
+    return this.todayOccurrences.filter((item) => item.status !== 'cancelled' && !this.hasResponse(item))
       .length;
+  }
+
+  statusLabel(item: ResponseOccurrence): string {
+    if (this.hasResponse(item)) {
+      const response = item.versions[0]?.response ?? item.status;
+      return response.charAt(0).toUpperCase() + response.slice(1);
+    }
+    if (item.status === 'cancelled') return 'Cancelled';
+    return Date.parse(item.scheduledFor) <= Date.now() ? 'Overdue' : 'Upcoming';
+  }
+
+  selectTab(tab: 'today' | 'history' | 'active-schedules'): void {
+    this.activeTab = tab;
+    this.selectedSnoozeId = null;
+    this.snoozeMessage = '';
+    this.snoozeError = false;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'today' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  setHistoryRange(value: '30days' | 'all'): void {
+    this.historyRange = value;
+  }
+
+  snoozeEligible(item: ResponseOccurrence): boolean {
+    const now = Date.now();
+    return (
+      item.scheduleStatus === 'active' &&
+      (item.status === 'due' || item.status === 'unreported') &&
+      Date.parse(item.scheduledFor) <= now &&
+      !!item.startsAt &&
+      Date.parse(item.startsAt) <= Date.parse(item.scheduledFor) &&
+      (!item.endsAt || Date.parse(item.endsAt) > now)
+    );
+  }
+
+  toggleSnooze(item: ResponseOccurrence): void {
+    this.selectedSnoozeId = this.selectedSnoozeId === item.id ? null : item.id;
+    this.snoozeMessage = '';
+  }
+
+  async snooze(item: ResponseOccurrence, minutes: number): Promise<void> {
+    if (this.snoozeBusyId || !this.patientId || !this.snoozeEligible(item)) return;
+    const snoozedUntil = new Date(Date.now() + minutes * 60_000).toISOString();
+    if (item.endsAt && Date.parse(snoozedUntil) >= Date.parse(item.endsAt)) {
+      this.snoozeError = true;
+      this.snoozeMessage = 'The snooze time must be before this reminder schedule ends.';
+      return;
+    }
+    this.snoozeBusyId = item.id;
+    this.snoozeMessage = '';
+    try {
+      const saved = await this.api.snooze(this.patientId, item.id, snoozedUntil);
+      item.scheduledFor = saved.scheduled_for;
+      item.snoozedUntil = saved.snoozed_until;
+      item.status = saved.status;
+      this.selectedSnoozeId = null;
+      this.snoozeError = false;
+      this.snoozeMessage = `Reminder snoozed for ${minutes} minutes.`;
+    } catch (cause) {
+      const status = httpStatus(cause);
+      this.snoozeError = true;
+      this.snoozeMessage = status === 409
+        ? 'This reminder changed. Refresh the page before trying again.'
+        : status === 422
+          ? 'The server rejected this snooze time. Refresh and choose another duration.'
+          : 'The reminder could not be snoozed. Refresh to check the latest state.';
+    } finally {
+      this.snoozeBusyId = null;
+    }
   }
 
   async load(): Promise<void> {
@@ -127,7 +244,6 @@ export class MedicationResponses implements OnInit {
       this.occurrences = snapshot.occurrences;
       this.state = this.occurrences.length ? 'ready' : 'empty';
       this.pendingFocus = 'schedule-heading';
-      void this.reminders?.load();
     } catch (cause) {
       if (generation !== this.generation) return;
       this.state = 'error';
@@ -208,7 +324,7 @@ export class MedicationResponses implements OnInit {
           : current?.reported_taken_at &&
               this.reportedAt === this.localTime(current.reported_taken_at)
             ? current.reported_taken_at
-            : new Date(this.reportedAt).toISOString(),
+            : patientLocalDateTimeToIso(this.reportedAt),
       ...(current ? { correction_reason: this.reason.trim() } : {}),
     };
     this.saving = true;
@@ -229,7 +345,6 @@ export class MedicationResponses implements OnInit {
       this.notice = current ? 'Correction saved.' : 'Response saved.';
       this.view = 'history';
       this.pendingFocus = 'view';
-      void this.reminders?.load();
     } catch (cause) {
       if (generation !== this.generation) return;
       const status = httpStatus(cause);
@@ -271,8 +386,7 @@ export class MedicationResponses implements OnInit {
   }
 
   private localTime(value: string): string {
-    const date = new Date(value);
-    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    return patientLocalInputDateTime(value);
   }
 
   private clear(): void {
@@ -291,6 +405,10 @@ export class MedicationResponses implements OnInit {
     this.submitted = false;
     this.view = 'schedule';
     this.pendingFocus = null;
+    this.selectedSnoozeId = null;
+    this.snoozeBusyId = null;
+    this.snoozeMessage = '';
+    this.snoozeError = false;
   }
 
   private handleError(cause: unknown, fallback: string): void {

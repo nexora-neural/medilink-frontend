@@ -26,7 +26,7 @@ const row = (): ResponseOccurrence => ({
   medicineName: 'Synthetic medicine',
   dosage: '1 tablet',
   instructions: '',
-  scheduledFor: '2020-01-01T08:00:00Z',
+  scheduledFor: `${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date())}T08:00:00+05:30`,
   status: 'unreported',
   snoozedUntil: null,
   createdAt: '2020-01-01T00:00:00Z',
@@ -84,7 +84,7 @@ describe('ML-206 medication responses', () => {
       'patient-1',
       'dose-1',
       null,
-      { response: 'taken', reported_taken_at: new Date('2020-01-01T08:00').toISOString() },
+      { response: 'taken', reported_taken_at: new Date('2020-01-01T08:00:00+05:30').toISOString() },
       expect.any(String),
     );
     expect(component.current?.recorded_at).toBe(original.recorded_at);

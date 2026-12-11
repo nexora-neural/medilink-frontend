@@ -27,3 +27,26 @@ a { color: #08717a; }
 .history-link { display: inline-block; margin-top: 22px; }
 :where(a, button, input, select, textarea):focus-visible { outline: 3px solid #e9a82b; outline-offset: 3px; }
 @media (max-width: 600px) { .corrections { padding: 16px; } .card { padding: 18px; } .actions { flex-direction: column-reverse; } .actions > * { text-align: center; } }
+
+.actions .primary-button {
+  min-height: 2.75rem;
+  padding: 0.625rem 1.125rem;
+  border: 1px solid #122d50;
+  border-radius: 0.5rem;
+  background: #122d50;
+  color: #fff;
+  font-weight: 700;
+}
+.actions .primary-button:hover:not(:disabled) {
+  background: #1a4771;
+  border-color: #1a4771;
+}
+.actions .primary-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.field-hint {
+  margin: 0.25rem 0 0;
+  color: #536b7a;
+  font-size: 0.875rem;
+}

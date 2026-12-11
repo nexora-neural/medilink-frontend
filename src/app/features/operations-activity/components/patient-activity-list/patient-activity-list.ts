@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core';
 import { PatientActivity } from '../../operations-activity.models';
+import { formatPatientTimestamp } from '../../../../shared/utils/patient-time';
 @Component({
   selector: 'app-patient-activity-list',
   standalone: true,
@@ -8,4 +9,32 @@ import { PatientActivity } from '../../operations-activity.models';
 })
 export class PatientActivityList {
   readonly activities = input.required<readonly PatientActivity[]>();
+
+  actionLabel(action: string): string {
+    const labels: Record<string, string> = {
+      'document.download': 'Document downloaded',
+      'report.published': 'Report added to your records',
+      'document.upload': 'Document uploaded',
+    };
+    return labels[action] ?? action.replace(/[._]/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
+  }
+
+  targetTypeLabel(targetType?: string): string {
+    if (!targetType) return 'Record';
+    return targetType
+      .trim()
+      .replace(/[._-]+/g, ' ')
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+
+  outcomeLabel(outcome?: string): string {
+    if (outcome === 'success') return 'Completed';
+    if (outcome === 'failure') return 'Failed';
+    if (outcome === 'denied') return 'Denied';
+    return outcome ? outcome.replace(/^./, (letter) => letter.toUpperCase()) : 'Recorded';
+  }
+
+  formatTimestamp(value: string): string {
+    return formatPatientTimestamp(value);
+  }
 }

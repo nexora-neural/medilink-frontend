@@ -2,8 +2,12 @@
   <div class="item">
     <span class="item-icon material-symbols-outlined" aria-hidden="true">history</span>
     <div class="item-main">
-      <strong>{{ item.action }}</strong
-      ><small>{{ item.scope }} · {{ item.occurredAt }}</small>
+      <strong>{{ actionLabel(item.action) }}</strong>
+      <div class="activity-meta">
+        <span class="activity-badge">{{ targetTypeLabel(item.targetType || item.scope) }}</span>
+        <span class="activity-badge" [class.failed]="item.outcome === 'failure' || item.outcome === 'denied'">{{ outcomeLabel(item.outcome) }}</span>
+        <time [attr.datetime]="item.occurredAt">{{ formatTimestamp(item.occurredAt) }}</time>
+      </div>
     </div>
   </div>
 }

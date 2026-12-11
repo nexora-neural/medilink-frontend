@@ -8,6 +8,7 @@ import {
   EmergencyContactCard,
 } from './components/emergency-contact-card/emergency-contact-card';
 import { NotificationPreferences } from './components/notification-preferences-card/notification-preferences-card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 
 export interface PatientDetails {
   name: string;
@@ -17,7 +18,7 @@ export interface PatientDetails {
 
 @Component({
   selector: 'app-patient-profile',
-  imports: [RouterLink, ProfileSummaryCard, PersonalInformationCard, EmergencyContactCard],
+  imports: [RouterLink, ProfileSummaryCard, PersonalInformationCard, EmergencyContactCard, PageHeader],
   templateUrl: './patient-profile.html',
   styleUrl: './patient-profile.scss',
 })

@@ -11,15 +11,18 @@
 }
 
 .summary {
-  max-width: 1120px;
+  max-width: 1128px;
   margin: 0 auto;
-  padding: 0.25rem;
+  padding: 0 0 32px;
   color: var(--medilink-navy);
   display: grid;
   gap: 1rem;
 }
 
-.heading,
+.summary > app-page-header {
+  margin-bottom: 0.5rem;
+}
+
 .section-title,
 .fields {
   display: flex;
@@ -58,13 +61,6 @@ p,
 small {
   color: var(--medilink-muted);
   line-height: 1.5;
-}
-
-.eyebrow {
-  color: var(--medilink-blue-dark);
-  font-weight: 750;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
 }
 
 .panel,

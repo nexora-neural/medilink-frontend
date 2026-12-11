@@ -3,44 +3,39 @@
 } @else {
   @let view = state();
   <section class="records-page" aria-labelledby="records-page-title">
-    <header class="page-heading">
-      <div>
-        <h1 id="records-page-title">
-          {{ audience === 'patient' ? 'Medical history' : 'Patient clinical records' }}
-        </h1>
-        <p class="subtitle">Review conditions, allergies, diagnoses and clinical notes.</p>
-      </div>
-
-      <div class="button-row">
+    <app-page-header
+      [eyebrow]="audience === 'patient' ? 'Health records' : 'Clinical workspace'"
+      [title]="audience === 'patient' ? 'Medical history' : 'Patient clinical records'"
+      subtitle="Review conditions, allergies, diagnoses and clinical notes."
+      headingId="records-page-title"
+    >
         @if (account() && view.kind !== 'expired') {
           <button
             class="secondary-button"
             type="button"
+            page-header-action
             [disabled]="saving() || view.kind === 'loading'"
             (click)="refresh()"
           >
-            Refresh records
+            Refresh
           </button>
         }
         @if (canAdd()) {
           <button
             class="primary-button"
             type="button"
+            page-header-action
             [disabled]="formOpen() || saving()"
             (click)="openForm()"
           >
             Add {{ audience === 'patient' ? 'condition or allergy' : 'diagnosis or note' }}
           </button>
         }
-      </div>
-    </header>
+    </app-page-header>
 
     @if (account() && view.kind !== 'denied' && view.kind !== 'expired') {
       <nav class="correction-actions" aria-label="Clinical corrections">
         @if (audience === 'patient') {
-          <a class="action-button" routerLink="/workspace/patient/correction-request">
-            Request a correction
-          </a>
           <a class="action-button" routerLink="/workspace/patient/correction-history">
             Correction history
           </a>
@@ -163,10 +158,6 @@
           </button>
         }
 
-        <p class="help-text">
-          The summary reflects active recorded entries. Review individual entries and their sources
-          for context.
-        </p>
       </section>
 
       @if (formOpen() && canAdd()) {

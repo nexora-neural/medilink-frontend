@@ -6,7 +6,7 @@ import { DoseOccurrenceResponse } from '../../../dose-occurrences/models/dose-oc
 import { MedicationResponses } from './medication-responses';
 import { MedicationResponse, ResponseInput } from './medication-responses-api.service';
 
-// Keep the real component, reminder child, occurrence/schedule/prescription adapters
+// Keep the real component, occurrence/schedule/prescription adapters
 // and response adapter. Only the authenticated transport is replaced. Its quota
 // matches the backend default: 120 requests per account per 60-second window.
 function quotaTransport() {
@@ -16,10 +16,11 @@ function quotaTransport() {
   let used = 0;
   const requests: string[] = [];
   const histories = new Map<string, MedicationResponse[]>();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date());
   const rows: DoseOccurrenceResponse[] = Array.from({ length: 132 }, (_, index) => ({
     id: `dose-${index}`,
     schedule_id: 'schedule-1',
-    scheduled_for: '2020-01-01T08:00:00Z',
+    scheduled_for: `${today}T08:00:00+05:30`,
     status: index === 131 ? 'unreported' : index % 2 ? 'skipped' : 'taken',
     snoozed_until: null,
     created_at: '2020-01-01T00:00:00Z',
@@ -190,9 +191,6 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     fixture.detectChanges();
     await vi.waitFor(() => expect(fixture.componentInstance.state).not.toBe('loading'));
     fixture.detectChanges();
-    await vi.waitFor(() =>
-      expect(fixture.componentInstance.reminders?.store.loading()).not.toBe(true),
-    );
     fixture.detectChanges();
     return {
       fixture,

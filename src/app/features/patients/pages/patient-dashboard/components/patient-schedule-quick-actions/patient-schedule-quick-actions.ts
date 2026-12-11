@@ -49,10 +49,15 @@ import { RouterLink } from '@angular/router';
     .dose-status-pill {
       padding: 4px 8px;
       border-radius: 999px;
-      font-size: 10px;
+      font-size: 12px;
       font-weight: 700;
     }
     .dose-quick-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      box-sizing: border-box;
       border: 1px solid #dbe4eb;
       background: #f4f7f9;
       color: #5c7384;

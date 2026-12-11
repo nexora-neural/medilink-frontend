@@ -1,30 +1,15 @@
 <section class="patient-dashboard" aria-labelledby="dashboard-heading">
-  <header class="dashboard-heading">
-    <div>
-      <p class="eyebrow">PATIENT WORKSPACE</p>
-      <h1 id="dashboard-heading">
-        {{ greetingPrefix }}{{ data()?.name ? ', ' + data()?.name : '' }}
-      </h1>
-      <p>
-        @if (data(); as dashboard) {
-          @if (dashboard.medicines.length === 0) {
-            Here’s your care overview for today.
-          } @else if (remainingDosesCount > 0) {
-            You have {{ remainingDosesCount }}
-            {{ remainingDosesCount === 1 ? 'dose' : 'doses' }} remaining today.
-          } @else {
-            All {{ dashboard.medicines.length }} doses for today are complete.
-          }
-        } @else {
-          Here’s your care overview for today.
-        }
-      </p>
-    </div>
-    <a class="primary-link" routerLink="/workspace/patient/prescriptions">
+  <app-page-header
+    eyebrow="Patient workspace"
+    [title]="greetingPrefix + (data()?.name ? ', ' + data()?.name : '')"
+    [subtitle]="data() ? doseHeadline : 'Here’s your care overview for today.'"
+    headingId="dashboard-heading"
+  >
+    <a class="primary-link" page-header-action routerLink="/workspace/patient/prescriptions">
       <span class="material-symbols-outlined" aria-hidden="true">add</span>
       Add prescription
     </a>
-  </header>
+  </app-page-header>
   @if (state() === 'loading') {
     <app-ui-state
       kind="loading"
@@ -85,7 +70,11 @@
           >
             <span [style.width.%]="responsePercent"></span>
           </div>
-          <p>Responses reflect what you recorded.</p>
+          @if (doseBreakdown) {
+            <p>{{ doseBreakdown }} · Responses reflect what you recorded.</p>
+          } @else {
+            <p>Responses reflect what you recorded.</p>
+          }
         </section>
         <section class="dash-card activity-card" aria-labelledby="activity-heading">
           <div class="dash-card-title">
@@ -115,7 +104,6 @@
               </div>
             }
           </div>
-          <p class="activity-note">Taken and skipped responses recorded in your schedule.</p>
         </section>
       </div>
       <section class="dash-card schedule-card" aria-labelledby="schedule-heading">
@@ -138,12 +126,6 @@
           <div class="up-next-card" aria-label="Up next medication">
             <div class="up-next-header">
               <span class="up-next-pill">UP NEXT · {{ next.time }}</span>
-              <span
-                class="source-badge"
-                [class.source-doctor]="next.source === 'Doctor-issued'"
-                [class.source-patient]="next.source.includes('Patient-added')"
-                >{{ next.source }}</span
-              >
             </div>
             <div class="up-next-body">
               <div>
@@ -168,13 +150,7 @@
             <div class="schedule-line" aria-hidden="true"></div>
             <div class="schedule-info">
               <strong>{{ medicine.name }}</strong
-              ><small>{{ medicine.dose }}</small
-              ><span
-                class="source-badge"
-                [class.source-doctor]="medicine.source === 'Doctor-issued'"
-                [class.source-patient]="medicine.source.includes('Patient-added')"
-                >{{ medicine.source }}</span
-              >
+              ><small>{{ medicine.dose }}</small>
             </div>
             <app-patient-schedule-quick-actions
               [status]="medicine.status"
@@ -196,7 +172,7 @@
         <div class="quick-actions-grid">
           <button
             type="button"
-            class="quick-action-btn quick-action-primary"
+            class="quick-action-btn"
             (click)="openQrModal()"
           >
             <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
@@ -204,6 +180,9 @@
               <strong>Scan Doctor QR</strong>
               <small>Grant instant record access</small>
             </span>
+            <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
+              >chevron_right</span
+            >
           </button>
           <a class="quick-action-btn" routerLink="/workspace/patient/report-uploads">
             <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
@@ -211,6 +190,9 @@
               <strong>Upload report</strong>
               <small>Add lab or scan PDFs</small>
             </span>
+            <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
+              >chevron_right</span
+            >
           </a>
           <a class="quick-action-btn" routerLink="/workspace/patient/measurements">
             <span class="material-symbols-outlined" aria-hidden="true">monitor_heart</span>
@@ -218,6 +200,9 @@
               <strong>Log measurement</strong>
               <small>BP, blood sugar, weight</small>
             </span>
+            <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
+              >chevron_right</span
+            >
           </a>
           <a class="quick-action-btn" routerLink="/workspace/patient/prescriptions">
             <span class="material-symbols-outlined" aria-hidden="true">prescriptions</span>
@@ -225,13 +210,21 @@
               <strong>Prescriptions</strong>
               <small>View or add medicines</small>
             </span>
+            <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
+              >chevron_right</span
+            >
+          </a>
+          <a class="quick-action-btn" routerLink="/workspace/patient/access">
+            <span class="material-symbols-outlined" aria-hidden="true">shield_person</span>
+            <span>
+              <strong>Doctor access</strong>
+              <small>Manage active grants</small>
+            </span>
+            <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
+              >chevron_right</span
+            >
           </a>
         </div>
-        <a class="access-summary" routerLink="/workspace/patient/access">
-          <span class="material-symbols-outlined" aria-hidden="true">shield_person</span>
-          <span><strong>Doctor access</strong><small>Manage active grants</small></span>
-          <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
-        </a>
       </section>
     </div>
     <section class="dash-card timeline-card" aria-labelledby="timeline-heading">
@@ -245,7 +238,7 @@
         >
       </div>
       @if (dashboard.medicines.length) {
-        <div class="timeline-scroll">
+        <div class="timeline-scroll" #timelineScroll>
           <div
             class="timeline-canvas"
             [style.height.px]="dashboard.medicines.length > 4 ? 340 : 190"

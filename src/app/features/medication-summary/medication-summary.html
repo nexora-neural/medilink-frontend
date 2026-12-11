@@ -1,19 +1,18 @@
 <section class="summary" aria-labelledby="summary-title">
-  <header class="heading">
-    <div>
-      <p class="eyebrow">{{ doctor ? 'DOCTOR WORKSPACE' : 'YOUR MEDICATION' }}</p>
-      <h1 id="summary-title">
-        {{ doctor ? 'Patient medication summary' : 'Medication adherence' }}
-      </h1>
-      <p>Review recorded dose responses for a selected period.</p>
-    </div>
+  <app-page-header
+    [eyebrow]="doctor ? 'Doctor workspace' : 'Your medication'"
+    [title]="doctor ? 'Patient medication summary' : 'Medication adherence'"
+    subtitle="Review recorded dose responses for a selected period."
+    headingId="summary-title"
+  >
     <a
       class="link-button"
+      page-header-action
       [routerLink]="doctor ? '/workspace/doctor/patients' : '/workspace/patient/medications'"
     >
       {{ doctor ? 'Patient queue' : 'Medication schedule' }}
     </a>
-  </header>
+  </app-page-header>
   @if (doctor) {
     <section class="panel" aria-labelledby="patient-heading">
       <h2 id="patient-heading">Choose a patient</h2>

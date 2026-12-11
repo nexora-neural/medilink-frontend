@@ -1,6 +1,7 @@
-import { Component, inject, PendingTasks, signal } from '@angular/core';
+import { Component, ElementRef, inject, PendingTasks, signal, ViewChild } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import { PatientDashboardApiService } from './patient-dashboard-api.service';
 import { PatientOnboardingChecklist } from './components/patient-onboarding-checklist/patient-onboarding-checklist';
@@ -16,6 +17,7 @@ type DashboardState = 'ready' | 'loading' | 'expired' | 'denied' | 'error';
     NgFor,
     NgIf,
     RouterLink,
+    PageHeader,
     UiState,
     PatientOnboardingChecklist,
     PatientScheduleQuickActions,
@@ -27,6 +29,7 @@ type DashboardState = 'ready' | 'loading' | 'expired' | 'denied' | 'error';
 export class PatientDashboard {
   private readonly api = inject(PatientDashboardApiService);
   private readonly pendingTasks = inject(PendingTasks);
+  @ViewChild('timelineScroll') private timelineScrollRef?: ElementRef<HTMLElement>;
   private requestId = 0;
   readonly state = signal<DashboardState>('loading');
   readonly data = signal<Awaited<ReturnType<PatientDashboardApiService['load']>> | null>(null);
@@ -82,7 +85,13 @@ export class PatientDashboard {
   }
 
   get greetingPrefix(): string {
-    const hour = new Date().getHours();
+    const hour = Number(
+      new Intl.DateTimeFormat('en', {
+        hour: 'numeric',
+        hourCycle: 'h23',
+        timeZone: 'Asia/Colombo',
+      }).format(new Date()),
+    );
     if (hour < 12) return 'Good morning';
     if (hour < 17) return 'Good afternoon';
     return 'Good evening';
@@ -92,6 +101,37 @@ export class PatientDashboard {
     const data = this.data();
     if (!data) return 0;
     return data.medicines.filter((m) => m.status === 'pending').length;
+  }
+
+  get doseHeadline(): string {
+    const medicines = this.data()?.medicines ?? [];
+    if (medicines.length === 0) return 'No doses are scheduled for today.';
+
+    const taken = medicines.filter((medicine) => medicine.status === 'taken').length;
+    const responded = medicines.filter(
+      (medicine) => medicine.status === 'taken' || medicine.status === 'skipped',
+    ).length;
+
+    if (taken === medicines.length) return `All ${medicines.length} doses reported taken.`;
+    if (responded === medicines.length) return 'All doses are accounted for.';
+    return `${taken} of ${medicines.length} doses reported taken.`;
+  }
+
+  get doseBreakdown(): string {
+    const medicines = this.data()?.medicines ?? [];
+    const now = Date.now();
+    const skipped = medicines.filter((medicine) => medicine.status === 'skipped').length;
+    const pending = medicines.filter((medicine) => medicine.status === 'pending');
+    const overdue = pending.filter((medicine) => Date.parse(medicine.scheduledFor) <= now).length;
+    const upcoming = pending.length - overdue;
+    const parts = [
+      skipped ? `${skipped} skipped` : '',
+      overdue ? `${overdue} overdue` : '',
+      upcoming ? `${upcoming} upcoming` : '',
+    ].filter(Boolean);
+
+    if (parts.length) return parts.join(' · ');
+    return medicines.length ? 'Every dose has a recorded response.' : '';
   }
 
   get nextDose() {
@@ -122,6 +162,7 @@ export class PatientDashboard {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
+          timeZone: 'Asia/Colombo',
         }).format(now),
       );
       this.data.set(data);
@@ -135,6 +176,7 @@ export class PatientDashboard {
         }
       }
       this.state.set('ready');
+      setTimeout(() => this.centerTimelineOnNow());
     } catch (error) {
       if (requestId !== this.requestId) return;
       const { status, code, message } = (error ?? {}) as {
@@ -156,33 +198,38 @@ export class PatientDashboard {
     }
   }
 
-  get timelineStartHour(): number {
-    const currentHour = new Date().getHours();
-    return Math.max(0, Math.min(12, currentHour - 6));
+  private centerTimelineOnNow(): void {
+    const el = this.timelineScrollRef?.nativeElement;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+  }
+
+  private get nowMinutes(): number {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
   }
 
   get timelineTicks(): string[] {
-    const start = this.timelineStartHour;
-    return Array.from({ length: 7 }, (_, i) => {
-      const h = start + i * 2;
+    const baseHour = new Date().getHours();
+    return Array.from({ length: 13 }, (_, i) => {
+      const h = (((baseHour - 12 + i * 2) % 24) + 24) % 24;
       return `${String(h).padStart(2, '0')}:00`;
     });
   }
 
   get nowTimelinePosition(): number {
-    const now = new Date();
-    const minutes = now.getHours() * 60 + now.getMinutes();
-    const startMin = this.timelineStartHour * 60;
-    return Math.min(100, Math.max(0, ((minutes - startMin) / 720) * 100));
+    return 50;
   }
 
   timelinePosition(time: string): number {
     const match = time.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
     if (!match) return 0;
     const hours = (Number(match[1]) % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0);
-    const minutes = hours * 60 + Number(match[2]);
-    const startMin = this.timelineStartHour * 60;
-    return Math.min(100, Math.max(0, ((minutes - startMin) / 720) * 100));
+    const medMinutes = hours * 60 + Number(match[2]);
+    let diff = medMinutes - this.nowMinutes;
+    if (diff > 720) diff -= 1440;
+    if (diff < -720) diff += 1440;
+    return Math.min(100, Math.max(0, ((diff + 720) / 1440) * 100));
   }
 
   cardBeforeMarker(time: string): boolean {

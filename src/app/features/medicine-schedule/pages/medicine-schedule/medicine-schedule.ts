@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, Input, computed, inject, signal } from '@angular/core';
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import {
@@ -12,6 +12,7 @@ import {
   MedicationScheduleDetail,
   SchedulePrescriptionItem,
 } from '../../models/medicine-schedule.model';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 
 type PageState = 'loading' | 'ready' | 'error' | 'denied';
 type SchedulableStatus = 'active' | 'paused' | 'cancelled';
@@ -23,11 +24,12 @@ type PendingStatusAction = {
 @Component({
   selector: 'app-medicine-schedule',
   standalone: true,
-  imports: [DatePipe, UiState],
+  imports: [DatePipe, UiState, PageHeader],
   templateUrl: './medicine-schedule.html',
   styleUrl: './medicine-schedule.scss',
 })
 export class MedicineSchedule {
+  @Input() embedded = false;
   private readonly api = inject(MedicineScheduleApiService);
 
   readonly pageState = signal<PageState>('loading');

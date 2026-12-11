@@ -1,16 +1,9 @@
 <section class="patient-profile-page">
-  <header class="profile-heading">
-    <div class="heading-text">
-      <span class="eyebrow">YOUR ACCOUNT</span>
-
-      <h1>{{ isEditing ? 'Edit profile' : 'My profile' }}</h1>
-
-      <p>Your personal and contact information.</p>
-    </div>
-
+  <app-page-header eyebrow="Your account" [title]="isEditing ? 'Edit profile' : 'My profile'" subtitle="Your personal and contact information.">
     @if (patient() && !loading() && !loadError() && !isEditing) {
       <button
         class="edit-profile-btn"
+        page-header-action
         type="button"
         (click)="editProfile()"
       >
@@ -20,7 +13,7 @@
         Edit profile
       </button>
     }
-  </header>
+  </app-page-header>
 
   @if (loading()) {
     <p role="status">Loading your profile...</p>
@@ -47,7 +40,6 @@
     <app-personal-information-card
       [profile]="details"
       [isEditing]="isEditing"
-      (editRequested)="editProfile()"
       (saveRequested)="saveProfile($event)"
       [saving]="saving()"
       (cancelRequested)="cancelEdit()"

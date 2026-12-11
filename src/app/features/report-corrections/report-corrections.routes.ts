@@ -11,7 +11,7 @@ export const REPORT_CORRECTION_ROUTES: Routes = [
     path: '',
     component: ReportWorkspace,
     children: [
-      { path: '', component: ReportListPage, title: 'Uploaded reports | MediLink' },
+      { path: '', component: ReportListPage, title: 'Medical reports | MediLink' },
       {
         path: ':id/correct',
         component: ReportCorrectionPage,
