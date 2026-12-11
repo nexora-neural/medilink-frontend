@@ -296,3 +296,92 @@ a.button-link {
     grid-template-columns: 1fr;
   }
 }
+
+.pharmacist-share-list > .share {
+  display: flex;
+  flex-direction: column;
+}
+
+.pharmacist-share-list .access-closed-notice {
+  margin: auto 0 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid #e2e8ee;
+  border-radius: 0.6rem;
+  background: #f3f5f7;
+  color: #526577;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.claim-status-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.5rem 0 1.25rem;
+}
+
+.claim-status-heading h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+button.claim-status-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #c9dce8;
+  border-radius: 10px;
+  background: #fff;
+  color: #167fac;
+}
+
+button.claim-status-refresh:hover:not(:disabled) {
+  background: #edf6fb;
+}
+
+.claim-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid #e2eaf0;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.claim-pagination-count {
+  color: #526b7c;
+  font-size: 0.85rem;
+}
+
+.claim-pagination-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.claim-pagination-actions button {
+  min-width: 5.5rem;
+}
+
+.claim-pagination-actions button:hover:not(:disabled) {
+  border-color: #167fac;
+  background: #edf6fb;
+}
+
+@media (max-width: 480px) {
+  .claim-pagination {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .claim-pagination-actions button {
+    flex: 1;
+  }
+}

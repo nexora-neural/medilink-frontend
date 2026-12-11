@@ -68,6 +68,34 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   readonly visibleShares = computed(() =>
     this.data().shares.filter((s) => this.filter() === 'all' || this.status(s) === this.filter()),
   );
+  readonly claimPageSize = 10;
+  readonly requestedClaimPage = signal(1);
+
+  readonly totalClaimPages = computed(() =>
+    Math.max(1, Math.ceil(this.visibleShares().length / this.claimPageSize)),
+  );
+
+  readonly currentClaimPage = computed(() =>
+    Math.min(this.requestedClaimPage(), this.totalClaimPages()),
+  );
+
+  readonly displayedShares = computed(() => {
+    const shares = this.visibleShares();
+
+    if (this.audience !== 'Pharmacist') {
+      return shares;
+    }
+
+    const start = (this.currentClaimPage() - 1) * this.claimPageSize;
+    return shares.slice(start, start + this.claimPageSize);
+  });
+
+  changeClaimPage(direction: number): void {
+    const next = this.currentClaimPage() + direction;
+    this.requestedClaimPage.set(Math.max(1, Math.min(next, this.totalClaimPages())));
+    this.displayedPrescription.set(null);
+  }
+
   private epoch = 0;
   private destroyed = false;
   private timer?: ReturnType<typeof setInterval>;
@@ -128,6 +156,7 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
     return (event.target as HTMLInputElement).checked;
   }
   private reset(): void {
+    this.requestedClaimPage.set(1);
     this.epoch++;
     this.accessCheck = null;
     this.nextAccessCheck = 0;
@@ -289,6 +318,7 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
       return () => {
         this.selected.set(share);
         this.upsert(share);
+        this.requestedClaimPage.set(1);
         this.message.set(
           'Claim received. Waiting for the patient to verify your pharmacy identity and confirm access.',
         );

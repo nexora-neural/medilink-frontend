@@ -124,8 +124,35 @@
             {{ busy() ? 'Claiming…' : 'Claim code' }}
           </button>
         </form>
-        <h2>Claim status</h2>
-        <button type="button" (click)="load()" [disabled]="busy()">Reload</button>
+        <div class="claim-status-heading">
+          <h2>Claim status</h2>
+          <button
+            type="button"
+            class="claim-status-refresh"
+            (click)="load()"
+            [disabled]="busy()"
+            aria-label="Refresh claim status"
+            title="Refresh claim status"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 11a8 8 0 0 0-14.5-4.5L3 9" />
+              <path d="M3 4v5h5" />
+              <path d="M4 13a8 8 0 0 0 14.5 4.5L21 15" />
+              <path d="M21 20v-5h-5" />
+            </svg>
+          </button>
+        </div>
       }
       @if (visibleShares().length === 0) {
         <div class="card">
@@ -142,7 +169,7 @@
         </div>
       }
       <div class="share-list" [class.pharmacist-share-list]="audience === 'Pharmacist'">
-        @for (share of visibleShares(); track share.id) {
+        @for (share of displayedShares(); track share.id) {
           <article class="card share">
             <div class="list-heading">
               <h3>{{ share.prescriptionLabel }}</h3>
@@ -207,7 +234,7 @@
               </p>
             }
             @if (status(share) === 'expired' || status(share) === 'revoked') {
-              <p>
+              <p class="access-closed-notice">
                 Access is closed. A new code and patient confirmation are required for further
                 access.
               </p>
@@ -371,6 +398,33 @@
           </article>
         }
       </div>
+
+      @if (audience === 'Pharmacist' && totalClaimPages() > 1) {
+        <nav class="claim-pagination" aria-label="Claim status pages">
+          <span class="claim-pagination-count" aria-live="polite">
+            Page {{ currentClaimPage() }} of {{ totalClaimPages() }} ·
+            {{ visibleShares().length }} claims
+          </span>
+
+          <div class="claim-pagination-actions">
+            <button
+              type="button"
+              (click)="changeClaimPage(-1)"
+              [disabled]="currentClaimPage() <= 1"
+            >
+              Previous
+            </button>
+
+            <button
+              type="button"
+              (click)="changeClaimPage(1)"
+              [disabled]="currentClaimPage() >= totalClaimPages()"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
+      }
     }
   }
 </section>
