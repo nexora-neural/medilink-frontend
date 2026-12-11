@@ -42,8 +42,9 @@ describe('AppShell', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelector('.workspace-label')).toBeNull();
-    expect(element.querySelector('.breadcrumb')?.textContent).toContain('Patient Workspace');
-    expect(element.querySelector('.role-chip')?.textContent).toContain('Patient');
+    expect(element.querySelector('.breadcrumb-home')?.textContent).toContain('Patient Workspace');
+    expect(element.querySelector('.breadcrumb-home')?.getAttribute('href')).toBe('/workspace');
+    expect(element.querySelector('.user-summary-trigger')?.textContent).toContain('Patient');
     const profileLink = element.querySelector('a[href="/workspace/patient/profile"]');
 
     expect(profileLink?.textContent).toContain('My profile');
@@ -137,9 +138,11 @@ describe('AppShell', () => {
     expect(element.querySelector('.menu-button')?.getAttribute('aria-expanded')).toBe('true');
     expect(element.querySelector('.sidebar')?.classList).toContain('open');
 
-    const select = element.querySelector('#active-role') as HTMLSelectElement;
-    select.value = 'Doctor';
-    select.dispatchEvent(new Event('change'));
+    (element.querySelector('.user-summary-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (
+      element.querySelector('.switch-profile-item[data-profile="Doctor"]') as HTMLButtonElement
+    ).click();
     fixture.detectChanges();
     await fixture.whenStable();
 

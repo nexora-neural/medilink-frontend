@@ -5,39 +5,97 @@ import {
   HostListener,
   Input,
   Output,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../../core/auth.service';
 import { ActiveRole, ActiveRoleService } from '../../../../core/context/active-role.service';
 import {
   PatientNotification,
   PatientNotificationStore,
 } from '../../../../features/patients/pages/patient-notifications/patient-notification.store';
+import { HeaderProfileDropdown } from './header-profile-dropdown/header-profile-dropdown';
 
 @Component({
   selector: 'app-workspace-header',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, HeaderProfileDropdown],
   templateUrl: './workspace-header.html',
   styleUrl: './workspace-header.scss',
 })
 export class WorkspaceHeader {
   private readonly router = inject(Router);
-  private readonly roles = inject(ActiveRoleService);
+  private readonly rolesService = inject(ActiveRoleService);
+  private readonly auth = inject(AuthService, { optional: true });
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly notificationStore = inject(PatientNotificationStore);
 
   readonly notificationsOpen = signal(false);
   readonly loadingNotifications = signal(false);
+  readonly profileMenuOpen = signal(false);
+  readonly userDisplayName = signal('');
+  readonly userEmail = signal('');
+  private loadedAccountId: string | null = null;
 
   @Input({ required: true }) activeRole!: ActiveRole;
+  @Input() roles: ActiveRole[] = [];
   @Input() menuOpen = false;
 
   @Output() menuToggle = new EventEmitter<void>();
+  @Output() roleChange = new EventEmitter<ActiveRole>();
+
+  constructor() {
+    effect(() => {
+      const accountId = this.rolesService.activeAccountId();
+      if (!accountId) {
+        this.loadedAccountId = null;
+        this.userDisplayName.set('');
+        this.userEmail.set('');
+        return;
+      }
+      if (accountId !== this.loadedAccountId) {
+        this.loadedAccountId = accountId;
+        void this.loadDisplayName(accountId);
+      }
+    });
+  }
+
+  get availableProfiles(): ActiveRole[] {
+    return this.roles.length > 0 ? this.roles : this.rolesService.roles();
+  }
 
   get isDoctorWorkspace(): boolean {
     return this.activeRole === 'Doctor';
+  }
+
+  get displayName(): string {
+    return this.userDisplayName().trim() || this.activeRole;
+  }
+
+  get userInitials(): string {
+    const words = this.displayName.split(/\s+/).filter(Boolean);
+    if (words.length === 0) return this.activeRole.slice(0, 1).toUpperCase();
+    return words
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join('');
+  }
+
+  get workspaceHomePath(): string {
+    switch (this.activeRole) {
+      case 'Doctor':
+        return '/workspace/doctor/dashboard';
+      case 'Pharmacist':
+        return '/workspace/pharmacist/dashboard';
+      case 'Lab Staff':
+        return '/workspace/lab-staff/dashboard';
+      case 'Admin':
+        return '/workspace/admin/dashboard';
+      default:
+        return '/workspace';
+    }
   }
 
   get patientUnreadCount(): number {
@@ -50,6 +108,7 @@ export class WorkspaceHeader {
 
   toggleNotifications(event: Event): void {
     event.stopPropagation();
+    this.profileMenuOpen.set(false);
     const next = !this.notificationsOpen();
     this.notificationsOpen.set(next);
     if (next) {
@@ -61,10 +120,53 @@ export class WorkspaceHeader {
     this.notificationsOpen.set(false);
   }
 
+  toggleProfileMenu(event: Event): void {
+    event.stopPropagation();
+    this.notificationsOpen.set(false);
+    this.profileMenuOpen.update((open) => !open);
+  }
+
+  closeProfileMenu(): void {
+    this.profileMenuOpen.set(false);
+  }
+
+  onSelectProfile(profile: ActiveRole): void {
+    this.closeProfileMenu();
+    if (this.roleChange.observed) {
+      this.roleChange.emit(profile);
+    } else {
+      this.rolesService.setActiveRole(profile);
+      void this.router.navigate(['/workspace']);
+    }
+  }
+
+  async signOut(): Promise<void> {
+    this.closeProfileMenu();
+    try {
+      await this.auth?.logout?.();
+    } catch {
+      // Proceed to login even if local token cleanup threw.
+    }
+    await this.router.navigateByUrl('/login');
+  }
+
+  private async loadDisplayName(accountId: string): Promise<void> {
+    if (!this.auth?.getOwnProfile) return;
+    try {
+      const response = await this.auth.getOwnProfile();
+      if (this.rolesService.activeAccountId() === accountId && response?.user) {
+        if (response.user.display_name) this.userDisplayName.set(response.user.display_name);
+        if (response.user.email) this.userEmail.set(response.user.email);
+      }
+    } catch {
+      // Fall back to activeRole when profile cannot be fetched.
+    }
+  }
+
   async openNotification(item: PatientNotification): Promise<void> {
     if (!item.read) {
       try {
-        await this.notificationStore.markRead?.(this.roles.activeAccountId(), item.id);
+        await this.notificationStore.markRead?.(this.rolesService.activeAccountId(), item.id);
       } catch {
         // Keep navigation responsive even if marking read fails.
       }
@@ -78,7 +180,7 @@ export class WorkspaceHeader {
     const hadCached = (this.notificationStore.notifications?.() ?? []).length > 0;
     if (!hadCached) this.loadingNotifications.set(true);
     try {
-      await this.notificationStore.listFor(this.roles.activeAccountId());
+      await this.notificationStore.listFor(this.rolesService.activeAccountId());
     } catch {
       // Keep empty/cached state in popover; View all links to full Notifications page.
     } finally {
@@ -88,17 +190,22 @@ export class WorkspaceHeader {
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
-    if (!this.notificationsOpen()) return;
     const target = event.target as Node | null;
-    const menu = this.host.nativeElement.querySelector('.notifications-menu');
-    if (menu && target && !menu.contains(target)) {
-      this.closeNotifications();
+    if (!target) return;
+    if (this.notificationsOpen()) {
+      const menu = this.host.nativeElement.querySelector('.notifications-menu');
+      if (menu && !menu.contains(target)) this.closeNotifications();
+    }
+    if (this.profileMenuOpen()) {
+      const profileMenu = this.host.nativeElement.querySelector('.profile-menu');
+      if (profileMenu && !profileMenu.contains(target)) this.closeProfileMenu();
     }
   }
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
     this.closeNotifications();
+    this.closeProfileMenu();
   }
 
   get workspacePageTitle(): string {

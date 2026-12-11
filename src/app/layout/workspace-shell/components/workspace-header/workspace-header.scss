@@ -12,8 +12,10 @@
   justify-content: space-between;
   gap: 1.2rem;
   padding: 0 2.4rem;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
   border-bottom: 1px solid #e8eff5;
+  box-shadow: 0 1px 2px rgba(18, 45, 80, 0.04);
 }
 
 .breadcrumb {
@@ -23,6 +25,16 @@
   color: #889aa8;
   font-size: 0.82rem;
   text-transform: capitalize;
+}
+
+.breadcrumb-home {
+  color: inherit;
+  text-decoration: none;
+}
+
+.breadcrumb-home:hover {
+  color: #1684b4;
+  text-decoration: underline;
 }
 
 .breadcrumb strong {
@@ -216,6 +228,53 @@
   gap: 0.55rem;
 }
 
+.header-divider {
+  width: 1px;
+  height: 1.75rem;
+  background: #e8eff5;
+}
+
+.profile-menu {
+  position: relative;
+}
+
+.user-summary-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-radius: 0.625rem;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.user-summary-trigger:hover {
+  background: #f4f8fb;
+}
+
+.user-summary-trigger strong,
+.user-summary-trigger small {
+  display: block;
+}
+
+.user-summary-trigger strong {
+  color: #26465e;
+  font-size: 0.78rem;
+}
+
+.user-summary-trigger small {
+  margin-top: 0.1rem;
+  color: #7b93a5;
+  font-size: 0.65rem;
+}
+
+.profile-chevron {
+  color: #6b8191;
+  font-size: 1.1rem;
+}
+
 .user-summary strong,
 .user-summary small {
   display: block;
@@ -304,7 +363,10 @@
   }
 
   .topbar-actions .user-summary > span:not(.avatar),
-  .topbar-actions .user-summary small {
+  .topbar-actions .user-summary small,
+  .topbar-actions .user-summary-trigger > span:not(.avatar),
+  .topbar-actions .profile-chevron,
+  .header-divider {
     display: none;
   }
 

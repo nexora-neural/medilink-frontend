@@ -18,30 +18,13 @@
   </a>
 
   <div class="breadcrumb">
-    <span>{{ activeRole }} Workspace</span>
+    <a class="breadcrumb-home" [routerLink]="workspaceHomePath">{{ activeRole }} Workspace</a>
     <span aria-hidden="true">/</span>
     <strong>{{ workspacePageTitle }}</strong>
   </div>
 
   <div class="topbar-actions">
-    @if (activeRole === 'Doctor') {
-      <span class="material-symbols-outlined notification-icon" aria-hidden="true"
-        >notifications</span
-      >
-
-      <div class="user-summary">
-        <span class="avatar" aria-hidden="true">MP</span>
-
-        <span>
-          <strong>Dr. Maya Perera</strong>
-          <small>Doctor account</small>
-        </span>
-
-        <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span>
-      </div>
-    } @else if (activeRole === 'Patient') {
-      <span class="role-chip">{{ activeRole }}</span>
-
+    @if (activeRole === 'Patient') {
       <div class="notifications-menu">
         <button
           type="button"
@@ -108,30 +91,46 @@
           </section>
         }
       </div>
-
-      <div class="user-summary">
-        <span class="avatar" aria-hidden="true">P</span>
-
-        <span>
-          <strong>Patient</strong>
-          <small>MediLink account</small>
-        </span>
-      </div>
     } @else {
-      <span class="role-chip">{{ activeRole }}</span>
-
       <span class="material-symbols-outlined notification-icon" aria-hidden="true"
         >notifications</span
       >
+    }
 
-      <div class="user-summary">
-        <span class="avatar" aria-hidden="true">{{ activeRole.slice(0, 1) }}</span>
+    <span class="header-divider" aria-hidden="true"></span>
+
+    <div class="profile-menu">
+      <button
+        type="button"
+        class="user-summary user-summary-trigger"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="profileMenuOpen()"
+        (click)="toggleProfileMenu($event)"
+      >
+        <span class="avatar" aria-hidden="true">{{ userInitials }}</span>
 
         <span>
-          <strong>{{ activeRole }}</strong>
-          <small>MediLink account</small>
+          <strong>{{ displayName }}</strong>
+          <small>{{ activeRole === 'Doctor' ? 'Doctor account' : activeRole }}</small>
         </span>
-      </div>
-    }
+
+        <span class="material-symbols-outlined profile-chevron" aria-hidden="true">
+          keyboard_arrow_down
+        </span>
+      </button>
+
+      @if (profileMenuOpen()) {
+        <app-header-profile-dropdown
+          [activeRole]="activeRole"
+          [roles]="availableProfiles"
+          [displayName]="displayName"
+          [userInitials]="userInitials"
+          [userEmail]="userEmail()"
+          (selectProfile)="onSelectProfile($event)"
+          (closeMenu)="closeProfileMenu()"
+          (signOut)="signOut()"
+        />
+      }
+    </div>
   </div>
 </header>

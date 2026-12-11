@@ -1,7 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ActiveRole, ActiveRoleService } from '../../core/context/active-role.service';
-import { AuthService } from '../../core/auth.service';
 import { WorkspaceHeader } from './components/workspace-header/workspace-header';
 import { WorkspaceSidebar } from './components/workspace-sidebar/workspace-sidebar';
 
@@ -216,25 +215,11 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
 })
 export class AppShell {
   private readonly router = inject(Router);
-  private readonly auth = inject(AuthService);
   readonly roleContext = inject(ActiveRoleService);
   readonly activeRole = this.roleContext.activeRole;
   readonly roles = this.roleContext.roles;
   readonly navigation = computed(() => navigationByRole[this.activeRole()]);
   menuOpen = false;
-  logoutFailed = false;
-
-  async logout(): Promise<void> {
-    this.logoutFailed = false;
-
-    try {
-      await this.auth.logout();
-      this.menuOpen = false;
-      await this.router.navigate(['/login']);
-    } catch {
-      this.logoutFailed = true;
-    }
-  }
 
   selectRole(role: ActiveRole): void {
     this.roleContext.setActiveRole(role);

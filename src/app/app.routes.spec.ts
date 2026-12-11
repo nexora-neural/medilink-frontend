@@ -441,6 +441,12 @@ describe('workspace routing', () => {
     });
 
     const harness = await RouterTestingHarness.create('/workspace');
+    const profileTrigger =
+      harness.routeNativeElement?.querySelector<HTMLButtonElement>('.user-summary-trigger');
+    expect(profileTrigger).not.toBeNull();
+    profileTrigger!.click();
+    harness.fixture.detectChanges();
+
     const logoutButton = harness.routeNativeElement?.querySelector<HTMLButtonElement>(
       'button[aria-label="Sign out"]',
     );

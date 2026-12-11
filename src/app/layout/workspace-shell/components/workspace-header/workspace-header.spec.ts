@@ -2,6 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { AuthService } from '../../../../core/auth.service';
+import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { PatientNotificationStore } from '../../../../features/patients/pages/patient-notifications/patient-notification.store';
 import { WorkspaceHeader } from './workspace-header';
 
@@ -119,6 +121,107 @@ describe('WorkspaceHeader', () => {
     fixture.componentInstance.menuToggle.subscribe(() => (toggled = true));
     (element.querySelector('.menu-button') as HTMLButtonElement).click();
     expect(toggled).toBe(true);
+  });
+
+  it('shows the signed-in display name, clickable breadcrumb link, and profile dropdown menu', async () => {
+    const logout = vi.fn().mockResolvedValue(undefined);
+    await TestBed.configureTestingModule({
+      imports: [WorkspaceHeader],
+      providers: [
+        provideRouter([]),
+        {
+          provide: PatientNotificationStore,
+          useValue: { unreadCount: signal<number | null>(0) },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            getOwnProfile: vi.fn().mockResolvedValue({
+              user: { display_name: 'Synthetic Patient', email: 'patient@medilink.lk' },
+            }),
+            logout,
+          },
+        },
+      ],
+    }).compileComponents();
+    const roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('patient-1', ['patient']);
+
+    const fixture = TestBed.createComponent(WorkspaceHeader);
+    fixture.componentRef.setInput('activeRole', 'Patient');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element = fixture.nativeElement as HTMLElement;
+    const breadcrumbHome = element.querySelector('.breadcrumb-home') as HTMLAnchorElement;
+    expect(breadcrumbHome.getAttribute('href')).toBe('/workspace');
+
+    const profileTrigger = element.querySelector('.user-summary-trigger') as HTMLButtonElement;
+    expect(profileTrigger.textContent).toContain('SP');
+    expect(profileTrigger.textContent).toContain('Synthetic Patient');
+    expect(profileTrigger.textContent).toContain('Patient');
+    expect(element.querySelector('.role-chip')).toBeNull();
+
+    profileTrigger.click();
+    fixture.detectChanges();
+
+    const dropdown = element.querySelector('.profile-dropdown') as HTMLElement;
+    expect(dropdown).not.toBeNull();
+    expect(dropdown.querySelector('.switch-profile-heading')?.textContent).toContain(
+      'Switch profile',
+    );
+    expect(
+      dropdown.querySelector('.switch-profile-item[data-profile="Patient"]')?.classList,
+    ).toContain('active');
+    expect(dropdown.querySelector('.profile-dropdown-header')?.textContent).toContain(
+      'patient@medilink.lk',
+    );
+    expect(dropdown.querySelector('a[href="/workspace/patient/profile"]')?.textContent).toContain(
+      'My profile',
+    );
+    expect(
+      dropdown.querySelector('a[href="/workspace/patient/notifications"]')?.textContent,
+    ).toContain('Notifications');
+    expect(dropdown.querySelector('a[href="/workspace/patient/settings"]')?.textContent).toContain(
+      'Settings',
+    );
+    expect(dropdown.querySelector('button.danger')?.textContent).toContain('Sign out');
+  });
+
+  it('switches profiles from the header Switch profile menu', async () => {
+    await TestBed.configureTestingModule({
+      imports: [WorkspaceHeader],
+      providers: [
+        provideRouter([]),
+        {
+          provide: PatientNotificationStore,
+          useValue: { unreadCount: signal<number | null>(0) },
+        },
+      ],
+    }).compileComponents();
+    const roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('multi-1', ['patient', 'doctor']);
+
+    const fixture = TestBed.createComponent(WorkspaceHeader);
+    fixture.componentRef.setInput('activeRole', 'Patient');
+    fixture.componentRef.setInput('roles', ['Patient', 'Doctor']);
+    let selected: string | null = null;
+    fixture.componentInstance.roleChange.subscribe((role) => (selected = role));
+    fixture.detectChanges();
+
+    (fixture.nativeElement.querySelector('.user-summary-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    (
+      fixture.nativeElement.querySelector(
+        '.switch-profile-item[data-profile="Doctor"]',
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+
+    expect(selected).toBe('Doctor');
+    expect(fixture.componentInstance.profileMenuOpen()).toBe(false);
   });
 });
 

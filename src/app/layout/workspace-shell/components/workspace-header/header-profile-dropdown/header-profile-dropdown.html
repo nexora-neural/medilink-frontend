@@ -1,0 +1,121 @@
+<div class="profile-dropdown" role="menu" aria-label="Account menu">
+  <div class="profile-dropdown-header">
+    <span class="avatar" aria-hidden="true">{{ userInitials }}</span>
+    <div>
+      <strong>{{ displayName }}</strong>
+      <small>{{ userEmail || (activeRole === 'Doctor' ? 'Doctor account' : activeRole + ' profile') }}</small>
+    </div>
+  </div>
+
+  <div class="switch-profile-section">
+    <p class="switch-profile-heading">Switch profile</p>
+
+    <div class="switch-profile-list">
+      @for (profile of effectiveRoles; track profile) {
+        <button
+          type="button"
+          class="switch-profile-item"
+          role="menuitemradio"
+          [attr.aria-checked]="profile === activeRole"
+          [class.active]="profile === activeRole"
+          [attr.data-profile]="profile"
+          (click)="onSelectProfile(profile)"
+        >
+          <span class="profile-item-avatar" aria-hidden="true">
+            <span class="material-symbols-outlined">{{ profileIcon(profile) }}</span>
+          </span>
+          <span class="profile-item-label">{{ profile }}</span>
+          @if (profile === activeRole) {
+            <span class="profile-active-badge">Active</span>
+          }
+        </button>
+      }
+    </div>
+
+    @if (activeRole === 'Patient') {
+      <a
+        class="switch-profile-add"
+        role="menuitem"
+        routerLink="/workspace/professional-verification"
+        (click)="closeMenu.emit()"
+      >
+        <span class="add-profile-icon" aria-hidden="true">
+          <span class="material-symbols-outlined">add</span>
+        </span>
+        <span>Add professional profile</span>
+      </a>
+    }
+
+    @if (organizationContext.availableMemberships().length > 0) {
+      <div class="organization-switch">
+        <label for="active-organization">Active organization</label>
+        <select
+          id="active-organization"
+          [value]="organizationContext.activeOrganizationId() ?? ''"
+          (change)="selectOrganization($event)"
+        >
+          <option value="">Select an organization</option>
+          @for (membership of organizationContext.availableMemberships(); track membership.id) {
+            <option [value]="membership.organization_id">
+              {{ membership.organization_id }}
+            </option>
+          }
+        </select>
+      </div>
+    }
+  </div>
+
+  @if (activeRole === 'Patient') {
+    <div class="profile-dropdown-divider" role="separator"></div>
+    <a
+      class="profile-dropdown-item"
+      role="menuitem"
+      routerLink="/workspace/patient/profile"
+      (click)="closeMenu.emit()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">person</span>
+      <span>My profile</span>
+    </a>
+    <a
+      class="profile-dropdown-item"
+      role="menuitem"
+      routerLink="/workspace/patient/notifications"
+      (click)="closeMenu.emit()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+      <span>Notifications</span>
+    </a>
+    <a
+      class="profile-dropdown-item"
+      role="menuitem"
+      routerLink="/workspace/patient/settings"
+      (click)="closeMenu.emit()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+      <span>Settings</span>
+    </a>
+  } @else if (activeRole === 'Doctor') {
+    <div class="profile-dropdown-divider" role="separator"></div>
+    <a
+      class="profile-dropdown-item"
+      role="menuitem"
+      routerLink="/workspace/doctor/notifications"
+      (click)="closeMenu.emit()"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+      <span>Notifications</span>
+    </a>
+  }
+
+  <div class="profile-dropdown-divider" role="separator"></div>
+  <button
+    type="button"
+    class="profile-dropdown-item danger"
+    role="menuitem"
+    aria-label="Sign out"
+    (click)="signOut.emit()"
+  >
+    <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+    <span>Sign out</span>
+  </button>
+</div>

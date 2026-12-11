@@ -28,7 +28,6 @@ describe('WorkspaceSidebar', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(WorkspaceSidebar);
     fixture.componentRef.setInput('activeRole', 'Doctor');
-    fixture.componentRef.setInput('roles', ['Patient', 'Doctor']);
     fixture.componentRef.setInput('navigation', [
       { label: 'Overview', icon: 'dashboard', path: '/workspace' },
     ]);
@@ -53,7 +52,6 @@ describe('WorkspaceSidebar', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(WorkspaceSidebar);
     fixture.componentRef.setInput('activeRole', 'Patient');
-    fixture.componentRef.setInput('roles', ['Patient']);
     fixture.componentRef.setInput('navigation', [
       {
         label: 'Prescriptions',
@@ -87,7 +85,6 @@ describe('WorkspaceSidebar', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(WorkspaceSidebar);
     fixture.componentRef.setInput('activeRole', 'Patient');
-    fixture.componentRef.setInput('roles', ['Patient']);
     fixture.componentRef.setInput('navigation', [
       { label: 'Overview', icon: 'dashboard', path: '/workspace', section: 'Daily Care' },
       {
@@ -117,7 +114,7 @@ describe('WorkspaceSidebar', () => {
     expect(collapsibleItems.hasAttribute('hidden')).toBe(false);
   });
 
-  it('collapses Active role by default for single-role users and expands for multi-role users', async () => {
+  it('omits role switching and sign-out controls from the sidebar footer', async () => {
     await TestBed.configureTestingModule({
       imports: [WorkspaceSidebar],
       providers: [provideRouter([])],
@@ -125,48 +122,14 @@ describe('WorkspaceSidebar', () => {
 
     const fixture = TestBed.createComponent(WorkspaceSidebar);
     fixture.componentRef.setInput('activeRole', 'Patient');
-    fixture.componentRef.setInput('roles', ['Patient']);
     fixture.componentRef.setInput('navigation', [
       { label: 'Overview', icon: 'dashboard', path: '/workspace', section: 'Daily Care' },
     ]);
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    const toggle = element.querySelector('.role-context-toggle') as HTMLButtonElement;
-    const panel = element.querySelector('.role-context-panel') as HTMLElement;
-
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(panel.hasAttribute('hidden')).toBe(true);
-
-    toggle.click();
-    fixture.detectChanges();
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(panel.hasAttribute('hidden')).toBe(false);
-
-    const multiRoleFixture = TestBed.createComponent(WorkspaceSidebar);
-    multiRoleFixture.componentRef.setInput('activeRole', 'Patient');
-    multiRoleFixture.componentRef.setInput('roles', ['Patient', 'Doctor']);
-    multiRoleFixture.componentRef.setInput('navigation', [
-      { label: 'Overview', icon: 'dashboard', path: '/workspace', section: 'Daily Care' },
-    ]);
-    multiRoleFixture.detectChanges();
-
-    const multiToggle = multiRoleFixture.nativeElement.querySelector(
-      '.role-context-toggle',
-    ) as HTMLButtonElement;
-    const multiPanel = multiRoleFixture.nativeElement.querySelector(
-      '.role-context-panel',
-    ) as HTMLElement;
-    expect(multiToggle.getAttribute('aria-expanded')).toBe('true');
-    expect(multiPanel.hasAttribute('hidden')).toBe(false);
-
-    let signedOut = false;
-    multiRoleFixture.componentInstance.logout.subscribe(() => (signedOut = true));
-    const signOutBtn = multiRoleFixture.nativeElement.querySelector(
-      '.sign-out-button',
-    ) as HTMLButtonElement;
-    expect(signOutBtn.getAttribute('aria-label')).toBe('Sign out');
-    signOutBtn.click();
-    expect(signedOut).toBe(true);
+    expect(element.querySelector('.sidebar-footer')).toBeNull();
+    expect(element.querySelector('.role-context-toggle')).toBeNull();
+    expect(element.querySelector('.sign-out-button')).toBeNull();
   });
 });
