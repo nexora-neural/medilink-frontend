@@ -115,7 +115,14 @@
                   </div>
                   <div>
                     <dt>Author</dt>
-                    <dd>{{ entry.authorId || 'Not provided' }}</dd>
+                    <dd>
+                      {{
+                        entry.authorName ||
+                          (entry.source === 'doctor'
+                            ? 'Doctor name unavailable'
+                            : sources[entry.source])
+                      }}
+                    </dd>
                   </div>
                   <div>
                     <dt>Organization</dt>

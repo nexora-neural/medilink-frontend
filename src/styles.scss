@@ -72,6 +72,16 @@ svg {
   text-decoration: none;
 }
 
+:where(.queue-page, .consultation-dialog) {
+  --care-ink: #1d3454;
+  --care-muted: #4d6577;
+  --care-accent: #2d5e80;
+  --care-accent-hover: #254e6b;
+  --care-border: #dce7ef;
+  --care-tint: #e8f3f9;
+  --care-wash: #f3f7fa;
+}
+
 .consultation-dialog .consultation-panel a:any-link {
   display: inline-flex;
   align-items: center;

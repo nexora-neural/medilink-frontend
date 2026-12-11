@@ -5,7 +5,7 @@
   flex-direction: column;
   overflow: hidden;
   --dialog-padding: clamp(12px, 3vw, 24px);
-  color: #172b43;
+  color: var(--care-ink);
 }
 
 header {
@@ -23,7 +23,7 @@ header {
 
   p {
     margin: 4px 0 0;
-    color: #48677e;
+    color: var(--care-muted);
     overflow-wrap: anywhere;
   }
 }
@@ -37,7 +37,7 @@ nav {
   scrollbar-width: thin;
   scrollbar-color: #a8c5d6 transparent;
   padding: 4px var(--dialog-padding) 12px;
-  border-bottom: 1px solid #d8e6ee;
+  border-bottom: 1px solid var(--care-border);
 
   button {
     flex: 0 0 auto;
@@ -56,7 +56,7 @@ nav {
   padding: 16px var(--dialog-padding) var(--dialog-padding);
 
   &:focus-visible {
-    outline: 2px solid #137fac;
+    outline: 2px solid var(--care-accent);
     outline-offset: -2px;
   }
 }
@@ -92,25 +92,25 @@ button {
   gap: 4px;
   min-height: 40px;
   padding: 6px 12px;
-  border: 1px solid #d8e6ee;
+  border: 1px solid var(--care-border);
   border-radius: 8px;
-  background: #f5f9fb;
-  color: #28647f;
+  background: var(--care-wash);
+  color: var(--care-accent);
   font: inherit;
   cursor: pointer;
 
   &:hover {
-    background: #eaf4f9;
+    background: var(--care-tint);
   }
 
   &[aria-pressed='true'] {
-    background: #137fac;
-    border-color: #137fac;
+    background: var(--care-accent);
+    border-color: var(--care-accent);
     color: #fff;
   }
 
   &:focus-visible {
-    outline: 2px solid #137fac;
+    outline: 2px solid var(--care-accent);
     outline-offset: 2px;
   }
 }
@@ -128,7 +128,7 @@ button {
   }
 
   span {
-    color: #48677e;
+    color: var(--care-muted);
     font-size: 0.85rem;
   }
 }
@@ -185,5 +185,5 @@ button {
 
 .history-empty {
   margin: 12px 0 0;
-  color: #48677e;
+  color: var(--care-muted);
 }
