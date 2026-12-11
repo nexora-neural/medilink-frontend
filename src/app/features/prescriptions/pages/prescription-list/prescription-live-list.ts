@@ -46,6 +46,7 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
           @if (patientId() && consultationId()) {
             <div class="actions">
               <a
+                class="primary-button"
                 routerLink="/workspace/doctor/prescriptions/new/edit"
                 [queryParams]="{
                   patientId: patientId(),
