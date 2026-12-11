@@ -20,43 +20,48 @@
     }
   </nav>
   <section #content class="consultation-content" tabindex="0" [attr.aria-label]="selected().label">
-    @if (selected().view; as view) {
-      <ng-container
-        *ngComponentOutlet="view; injector: patientContext; inputs: selected().inputs"
-      />
-    } @else {
-      <div class="history-heading">
-        <h2>Consultation history</h2>
-        <span
-          >{{ data.history.length }} {{ data.history.length === 1 ? 'session' : 'sessions' }}</span
-        >
-      </div>
-      @if (data.history.length) {
-        <ul class="workspace-history">
-          @for (item of data.history; track item.id) {
-            <li>
-              <span class="history-marker material-symbols-outlined" aria-hidden="true"
-                >history</span
-              >
-              <div class="history-times">
-                <strong>Started</strong>
-                <time [attr.datetime]="item.started_at">{{
-                  item.started_at | date: 'medium'
-                }}</time>
-                @if (item.ended_at; as endedAt) {
-                  <strong>Ended</strong>
-                  <time [attr.datetime]="endedAt">{{ endedAt | date: 'medium' }}</time>
-                }
-              </div>
-              <span class="history-status" [class.history-completed]="item.ended_at">
-                {{ item.ended_at ? 'Completed' : 'Active' }}
-              </span>
-            </li>
+    @for (section of [selected()]; track section.id) {
+      <div class="consultation-panel">
+        @if (section.view; as view) {
+          <ng-container
+            *ngComponentOutlet="view; injector: patientContext; inputs: section.inputs"
+          />
+        } @else {
+          <div class="history-heading">
+            <h2>Consultation history</h2>
+            <span
+              >{{ data.history.length }}
+              {{ data.history.length === 1 ? 'session' : 'sessions' }}</span
+            >
+          </div>
+          @if (data.history.length) {
+            <ul class="workspace-history">
+              @for (item of data.history; track item.id) {
+                <li>
+                  <span class="history-marker material-symbols-outlined" aria-hidden="true"
+                    >history</span
+                  >
+                  <div class="history-times">
+                    <strong>Started</strong>
+                    <time [attr.datetime]="item.started_at">{{
+                      item.started_at | date: 'medium'
+                    }}</time>
+                    @if (item.ended_at; as endedAt) {
+                      <strong>Ended</strong>
+                      <time [attr.datetime]="endedAt">{{ endedAt | date: 'medium' }}</time>
+                    }
+                  </div>
+                  <span class="history-status" [class.history-completed]="item.ended_at">
+                    {{ item.ended_at ? 'Completed' : 'Active' }}
+                  </span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="history-empty">No consultation history is available for this patient.</p>
           }
-        </ul>
-      } @else {
-        <p class="history-empty">No consultation history is available for this patient.</p>
-      }
+        }
+      </div>
     }
   </section>
 </div>

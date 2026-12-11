@@ -170,7 +170,10 @@
                 </p>
               }
 
-              <div class="patient-actions">
+              <div
+                class="patient-actions"
+                [class.active-consultation-actions]="patient.status === 'in-consultation'"
+              >
                 @if (
                   (patient.status === 'completed' || patient.status === 'waiting') &&
                   consultationHistory()[patient.id]?.length

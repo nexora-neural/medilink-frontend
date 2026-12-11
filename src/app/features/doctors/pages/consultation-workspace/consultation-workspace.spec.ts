@@ -77,9 +77,13 @@ describe('ConsultationWorkspace', () => {
       'Consultation history',
     ]);
     const content = document.querySelector<HTMLElement>('.consultation-content')!;
+    const recordsPanel = content.querySelector('.consultation-panel');
     content.scrollTop = 120;
     select('Vaccinations');
     expect(content.scrollTop).toBe(0);
+    await vi.waitFor(() =>
+      expect(content.querySelector('.consultation-panel')).not.toBe(recordsPanel),
+    );
     await vi.waitFor(() =>
       expect(document.querySelector('[role="dialog"] app-doctor-vaccination-entry')).toBeTruthy(),
     );

@@ -374,6 +374,29 @@
   margin-top: 1rem;
 }
 
+.active-consultation-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 22rem);
+  margin-inline-start: auto;
+
+  > button {
+    width: 100%;
+    min-height: 44px;
+    text-align: center;
+  }
+
+  > .secondary-button {
+    border-color: #d7dee2;
+    background: #f6f7f8;
+    color: #34444e;
+
+    &:hover:not(:disabled) {
+      background: #e9edf0;
+    }
+  }
+}
+
 .primary-button,
 .secondary-button {
   display: inline-flex;
