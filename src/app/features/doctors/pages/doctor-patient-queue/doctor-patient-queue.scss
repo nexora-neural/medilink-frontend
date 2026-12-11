@@ -11,8 +11,6 @@
   --care-tint: #e7f3fb;
   --care-wash: #f3f8fb;
   --queue-gradient: linear-gradient(135deg, #2aa2d5, #125988);
-  --queue-text-gradient:
-    linear-gradient(rgb(18 45 80 / 38%), rgb(18 45 80 / 38%)), var(--queue-gradient);
 
   width: min(100%, 1100px);
   margin: 0 auto;
@@ -104,8 +102,9 @@
 
   &[aria-pressed='true'] {
     border-color: transparent;
-    background: var(--queue-text-gradient);
+    background: var(--queue-gradient);
     color: #fff;
+    text-shadow: 0 1px 2px rgb(18 45 80 / 55%);
 
     .material-symbols-outlined,
     strong {
@@ -140,9 +139,6 @@
   }
 
   &[aria-pressed='true'] {
-    background: var(--queue-gradient);
-    text-shadow: 0 1px 2px rgb(18 45 80 / 55%);
-
     .queue-stat-progress {
       background: rgb(255 255 255 / 30%);
     }
@@ -307,6 +303,46 @@
   --care-border: #dce7ef;
   --care-tint: #e8f3f9;
   --care-wash: #f3f7fa;
+}
+
+.queue-results {
+  block-size: clamp(19rem, 52dvh, 38rem);
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #a8c5d6 transparent;
+  border-radius: 0.75rem;
+
+  &:focus-visible {
+    outline: 2px solid var(--care-accent);
+    outline-offset: 3px;
+  }
+}
+
+@keyframes queue-filter-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .queue-results-panel {
+    animation: queue-filter-enter 180ms ease-out both;
+  }
+
+  .queue-stat {
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease,
+      color 160ms ease;
+  }
 }
 
 /* Patient list */

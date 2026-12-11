@@ -107,9 +107,16 @@ describe('DoctorPatientQueue', () => {
     const counts = (f.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
       '.queue-stat',
     );
+    const results = f.nativeElement.querySelector('#patient-queue-results') as HTMLElement;
+    const firstPanel = results.querySelector('.queue-results-panel');
+    results.scrollTop = 80;
     counts[2].click();
     f.detectChanges();
     expect(patientIds()).toEqual(['p1']);
+    expect(f.nativeElement.querySelector('#patient-queue-results')).toBe(results);
+    expect(results.scrollTop).toBe(0);
+    expect(results.querySelector('.queue-results-panel')).not.toBe(firstPanel);
+    expect(counts[0].getAttribute('aria-pressed')).toBe('false');
     expect(counts[2].getAttribute('aria-pressed')).toBe('true');
     expect(f.nativeElement.textContent).toContain('Consultation permission is still needed.');
     expect(
