@@ -25,7 +25,7 @@
       <p role="alert" tabindex="-1" class="error">{{ error() }}</p>
     }
     @if (state() === 'loading') {
-      <div class="card" role="status" aria-busy="true">Loading prescription sharing…</div>
+      <div class="card" role="status" aria-busy="true">Loading prescription sharingâ€¦</div>
     } @else if (state() === 'error') {
       <div class="card">
         <h2>Sharing is unavailable</h2>
@@ -67,7 +67,7 @@
             (click)="create($event)"
             [disabled]="busy() || !!modal() || data().prescriptions.length === 0"
           >
-            {{ busy() ? 'Please wait…' : 'Create code' }}
+            {{ busy() ? 'Please waitâ€¦' : 'Create code' }}
           </button>
         </div>
         <div class="list-heading">
@@ -121,7 +121,7 @@
             }
           </select>
           <button type="submit" class="primary" [disabled]="busy()">
-            {{ busy() ? 'Claiming…' : 'Claim code' }}
+            {{ busy() ? 'Claimingâ€¦' : 'Claim code' }}
           </button>
         </form>
         <h2>Claim status</h2>
@@ -141,7 +141,7 @@
           </p>
         </div>
       }
-      <div class="share-list">
+      <div class="share-list" [class.pharmacist-share-list]="audience === 'Pharmacist'">
         @for (share of visibleShares(); track share.id) {
           <article class="card share">
             <div class="list-heading">
@@ -174,7 +174,21 @@
                 </div>
                 <div>
                   <dt>Verification</dt>
-                  <dd>{{ share.identity.verification || share.identity.registration }}</dd>
+                  <dd>
+                    @if (share.identity.verification; as verification) {
+                      <span
+                        class="verification-badge"
+                        [class.verification-approved]="verification.toLowerCase() === 'approved'"
+                        [class.verification-pending]="verification.toLowerCase() === 'pending'"
+                        [class.verification-rejected]="verification.toLowerCase() === 'rejected'"
+                        [class.verification-suspended]="verification.toLowerCase() === 'suspended'"
+                      >
+                        {{ verification }}
+                      </span>
+                    } @else {
+                      {{ share.identity.registration || '—' }}
+                    }
+                  </dd>
                 </div>
                 <div>
                   <dt>Pharmacy</dt>
@@ -244,7 +258,7 @@
                       </div>
                       <div>
                         <dt>Source and status</dt>
-                        <dd>Doctor-issued · {{ prescription.prescription.status }}</dd>
+                        <dd>Doctor-issued Â· {{ prescription.prescription.status }}</dd>
                       </div>
                       <div>
                         <dt>Patient</dt>
@@ -440,7 +454,7 @@
           [attr.aria-invalid]="attempted() && !reason().trim()"
         ></textarea>
         <p id="reason-hint" class="hint">
-          1–1,000 characters. Avoid sensitive medical information.
+          1â€“1,000 characters. Avoid sensitive medical information.
         </p>
       }
       <footer>
@@ -455,7 +469,7 @@
             (click)="submit()"
             [disabled]="busy()"
           >
-            {{ busy() ? 'Updating…' : modal() === 'confirm' ? 'Confirm access' : 'Revoke share' }}
+            {{ busy() ? 'Updatingâ€¦' : modal() === 'confirm' ? 'Confirm access' : 'Revoke share' }}
           </button>
         }
       </footer>

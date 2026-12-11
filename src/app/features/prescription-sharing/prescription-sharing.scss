@@ -254,3 +254,45 @@ a.button-link {
   vertical-align: middle;
   text-decoration: none;
 }
+
+.pharmacist-share-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.pharmacist-share-list > .card {
+  margin: 0;
+}
+
+.verification-badge {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #34495e;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.verification-approved {
+  background: #e7f5ef;
+  color: #165d43;
+}
+
+.verification-pending {
+  background: #fff4db;
+  color: #795000;
+}
+
+.verification-rejected,
+.verification-suspended {
+  background: #fff1ee;
+  color: #922222;
+}
+
+@media (max-width: 700px) {
+  .pharmacist-share-list {
+    grid-template-columns: 1fr;
+  }
+}
