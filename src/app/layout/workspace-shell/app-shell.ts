@@ -136,7 +136,7 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
     },
     { label: 'Laboratory reports', icon: 'science', path: '/workspace/lab-staff/reports' },
     {
-      label: 'Resolve upload request',
+      label: 'Find upload request',
       icon: 'find_in_page',
       path: '/workspace/lab-staff/upload-requests',
     },
