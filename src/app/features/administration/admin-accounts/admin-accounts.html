@@ -1,3 +1,4 @@
+
 <section class="admin-page" aria-labelledby="page-title">
   <header>
     <p class="eyebrow">Super Admin</p>
@@ -15,8 +16,6 @@
       authentication can appoint or revoke Admin access.
       Admin access does not grant clinical access.
     </p>
-
-    <!-- Summary Cards -->
 
     <section
       class="summary-cards"
@@ -56,8 +55,6 @@
         {{ summaryError() }}
       </p>
     }
-
-    <!-- Updated Live Search Section -->
 
     <form
       class="panel search-panel"
@@ -106,15 +103,11 @@
       }
     </form>
 
-    <!-- Success Message -->
-
     <div aria-live="polite" aria-atomic="true">
       @if (message()) {
         <p class="success">{{ message() }}</p>
       }
     </div>
-
-    <!-- Confirmation Popup -->
 
     @if (pendingAccount(); as account) {
       <div class="confirmation-backdrop">
@@ -261,8 +254,6 @@
       </div>
     }
 
-    <!-- Loading State -->
-
     @if (loading()) {
       <app-ui-state
         kind="loading"
@@ -270,8 +261,6 @@
         description="Please wait."
       />
     }
-
-    <!-- Error State -->
 
     @if (searchError()) {
       <app-ui-state
@@ -282,8 +271,6 @@
         (action)="search()"
       />
     }
-
-    <!-- Administrator Accounts -->
 
     <section
       class="panel"
@@ -300,47 +287,6 @@
           {{ totalAccounts() }} matching accounts
         </span>
       </div>
-
-      <!-- Search Pagination -->
-
-      @if (searched() && query()) {
-        <nav
-          class="actions"
-          aria-label="Account search pages"
-        >
-          <button
-            type="button"
-            [disabled]="
-              loading() ||
-              saving() ||
-              pendingAccount() !== null ||
-              currentPage() <= 1
-            "
-            (click)="search(currentPage() - 1)"
-          >
-            Previous
-          </button>
-
-          <span aria-live="polite">
-            Page {{ currentPage() }}
-          </span>
-
-          <button
-            type="button"
-            [disabled]="
-              loading() ||
-              saving() ||
-              pendingAccount() !== null ||
-              currentPage() * pageSize >= totalAccounts()
-            "
-            (click)="search(currentPage() + 1)"
-          >
-            Next
-          </button>
-        </nav>
-      }
-
-      <!-- Individual Administrator Cards -->
 
       @for (
         account of filteredAccounts();
@@ -417,6 +363,50 @@
             Try another name, email or account ID.
           </p>
         </div>
+      }
+
+      @if (searched() && query()) {
+        <nav
+          class="actions pagination"
+          aria-label="Account search pages"
+        >
+          <button
+            class="pagination-button previous-button"
+            type="button"
+            [disabled]="
+              loading() ||
+              saving() ||
+              pendingAccount() !== null ||
+              currentPage() <= 1
+            "
+            (click)="search(currentPage() - 1)"
+          >
+            <span aria-hidden="true">‹</span>
+            Previous
+          </button>
+
+          <span
+            class="pagination-info"
+            aria-live="polite"
+          >
+            Page {{ currentPage() }}
+          </span>
+
+          <button
+            class="pagination-button next-button"
+            type="button"
+            [disabled]="
+              loading() ||
+              saving() ||
+              pendingAccount() !== null ||
+              currentPage() * pageSize >= totalAccounts()
+            "
+            (click)="search(currentPage() + 1)"
+          >
+            Next
+            <span aria-hidden="true">›</span>
+          </button>
+        </nav>
       }
     </section>
   } @else {
