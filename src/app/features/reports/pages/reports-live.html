@@ -44,6 +44,10 @@
 
       @if (lab) {
         <fieldset [disabled]="busy() || locked()">
+          <div class="lab-step-heading">
+            <span>1</span>
+            <div><h3>Find patient request</h3><p>Enter the token shared by the patient.</p></div>
+          </div>
           <label>
             Patient request token
             <input maxlength="256" [ngModel]="token" (ngModelChange)="changeToken($event)" />
@@ -55,7 +59,7 @@
 
           @if (resolved(); as request) {
             <section class="patient-confirmation" aria-labelledby="patient-confirmation-title">
-              <h3 id="patient-confirmation-title">Confirm patient and laboratory</h3>
+              <h3 id="patient-confirmation-title">2. Confirm patient and laboratory</h3>
               <dl>
                 <div><dt>Patient</dt><dd>{{ request.patient.display_name }}</dd></div>
                 <div><dt>Date of birth</dt><dd>{{ request.patient.date_of_birth || 'Unavailable' }}</dd></div>
@@ -72,6 +76,12 @@
       }
 
       <form (ngSubmit)="save()">
+        @if (lab) {
+          <div class="lab-step-heading lab-report-heading">
+            <span>3</span>
+            <div><h3>Report details</h3><p>Enter the report information and select a file.</p></div>
+          </div>
+        }
         <fieldset [disabled]="busy() || locked()">
           <label>
             Report type
