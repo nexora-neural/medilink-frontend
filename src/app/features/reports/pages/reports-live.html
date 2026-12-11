@@ -44,7 +44,7 @@
 
     <article class="upload-panel">
       <div class="section-heading">
-        <h2>Upload report</h2>
+        <h2 [class.lab-upload-heading]="lab">Upload report</h2>
       </div>
 
       @if (lab) {
@@ -152,7 +152,7 @@
     <section class="reports-section" aria-labelledby="saved-reports-title">
       <div class="section-heading">
         <div>
-          <h2 id="saved-reports-title">Saved reports</h2>
+          <h2 id="saved-reports-title" [class.lab-upload-heading]="lab">Saved reports</h2>
           <p>{{ total() }} report(s) available</p>
         </div>
       </div>
