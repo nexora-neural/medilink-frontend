@@ -2,33 +2,19 @@
   <app-pharmacist-dashboard-heading
     [pharmacistName]="pharmacistName()"
     [blocked]="!!blockedState()"
+    [loading]="state() === 'loading'"
+    (refreshRequested)="refresh()"
   />
 
   @if (blockedState(); as blocked) {
-    <app-pharmacist-dashboard-status-panel
-      [state]="blocked"
-      (retryRequested)="retry()"
-    />
+    <app-pharmacist-dashboard-status-panel [state]="blocked" (retryRequested)="retry()" />
   } @else {
     <div [attr.aria-busy]="state() === 'loading'">
-      <button type="button" (click)="refresh()" [disabled]="state() === 'loading'">
-        Refresh dashboard
-      </button>
-
-      <app-pharmacist-summary-cards
-        [summary]="summary()"
-        [loading]="state() === 'loading'"
-      />
+      <app-pharmacist-summary-cards [summary]="summary()" [loading]="state() === 'loading'" />
 
       <div class="dashboard-grid">
-        <app-prescription-shares-panel
-          [shares]="shares()"
-          [loading]="state() === 'loading'"
-        />
-        <app-recent-dispensing-panel
-          [events]="events()"
-          [loading]="state() === 'loading'"
-        />
+        <app-prescription-shares-panel [shares]="shares()" [loading]="state() === 'loading'" />
+        <app-recent-dispensing-panel [events]="events()" [loading]="state() === 'loading'" />
       </div>
     </div>
   }
