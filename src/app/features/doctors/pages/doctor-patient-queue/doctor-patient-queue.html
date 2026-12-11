@@ -17,16 +17,28 @@
   </div>
 
   <nav class="queue-stats" aria-label="Filter patient queue by consultation status">
+    @let counts = queueCounts();
     @for (filter of queueFilters; track filter.value) {
       <button
         type="button"
         class="queue-stat"
+        [class.queue-stat-overview]="filter.value === 'all'"
         [attr.aria-pressed]="selectedFilter() === filter.value"
         (click)="updateFilter(filter.value)"
       >
-        <span class="material-symbols-outlined" aria-hidden="true">{{ filter.icon }}</span>
-        <span>{{ filter.label }}</span>
-        <strong>{{ queueCounts()[filter.value] }}</strong>
+        <span class="queue-stat-label">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ filter.icon }}</span>
+          {{ filter.label }}
+        </span>
+        <strong>{{ counts[filter.value] }}</strong>
+        @if (filter.value === 'all') {
+          <span class="queue-stat-progress" aria-hidden="true">
+            <span [style.width.%]="counts.all ? (counts.completed / counts.all) * 100 : 0"></span>
+          </span>
+          <span class="queue-stat-caption"
+            >{{ counts.completed }} of {{ counts.all }} completed</span
+          >
+        }
       </button>
     }
   </nav>
