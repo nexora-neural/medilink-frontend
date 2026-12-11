@@ -49,7 +49,7 @@
             <div><h3>Find patient request</h3><p>Enter the token shared by the patient.</p></div>
           </div>
           <label>
-            Patient request token
+            Patient request token *
             <input maxlength="256" [ngModel]="token" (ngModelChange)="changeToken($event)" />
           </label>
 
@@ -84,8 +84,8 @@
         }
         <fieldset [disabled]="busy() || locked()">
           <label>
-            Report type
-            <input name="type" [(ngModel)]="reportType" required maxlength="200" />
+            Report type{{ lab ? " *" : "" }}
+            <input name="type" [(ngModel)]="reportType" required maxlength="200" [attr.placeholder]="lab ? 'e.g. Full Blood Count' : null" />
           </label>
 
           <label>
@@ -95,18 +95,18 @@
 
           @if (lab) {
             <label>
-              Laboratory reference
+              Laboratory reference *
               <input name="reference" [(ngModel)]="labReference" required maxlength="150" />
             </label>
           }
 
           <label>
-            Notes
+            Notes{{ lab ? " (optional)" : "" }}
             <textarea name="notes" [(ngModel)]="notes" maxlength="2000"></textarea>
           </label>
 
           <label>
-            Report file (PDF, JPEG or PNG)
+            Report file (PDF, JPEG or PNG){{ lab ? " *" : "" }}
             <input
               type="file"
               accept="application/pdf,image/jpeg,image/png"
