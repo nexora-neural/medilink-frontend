@@ -38,30 +38,34 @@ export class ProfessionalApplications implements OnInit {
   protected readonly pageSize = 20;
   protected readonly currentPage = signal(1);
 
+  protected readonly selectedRole = signal('');
+  protected readonly selectedStatus = signal('');
+
+  protected readonly roles = ['Doctor', 'Pharmacist', 'Lab Staff'];
+
+  protected readonly statuses = [
+    'Not submitted',
+    'Pending',
+    'Approved',
+    'Rejected',
+    'Information requested',
+    'Suspended',
+  ];
+
   protected readonly visibleApplications = computed(() => {
-    const query = this.searchQuery().trim().toLowerCase().replace(/[_-]/g, ' ');
+    const query = this.query().trim().toLowerCase();
+    const role = this.selectedRole();
+    const status = this.selectedStatus();
 
-    const applications = this.applications();
+    return this.applications().filter((item) => {
+      const matchesSearch =
+        item.name.toLowerCase().includes(query) || item.id.toLowerCase().includes(query);
 
-    if (query.length < 3) {
-      return applications;
-    }
+      const matchesRole = !role || item.role === role;
 
-    return applications.filter((item) => {
-      const status = String(item.status ?? '')
-        .toLowerCase()
-        .replace(/[_-]/g, ' ');
+      const matchesStatus = !status || item.status === status;
 
-      const statusMatch = status.startsWith(query);
-
-      const otherFieldsMatch = [item.name, item.id, item.role, item.organization].some((field) =>
-        String(field ?? '')
-          .toLowerCase()
-          .replace(/[_-]/g, ' ')
-          .includes(query),
-      );
-
-      return statusMatch || otherFieldsMatch;
+      return matchesSearch && matchesRole && matchesStatus;
     });
   });
 

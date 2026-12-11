@@ -3,6 +3,7 @@
     <h1 #heading id="applications-title" tabindex="-1">
       Professional applications
     </h1>
+
     <p>Review doctor, pharmacist and lab staff applications.</p>
   </header>
 
@@ -35,35 +36,96 @@
           class="search-form"
           (submit)="$event.preventDefault(); search()"
         >
-          <label for="application-search">
-            Search applications
-          </label>
+          <div class="application-filters">
 
-          <div class="search-row">
-            <input
-              #searchInput
-              id="application-search"
-              type="search"
-              placeholder="Search by name, role, status, application ID or organization"
-              [value]="query()"
-              (input)="onSearchInput(searchInput.value)"
-              aria-describedby="application-search-help"
-            />
+            <!-- Search field and button -->
+            <div class="search-field">
+              <label for="application-search">
+                Search applications
+              </label>
 
-            <button
-              class="search-button"
-              type="submit"
-              [disabled]="
-                query().trim().length > 0 &&
-                query().trim().length < 3
-              "
-            >
-              Search
-            </button>
+              <div class="search-row">
+                <input
+                  #searchInput
+                  id="application-search"
+                  type="search"
+                  placeholder="Search by name or application ID"
+                  [value]="query()"
+                  (input)="onSearchInput(searchInput.value)"
+                  aria-describedby="application-search-help"
+                />
+
+                <button
+                  class="search-button"
+                  type="submit"
+                  [disabled]="
+                    query().trim().length > 0 &&
+                    query().trim().length < 3
+                  "
+                >
+                  Search
+                </button>
+              </div>
+            </div>
+
+            <!-- Role dropdown -->
+            <div class="filter-field">
+              <label for="application-role">
+                Role
+              </label>
+
+              <select
+                #roleFilter
+                id="application-role"
+                [value]="selectedRole()"
+                (change)="
+                  selectedRole.set(roleFilter.value);
+                  currentPage.set(1)
+                "
+              >
+                <option value="">All roles</option>
+
+                @for (role of roles; track role) {
+                  <option [value]="role">
+                    {{ role }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <!-- Status dropdown -->
+            <div class="filter-field">
+              <label for="application-status">
+                Status
+              </label>
+
+              <select
+                #statusFilter
+                id="application-status"
+                [value]="selectedStatus()"
+                (change)="
+                  selectedStatus.set(statusFilter.value);
+                  currentPage.set(1)
+                "
+              >
+                <option value="">All statuses</option>
+
+                @for (status of statuses; track status) {
+                  <option [value]="status">
+                    {{ status }}
+                  </option>
+                }
+              </select>
+            </div>
+
           </div>
 
-          <p id="application-search-help" class="search-help">
-            Search by name, role, status, application ID or organization.
+          <p
+            id="application-search-help"
+            class="search-help"
+          >
+            Search by name or application ID, or filter by role
+            and status.
           </p>
         </form>
 
@@ -79,7 +141,9 @@
                   [routerLink]="[application.id]"
                 >
                   <span class="applicant">
-                    <strong>{{ application.name }}</strong>
+                    <strong>
+                      {{ application.name }}
+                    </strong>
 
                     <small>
                       {{ application.id }} ·
@@ -100,10 +164,14 @@
               </li>
             }
           </ul>
-        } @else if (searchQuery()) {
+        } @else if (
+          searchQuery() ||
+          selectedRole() ||
+          selectedStatus()
+          ) {
           <app-ui-state
             title="No matching applications"
-            description="Try a different search term."
+            description="Try a different search term or adjust your filters."
           />
         } @else {
           <app-ui-state
