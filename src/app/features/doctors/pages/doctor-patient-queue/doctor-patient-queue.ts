@@ -157,8 +157,10 @@ export class DoctorPatientQueue {
       }));
       this.patients.set(active);
       this.consultationHistory.set({});
-      for (const p of active) {
-        await this.refreshPatientHistory(p.id);
+      const historyBatchSize = 4;
+      for (let start = 0; start < active.length; start += historyBatchSize) {
+        const batch = active.slice(start, start + historyBatchSize);
+        await Promise.all(batch.map((patient) => this.refreshPatientHistory(patient.id)));
       }
     } catch (e) {
       this.patients.set([]);
