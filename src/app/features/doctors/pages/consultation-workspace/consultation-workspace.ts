@@ -27,21 +27,26 @@ export interface ConsultationWorkspaceData {
 export class ConsultationWorkspace {
   readonly data = inject<ConsultationWorkspaceData>(MAT_DIALOG_DATA);
   readonly dialog = inject(MatDialogRef<ConsultationWorkspace>);
+  readonly vaccinationSection = {
+    label: 'Vaccinations',
+    view: DoctorVaccinationEntry,
+    available: true,
+  };
   readonly sections: { label: string; view: Type<unknown> }[] = [
-    { label: 'Vaccinations', view: DoctorVaccinationEntry, available: true },
     { label: 'Patient records', view: DoctorPatientRecords, available: true },
-    {
-      label: 'Measurement trends',
-      view: MeasurementTrends,
-      available: this.data.hasMeasurementAccess,
-    },
     {
       label: 'Prescriptions',
       view: PrescriptionLiveList,
       available: this.data.hasPrescriptionAccess,
     },
+    {
+      label: 'Measurement trends',
+      view: MeasurementTrends,
+      available: this.data.hasMeasurementAccess,
+    },
+    this.vaccinationSection,
   ].filter((section) => section.available);
-  readonly selected = signal(this.sections[0]);
+  readonly selected = signal<(typeof this.sections)[number]>(this.vaccinationSection);
   readonly embeddedInputs = { embedded: true };
 
   readonly patientContext = Injector.create({

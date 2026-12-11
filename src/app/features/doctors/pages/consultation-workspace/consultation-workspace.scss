@@ -1,9 +1,10 @@
 .consultation-dialog {
   box-sizing: border-box;
   max-height: 88dvh;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: clamp(16px, 4vw, 28px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  --dialog-padding: clamp(12px, 3vw, 24px);
   color: #172b43;
 }
 
@@ -12,7 +13,7 @@ header {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  padding: var(--dialog-padding) var(--dialog-padding) 12px;
 
   h1 {
     margin: 0;
@@ -28,9 +29,34 @@ header {
 
 nav {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
   gap: 8px;
-  margin-bottom: 16px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a8c5d6 transparent;
+  padding: 4px var(--dialog-padding) 12px;
+  border-bottom: 1px solid #d8e6ee;
+
+  button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+.consultation-content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #a8c5d6 transparent;
+  padding: 16px var(--dialog-padding) var(--dialog-padding);
+
+  &:focus-visible {
+    outline: 2px solid #137fac;
+    outline-offset: -2px;
+  }
 }
 
 button {

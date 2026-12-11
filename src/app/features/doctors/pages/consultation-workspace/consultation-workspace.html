@@ -13,17 +13,19 @@
       <button
         type="button"
         [attr.aria-pressed]="selected() === section"
-        (click)="selected.set(section)"
+        (click)="selected.set(section); content.scrollTop = 0"
       >
         {{ section.label }}
       </button>
     }
   </nav>
-  <ng-container
-    *ngComponentOutlet="
-      selected().view;
-      injector: patientContext;
-      inputs: selected() === sections[0] ? embeddedInputs : undefined
-    "
-  />
+  <section #content class="consultation-content" tabindex="0" [attr.aria-label]="selected().label">
+    <ng-container
+      *ngComponentOutlet="
+        selected().view;
+        injector: patientContext;
+        inputs: selected() === vaccinationSection ? embeddedInputs : undefined
+      "
+    />
+  </section>
 </div>

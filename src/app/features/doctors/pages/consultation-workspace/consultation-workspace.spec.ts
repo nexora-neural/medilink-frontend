@@ -55,7 +55,17 @@ describe('ConsultationWorkspace', () => {
     await vi.waitFor(() =>
       expect(document.querySelector('app-doctor-vaccination-entry')).toBeTruthy(),
     );
+    const buttons = document.querySelectorAll('[role="dialog"] nav button');
+    expect(Array.from(buttons, (button) => button.textContent.trim())).toEqual([
+      'Patient records',
+      'Prescriptions',
+      'Measurement trends',
+      'Vaccinations',
+    ]);
+    const content = document.querySelector<HTMLElement>('.consultation-content')!;
+    content.scrollTop = 120;
     select('Patient records');
+    expect(content.scrollTop).toBe(0);
     await vi.waitFor(() =>
       expect(document.querySelector('[role="dialog"] app-doctor-patient-records')).toBeTruthy(),
     );
