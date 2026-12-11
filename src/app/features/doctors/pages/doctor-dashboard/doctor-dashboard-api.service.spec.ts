@@ -102,6 +102,33 @@ describe('DoctorDashboardApi', () => {
     expect(result.activities[0].route).toBe('/workspace/doctor/prescriptions/rx1');
     expect(result.patients.find((p) => p.id === 'p2')?.route).toBe('/workspace/doctor/patients');
   });
+  it('starts independent patient requests concurrently with a bounded batch', async () => {
+    queue.list.mockResolvedValue(
+      page(
+        Array.from({ length: 5 }, (_, index) =>
+          grant('g' + index, 'p' + index, ['history_allergies']),
+        ),
+      ),
+    );
+    let releaseBatch = () => {};
+    const firstBatch = new Promise<{ items: []; total: number }>((resolve) => {
+      releaseBatch = () => resolve({ items: [], total: 1 });
+    });
+    clinical.list.mockReturnValue(firstBatch);
+
+    const dashboard = api.load('d1', () => true);
+    try {
+      await vi.waitFor(() => expect(clinical.list).toHaveBeenCalledTimes(4));
+      expect(clinical.list).not.toHaveBeenCalledWith('p4', 1);
+    } finally {
+      releaseBatch();
+    }
+
+    const result = await dashboard;
+    expect(clinical.list).toHaveBeenCalledWith('p4', 1);
+    expect(result.summary.patientRecords).toBe(5);
+  });
+
   it('blocks unverified doctors before loading the queue', async () => {
     auth.getAuthorized.mockResolvedValue({
       ...profile,

@@ -1,5 +1,6 @@
 @use './styles/tokens';
 @use './styles/typography';
+@use './styles/doctor-workspace';
 @use './app/features/public/public';
 
 * {
@@ -70,4 +71,39 @@ svg {
 :where(app-public-shell a) {
   color: inherit;
   text-decoration: none;
+}
+
+:where(.queue-page, .consultation-dialog) {
+  --care-ink: #1d3454;
+  --care-muted: #4d6577;
+  --care-accent: #2d5e80;
+  --care-accent-hover: #254e6b;
+  --care-border: #dce7ef;
+  --care-tint: #e8f3f9;
+  --care-wash: #f3f7fa;
+}
+
+.consultation-dialog .consultation-panel a:any-link {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #d7dee2;
+  border-radius: 0.5rem;
+  background: #f6f7f8;
+  color: #34444e;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    border-color: #b8c3c9;
+    background: #e9edf0;
+    color: #23323c;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #536775;
+    outline-offset: 2px;
+  }
 }

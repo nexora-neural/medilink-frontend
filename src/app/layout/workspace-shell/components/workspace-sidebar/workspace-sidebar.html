@@ -41,10 +41,8 @@
         <a
           [routerLink]="item.path"
           routerLinkActive="active"
-          [routerLinkActiveOptions]="{
-            exact: item.path === '/workspace' ||
-                   item.path === '/workspace/doctor/dashboard'
-          }"
+          [routerLinkActiveOptions]="{ exact: usesExactMatch(item) }"
+          ariaCurrentWhenActive="page"
           (click)="closeMenu.emit()"
         >
           <span class="material-symbols-outlined" aria-hidden="true">

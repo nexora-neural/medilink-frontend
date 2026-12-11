@@ -307,11 +307,15 @@ describe('workspace routing', () => {
     await harness.navigateByUrl('/workspace/fhir-exports');
     expect(TestBed.inject(Router).url).toBe('/workspace/fhir-exports');
     expect(harness.routeNativeElement?.querySelector('app-fhir-exports')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('.doctor-workspace-content')).toBeNull();
 
     roles.setAccountRoles('fhir-doctor', ['doctor']);
     await harness.navigateByUrl('/workspace');
     await harness.navigateByUrl('/workspace/fhir-exports');
     expect(TestBed.inject(Router).url).toBe('/workspace/fhir-exports');
+    expect(
+      harness.routeNativeElement?.querySelector('.doctor-workspace-content app-fhir-exports'),
+    ).toBeTruthy();
   });
 
   it('denies the limited FHIR exports workflow to roles outside Patient and Doctor', async () => {
@@ -338,7 +342,7 @@ describe('workspace routing', () => {
             restoreSession: vi.fn().mockResolvedValue(true),
             hasCurrentFirebaseUser: vi.fn().mockResolvedValue(false),
             logout: vi.fn().mockResolvedValue(undefined),
-            getOwnProfile: vi.fn(),
+            getOwnProfile: vi.fn().mockRejectedValue(new Error('Profile unavailable')),
             getAuthorized: vi.fn().mockRejectedValue(new Error('API unavailable')),
             getAuthorizedBlob: vi.fn(),
             postAuthorized: vi.fn().mockRejectedValue(new Error('API unavailable')),
@@ -960,10 +964,11 @@ describe('workspace routing', () => {
 
     expect(auth.restoreSession).toHaveBeenCalled();
     expect(TestBed.inject(Router).url).toBe('/workspace/doctor/patients');
-    expect(harness.routeNativeElement?.textContent).toContain('Patient Queue');
-    expect(harness.routeNativeElement?.textContent).toContain(
-      'Patients appear only while your verified doctor account has a current access grant.',
+    const queue = harness.routeNativeElement?.querySelector(
+      '.doctor-workspace-content app-doctor-patient-queue',
     );
+    expect(queue?.querySelector('h1')?.textContent).toBe('Patients');
+    expect(queue?.querySelector('#patient-queue-heading')?.textContent).toBe('Patient queue');
     expect(harness.routeNativeElement?.textContent).not.toContain('Nadeesha Perera');
     expect(harness.routeNativeElement?.textContent).not.toContain('Access denied');
   });

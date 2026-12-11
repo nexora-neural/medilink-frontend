@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
+import { AuthService } from '../../../../core/auth.service';
+import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { of } from 'rxjs';
 import { PatientNotificationStore } from '../../../../features/patients/pages/patient-notifications/patient-notification.store';
 import { WorkspaceHeader } from './workspace-header';
@@ -55,6 +57,37 @@ describe('WorkspaceHeader', () => {
     expect(elementCount(link)).toBe('3');
     link.focus();
     expect(document.activeElement).toBe(link);
+  });
+
+  it('shows the signed-in doctor profile name and matching initials', async () => {
+    await TestBed.configureTestingModule({
+      imports: [WorkspaceHeader],
+      providers: [
+        provideRouter([]),
+        { provide: PatientNotificationStore, useValue: { unreadCount: signal(0) } },
+        {
+          provide: AuthService,
+          useValue: {
+            getOwnProfile: vi.fn().mockResolvedValue({
+              user: { id: 'doctor-b', display_name: 'Dr. Sam Silva' },
+              roles: ['doctor'],
+            }),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    TestBed.inject(ActiveRoleService).setAccountRoles('doctor-b', ['doctor']);
+    const fixture = TestBed.createComponent(WorkspaceHeader);
+    fixture.componentRef.setInput('activeRole', 'Doctor');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.doctor-account-name strong').textContent.trim(),
+      ).toBe('Dr. Sam Silva');
+      expect(fixture.nativeElement.querySelector('.avatar').textContent.trim()).toBe('SS');
+    });
   });
 
   it('renders its content and controls', async () => {

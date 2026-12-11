@@ -347,3 +347,121 @@ nav[aria-label='Record correction actions'] {
   gap: 12px;
   margin-bottom: 12px;
 }
+
+.records-page-embedded {
+  max-width: none;
+  padding: 0;
+
+  .page-heading {
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    margin: 0 0 4px;
+    color: #173750;
+    font-size: 1.125rem;
+  }
+
+  .subtitle,
+  > .help-text {
+    font-size: 0.85rem;
+  }
+
+  .panel {
+    margin-bottom: 12px;
+    padding: clamp(12px, 3vw, 20px);
+    border-color: #dce9f2;
+    border-radius: 12px;
+  }
+
+  .allergy-panel,
+  .entry-card {
+    background: #f5f9fc;
+    border-color: #dce9f2;
+  }
+
+  .allergy-panel {
+    h2 {
+      margin-bottom: 6px;
+    }
+
+    p {
+      margin: 0;
+      color: #36586f;
+    }
+  }
+
+  .section-heading h2 {
+    margin: 0;
+  }
+
+  .section-heading > span,
+  .entry-kind {
+    color: #36586f;
+  }
+}
+
+.doctor-records-page {
+  color: var(--doctor-ink, #122d50);
+
+  .page-heading {
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .records-eyebrow {
+    margin: 0 0 6px;
+    color: var(--doctor-accent, #125988);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .panel {
+    margin-bottom: 16px;
+    padding: clamp(1rem, 2vw, 1.4rem);
+    border-color: var(--doctor-border, #dce8f1);
+  }
+
+  .record-select {
+    position: relative;
+    min-width: 0;
+
+    select {
+      appearance: none;
+      min-height: 44px;
+      padding-inline-end: 2.75rem;
+      border-color: var(--doctor-focus, #237fac);
+      border-radius: 0.65rem;
+
+      &:disabled {
+        opacity: 0.6;
+      }
+
+      &:focus-visible {
+        outline-offset: 2px;
+      }
+    }
+
+    > span {
+      position: absolute;
+      inset-inline-end: 0.75rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--doctor-accent, #125988);
+      font-size: 1.25rem;
+      pointer-events: none;
+    }
+  }
+
+  .correction-actions .action-button {
+    border-color: var(--doctor-border, #dce8f1);
+    background: var(--doctor-background, #f4f8fb);
+    color: var(--doctor-ink, #122d50);
+
+    &:hover {
+      background: var(--doctor-tint, #e7f3fb);
+    }
+  }
+}

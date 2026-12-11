@@ -1,4 +1,4 @@
-<main class="fhir-page">
+<main class="fhir-page" [class.doctor-fhir-page]="activeRole() === 'Doctor'">
   <header class="page-heading">
     <div>
       <p class="eyebrow">FHIR R4 · 4.0.1</p>
@@ -11,29 +11,47 @@
     <span class="role-badge">{{ activeRole() }}</span>
   </header>
 
+  @if (activeRole() === 'Doctor') {
+    <div class="access-notice" role="note">
+      <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
+      Exports require an active patient record-sharing grant.
+    </div>
+  }
+
   <section class="panel" aria-labelledby="fhir-patient-heading">
     <div class="section-heading">
       <div>
-        <h2 id="fhir-patient-heading">Patient resource</h2>
+        <h2 id="fhir-patient-heading">
+          @if (activeRole() === 'Doctor') {
+            <span class="material-symbols-outlined" aria-hidden="true">person_search</span>
+          }
+          Patient resource
+        </h2>
         <p>Patients can export their own record. Doctors need a current history grant.</p>
       </div>
     </div>
 
-    <label for="fhir-patient-id">Patient ID</label>
-    <input
-      id="fhir-patient-id"
-      name="patientId"
-      type="text"
-      autocomplete="off"
-      spellcheck="false"
-      [value]="patientId()"
-      [disabled]="listState() === 'loading' || patientState() === 'loading'"
-      (input)="patientId.set($any($event.target).value); patientChanged()"
-      placeholder="Patient UUID"
-    />
+    <div class="patient-field">
+      <label for="fhir-patient-id">Patient ID</label>
+      <input
+        id="fhir-patient-id"
+        name="patientId"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="patientId()"
+        [disabled]="listState() === 'loading' || patientState() === 'loading'"
+        (input)="patientId.set($any($event.target).value); patientChanged()"
+        placeholder="Patient UUID"
+      />
+    </div>
 
     <div class="actions">
-      <button type="button" [disabled]="listState() === 'loading' || patientState() === 'loading'" (click)="exportPatient()">
+      <button
+        type="button"
+        [disabled]="listState() === 'loading' || patientState() === 'loading'"
+        (click)="exportPatient()"
+      >
         {{ patientState() === 'loading' ? 'Loading…' : 'Export Patient' }}
       </button>
       <button
@@ -47,7 +65,17 @@
     </div>
 
     @if (patientMessage()) {
-      <p class="status-message" [class.error]="patientState() === 'denied' || patientState() === 'expired' || patientState() === 'invalid' || patientState() === 'error'" role="status" aria-live="polite">
+      <p
+        class="status-message"
+        [class.error]="
+          patientState() === 'denied' ||
+          patientState() === 'expired' ||
+          patientState() === 'invalid' ||
+          patientState() === 'error'
+        "
+        role="status"
+        aria-live="polite"
+      >
         {{ patientMessage() }}
       </p>
     }
@@ -57,16 +85,29 @@
     }
   </section>
 
-  <section class="panel" aria-labelledby="fhir-medication-heading" [attr.aria-busy]="listState() === 'loading'">
+  <section
+    class="panel"
+    aria-labelledby="fhir-medication-heading"
+    [attr.aria-busy]="listState() === 'loading'"
+  >
     <div class="section-heading">
       <div>
-        <h2 id="fhir-medication-heading">MedicationRequest resources</h2>
+        <h2 id="fhir-medication-heading">
+          @if (activeRole() === 'Doctor') {
+            <span class="material-symbols-outlined" aria-hidden="true">medication</span>
+          }
+          <span>{{
+            activeRole() === 'Doctor' ? 'Medication requests' : 'MedicationRequest resources'
+          }}</span>
+        </h2>
         <p>Each prescription item is exported separately. Patient-source items remain unavailable.</p>
       </div>
       @if (prescriptions().length) {
         <button
           type="button"
-          [disabled]="patientState() === 'loading' || exportingEligibleItems() || listState() === 'loading'"
+          [disabled]="
+            patientState() === 'loading' || exportingEligibleItems() || listState() === 'loading'
+          "
           (click)="exportAllEligible()"
         >
           {{ exportingEligibleItems() ? 'Exporting…' : 'Export all eligible items' }}
@@ -75,7 +116,17 @@
     </div>
 
     @if (listMessage()) {
-      <p class="status-message" [class.error]="listState() === 'denied' || listState() === 'expired' || listState() === 'invalid' || listState() === 'error'" role="status" aria-live="polite">
+      <p
+        class="status-message"
+        [class.error]="
+          listState() === 'denied' ||
+          listState() === 'expired' ||
+          listState() === 'invalid' ||
+          listState() === 'error'
+        "
+        role="status"
+        aria-live="polite"
+      >
         {{ listMessage() }}
       </p>
     }
@@ -89,8 +140,17 @@
         <article class="prescription-card">
           <div class="prescription-heading">
             <div>
-              <h3>{{ prescription.prescription.prescriber_user_id ? 'Prescription' : 'Saved prescription' }}</h3>
-              <p>{{ statusLabel(prescription.prescription.source) }} · {{ prescription.prescription.status }}</p>
+              <h3>
+                {{
+                  prescription.prescription.prescriber_user_id
+                    ? 'Prescription'
+                    : 'Saved prescription'
+                }}
+              </h3>
+              <p>
+                {{ statusLabel(prescription.prescription.source) }} ·
+                {{ prescription.prescription.status }}
+              </p>
             </div>
             <span>{{ prescription.items.length }} item(s)</span>
           </div>
@@ -99,7 +159,10 @@
             <div class="item-row">
               <div class="item-details">
                 <strong>{{ item.medicine_name_snapshot }}</strong>
-                <span>{{ item.dose_text || 'Dose not specified' }} · {{ item.frequency || 'Frequency not specified' }}</span>
+                <span
+                  >{{ item.dose_text || 'Dose not specified' }} ·
+                  {{ item.frequency || 'Frequency not specified' }}</span
+                >
                 <small>Item ID: {{ item.id }}</small>
               </div>
               <button
@@ -113,10 +176,14 @@
             </div>
 
             @if (itemMessages()[item.id]) {
-              <p class="status-message error" role="status" aria-live="polite">{{ itemMessages()[item.id] }}</p>
+              <p class="status-message error" role="status" aria-live="polite">
+                {{ itemMessages()[item.id] }}
+              </p>
             }
             @if (itemResults()[item.id]; as resource) {
-              <pre class="resource-json" [attr.aria-label]="'FHIR MedicationRequest ' + item.id">{{ resource | json }}</pre>
+              <pre class="resource-json" [attr.aria-label]="'FHIR MedicationRequest ' + item.id">{{
+                resource | json
+              }}</pre>
             }
           }
         </article>

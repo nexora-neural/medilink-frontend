@@ -192,6 +192,7 @@
   color: #647d99;
   font-size: 14px;
   font-weight: 500;
+  line-height: 1.35;
   text-decoration: none;
   transition:
     background 0.2s ease,
@@ -222,7 +223,7 @@
 .doctor-dashboard-sidebar .sidebar-footer {
   margin-top: auto;
   padding: 20px 10px 0;
-  border-top: 1px solid #edf1f6;
+  border-top: 1px solid var(--doctor-border);
 }
 
 .doctor-dashboard-sidebar .sidebar-footer label {

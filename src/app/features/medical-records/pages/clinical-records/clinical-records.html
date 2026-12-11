@@ -2,9 +2,16 @@
   <app-doctor-patient-records />
 } @else {
   @let view = state();
-  <section class="records-page" aria-labelledby="records-page-title">
+  <section
+    class="records-page"
+    [class.doctor-records-page]="audience === 'doctor'"
+    aria-labelledby="records-page-title"
+  >
     <header class="page-heading">
       <div>
+        @if (audience === 'doctor') {
+          <p class="records-eyebrow">Patient care</p>
+        }
         <h1 id="records-page-title">
           {{ audience === 'patient' ? 'Medical history' : 'Patient clinical records' }}
         </h1>
@@ -61,22 +68,27 @@
       account() &&
       patientQueue?.kind === 'ready' &&
       view.kind !== 'expired'
-      ) {
+    ) {
       <div class="panel field">
         <label for="clinical-patient">Patient with record access</label>
-        <select
-          id="clinical-patient"
-          #patientSelect
-          [disabled]="saving()"
-          (change)="selectPatient(patientSelect.value)"
-        >
-          <option value="" [selected]="!selection()">Select a patient</option>
-          @for (patient of patientOptions(); track patient.id) {
-            <option [value]="patient.id" [selected]="patient.id === selection()">
-              {{ patient.name }}
-            </option>
+        <div class="record-select">
+          <select
+            id="clinical-patient"
+            #patientSelect
+            [disabled]="saving()"
+            (change)="selectPatient(patientSelect.value)"
+          >
+            <option value="" [selected]="!selection()">Select a patient</option>
+            @for (patient of patientOptions(); track patient.id) {
+              <option [value]="patient.id" [selected]="patient.id === selection()">
+                {{ patient.name }}
+              </option>
+            }
+          </select>
+          @if (audience === 'doctor') {
+            <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
           }
-        </select>
+        </div>
         @if (patientOptions().length === 0) {
           <p class="help-text">No patients have shared history and allergy access.</p>
         }
@@ -180,11 +192,16 @@
             <div class="form-grid">
               <div class="field">
                 <label for="clinical-kind">Entry type *</label>
-                <select id="clinical-kind" formControlName="kind">
-                  @for (kind of allowedKinds; track kind) {
-                    <option [value]="kind">{{ labels[kind] }}</option>
+                <div class="record-select">
+                  <select id="clinical-kind" formControlName="kind">
+                    @for (kind of allowedKinds; track kind) {
+                      <option [value]="kind">{{ labels[kind] }}</option>
+                    }
+                  </select>
+                  @if (audience === 'doctor') {
+                    <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
                   }
-                </select>
+                </div>
               </div>
 
               <div class="field">
@@ -277,7 +294,7 @@
                       audience === 'patient' &&
                       entry.source === 'doctor' &&
                       entry.status === 'active'
-                      ) {
+                    ) {
                       <a
                         class="action-button"
                         routerLink="/workspace/patient/correction-request"
@@ -290,10 +307,10 @@
                     <a
                       class="action-button"
                       [routerLink]="
-      audience === 'patient'
-        ? '/workspace/patient/correction-history'
-        : '/workspace/doctor/correction-history'
-    "
+                        audience === 'patient'
+                          ? '/workspace/patient/correction-history'
+                          : '/workspace/doctor/correction-history'
+                      "
                       [queryParams]="{ record: entry.id }"
                     >
                       View history
@@ -303,7 +320,7 @@
                       audience === 'doctor' &&
                       entry.source === 'doctor' &&
                       entry.authorId === account()
-                      ) {
+                    ) {
                       <a
                         class="action-button"
                         routerLink="/workspace/doctor/correction-requests"
@@ -371,7 +388,7 @@
           </ul>
         }
         @if (view.data.history.total > view.data.history.pageSize) {
-          <nav class="button-row" aria-label="Clinical history pages">
+          <nav class="button-row" [class.workspace-pagination]="audience === 'doctor'" aria-label="Clinical history pages">
             <button
               class="secondary-button"
               type="button"
@@ -380,7 +397,7 @@
             >
               Previous
             </button>
-            <span>Page {{ view.data.history.page }}</span>
+            <span class="workspace-page-count" role="status">Page {{ view.data.history.page }}</span>
             <button
               class="secondary-button"
               type="button"

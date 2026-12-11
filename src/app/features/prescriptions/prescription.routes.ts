@@ -16,6 +16,7 @@ export const PRESCRIPTION_ROUTES: Routes = [
       {
         path: '',
         pathMatch: 'full',
+        data: { preloadDoctorWorkspace: true },
         loadComponent: () =>
           import('./pages/prescription-list/prescription-list').then(
             (module) => module.PrescriptionList,
@@ -24,6 +25,7 @@ export const PRESCRIPTION_ROUTES: Routes = [
       },
       {
         path: ':id/issue',
+        data: { preloadDoctorWorkspace: true },
         loadChildren: () =>
           import('../doctors/pages/prescription-issue/prescription-issue.routes').then(
             (module) => module.PRESCRIPTION_ISSUE_ROUTES,
