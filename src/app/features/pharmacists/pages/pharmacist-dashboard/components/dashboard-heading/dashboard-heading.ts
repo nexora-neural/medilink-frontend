@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -11,4 +11,6 @@ import { RouterLink } from '@angular/router';
 export class PharmacistDashboardHeading {
   readonly pharmacistName = input.required<string>();
   readonly blocked = input(false);
+  readonly loading = input(false);
+  readonly refreshRequested = output<void>();
 }

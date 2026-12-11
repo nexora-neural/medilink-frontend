@@ -89,60 +89,157 @@
           <option value="revoked">Revoked</option>
         </select>
       } @else {
-        <form class="card" (submit)="$event.preventDefault(); claim()" novalidate>
-          <h2>Enter the patient's code</h2>
-          <p>
+        <form class="card claim-form" (submit)="$event.preventDefault(); claim()" novalidate>
+          <h2 class="claim-form-heading">
+            <span class="material-symbols-outlined" aria-hidden="true">key</span>
+            Enter the patient's code
+          </h2>
+          <p class="claim-form-notice">
             Claiming reveals the share reference and your pharmacy identity. Medicines remain
             unavailable until patient confirmation.
           </p>
-          <label for="claim-code">Share code *</label
-          ><input
-            id="claim-code"
-            autocomplete="off"
-            spellcheck="false"
-            maxlength="256"
-            [value]="tokenInput()"
-            (input)="tokenInput.set(value($event))"
-            [disabled]="busy()"
-            [attr.aria-invalid]="attempted() && !tokenInput().trim()"
-            aria-describedby="claim-hint"
-          />
-          <p id="claim-hint" class="hint">Enter the single-use code provided by the patient.</p>
-          <label for="claim-pharmacy">Your active pharmacy membership *</label
-          ><select
-            id="claim-pharmacy"
-            [value]="organizationId()"
-            (change)="organizationId.set(value($event))"
-            [disabled]="busy()"
-          >
-            <option value="">Choose a pharmacy</option>
-            @for (pharmacy of data().pharmacies; track pharmacy.id) {
-              <option [value]="pharmacy.id">{{ pharmacy.name }}</option>
-            }
-          </select>
+          <div class="claim-form-fields">
+            <div class="claim-form-field">
+              <label for="claim-code">Share code *</label
+              ><input
+                id="claim-code"
+                autocomplete="off"
+                spellcheck="false"
+                maxlength="256"
+                [value]="tokenInput()"
+                (input)="tokenInput.set(value($event))"
+                [disabled]="busy()"
+                [attr.aria-invalid]="attempted() && !tokenInput().trim()"
+                aria-describedby="claim-hint"
+              />
+              <p id="claim-hint" class="hint">Enter the single-use code provided by the patient.</p>
+            </div>
+            <div class="claim-form-field">
+              <label for="claim-pharmacy">Your active pharmacy membership *</label
+              ><select
+                id="claim-pharmacy"
+                [value]="organizationId()"
+                (change)="organizationId.set(value($event))"
+                [disabled]="busy()"
+              >
+                <option value="">Choose a pharmacy</option>
+                @for (pharmacy of data().pharmacies; track pharmacy.id) {
+                  <option [value]="pharmacy.id">{{ pharmacy.name }}</option>
+                }
+              </select>
+            </div>
+          </div>
           <button type="submit" class="primary" [disabled]="busy()">
             {{ busy() ? 'Claiming…' : 'Claim code' }}
           </button>
         </form>
-        <h2>Claim status</h2>
-        <button type="button" (click)="load()" [disabled]="busy()">Reload</button>
-      }
-      @if (visibleShares().length === 0) {
-        <div class="card">
-          <h3>
-            {{ audience === 'Patient' ? 'No shares to display' : 'No claims to display' }}
-          </h3>
-          <p>
-            {{
-              audience === 'Patient'
-                ? 'Create a code or choose a different status filter.'
-                : 'Enter the code and select your pharmacy to request access.'
-            }}
-          </p>
+        <div class="claim-status-heading">
+          <div>
+            <h2>Claim status</h2>
+            <p class="claim-status-description">
+              View your prescription claims and their current status.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="claim-status-refresh"
+            (click)="load()"
+            [disabled]="busy()"
+            aria-label="Refresh claim status"
+            title="Refresh claim status"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 11a8 8 0 0 0-14.5-4.5L3 9" />
+              <path d="M3 4v5h5" />
+              <path d="M4 13a8 8 0 0 0 14.5 4.5L21 15" />
+              <path d="M21 20v-5h-5" />
+            </svg>
+          </button>
         </div>
       }
-      <div class="share-list">
-        @for (share of visibleShares(); track share.id) {
+      @if (audience === 'Pharmacist') {
+        <div class="claim-filters">
+          <div>
+            <label for="verification-filter">Verification status</label>
+            <select
+              id="verification-filter"
+              [value]="verificationFilter()"
+              (change)="setClaimFilter('verification', $event)"
+              [disabled]="busy()"
+            >
+              <option value="all">All verification statuses</option>
+              <option value="approved">Approved</option>
+              <option value="pending">Pending</option>
+              <option value="rejected">Rejected</option>
+              <option value="suspended">Suspended</option>
+              <option value="unknown">Not available</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="claim-share-filter">Prescription share status</label>
+            <select
+              id="claim-share-filter"
+              [value]="shareStatusFilter()"
+              (change)="setClaimFilter('share', $event)"
+              [disabled]="busy()"
+            >
+              <option value="all">All share statuses</option>
+              <option value="created">Awaiting claim</option>
+              <option value="claimed">Awaiting patient confirmation</option>
+              <option value="confirmed">Access confirmed</option>
+              <option value="expired">Expired</option>
+              <option value="revoked">Revoked</option>
+            </select>
+          </div>
+        </div>
+      }
+      @if (visibleShares().length === 0) {
+        @if (audience === 'Patient') {
+          <div class="card">
+            <h3>No shares to display</h3>
+            <p>Create a code or choose a different status filter.</p>
+          </div>
+        } @else {
+          <div class="card claim-empty-state" role="status">
+            <span class="claim-empty-icon" aria-hidden="true">
+              <span class="material-symbols-outlined">search_off</span>
+            </span>
+
+            @if (data().shares.length === 0) {
+              <h3>No claims yet</h3>
+              <p>Enter a patient's share code above to request access.</p>
+            } @else {
+              <h3>No matching claims</h3>
+              <p>Try changing or clearing your filters.</p>
+              <button
+                type="button"
+                (click)="
+                  verificationFilter.set('all');
+                  shareStatusFilter.set('all');
+                  requestedClaimPage.set(1)
+                "
+                [disabled]="busy()"
+              >
+                Clear filters
+              </button>
+            }
+          </div>
+        }
+      }
+      <div class="share-list" [class.pharmacist-share-list]="audience === 'Pharmacist'">
+        @for (share of displayedShares(); track share.id) {
           <article class="card share">
             <div class="list-heading">
               <h3>{{ share.prescriptionLabel }}</h3>
@@ -174,7 +271,21 @@
                 </div>
                 <div>
                   <dt>Verification</dt>
-                  <dd>{{ share.identity.verification || share.identity.registration }}</dd>
+                  <dd>
+                    @if (share.identity.verification; as verification) {
+                      <span
+                        class="verification-badge"
+                        [class.verification-approved]="verification.toLowerCase() === 'approved'"
+                        [class.verification-pending]="verification.toLowerCase() === 'pending'"
+                        [class.verification-rejected]="verification.toLowerCase() === 'rejected'"
+                        [class.verification-suspended]="verification.toLowerCase() === 'suspended'"
+                      >
+                        {{ verification }}
+                      </span>
+                    } @else {
+                      {{ share.identity.registration || '—' }}
+                    }
+                  </dd>
                 </div>
                 <div>
                   <dt>Pharmacy</dt>
@@ -193,7 +304,8 @@
               </p>
             }
             @if (status(share) === 'expired' || status(share) === 'revoked') {
-              <p>
+              <p class="access-closed-notice">
+                <span class="material-symbols-outlined" aria-hidden="true">lock</span>
                 Access is closed. A new code and patient confirmation are required for further
                 access.
               </p>
@@ -357,6 +469,33 @@
           </article>
         }
       </div>
+
+      @if (audience === 'Pharmacist' && totalClaimPages() > 1) {
+        <nav class="claim-pagination" aria-label="Claim status pages">
+          <span class="claim-pagination-count" aria-live="polite">
+            Page {{ currentClaimPage() }} of {{ totalClaimPages() }} ·
+            {{ visibleShares().length }} claims
+          </span>
+
+          <div class="claim-pagination-actions">
+            <button
+              type="button"
+              (click)="changeClaimPage(-1)"
+              [disabled]="busy() || currentClaimPage() <= 1"
+            >
+              Previous
+            </button>
+
+            <button
+              type="button"
+              (click)="changeClaimPage(1)"
+              [disabled]="busy() || currentClaimPage() >= totalClaimPages()"
+            >
+              Next
+            </button>
+          </div>
+        </nav>
+      }
     }
   }
 </section>

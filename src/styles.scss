@@ -71,3 +71,18 @@ svg {
   color: inherit;
   text-decoration: none;
 }
+
+/* Pharmacist verification tablet heading */
+@media (min-width: 701px) and (max-width: 1000px) {
+  .pharmacist-workspace app-professional-verification .page-heading {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    align-items: center;
+  }
+
+  .pharmacist-workspace app-professional-verification .page-heading > div:first-child {
+    grid-column: 1 / -1;
+    margin-right: 0;
+  }
+}
