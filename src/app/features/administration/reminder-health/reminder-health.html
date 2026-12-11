@@ -1,6 +1,6 @@
 <section class="health" aria-labelledby="health-title">
   <header>
-    <p class="eyebrow">OPERATIONS</p>
+    <p class="eyebrow">{{ workspaceLabel() }}</p>
     <h1 id="health-title">Reminder worker health</h1>
     <p>Monitor completed dose and vaccination reminder processing passes. Status refreshes every 30 seconds.</p>
     <button type="button" (click)="refresh()" [disabled]="loading() || view().kind === 'denied' || view().kind === 'expired'">Refresh status</button>
