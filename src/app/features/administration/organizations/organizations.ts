@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Organization, OrganizationStatus, OrganizationsService } from './organizations.service';
 
@@ -11,9 +11,59 @@ import { Organization, OrganizationStatus, OrganizationsService } from './organi
 })
 export class Organizations implements OnInit {
   private readonly organizationsApi = inject(OrganizationsService);
+
   readonly organizations = signal<Organization[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
+
+  readonly query = signal('');
+  readonly searchQuery = signal('');
+  readonly selectedType = signal('');
+  readonly selectedStatus = signal('');
+
+  readonly pageSize = 20;
+  readonly currentPage = signal(1);
+
+  readonly organizationTypes = computed(() =>
+    [...new Set(this.organizations().map((item) => item.type))].sort(),
+  );
+
+  readonly statuses: OrganizationStatus[] = [
+    'pending',
+    'active',
+    'rejected',
+    'suspended',
+    'inactive',
+  ];
+
+  readonly filteredOrganizations = computed(() => {
+    const query = this.searchQuery().toLowerCase();
+    const type = this.selectedType();
+    const status = this.selectedStatus();
+
+    return this.organizations().filter((organization) => {
+      const matchesSearch =
+        !query ||
+        organization.name.toLowerCase().includes(query) ||
+        organization.id.toLowerCase().includes(query);
+
+      const matchesType = !type || organization.type === type;
+
+      const matchesStatus = !status || organization.status === status;
+
+      return matchesSearch && matchesType && matchesStatus;
+    });
+  });
+
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredOrganizations().length / this.pageSize)),
+  );
+
+  readonly paginatedOrganizations = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize;
+
+    return this.filteredOrganizations().slice(start, start + this.pageSize);
+  });
 
   ngOnInit(): void {
     void this.loadOrganizations();
@@ -25,6 +75,8 @@ export class Organizations implements OnInit {
 
     try {
       this.organizations.set(await this.organizationsApi.listOrganizations());
+
+      this.currentPage.set(1);
     } catch {
       this.error.set('Organizations could not be loaded. Please try again.');
     } finally {
@@ -32,8 +84,47 @@ export class Organizations implements OnInit {
     }
   }
 
+  onSearchInput(value: string): void {
+    this.query.set(value);
+    this.search();
+  }
+
+  search(): void {
+    const value = this.query().trim();
+
+    this.searchQuery.set(value.length >= 3 ? value : '');
+    this.currentPage.set(1);
+  }
+
+  onTypeChange(value: string): void {
+    this.selectedType.set(value);
+    this.currentPage.set(1);
+  }
+
+  onStatusChange(value: string): void {
+    this.selectedStatus.set(value);
+    this.currentPage.set(1);
+  }
+
+  previousPage(): void {
+    if (this.currentPage() > 1) {
+      this.currentPage.update((page) => page - 1);
+    }
+  }
+
+  nextPage(): void {
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.update((page) => page + 1);
+    }
+  }
+
   statusLabel(status: OrganizationStatus): string {
     if (status === 'active') return 'Approved';
+
     return status.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
+  }
+
+  typeLabel(type: string): string {
+    return type.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
   }
 }

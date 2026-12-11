@@ -27,16 +27,58 @@ export class ProfessionalApplications implements OnInit {
   private readonly service = inject(ProfessionalApplicationsService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
+
   private readonly applications = signal<readonly ProfessionalApplication[]>([]);
+
   protected readonly query = signal('');
+  protected readonly searchQuery = signal('');
+
   protected readonly state = signal<'loading' | 'ready' | 'error'>('loading');
+
+  protected readonly pageSize = 20;
+  protected readonly currentPage = signal(1);
+
+  protected readonly selectedRole = signal('');
+  protected readonly selectedStatus = signal('');
+
+  protected readonly roles = ['Doctor', 'Pharmacist', 'Lab Staff'];
+
+  protected readonly statuses = [
+    'Not submitted',
+    'Pending',
+    'Approved',
+    'Rejected',
+    'Information requested',
+    'Suspended',
+  ];
+
   protected readonly visibleApplications = computed(() => {
     const query = this.query().trim().toLowerCase();
-    return this.applications().filter((item) =>
-      [item.name, item.id, item.role, item.organization].some((field) =>
-        field.toLowerCase().includes(query),
-      ),
-    );
+    const role = this.selectedRole();
+    const status = this.selectedStatus();
+
+    return this.applications().filter((item) => {
+      const matchesSearch =
+        item.name.toLowerCase().includes(query) || item.id.toLowerCase().includes(query);
+
+      const matchesRole = !role || item.role === role;
+
+      const matchesStatus = !status || item.status === status;
+
+      return matchesSearch && matchesRole && matchesStatus;
+    });
+  });
+
+  protected readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.visibleApplications().length / this.pageSize)),
+  );
+
+  protected readonly paginatedApplications = computed(() => {
+    const page = Math.min(this.currentPage(), this.totalPages());
+
+    const start = (page - 1) * this.pageSize;
+
+    return this.visibleApplications().slice(start, start + this.pageSize);
   });
 
   constructor() {
@@ -47,8 +89,35 @@ export class ProfessionalApplications implements OnInit {
     this.load();
   }
 
+  protected onSearchInput(value: string): void {
+    this.query.set(value);
+    this.search();
+  }
+
+  protected search(): void {
+    const value = this.query().trim().toLowerCase();
+
+    this.currentPage.set(1);
+
+    this.searchQuery.set(value.length >= 3 ? value : '');
+  }
+
+  protected previousPage(): void {
+    if (this.currentPage() > 1) {
+      this.currentPage.update((page) => page - 1);
+    }
+  }
+
+  protected nextPage(): void {
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.update((page) => page + 1);
+    }
+  }
+
   protected load(): void {
+    this.currentPage.set(1);
     this.state.set('loading');
+
     this.service
       .list()
       .pipe(takeUntilDestroyed(this.destroyRef))

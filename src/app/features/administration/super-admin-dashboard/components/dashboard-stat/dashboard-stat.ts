@@ -44,8 +44,20 @@ import { Component, input } from '@angular/core';
       margin-top: auto;
     }
     .stat.accent {
-      background: linear-gradient(135deg, #dff4ff, #b9e6f9);
+      background: linear-gradient(135deg, #2aa2d5, #125988);
       border-color: transparent;
+    }
+
+    .stat.accent span {
+      color: #ffffff;
+    }
+
+    .stat.accent strong {
+      color: #ffffff;
+    }
+
+    .stat.accent small {
+      color: #ffffff;
     }
     @media (max-width: 500px) {
       .stat {

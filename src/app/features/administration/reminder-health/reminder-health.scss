@@ -1,11 +1,104 @@
-:host { display: block; color: #173454; }
-.health { display: grid; gap: 24px; max-width: 1200px; margin-inline: auto; }
-h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); }
-.eyebrow { color: #087ca4; font-size: .8rem; font-weight: 700; letter-spacing: .1em; }
-button { min-height: 44px; padding: 10px 18px; border: 0; border-radius: 8px; background: #087ca4; color: white; font: inherit; cursor: pointer; }
-button:disabled { opacity: .6; cursor: default; }
-.jobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
-.job { padding: 20px; border: 1px solid #d5e2e9; border-radius: 12px; background: white; }
-.status { font-weight: 700; text-transform: capitalize; }
-.status[data-status='healthy'] { color: #12633c; }
-.status[data-status='failed'], .status[data-status='stale'] { color: #a32923; }
+
+:host {
+  display: block;
+  color: #173454;
+}
+
+.health {
+  display: grid;
+  gap: 24px;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+h1 {
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+}
+
+.eyebrow {
+  color: #087ca4;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+button {
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #087ca4;
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.health .refresh-button {
+  min-height: 44px;
+  padding: 10px 22px;
+  border: 1px solid #122d50;
+  border-radius: 8px;
+  background: #122d50;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.health .refresh-button:hover:not(:disabled) {
+  background: #125988;
+  border-color: #125988;
+}
+
+.health .refresh-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.health .refresh-button:focus-visible {
+  outline: 2px solid #2085b1;
+  outline-offset: 3px;
+}
+
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 280px), 1fr)
+  );
+  gap: 16px;
+}
+
+.job {
+  padding: 20px;
+  border: 1px solid #d5e2e9;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.status {
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.status[data-status='healthy'] {
+  color: #12633c;
+}
+
+.status[data-status='failed'],
+.status[data-status='stale'] {
+  color: #a32923;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .health .refresh-button {
+    transition: none;
+  }
+}

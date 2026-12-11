@@ -209,13 +209,25 @@
 }
 
 .primary-button {
-  border-color: #087ca4;
-  background: #087ca4;
-  color: #fff;
+  border-color: #122d50;
+  background: #122d50;
+  color: #ffffff;
 
-  &:hover {
-    background: #075c7a;
+  &:hover:not(:disabled) {
+    background: #125988;
+    border-color: #125988;
   }
+}
+
+button.clear-form-button {
+  background: #e8f3fa;
+  border-color: #d5e7f1;
+  color: #125988;
+}
+
+button.clear-form-button:hover:not(:disabled) {
+  background: #d5e7f1;
+  border-color: #bfd9e9;
 }
 
 .secondary-button {
@@ -362,6 +374,112 @@ input:focus-visible,
 select:focus-visible {
   outline: 3px solid #173454;
   outline-offset: 3px;
+}
+/* Catalogue pagination */
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.pagination .pagination-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 44px;
+  min-width: 100px;
+  padding: 10px 16px;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+/* Previous button */
+
+.pagination .previous-button {
+  background: #e8f3fa;
+  border-color: #d5e7f1;
+  color: #125988;
+}
+
+.pagination .previous-button:hover:not(:disabled) {
+  background: #d5e7f1;
+  border-color: #bfd9e9;
+}
+
+/* Next button */
+
+.pagination .next-button {
+  background: #122d50;
+  border-color: #122d50;
+  color: #ffffff;
+}
+
+.pagination .next-button:hover:not(:disabled) {
+  background: #125988;
+  border-color: #125988;
+}
+
+/* Disabled buttons */
+
+.pagination .pagination-button:disabled {
+  background: #e8eff4;
+  border-color: #dce7ee;
+  color: #8495a5;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+/* Page information */
+
+.pagination-info {
+  color: #526d82;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pagination-button span {
+  font-size: 20px;
+  line-height: 1;
+}
+
+/* Keyboard accessibility */
+
+.pagination-button:focus-visible {
+  outline: 2px solid #2085b1;
+  outline-offset: 3px;
+}
+
+/* Mobile responsive */
+
+@media (max-width: 480px) {
+  .pagination {
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .pagination .pagination-button {
+    min-width: 85px;
+    padding: 10px 12px;
+  }
+
+  .pagination-info {
+    font-size: 12px;
+  }
 }
 
 @media (max-width: 760px) {
