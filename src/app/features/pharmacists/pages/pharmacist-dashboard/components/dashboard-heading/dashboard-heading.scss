@@ -69,3 +69,32 @@ p {
 }
 
 @include dashboard.focus;
+
+.heading-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #c9dce8;
+  border-radius: 10px;
+  background: #fff;
+  color: #167fac;
+  cursor: pointer;
+}
+
+.refresh-button:hover:not(:disabled) {
+  background: #edf6fb;
+}
+
+.refresh-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
