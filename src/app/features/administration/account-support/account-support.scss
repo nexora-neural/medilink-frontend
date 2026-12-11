@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #18322c;
+  color: #173454;
 }
 
 * {
@@ -8,13 +8,13 @@
 }
 
 .support-page {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 32px 24px;
+  min-width: 0;
 }
 
 .eyebrow {
-  color: #42685d;
+  display: block;
+  margin: 0;
+  color: #087ca4;
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -22,31 +22,45 @@
 }
 
 h1 {
-  margin: 8px 0;
-  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  margin: 8px 0 12px;
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .page-header p,
 .help-text,
 .account-details p {
-  color: #52665f;
+  color: #8195a6;
+}
+
+.page-header {
+  margin-bottom: 27px;
+}
+
+.page-header p {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .demo-notice {
-  margin: 24px 0;
+  margin: 0 0 18px;
   padding: 14px 18px;
-  border: 1px solid #c6ddd4;
-  border-radius: 12px;
-  background: #eff8f3;
+  border-radius: 10px;
+  background: #e6f7ef;
+  color: #257a56;
+  font-size: 13px;
   line-height: 1.6;
 }
 
 .search-panel,
 .results,
 .confirmation {
-  margin-top: 24px;
-  padding: 24px;
-  border: 1px solid #dce5df;
+  min-width: 0;
+  margin-bottom: 18px;
+  padding: 25px;
+  border: 1px solid #e7eef4;
   border-radius: 16px;
   background: #fff;
 }
@@ -71,8 +85,8 @@ label {
   min-width: 0;
   min-height: 46px;
   padding: 12px 14px;
-  border: 1px solid #9aac9f;
-  border-radius: 10px;
+  border: 1px solid #dbe9f1;
+  border-radius: 8px;
   font: inherit;
 }
 
@@ -86,15 +100,15 @@ button {
 }
 
 .primary-button {
-  border: 1px solid #17634c;
-  background: #17634c;
+  border: 1px solid #087ca4;
+  background: #087ca4;
   color: #fff;
 }
 
 .secondary-button {
-  border: 1px solid #9aac9f;
+  border: 1px solid #dbe9f1;
   background: #fff;
-  color: #18322c;
+  color: #317a9d;
 }
 
 button:disabled {
@@ -104,7 +118,7 @@ button:disabled {
 
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid #2563eb;
+  outline: 3px solid #167fac;
   outline-offset: 3px;
 }
 
@@ -119,6 +133,11 @@ input:focus-visible {
   flex-wrap: wrap;
 }
 
+.results-header > span {
+  color: #8195a6;
+  font-size: 0.85rem;
+}
+
 .results-header h2,
 .confirmation h2 {
   margin: 0;
@@ -127,7 +146,7 @@ input:focus-visible {
 
 .account-card {
   padding: 20px 0;
-  border-top: 1px solid #e6ece8;
+  border-top: 1px solid #e6edf3;
 }
 
 .account-details {
@@ -151,8 +170,8 @@ input:focus-visible {
 .status {
   padding: 6px 12px;
   border-radius: 999px;
-  background: #e6f5ec;
-  color: #185b35;
+  background: #edf6fb;
+  color: #126385;
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -165,8 +184,8 @@ input:focus-visible {
 .success-message {
   padding: 14px 18px;
   border-radius: 10px;
-  background: #e6f5ec;
-  color: #185b35;
+  background: #e6f7ef;
+  color: #257a56;
 }
 
 .error-text {
@@ -174,8 +193,8 @@ input:focus-visible {
 }
 
 .confirmation {
-  border-color: #b1cabc;
-  background: #f6faf7;
+  border-color: #e7eef4;
+  background: #fff;
 }
 
 .confirmation-actions {
@@ -189,8 +208,8 @@ input:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .support-page {
-    padding: 20px 12px;
+  h1 {
+    font-size: 25px;
   }
 
   .search-panel,

@@ -5,7 +5,18 @@
   align-items: center;
   min-height: 44px;
   margin-bottom: 0.5rem;
-  color: #205d91;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid #dbe9f1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #317a9d;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back:hover {
+  background: #f4f9fc;
 }
 
 .review-grid {
