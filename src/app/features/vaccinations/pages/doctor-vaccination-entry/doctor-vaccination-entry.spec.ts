@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -122,7 +123,7 @@ describe('DoctorVaccinationEntry', () => {
     storeMock.correct.mockResolvedValue({ refreshed: true });
 
     await TestBed.configureTestingModule({
-      imports: [DoctorVaccinationEntry],
+      imports: [DoctorVaccinationEntry, MatDialogModule],
       providers: [
         { provide: ActivatedRoute, useValue: route },
         { provide: AuthService, useValue: authMock },
@@ -141,6 +142,25 @@ describe('DoctorVaccinationEntry', () => {
     });
 
     fixture.detectChanges();
+  });
+
+  it('opens a closable dialog for the supplied patient and hides the patient picker', async () => {
+    route.snapshot.queryParamMap = convertToParamMap({ patientId: 'other-patient' });
+    const ref = TestBed.inject(MatDialog).open(DoctorVaccinationEntry, {
+      data: { patientId },
+      ariaLabel: 'Vaccination Entry',
+    });
+    await vi.waitFor(() => {
+      expect(ref.componentInstance.selectedPatientId()).toBe(patientId);
+      expect(ref.componentInstance.canRecord()).toBe(true);
+      const dialog = document.querySelector('[role="dialog"]');
+      expect(dialog?.textContent).toContain('Sample Patient');
+      expect(dialog?.querySelector('select')).toBeNull();
+    });
+
+    const closeButton = document.querySelector<HTMLButtonElement>('[role="dialog"] .dialog-close');
+    closeButton?.click();
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
   });
 
   it('selects the linked patient over the default active patient', async () => {

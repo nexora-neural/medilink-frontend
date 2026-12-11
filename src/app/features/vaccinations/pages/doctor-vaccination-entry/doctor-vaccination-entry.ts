@@ -1,4 +1,5 @@
 ﻿import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../../../core/auth.service';
@@ -51,6 +52,8 @@ export class DoctorVaccinationEntry implements OnInit {
   private readonly queueApi = inject(DoctorPatientQueueApi);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
+  private readonly dialogData = inject<{ patientId: string }>(MAT_DIALOG_DATA, { optional: true });
+  readonly dialogRef = inject(MatDialogRef<DoctorVaccinationEntry>, { optional: true });
 
   readonly doctorUserId = signal<string | null>(null);
 
@@ -201,11 +204,17 @@ export class DoctorVaccinationEntry implements OnInit {
 
     try {
       const entries = await this.loadAllQueueEntries();
-      const patients = await this.loadConsultationPatients(entries);
+      const dialogPatientId = this.dialogData?.patientId;
+      const patients = await this.loadConsultationPatients(
+        dialogPatientId
+          ? entries.filter((entry) => entry.patient.patient_user_id === dialogPatientId)
+          : entries,
+      );
 
       this.patients.set(patients);
 
-      const requestedPatientId = this.route.snapshot.queryParamMap.get('patientId');
+      const requestedPatientId =
+        dialogPatientId ?? this.route.snapshot.queryParamMap.get('patientId');
       const preferredPatient =
         requestedPatientId === null
           ? (patients.find(

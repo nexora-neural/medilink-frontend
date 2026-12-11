@@ -198,7 +198,7 @@
                       [disabled]="
                         patient.readAccess !== 'active' ||
                         patient.consultationPermission !== 'granted' ||
-                        actionInProgress() === patient.id
+                        actionInProgress() !== null
                       "
                       [attr.aria-label]="'Start consultation with ' + patient.name"
                     >
@@ -209,8 +209,17 @@
                     <button
                       type="button"
                       class="secondary-button"
+                      (click)="openVaccinationEntry(patient.id)"
+                      [disabled]="actionInProgress() !== null"
+                      [attr.aria-label]="'Open Vaccination Entry for ' + patient.name"
+                    >
+                      Vaccination Entry
+                    </button>
+                    <button
+                      type="button"
+                      class="secondary-button"
                       (click)="endConsultation(patient.id)"
-                      [disabled]="actionInProgress() === patient.id"
+                      [disabled]="actionInProgress() !== null"
                       [attr.aria-label]="'End consultation with ' + patient.name"
                     >
                       {{ actionInProgress() === patient.id ? 'Ending…' : 'End consultation' }}

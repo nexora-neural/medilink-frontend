@@ -1,11 +1,16 @@
 ﻿
-<div class="vaccination-page">
+<div class="vaccination-page" [class.vaccination-page-dialog]="dialogRef">
   <header class="page-heading">
     <div>
       <span class="eyebrow">DOCTOR WORKSPACE</span>
       <h1>Vaccination Entry</h1>
       <p>Record and correct a patient's vaccination during an active consultation.</p>
     </div>
+    @if (dialogRef; as dialog) {
+      <button type="button" class="dialog-close" (click)="dialog.close()">
+        Close <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    }
   </header>
 
   @if (loadingPatients()) {
@@ -19,29 +24,33 @@
     <div class="section-heading">
       <div>
         <h2>Patient and consultation</h2>
-        <p>Select the patient currently attending your consultation.</p>
+        @if (!dialogRef) {
+          <p>Select the patient currently attending your consultation.</p>
+        }
       </div>
     </div>
 
-    <label class="field">
-      <span>Select patient</span>
-      <select
-        (change)="updatePatient($any($event.target).value)"
-        [disabled]="loadingPatients() || patients().length === 0"
-      >
-        @if (patients().length === 0) {
-          <option value="">No patients available in your queue</option>
-        } @else if (!selectedPatientId()) {
-          <option value="" disabled selected>Select a patient</option>
-        }
+    @if (!dialogRef) {
+      <label class="field">
+        <span>Select patient</span>
+        <select
+          (change)="updatePatient($any($event.target).value)"
+          [disabled]="loadingPatients() || patients().length === 0"
+        >
+          @if (patients().length === 0) {
+            <option value="">No patients available in your queue</option>
+          } @else if (!selectedPatientId()) {
+            <option value="" disabled selected>Select a patient</option>
+          }
 
-        @for (patient of patients(); track patient.id) {
-          <option [value]="patient.id" [selected]="patient.id === selectedPatientId()">
-            {{ patient.name }} ({{ patient.referenceNumber }})
-          </option>
-        }
-      </select>
-    </label>
+          @for (patient of patients(); track patient.id) {
+            <option [value]="patient.id" [selected]="patient.id === selectedPatientId()">
+              {{ patient.name }} ({{ patient.referenceNumber }})
+            </option>
+          }
+        </select>
+      </label>
+    }
 
     @if (selectedPatient(); as patient) {
       <div class="patient-summary">

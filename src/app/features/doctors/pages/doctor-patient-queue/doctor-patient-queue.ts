@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { DoctorVaccinationEntry } from '../../../vaccinations/pages/doctor-vaccination-entry/doctor-vaccination-entry';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   DoctorPatientQueueApi,
   QueueEntry,
@@ -28,13 +30,13 @@ interface QueuePatient {
 @Component({
   selector: 'app-doctor-patient-queue',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, MatDialogModule],
   templateUrl: './doctor-patient-queue.html',
   styleUrl: './doctor-patient-queue.scss',
 })
 export class DoctorPatientQueue {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
   private readonly api = inject(DoctorPatientQueueApi);
   readonly searchTerm = signal('');
   readonly selectedFilter = signal<'all' | QueueStatus>('all');
@@ -163,7 +165,7 @@ export class DoctorPatientQueue {
   }
   async startConsultation(id: string): Promise<void> {
     const p = this.patients().find((x) => x.id === id);
-    if (!p || p.status !== 'waiting') return;
+    if (!p || p.status !== 'waiting' || this.actionInProgress()) return;
     if (p.readAccess !== 'active' || p.consultationPermission !== 'granted') {
       this.validationMessage.set(
         'Active patient record access and separate consultation permission are both required.',
@@ -175,26 +177,33 @@ export class DoctorPatientQueue {
     try {
       const c = await this.api.start(p.grantId);
       this.patchPatient(id, { status: 'in-consultation', consultationId: c.id });
-      const opened = await this.router
-        .navigate(['/workspace/doctor/vaccinations'], { queryParams: { patientId: id } })
-        .catch(() => false);
-      if (!opened) {
-        await this.loadHistory(p);
-        this.validationMessage.set(
-          'Consultation started, but Vaccination Entry could not be opened.',
-        );
-      }
+      this.consultationHistory.update((history) => ({
+        ...history,
+        [id]: [c, ...(history[id] ?? []).filter((entry) => entry.id !== c.id)],
+      }));
     } catch (e) {
       this.validationMessage.set(
         this.message(e, 'Consultation could not be started. Refresh and check access.'),
       );
+      return;
     } finally {
       this.actionInProgress.set(null);
     }
+    this.openVaccinationEntry(id);
   }
+  openVaccinationEntry(patientId: string): void {
+    this.dialog.open(DoctorVaccinationEntry, {
+      data: { patientId },
+      ariaLabel: 'Vaccination Entry',
+      autoFocus: 'dialog',
+      width: '900px',
+      maxWidth: 'calc(100vw - 24px)',
+    });
+  }
+
   async endConsultation(id: string): Promise<void> {
     const p = this.patients().find((x) => x.id === id);
-    if (!p?.consultationId || p.status !== 'in-consultation') return;
+    if (!p?.consultationId || p.status !== 'in-consultation' || this.actionInProgress()) return;
     this.actionInProgress.set(id);
     this.validationMessage.set('');
     try {
