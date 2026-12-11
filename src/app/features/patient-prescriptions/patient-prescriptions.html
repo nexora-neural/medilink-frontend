@@ -248,7 +248,22 @@
       <h2 id="ocr-error-title" tabindex="-1">Text extraction was not completed</h2>
       <p class="error" role="alert">{{ ocrError() }}</p>
       <p>
-        @if (files().length > 0) {
+        @if (activeOcrJob(); as job) {
+          @if (job.error_code === 'OCR_ENGINE_UNAVAILABLE') {
+            The original file remains attached.
+            @if (job.attempt_count < maxOcrAttempts) {
+              Retry this job once the OCR service is available, or enter the details manually.
+            } @else {
+              This job cannot be retried again. Enter the details manually or return to the
+              prescription list.
+            }
+          } @else if (files().length > 0) {
+            Your original file remains available for comparison. Try a clearer typed or printed
+            English copy, or enter the details manually.
+          } @else {
+            The original remains attached to the saved job. Try again or enter the details manually.
+          }
+        } @else if (files().length > 0) {
           Your original file remains available for comparison. Try a clearer typed or printed
           English copy, or enter the details manually.
         } @else {
@@ -269,7 +284,16 @@
                 Retry failed job
               </button>
             } @else {
-              <p class="hint">The retry limit has been reached. Enter details manually or upload another file.</p>
+              @if (job.error_code === 'OCR_ENGINE_UNAVAILABLE') {
+                <p class="hint">
+                  The retry limit has been reached. Enter details manually or return to the
+                  prescription list.
+                </p>
+              } @else {
+                <p class="hint">
+                  The retry limit has been reached. Enter details manually or upload another file.
+                </p>
+              }
               <button type="button" class="back" (click)="returnToList()">
                 ← Back to prescription list
               </button>
@@ -298,7 +322,9 @@
             Retry extraction
           </button>
         }
-        <button type="button" (click)="backToOcrUpload()">Choose another file</button>
+        @if (activeOcrJob()?.error_code !== 'OCR_ENGINE_UNAVAILABLE') {
+          <button type="button" (click)="backToOcrUpload()">Choose another file</button>
+        }
       </footer>
     </section>
   }
