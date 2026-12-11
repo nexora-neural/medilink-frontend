@@ -56,7 +56,7 @@
       </div>
     </section>
 
-    <section class="queue-card" aria-labelledby="patient-queue-heading">
+    <section class="queue-card patient-queue-card" aria-labelledby="patient-queue-heading">
       <div class="section-heading">
         <h2 id="patient-queue-heading">Patient queue</h2>
       </div>
@@ -87,11 +87,7 @@
       } @else {
         <div class="patient-list">
           @for (patient of filteredPatients(); track patient.id) {
-            <article
-              class="patient-item"
-              [class.patient-item-active]="patient.status === 'in-consultation'"
-              [attr.data-patient-id]="patient.id"
-            >
+            <article class="patient-item" [attr.data-patient-id]="patient.id">
               <div class="patient-top">
                 <div class="patient-avatar" aria-hidden="true">
                   {{ patient.name.charAt(0) }}

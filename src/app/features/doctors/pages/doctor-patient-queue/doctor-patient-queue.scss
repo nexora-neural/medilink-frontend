@@ -53,8 +53,13 @@
   letter-spacing: 0.1em;
 }
 
-.qr-link {
+.page-heading .qr-link {
+  background: var(--care-ink);
   text-decoration: none;
+
+  &:hover {
+    background: var(--care-accent);
+  }
 }
 
 .queue-stats {
@@ -242,6 +247,15 @@
   }
 }
 
+.patient-queue-card {
+  --care-ink: #1d3454;
+  --care-accent: #2d5e80;
+  --care-accent-hover: #254e6b;
+  --care-border: #dce7ef;
+  --care-tint: #e8f3f9;
+  --care-wash: #f3f7fa;
+}
+
 /* Patient list */
 .patient-list {
   display: flex;
@@ -251,22 +265,20 @@
 
 .patient-item {
   min-width: 0;
-  --patient-padding: clamp(0.8rem, 2vw, 1.25rem);
-  padding: var(--patient-padding);
+  padding: clamp(0.8rem, 2vw, 1.25rem);
   border: 1px solid var(--care-border);
   border-radius: 1rem;
   background: #fff;
-  box-shadow: 0 3px 10px rgb(18 45 80 / 5%);
+
+  &:has(.status-consultation) {
+    border-color: #aac7da;
+  }
 }
 
 .patient-top {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin: calc(-1 * var(--patient-padding)) calc(-1 * var(--patient-padding)) 0;
-  padding: var(--patient-padding);
-  border-radius: calc(1rem - 1px) calc(1rem - 1px) 0 0;
-  background: var(--care-wash);
 }
 
 .patient-avatar {
@@ -295,23 +307,6 @@
   }
 }
 
-.patient-item-active {
-  border-color: #8fc3df;
-
-  .patient-top {
-    background: var(--queue-text-gradient);
-  }
-
-  .patient-details h3 {
-    color: #fff;
-  }
-
-  .patient-avatar {
-    background: rgb(255 255 255 / 20%);
-    color: #fff;
-  }
-}
-
 /* Patient status */
 .status-badge,
 .permission-badge {
@@ -331,8 +326,8 @@
 }
 
 .status-consultation {
-  background: #eef8ff;
-  color: var(--care-accent);
+  background: #eaf4fc;
+  color: #176a9a;
 }
 
 .status-completed {
@@ -462,11 +457,11 @@
 
 .primary-button {
   border: 0;
-  background: var(--care-ink);
+  background: var(--care-accent);
   color: #fff;
 
   &:hover:not(:disabled) {
-    background: var(--care-accent);
+    background: var(--care-accent-hover);
   }
 
   &:disabled {
