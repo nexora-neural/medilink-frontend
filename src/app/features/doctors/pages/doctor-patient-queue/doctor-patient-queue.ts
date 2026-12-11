@@ -12,6 +12,14 @@ import {
   Consultation,
 } from './doctor-patient-queue-api.service';
 
+const recordCategoryLabels: Readonly<Record<string, string>> = {
+  history_allergies: 'Medical history and allergies',
+  measurements_vaccinations: 'Measurements and vaccinations',
+  medication_logs: 'Medication logs',
+  prescriptions: 'Prescriptions',
+  reports: 'Laboratory reports',
+};
+
 type QueueStatus = 'waiting' | 'in-consultation' | 'completed' | 'unknown';
 type AccessStatus = 'active' | 'expired' | 'revoked';
 type ConsultationPermission = 'granted' | 'not-granted';
@@ -19,7 +27,6 @@ interface QueuePatient {
   id: string;
   name: string;
   referenceNumber: string;
-  lastVisit: string;
   readAccess: AccessStatus;
   hasPrescriptionAccess: boolean;
   hasMeasurementAccess: boolean;
@@ -99,7 +106,6 @@ export class DoctorPatientQueue {
             id,
             name: x.patient.display_name,
             referenceNumber: id,
-            lastVisit: '—',
             // The queue endpoint only returns grants that are currently active.
             // The server remains authoritative for expiry and revocation decisions.
             readAccess: 'active',
@@ -124,7 +130,9 @@ export class DoctorPatientQueue {
         ...patient,
         hasPrescriptionAccess: categories.has('prescriptions'),
         hasMeasurementAccess: categories.has('measurements_vaccinations'),
-        consultationContext: [...categories].join(', '),
+        consultationContext: [...categories]
+          .map((category) => recordCategoryLabels[category] ?? category.replaceAll('_', ' '))
+          .join(', '),
       }));
       this.patients.set(active);
       this.consultationHistory.set({});

@@ -3,7 +3,7 @@
     <div>
       <span class="eyebrow">DOCTOR WORKSPACE</span>
       <h1>Patient Queue</h1>
-      <p>Manage your patients and consultation activities.</p>
+      <p>Start consultations and reopen active ones.</p>
     </div>
   </header>
 
@@ -11,20 +11,17 @@
     <main class="queue-main">
       <section class="queue-card">
         <div class="section-heading">
-          <div>
-            <h2>Patient Queue</h2>
-            <p>View and manage patients who have shared access.</p>
-          </div>
+          <h2>Patients</h2>
         </div>
 
         <div class="preview-notice" role="note">
-          <span class="material-symbols-outlined">verified_user</span>
-          <p>Patients appear only while your verified doctor account has a current access grant.</p>
+          <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
+          <p>You can see patients who have an active record-sharing grant for your account.</p>
         </div>
 
         @if (validationMessage()) {
           <div class="validation-message" role="alert">
-            <span class="material-symbols-outlined">warning</span>
+            <span class="material-symbols-outlined" aria-hidden="true">warning</span>
             <p>{{ validationMessage() }}</p>
           </div>
         }
@@ -36,7 +33,7 @@
               <span class="material-symbols-outlined" aria-hidden="true">search</span>
               <input
                 type="search"
-                placeholder="Search by name or reference number"
+                placeholder="Name or patient ID"
                 [value]="searchTerm()"
                 (input)="updateSearch($any($event.target).value)"
               />
@@ -56,22 +53,26 @@
 
         @if (loading()) {
           <div class="state-card" role="status">
-            <span class="material-symbols-outlined">progress_activity</span>
-            <h3>Loading patients</h3>
-            <p>Please wait while the patient queue is loading.</p>
+            <span class="material-symbols-outlined" aria-hidden="true">progress_activity</span>
+            <h3>Loading patients…</h3>
           </div>
         } @else if (errorMessage()) {
           <div class="state-card error-state" role="alert">
-            <span class="material-symbols-outlined">error</span>
+            <span class="material-symbols-outlined" aria-hidden="true">error</span>
             <h3>Unable to load patients</h3>
             <p>{{ errorMessage() }}</p>
             <button type="button" class="secondary-button" (click)="retry()">Retry</button>
           </div>
         } @else if (filteredPatients().length === 0) {
           <div class="state-card">
-            <span class="material-symbols-outlined">person_search</span>
-            <h3>No patients found</h3>
-            <p>Try another search term or change the selected filter.</p>
+            <span class="material-symbols-outlined" aria-hidden="true">person_search</span>
+            @if (patients().length === 0) {
+              <h3>No patients in your queue</h3>
+              <p>Patients appear here when they share access to their records with you.</p>
+            } @else {
+              <h3>No matching patients</h3>
+              <p>Try a different search or status filter.</p>
+            }
           </div>
         } @else {
           <div class="patient-list">
@@ -107,12 +108,7 @@
 
                 <div class="patient-information">
                   <div class="information-item">
-                    <span class="information-label">Last visit</span>
-                    <strong>Not available</strong>
-                  </div>
-
-                  <div class="information-item">
-                    <span class="information-label">Medical record access</span>
+                    <span class="information-label">Record access</span>
                     <span
                       class="permission-badge"
                       [class.permission-active]="patient.readAccess === 'active'"
@@ -135,8 +131,8 @@
                 </div>
 
                 <div class="consultation-context">
-                  <span class="material-symbols-outlined">description</span>
-                  <span>Shared records: {{ patient.consultationContext }}</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">description</span>
+                  <span><strong>Shared records:</strong> {{ patient.consultationContext || 'None listed' }}</span>
                 </div>
                 @if (consultationHistory()[patient.id]; as history) {
                   @if (history.length) {
@@ -180,13 +176,13 @@
 
                 @if (patient.status === 'unknown') {
                   <div role="alert">
-                    Consultation status is unavailable. Retry before managing consultations.
+                    Consultation status is unavailable. Reload it to continue.
                     <button
                       type="button"
                       class="secondary-button"
                       (click)="refreshPatientHistory(patient.id)"
                     >
-                      Retry consultation status
+                      Reload status
                     </button>
                   </div>
                 }
@@ -205,7 +201,7 @@
                       [attr.aria-label]="'Start consultation with ' + patient.name"
                     >
                       {{ actionInProgress() === patient.id ? 'Starting…' : 'Start consultation' }}
-                      <span class="material-symbols-outlined">arrow_forward</span>
+                      <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                     </button>
                   } @else if (patient.status === 'in-consultation') {
                     <button
@@ -230,7 +226,7 @@
                     </button>
                   } @else if (patient.status === 'completed') {
                     <span class="completed-label">
-                      <span class="material-symbols-outlined">check_circle</span>
+                      <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
                       Consultation completed
                     </span>
                   }
@@ -244,12 +240,11 @@
 
     <aside class="queue-sidebar">
       <section class="sidebar-card">
-        <h2>Queue Overview</h2>
-        <p class="sidebar-description">Current patient queue summary.</p>
+        <h2>Queue overview</h2>
 
         <div class="summary-item">
           <div class="summary-icon total-icon">
-            <span class="material-symbols-outlined">groups</span>
+            <span class="material-symbols-outlined" aria-hidden="true">groups</span>
           </div>
           <div>
             <span>Total patients</span>
@@ -259,7 +254,7 @@
 
         <div class="summary-item">
           <div class="summary-icon waiting-icon">
-            <span class="material-symbols-outlined">schedule</span>
+            <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
           </div>
           <div>
             <span>Waiting</span>
@@ -269,7 +264,7 @@
 
         <div class="summary-item">
           <div class="summary-icon consultation-icon">
-            <span class="material-symbols-outlined">stethoscope</span>
+            <span class="material-symbols-outlined" aria-hidden="true">stethoscope</span>
           </div>
           <div>
             <span>In consultation</span>
@@ -280,12 +275,11 @@
 
       <section class="sidebar-card access-card">
         <div class="sidebar-heading-icon">
-          <span class="material-symbols-outlined">verified_user</span>
+          <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
         </div>
-        <h2>Access Information</h2>
+        <h2>Consultation access</h2>
         <p>
-          Patient record access and consultation permission are separate. Both must be valid before
-          a consultation can begin.
+          You need active record access and permission to start a consultation.
         </p>
       </section>
     </aside>

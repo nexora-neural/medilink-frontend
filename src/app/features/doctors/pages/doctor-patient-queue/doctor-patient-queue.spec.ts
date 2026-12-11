@@ -94,7 +94,7 @@ describe('DoctorPatientQueue', () => {
     expect(f.componentInstance.patients()).toHaveLength(1);
     expect(f.nativeElement.querySelectorAll('article.patient-item')).toHaveLength(1);
     expect(f.componentInstance.patients()[0].consultationContext).toBe(
-      'reports, prescriptions, measurements_vaccinations, history_allergies',
+      'Laboratory reports, Prescriptions, Measurements and vaccinations, Medical history and allergies',
     );
     expect(f.nativeElement.querySelector('.patient-actions a')).toBeNull();
     await f.componentInstance.startConsultation('p1');
@@ -207,7 +207,7 @@ describe('DoctorPatientQueue', () => {
     f.detectChanges();
     expect(f.componentInstance.patients()[0].status).toBe('unknown');
     expect(f.nativeElement.textContent).toContain('Consultation status is unavailable');
-    expect(f.nativeElement.textContent).not.toContain('Start consultation');
+    expect(f.nativeElement.querySelector('[aria-label^="Start consultation with"]')).toBeNull();
     await f.componentInstance.startConsultation('p1');
     expect(api.start).not.toHaveBeenCalled();
     await f.componentInstance.refreshPatientHistory('p1');
