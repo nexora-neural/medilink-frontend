@@ -441,3 +441,27 @@ app-doctor-patient-queue {
     }
   }
 }
+
+:is(main.doctor-workspace-content, .consultation-dialog .consultation-panel) .workspace-pagination {
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content) auto;
+  align-items: center;
+  justify-content: start;
+  gap: clamp(0.45rem, 2vw, 0.85rem);
+  margin-block: 0.9rem 0;
+
+  > button {
+    min-height: 44px;
+    padding-inline: clamp(0.6rem, 2vw, 1rem);
+  }
+
+  .workspace-page-count {
+    min-width: 0;
+    color: var(--doctor-muted);
+    font-size: 0.85rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+}

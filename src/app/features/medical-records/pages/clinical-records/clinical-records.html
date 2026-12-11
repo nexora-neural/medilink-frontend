@@ -388,7 +388,7 @@
           </ul>
         }
         @if (view.data.history.total > view.data.history.pageSize) {
-          <nav class="button-row" aria-label="Clinical history pages">
+          <nav class="button-row" [class.workspace-pagination]="audience === 'doctor'" aria-label="Clinical history pages">
             <button
               class="secondary-button"
               type="button"
@@ -397,7 +397,7 @@
             >
               Previous
             </button>
-            <span>Page {{ view.data.history.page }}</span>
+            <span class="workspace-page-count" role="status">Page {{ view.data.history.page }}</span>
             <button
               class="secondary-button"
               type="button"

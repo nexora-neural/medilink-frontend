@@ -234,11 +234,11 @@
           </div>
         }
         @if ((libraryTotal() ?? 0) > 20) {
-          <div class="actions">
+          <nav class="actions workspace-pagination" aria-label="Prescription library pages">
             <button type="button" [disabled]="libraryBusy() || libraryPage() === 1" (click)="loadLibrary(libraryPage() - 1)">Previous page</button>
-            <span>Page {{ libraryPage() }}</span>
+            <span class="workspace-page-count" role="status">Page {{ libraryPage() }}</span>
             <button type="button" [disabled]="libraryBusy() || libraryPage() * 20 >= (libraryTotal() ?? 0)" (click)="loadLibrary(libraryPage() + 1)">Next page</button>
-          </div>
+          </nav>
         }
         <div class="field">
           <label for="library-name">{{ libraryEdit() ? 'Edit saved entry name' : 'New saved entry name' }}</label>
