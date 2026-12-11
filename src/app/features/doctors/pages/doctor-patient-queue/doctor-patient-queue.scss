@@ -324,6 +324,96 @@
   }
 }
 
+.consultation-history {
+  margin-top: 0.85rem;
+  border: 1px solid #d8e6ee;
+  border-radius: 0.625rem;
+  background: #f5f9fb;
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 42px;
+    padding: 0.5rem 0.7rem;
+    border-radius: 0.625rem;
+    color: #28647f;
+    font-size: 0.8rem;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      background: #eaf4f9;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #137fac;
+      outline-offset: 2px;
+    }
+  }
+
+  &[open] .history-chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.history-title {
+  flex: 1;
+}
+
+.history-icon,
+.history-chevron {
+  font-size: 1.125rem;
+}
+
+.history-count {
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: #e2f0f7;
+}
+
+.history-list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0 0.45rem 0.45rem;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid #e3edf3;
+    border-radius: 0.5rem;
+    background: #fff;
+  }
+}
+
+.history-dates {
+  display: grid;
+  gap: 0.2rem;
+  color: #48677e;
+  font-size: 0.75rem;
+
+  span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  strong {
+    color: #172b43;
+  }
+}
+
 /* Patient actions */
 .patient-actions {
   display: flex;

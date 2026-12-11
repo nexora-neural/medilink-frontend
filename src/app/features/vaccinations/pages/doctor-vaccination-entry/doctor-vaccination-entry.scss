@@ -302,8 +302,8 @@
   min-height: 44px;
   padding: 11px 18px;
   color: #fff;
-  background: #28766d;
-  border: 1px solid #28766d;
+  background: #137fac;
+  border: 1px solid #137fac;
   border-radius: 8px;
   font: inherit;
   font-size: 0.9rem;
@@ -312,12 +312,12 @@
   transition: background 0.2s, border-color 0.2s;
 
   &:hover:not(:disabled) {
-    background: #205f58;
-    border-color: #205f58;
+    background: #106b91;
+    border-color: #106b91;
   }
 
   &:focus-visible {
-    outline: 3px solid rgb(40 118 109 / 30%);
+    outline: 3px solid rgb(19 127 172 / 30%);
     outline-offset: 3px;
   }
 
