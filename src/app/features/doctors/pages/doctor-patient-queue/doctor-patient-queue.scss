@@ -4,11 +4,23 @@
 }
 
 .queue-page {
+  --care-ink: #122d50;
+  --care-accent: #125988;
+  --care-accent-hover: #102d50;
+  --care-border: #dce8f1;
+  --care-tint: #e7f3fb;
+  --care-wash: #f3f8fb;
+  --queue-gradient: linear-gradient(135deg, #2aa2d5, #125988);
+  --queue-text-gradient:
+    linear-gradient(rgb(18 45 80 / 38%), rgb(18 45 80 / 38%)), var(--queue-gradient);
+
   width: min(100%, 1100px);
   margin: 0 auto;
   box-sizing: border-box;
   padding: clamp(1rem, 3vw, 2rem);
   color: var(--care-ink);
+  background: #f4f8fb;
+  border-radius: 1rem;
 }
 
 /* Page heading */
@@ -86,8 +98,8 @@
   }
 
   &[aria-pressed='true'] {
-    border-color: #2d5e80;
-    background: linear-gradient(120deg, #397e9e, #2a5679);
+    border-color: transparent;
+    background: var(--queue-text-gradient);
     color: #fff;
 
     .material-symbols-outlined,
@@ -239,20 +251,22 @@
 
 .patient-item {
   min-width: 0;
-  padding: clamp(0.8rem, 2vw, 1.25rem);
+  --patient-padding: clamp(0.8rem, 2vw, 1.25rem);
+  padding: var(--patient-padding);
   border: 1px solid var(--care-border);
   border-radius: 1rem;
   background: #fff;
-
-  &:has(.status-consultation) {
-    border-color: #aac7da;
-  }
+  box-shadow: 0 3px 10px rgb(18 45 80 / 5%);
 }
 
 .patient-top {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  margin: calc(-1 * var(--patient-padding)) calc(-1 * var(--patient-padding)) 0;
+  padding: var(--patient-padding);
+  border-radius: calc(1rem - 1px) calc(1rem - 1px) 0 0;
+  background: var(--care-wash);
 }
 
 .patient-avatar {
@@ -281,6 +295,23 @@
   }
 }
 
+.patient-item-active {
+  border-color: #8fc3df;
+
+  .patient-top {
+    background: var(--queue-text-gradient);
+  }
+
+  .patient-details h3 {
+    color: #fff;
+  }
+
+  .patient-avatar {
+    background: rgb(255 255 255 / 20%);
+    color: #fff;
+  }
+}
+
 /* Patient status */
 .status-badge,
 .permission-badge {
@@ -300,8 +331,8 @@
 }
 
 .status-consultation {
-  background: #eaf4fc;
-  color: #176a9a;
+  background: #eef8ff;
+  color: var(--care-accent);
 }
 
 .status-completed {
@@ -431,11 +462,11 @@
 
 .primary-button {
   border: 0;
-  background: var(--care-accent);
+  background: var(--care-ink);
   color: #fff;
 
   &:hover:not(:disabled) {
-    background: var(--care-accent-hover);
+    background: var(--care-accent);
   }
 
   &:disabled {

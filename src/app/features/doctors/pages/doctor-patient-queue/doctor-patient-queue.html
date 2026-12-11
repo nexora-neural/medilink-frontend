@@ -87,7 +87,11 @@
       } @else {
         <div class="patient-list">
           @for (patient of filteredPatients(); track patient.id) {
-            <article class="patient-item" [attr.data-patient-id]="patient.id">
+            <article
+              class="patient-item"
+              [class.patient-item-active]="patient.status === 'in-consultation'"
+              [attr.data-patient-id]="patient.id"
+            >
               <div class="patient-top">
                 <div class="patient-avatar" aria-hidden="true">
                   {{ patient.name.charAt(0) }}
