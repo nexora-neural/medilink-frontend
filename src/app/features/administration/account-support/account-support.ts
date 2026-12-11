@@ -59,47 +59,45 @@ export class AccountSupport implements OnInit {
   readonly filteredAccounts = computed(() => this.accounts());
 
   ngOnInit(): void {
-    this.searchControl.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => {
-        clearTimeout(this.timer);
+    this.searchControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
+      clearTimeout(this.timer);
 
-        if (this.saving() || this.pendingAccount()) {
-          return;
-        }
+      if (this.saving() || this.pendingAccount()) {
+        return;
+      }
 
-        const searchValue = value.trim();
+      const searchValue = value.trim();
 
-        this.inputQuery.set(searchValue);
+      this.inputQuery.set(searchValue);
 
-        this.requestVersion++;
-        this.loading.set(false);
-        this.searchError.set('');
-        this.currentPage.set(1);
+      this.requestVersion++;
+      this.loading.set(false);
+      this.searchError.set('');
+      this.currentPage.set(1);
 
-        if (this.searchControl.invalid) {
-          this.accounts.set([]);
-          this.totalAccounts.set(0);
-          this.searched.set(false);
-          return;
-        }
-
-        if (searchValue.length < 3) {
-          this.query.set('');
-
-          void this.search();
-
-          return;
-        }
-
+      if (this.searchControl.invalid) {
         this.accounts.set([]);
         this.totalAccounts.set(0);
         this.searched.set(false);
+        return;
+      }
 
-        this.timer = setTimeout(() => {
-          void this.search();
-        }, 300);
-      });
+      if (searchValue.length < 3) {
+        this.query.set('');
+
+        void this.search();
+
+        return;
+      }
+
+      this.accounts.set([]);
+      this.totalAccounts.set(0);
+      this.searched.set(false);
+
+      this.timer = setTimeout(() => {
+        void this.search();
+      }, 300);
+    });
 
     this.destroyRef.onDestroy(() => {
       clearTimeout(this.timer);
