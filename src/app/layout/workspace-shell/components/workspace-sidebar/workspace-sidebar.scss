@@ -207,16 +207,15 @@
 
 /* Hover */
 .doctor-dashboard-sidebar .primary-navigation a:hover {
-  background: var(--doctor-tint);
-  color: var(--doctor-accent);
+  background: #edf6fd;
+  color: #1780b2;
 }
 
 /* Active navigation */
 .doctor-dashboard-sidebar .primary-navigation a.active {
-  background: var(--doctor-gradient);
-  color: #fff;
-  text-shadow: 0 1px 2px rgb(18 45 80 / 45%);
-  font-weight: 650;
+  background: #e8f4fc;
+  color: #087eaf;
+  font-weight: 600;
 }
 
 /* Footer */
