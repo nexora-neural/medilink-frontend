@@ -44,6 +44,9 @@
     <button class="primary-link dashboard-refresh" type="button" (click)="refresh()">
       Refresh dashboard
     </button>
+    @if (showOnboardingChecklist) {
+      <app-patient-onboarding-checklist (dismiss)="dismissOnboarding()" />
+    }
     <div class="dashboard-columns">
       <div class="dash-stack">
         <section class="dose-summary" aria-labelledby="doses-heading">
@@ -116,6 +119,9 @@
           <span class="material-symbols-outlined" aria-hidden="true">today</span
           ><strong>Today</strong><span>Local time</span>
         </div>
+        @if (doseError(); as err) {
+          <p class="dose-inline-error" role="alert">{{ err }}</p>
+        }
         @if (dashboard.medicines.length === 0) {
           <p class="dash-empty" role="status">No medicines are scheduled for today.</p>
         }
@@ -133,12 +139,12 @@
                 >{{ medicine.source }}</span
               >
             </div>
-            <a
-              class="round-action"
-              routerLink="/workspace/patient/medications"
-              [attr.aria-label]="'Open schedule for ' + medicine.name"
-              ><span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span></a
-            >
+            <app-patient-schedule-quick-actions
+              [status]="medicine.status"
+              [medicineName]="medicine.name"
+              [busy]="recordingDoseId() === medicine.id"
+              (record)="recordDose(medicine.id, $event)"
+            />
           </div>
         }
       </section>

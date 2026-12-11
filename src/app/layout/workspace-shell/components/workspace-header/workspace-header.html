@@ -18,15 +18,9 @@
   </a>
 
   <div class="breadcrumb">
-    @if (isDoctorWorkspace) {
-      <span>Doctor Workspace</span>
-      <span aria-hidden="true">/</span>
-      <strong>{{ doctorPageTitle }}</strong>
-    } @else {
-      <span>My care</span>
-      <span aria-hidden="true">/</span>
-      <strong>Workspace</strong>
-    }
+    <span>{{ activeRole }} Workspace</span>
+    <span aria-hidden="true">/</span>
+    <strong>{{ workspacePageTitle }}</strong>
   </div>
 
   <div class="topbar-actions">
@@ -88,6 +82,5 @@
         </span>
       </div>
     }
-    <app-logout-control />
   </div>
 </header>

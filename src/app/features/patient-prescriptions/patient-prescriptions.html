@@ -102,46 +102,117 @@
           </div>
         </section>
       }
-      @if (records().length === 0 && ocrJobs().length === 0) {
-      <app-ui-state
-        kind="empty"
-        title="No patient-added prescriptions"
-        description="Add details from a prescription you have received."
-        actionLabel="Add prescription"
-        (action)="add()"
-      />
-      } @else if (records().length > 0) {
-      <section aria-labelledby="saved-prescriptions-heading">
-        <h3 id="saved-prescriptions-heading">Saved prescriptions</h3>
-      <div class="records">
-        @for (record of records(); track record.id) {
-          <article class="card record">
-            <div>
-              <span class="badge">Patient-added</span>
-              <span class="badge warning">Not clinically verified</span>
-              <h3>{{ record.prescriber }}</h3>
-              <p>
-                {{ record.prescribedOn }}
-                @if (record.status === 'draft') {
-                  · Draft awaiting confirmation
-                }
-              </p>
-              <p>
-                {{ record.medicines.length }}
-                {{ record.medicines.length === 1 ? 'medicine' : 'medicines' }}
-              </p>
-            </div>
-            <button
-              type="button"
-              (click)="details(record)"
-              [attr.aria-label]="'View prescription from ' + record.prescriber"
-            >
-              View details
-            </button>
-          </article>
-        }
+      <div class="prescription-tabs" role="tablist" aria-label="Prescription sources">
+        <button
+          type="button"
+          role="tab"
+          class="tab-btn"
+          [class.active]="activeTab() === 'doctor'"
+          [attr.aria-selected]="activeTab() === 'doctor'"
+          (click)="setActiveTab('doctor')"
+        >
+          Doctor Prescriptions ({{ doctorRecords().length }})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="tab-btn"
+          [class.active]="activeTab() === 'patient'"
+          [attr.aria-selected]="activeTab() === 'patient'"
+          (click)="setActiveTab('patient')"
+        >
+          Added by Me ({{ records().length }})
+        </button>
       </div>
-      </section>
+
+      @if (activeTab() === 'doctor') {
+        @if (doctorRecords().length === 0) {
+          <app-ui-state
+            kind="empty"
+            title="No doctor-issued prescriptions"
+            description="Prescriptions issued by your verified doctors will appear here."
+          />
+        } @else {
+          <section aria-labelledby="doctor-prescriptions-heading">
+            <h3 id="doctor-prescriptions-heading">Doctor-issued prescriptions</h3>
+            <div class="records">
+              @for (doc of doctorRecords(); track doc.prescription.id) {
+                <article class="card record">
+                  <div>
+                    <span class="badge">Doctor-issued</span>
+                    <span class="badge">{{ doc.prescription.status }}</span>
+                    <h3>{{ doctorMedicinesSummary(doc) }}</h3>
+                    <p>
+                      Issued:
+                      {{ (doc.prescription.issued_at ?? doc.prescription.created_at).slice(0, 10) }}
+                    </p>
+                  </div>
+                  <div class="record-actions">
+                    @if (doc.prescription.status === 'active') {
+                      <a
+                        class="shortcut-link primary-shortcut"
+                        routerLink="/workspace/patient/prescription-shares"
+                        [queryParams]="{ prescriptionId: doc.prescription.id }"
+                      >
+                        Share with Pharmacy →
+                      </a>
+                    }
+                    <a class="shortcut-link" routerLink="/workspace/patient/medicine-schedule">
+                      Set Reminder Times →
+                    </a>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+      } @else {
+        @if (records().length === 0 && ocrJobs().length === 0) {
+        <app-ui-state
+          kind="empty"
+          title="No patient-added prescriptions"
+          description="Add details from a prescription you have received."
+          actionLabel="Add prescription"
+          (action)="add()"
+        />
+        } @else if (records().length > 0) {
+        <section aria-labelledby="saved-prescriptions-heading">
+          <h3 id="saved-prescriptions-heading">Saved prescriptions</h3>
+        <div class="records">
+          @for (record of records(); track record.id) {
+            <article class="card record">
+              <div>
+                <span class="badge">Patient-added</span>
+                <span class="badge warning">Not clinically verified</span>
+                <h3>{{ record.prescriber }}</h3>
+                <p>
+                  {{ record.prescribedOn }}
+                  @if (record.status === 'draft') {
+                    · Draft awaiting confirmation
+                  }
+                </p>
+                <p>
+                  {{ record.medicines.length }}
+                  {{ record.medicines.length === 1 ? 'medicine' : 'medicines' }}
+                </p>
+              </div>
+              <div class="record-actions">
+                <a class="shortcut-link" routerLink="/workspace/patient/medicine-schedule">
+                  Set Reminder Times →
+                </a>
+                <button
+                  type="button"
+                  (click)="details(record)"
+                  [attr.aria-label]="'View prescription from ' + record.prescriber"
+                >
+                  View details
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+        </section>
+        }
       }
     }
   }

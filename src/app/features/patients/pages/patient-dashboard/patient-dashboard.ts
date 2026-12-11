@@ -3,13 +3,22 @@ import { NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import { PatientDashboardApiService } from './patient-dashboard-api.service';
+import { PatientOnboardingChecklist } from './components/patient-onboarding-checklist/patient-onboarding-checklist';
+import { PatientScheduleQuickActions } from './components/patient-schedule-quick-actions/patient-schedule-quick-actions';
 
 type DashboardState = 'ready' | 'loading' | 'expired' | 'denied' | 'error';
 
 @Component({
   selector: 'app-patient-dashboard',
   standalone: true,
-  imports: [NgFor, NgIf, RouterLink, UiState],
+  imports: [
+    NgFor,
+    NgIf,
+    RouterLink,
+    UiState,
+    PatientOnboardingChecklist,
+    PatientScheduleQuickActions,
+  ],
   templateUrl: './patient-dashboard.html',
   styleUrl: './patient-dashboard.scss',
 })
@@ -20,9 +29,48 @@ export class PatientDashboard {
   readonly state = signal<DashboardState>('loading');
   readonly data = signal<Awaited<ReturnType<PatientDashboardApiService['load']>> | null>(null);
   readonly todayLabel = signal('');
+  readonly onboardingDismissed = signal(false);
+  readonly recordingDoseId = signal<string | null>(null);
+  readonly doseError = signal<string | null>(null);
 
   constructor() {
     void this.refresh();
+  }
+
+  get showOnboardingChecklist(): boolean {
+    const dashboard = this.data();
+    if (!dashboard || this.onboardingDismissed()) return false;
+    return (
+      dashboard.medicines.length === 0 &&
+      dashboard.notices.length === 0 &&
+      dashboard.weekActivity.every((day) => day.total === 0)
+    );
+  }
+
+  dismissOnboarding(): void {
+    this.onboardingDismissed.set(true);
+    const patientId = this.data()?.patientId;
+    if (patientId && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(`medilink_patient_onboarding_dismissed_${patientId}`, '1');
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+  }
+
+  async recordDose(occurrenceId: string, response: 'taken' | 'skipped'): Promise<void> {
+    if (this.recordingDoseId()) return;
+    this.recordingDoseId.set(occurrenceId);
+    this.doseError.set(null);
+    try {
+      await this.api.recordDoseResponse(occurrenceId, response);
+      await this.refresh();
+    } catch {
+      this.doseError.set('Unable to record dose response. Please try again.');
+    } finally {
+      this.recordingDoseId.set(null);
+    }
   }
 
   get responsePercent(): number {
@@ -47,6 +95,15 @@ export class PatientDashboard {
         }).format(now),
       );
       this.data.set(data);
+      if (typeof localStorage !== 'undefined') {
+        try {
+          this.onboardingDismissed.set(
+            localStorage.getItem(`medilink_patient_onboarding_dismissed_${data.patientId}`) === '1',
+          );
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
       this.state.set('ready');
     } catch (error) {
       if (requestId !== this.requestId) return;

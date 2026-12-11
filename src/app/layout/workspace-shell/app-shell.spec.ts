@@ -41,7 +41,8 @@ describe('AppShell', () => {
   it('shows role-based navigation and passes the active role to the header', () => {
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('.workspace-label')?.textContent).toContain('Patient workspace');
+    expect(element.querySelector('.workspace-label')).toBeNull();
+    expect(element.querySelector('.breadcrumb')?.textContent).toContain('Patient Workspace');
     expect(element.querySelector('.role-chip')?.textContent).toContain('Patient');
     const profileLink = element.querySelector('a[href="/workspace/patient/profile"]');
 
@@ -58,11 +59,31 @@ describe('AppShell', () => {
     expect(element.querySelector('nav a[href="/workspace/patient/medications"]')).not.toBeNull();
     expect(element.querySelector('nav a[href="/workspace/patient/history"]')).not.toBeNull();
     expect(element.querySelector('nav a[href="/workspace/fhir-exports"]')?.textContent).toContain(
-      'FHIR exports',
+      'Export health data (FHIR)',
     );
+    expect(
+      element.querySelector('a[href="/workspace/professional-verification"]')?.textContent,
+    ).toContain('Apply as Healthcare Professional');
     expect(
       element.querySelector('.sidebar a[href="/workspace/patient/medicine-schedule"]'),
     ).not.toBeNull();
+
+    const headings = Array.from(element.querySelectorAll('.nav-section-heading')).map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(headings).toEqual([
+      'Daily Care',
+      'Prescriptions',
+      'Health Records',
+      'Access & Requests',
+    ]);
+
+    const toggle = element.querySelector('.nav-section-toggle') as HTMLButtonElement | null;
+    expect(toggle?.textContent).toContain('Account & Advanced');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    toggle?.click();
+    fixture.detectChanges();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
   });
 
   it.each(['Doctor', 'Pharmacist', 'Lab Staff'] as const)(

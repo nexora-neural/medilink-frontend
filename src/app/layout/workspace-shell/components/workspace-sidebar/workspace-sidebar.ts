@@ -4,6 +4,12 @@ import { ActiveRole } from '../../../../core/context/active-role.service';
 import { NavigationItem } from '../../models/navigation-item';
 import { ActiveOrganizationService } from '../../../../core/context/active-organization.service';
 
+export interface NavigationSection {
+  title?: string;
+  collapsible: boolean;
+  items: NavigationItem[];
+}
+
 @Component({
   selector: 'app-workspace-sidebar',
   standalone: true,
@@ -15,6 +21,49 @@ export class WorkspaceSidebar {
   private readonly router = inject(Router);
   readonly organizationContext = inject(ActiveOrganizationService);
   private readonly patientPrescriptionsPath = '/workspace/patient/prescriptions';
+  private readonly sectionExpandedState: Record<string, boolean> = {};
+  private roleContextExpandedState: boolean | null = null;
+
+  get navigationSections(): NavigationSection[] {
+    const sections: NavigationSection[] = [];
+
+    for (const item of this.navigation) {
+      const current = sections[sections.length - 1];
+      const itemCollapsible = Boolean(item.collapsible);
+      if (current && current.title === item.section && current.collapsible === itemCollapsible) {
+        current.items.push(item);
+      } else {
+        sections.push({
+          title: item.section,
+          collapsible: itemCollapsible,
+          items: [item],
+        });
+      }
+    }
+
+    return sections;
+  }
+
+  isSectionExpanded(section: NavigationSection): boolean {
+    if (!section.collapsible || !section.title) {
+      return true;
+    }
+
+    if (section.title in this.sectionExpandedState) {
+      return this.sectionExpandedState[section.title];
+    }
+
+    const currentPath = this.router.url.split(/[?#]/)[0];
+    return section.items.some((item) => item.path === currentPath);
+  }
+
+  toggleSection(title: string): void {
+    const section = this.navigationSections.find((s) => s.title === title);
+    if (!section) {
+      return;
+    }
+    this.sectionExpandedState[title] = !this.isSectionExpanded(section);
+  }
 
   isCurrentPatientPrescriptions(item: NavigationItem): boolean {
     return (
@@ -46,6 +95,18 @@ export class WorkspaceSidebar {
   @Output() closeMenu = new EventEmitter<void>();
   @Output() logout = new EventEmitter<void>();
   @Input() logoutFailed = false;
+
+  get isRoleContextExpanded(): boolean {
+    if (this.roleContextExpandedState !== null) {
+      return this.roleContextExpandedState;
+    }
+
+    return this.roles.length > 1 || this.organizationContext.availableMemberships().length > 0;
+  }
+
+  toggleRoleContext(): void {
+    this.roleContextExpandedState = !this.isRoleContextExpanded;
+  }
 
   get isDoctorWorkspace(): boolean {
     return this.activeRole === 'Doctor';

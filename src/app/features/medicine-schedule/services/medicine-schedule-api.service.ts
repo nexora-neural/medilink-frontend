@@ -136,11 +136,12 @@ export function buildMedicationScheduleInput(
     return `${value}:00`;
   });
 
-  if (
-    item.requiredDailyTimes === null ||
-    times.length !== item.requiredDailyTimes ||
-    new Set(times).size !== times.length
-  ) {
+  const countInvalid =
+    item.requiredDailyTimes !== null
+      ? times.length !== item.requiredDailyTimes
+      : times.length === 0;
+
+  if (countInvalid || new Set(times).size !== times.length) {
     throw new Error('Choose a unique reminder time for each prescribed daily dose.');
   }
 

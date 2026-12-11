@@ -7,7 +7,7 @@ import { WorkspaceHeader } from './workspace-header';
 
 describe('WorkspaceHeader', () => {
   it.each(['Patient', 'Doctor', 'Pharmacist', 'Lab Staff', 'Admin'] as const)(
-    'shows an accessible logout option for the %s workspace',
+    'shows the workspace breadcrumb without a header logout button for the %s workspace',
     async (activeRole) => {
       await TestBed.configureTestingModule({
         imports: [WorkspaceHeader],
@@ -23,10 +23,9 @@ describe('WorkspaceHeader', () => {
       fixture.componentRef.setInput('activeRole', activeRole);
       fixture.detectChanges();
 
-      const logout = fixture.nativeElement.querySelector('.logout-button') as HTMLButtonElement;
-      expect(logout.getAttribute('aria-label')).toBe('Log out');
-      expect(logout.querySelector('.material-symbols-outlined')?.textContent?.trim()).toBe(
-        'logout',
+      expect(fixture.nativeElement.querySelector('.logout-button')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.breadcrumb')?.textContent).toContain(
+        `${activeRole} Workspace`,
       );
     },
   );

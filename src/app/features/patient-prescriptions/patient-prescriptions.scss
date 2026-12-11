@@ -489,3 +489,44 @@ h2:focus {
     animation: none;
   }
 }
+.prescription-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+.tab-btn {
+  padding: 8px 14px;
+  border: 1px solid #d5e2ee;
+  border-radius: 999px;
+  background: #fff;
+  color: #466076;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab-btn.active {
+  border-color: #137fac;
+  background: #eaf5fc;
+  color: #137fac;
+}
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.shortcut-link {
+  padding: 8px 12px;
+  border: 1px solid #d5e2ee;
+  border-radius: 8px;
+  color: #1c5e84;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.primary-shortcut {
+  border-color: #137fac;
+  background: #137fac;
+  color: #fff;
+}

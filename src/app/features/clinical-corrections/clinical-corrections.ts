@@ -4,6 +4,7 @@ import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { ActiveRoleService } from '../../core/context/active-role.service';
 
 interface ClinicalRecord {
   id: string;
@@ -46,6 +47,7 @@ interface Page<T> {
 export class ClinicalCorrections {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
+  private readonly roles = inject(ActiveRoleService);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   get mode(): 'request' | 'decision' | 'correction' | 'history' {
@@ -62,6 +64,7 @@ export class ClinicalCorrections {
   consultationId = '';
 
   record: ClinicalRecord | null = null;
+  availableRecords: ClinicalRecord[] = [];
   requests: CorrectionRequest[] = [];
   recordHistory: ClinicalRecord[] = [];
   requestId = '';
@@ -78,6 +81,26 @@ export class ClinicalCorrections {
 
   constructor() {
     if (this.recordId && this.mode !== 'request') void this.load();
+    if (this.mode === 'request') void this.loadAvailableRecords();
+  }
+
+  selectPatientRecord(id: string): void {
+    this.recordId = id;
+    this.onRecordIdChange();
+  }
+
+  private async loadAvailableRecords(): Promise<void> {
+    const patientId = this.roles.activeRole() === 'Patient' ? this.roles.activeAccountId() : null;
+    if (!patientId) return;
+    try {
+      const page = await this.auth.getAuthorized<Page<ClinicalRecord>>(
+        `patients/${encodeURIComponent(patientId)}/clinical-records?page=1&page_size=100`,
+      );
+      this.availableRecords = page?.items ?? [];
+      this.changeDetector.markForCheck();
+    } catch {
+      this.availableRecords = [];
+    }
   }
 
   get existingRequest(): CorrectionRequest | null {

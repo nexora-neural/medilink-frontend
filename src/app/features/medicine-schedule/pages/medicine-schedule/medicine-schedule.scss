@@ -519,3 +519,14 @@
     width: 100%;
   }
 }
+.custom-time-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.custom-time-row input {
+  flex: 1;
+}
+.add-time-btn {
+  margin-top: 8px;
+}

@@ -346,7 +346,14 @@
                     </div>
                     <div>
                       <dt>Author</dt>
-                      <dd>{{ entry.authorId === account() ? 'You' : entry.authorId }}</dd>
+                      <dd>
+                        {{ authorDisplayName(entry) }}
+                        @if (entry.authorId && entry.authorId !== account()) {
+                          <span class="id-badge" [title]="entry.authorId">
+                            {{ shortId(entry.authorId) }}
+                          </span>
+                        }
+                      </dd>
                     </div>
                     <div>
                       <dt>Organization</dt>

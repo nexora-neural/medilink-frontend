@@ -154,6 +154,23 @@ export class ClinicalRecordApiService {
     });
   }
 
+  async doctorNames(): Promise<Record<string, string>> {
+    try {
+      const grants = await this.auth.getAuthorized<
+        Page<{ doctor?: { user_id: string; display_name: string } }>
+      >('me/access-grants?page=1&page_size=100');
+      const names: Record<string, string> = {};
+      for (const item of grants.items ?? []) {
+        if (item.doctor?.user_id && item.doctor?.display_name) {
+          names[item.doctor.user_id] = item.doctor.display_name;
+        }
+      }
+      return names;
+    } catch {
+      return {};
+    }
+  }
+
   private path(patient: string): string {
     return `patients/${encodeURIComponent(patient)}/clinical-records`;
   }

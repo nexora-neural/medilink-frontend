@@ -159,6 +159,10 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
       const data = await this.port.load();
       if (!this.valid(stamp)) return;
       this.data.set(data);
+      const requestedId = this.route.snapshot.queryParamMap?.get('prescriptionId');
+      if (requestedId && data.prescriptions.some((p) => p.id === requestedId)) {
+        this.prescriptionId.set(requestedId);
+      }
       this.state.set('ready');
     } catch (error) {
       if (this.valid(stamp)) {
