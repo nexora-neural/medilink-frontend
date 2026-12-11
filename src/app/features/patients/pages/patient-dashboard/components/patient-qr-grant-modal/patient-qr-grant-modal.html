@@ -1,0 +1,251 @@
+<div
+  class="qr-modal-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="qr-modal-title"
+  (click)="close()"
+  (keydown.escape)="close()"
+>
+  <div class="qr-modal" (click)="$event.stopPropagation()">
+    <div class="qr-modal-header">
+      <div>
+        <h2 id="qr-modal-title">
+          @if (grantSuccess()) {
+            Access granted
+          } @else if (resolvedDoctor()) {
+            Grant doctor access
+          } @else {
+            Scan Doctor QR
+          }
+        </h2>
+        <p>
+          @if (grantSuccess()) {
+            Your permissions have been saved.
+          } @else if (resolvedDoctor()) {
+            Choose which records and permissions to share.
+          } @else {
+            Point your camera at your doctor’s MediLink QR code or enter their code.
+          }
+        </p>
+      </div>
+      <button type="button" class="qr-modal-close" aria-label="Close modal" (click)="close()">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    @if (!resolvedDoctor() && !grantSuccess()) {
+      <div class="mode-tabs" role="tablist" aria-label="Doctor identification method">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="inputMode() === 'scan'"
+          [class.active]="inputMode() === 'scan'"
+          (click)="switchMode('scan')"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
+          Scan QR code
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="inputMode() === 'manual'"
+          [class.active]="inputMode() === 'manual'"
+          (click)="switchMode('manual')"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">keyboard</span>
+          Enter code
+        </button>
+      </div>
+    }
+
+    <!-- Always keep video mounted in DOM so cameraVideo ViewChild is guaranteed -->
+    <div
+      class="scanner-section"
+      [hidden]="resolvedDoctor() !== null || grantSuccess() || inputMode() !== 'scan'"
+    >
+      <div class="qr-scanner-frame">
+        <video
+          #cameraVideo
+          class="qr-video"
+          [class.visible]="cameraStatus() === 'scanning'"
+          autoplay
+          muted
+          playsinline
+          aria-label="Live camera preview for scanning a doctor QR code"
+        ></video>
+
+        @if (cameraStatus() === 'scanning') {
+          <div class="qr-scan-overlay" aria-hidden="true">
+            <span class="qr-scan-badge">Align doctor’s QR code inside frame</span>
+          </div>
+        } @else if (cameraStatus() === 'requesting') {
+          <div class="qr-camera-fallback" role="status" aria-live="polite">
+            <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
+            <p>Starting camera…</p>
+          </div>
+        } @else if (cameraStatus() === 'error' || cameraStatus() === 'unsupported') {
+          <div class="qr-camera-fallback" role="alert">
+            <span class="material-symbols-outlined" aria-hidden="true">no_photography</span>
+            <p>{{ cameraMessage() }}</p>
+            <div class="fallback-actions">
+              @if (cameraStatus() === 'error') {
+                <button type="button" class="secondary-btn" (click)="startCamera()">
+                  Retry camera
+                </button>
+              }
+              <button type="button" class="primary-btn" (click)="switchMode('manual')">
+                Enter code manually
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (!resolvedDoctor() && !grantSuccess() && inputMode() === 'manual') {
+      <form class="manual-form" [formGroup]="codeForm" (ngSubmit)="submitManualCode()">
+        <label for="modalDoctorCode">Doctor QR reference</label>
+        <input
+          id="modalDoctorCode"
+          type="text"
+          formControlName="doctorCode"
+          maxlength="256"
+          placeholder="Enter doctor reference code"
+          autocomplete="off"
+        />
+        @if (codeForm.controls.doctorCode.invalid && codeForm.controls.doctorCode.touched) {
+          <p class="inline-error" role="alert">
+            @if (codeForm.controls.doctorCode.hasError('required')) {
+              Please enter a doctor reference code.
+            } @else {
+              Reference must not exceed 256 characters.
+            }
+          </p>
+        }
+        <button
+          type="submit"
+          class="primary-btn full-width"
+          [disabled]="reviewStatus() === 'loading'"
+        >
+          {{ reviewStatus() === 'loading' ? 'Verifying…' : 'Verify doctor' }}
+        </button>
+      </form>
+    }
+
+    @if (!resolvedDoctor() && !grantSuccess() && reviewStatus() === 'loading') {
+      <p class="status-banner" role="status" aria-live="polite">Verifying doctor identity…</p>
+    }
+    @if (!resolvedDoctor() && !grantSuccess() && reviewStatus() === 'error') {
+      <p class="inline-error" role="alert">{{ reviewMessage() }}</p>
+    }
+
+    @if (resolvedDoctor(); as doctor) {
+      @if (!grantSuccess()) {
+        <div class="doctor-summary-card">
+          <div>
+            <strong>{{ doctor.display_name }}</strong>
+            <small>{{ doctor.organization_name || 'MediLink Doctor' }}</small>
+          </div>
+          <div class="doctor-summary-actions">
+            <span
+              class="verified-pill"
+              [class.unapproved]="doctor.verification_status !== 'approved'"
+            >
+              {{ doctor.verification_status }}
+            </span>
+            <button type="button" class="link-btn" (click)="changeDoctor()">Change</button>
+          </div>
+        </div>
+
+        @if (doctor.verification_status !== 'approved') {
+          <p class="inline-error" role="alert">
+            Access can only be granted to verified, approved doctors.
+          </p>
+        } @else {
+          <form class="permissions-form" [formGroup]="grantForm" (ngSubmit)="submitGrant()">
+            <div class="section-row">
+              <span class="section-label">Records to share</span>
+              <button type="button" class="link-btn" (click)="toggleAllCategories()">
+                {{ allCategoriesSelected ? 'Clear all' : 'Select all' }}
+              </button>
+            </div>
+            <div class="checkbox-list">
+              @for (cat of grantCategories; track cat.code) {
+                <label class="check-item">
+                  <input
+                    type="checkbox"
+                    [formControlName]="cat.code"
+                    (change)="grantError.set('')"
+                  />
+                  <span>{{ cat.label }}</span>
+                </label>
+              }
+            </div>
+
+            <span class="section-label">Access duration</span>
+            <div class="duration-pills">
+              <label class="pill-option">
+                <input type="radio" formControlName="duration" value="24h" />
+                <span>24 hours</span>
+              </label>
+              <label class="pill-option">
+                <input type="radio" formControlName="duration" value="7d" />
+                <span>7 days</span>
+              </label>
+              <label class="pill-option">
+                <input type="radio" formControlName="duration" value="30d" />
+                <span>30 days</span>
+              </label>
+            </div>
+
+            <label class="check-item consultation-check">
+              <input type="checkbox" formControlName="allowConsultation" />
+              <span>Allow consultation</span>
+            </label>
+
+            <label class="check-item confirm-check">
+              <input type="checkbox" formControlName="confirmed" (change)="grantError.set('')" />
+              <span>I confirm sharing the selected records with {{ doctor.display_name }}.</span>
+            </label>
+
+            @if (grantError()) {
+              <p class="inline-error" role="alert">{{ grantError() }}</p>
+            }
+
+            <div class="qr-modal-footer">
+              <button type="button" class="secondary-btn" (click)="close()">Cancel</button>
+              <button type="submit" class="primary-btn" [disabled]="grantInProgress()">
+                {{ grantInProgress() ? 'Saving…' : 'Grant access' }}
+              </button>
+            </div>
+          </form>
+        }
+      } @else {
+        <div class="grant-success-box" role="status">
+          <span class="material-symbols-outlined success-icon" aria-hidden="true"
+            >check_circle</span
+          >
+          <strong>Access granted to {{ doctor.display_name }}</strong>
+          <p>
+            Shared {{ selectedCategories.length }}
+            {{ selectedCategories.length === 1 ? 'category' : 'categories' }} for
+            {{ durationLabel }}.
+          </p>
+        </div>
+        <div class="qr-modal-footer">
+          <a class="secondary-btn" routerLink="/workspace/patient/access" (click)="close()">
+            Manage active grants
+          </a>
+          <button type="button" class="primary-btn" (click)="close()">Done</button>
+        </div>
+      }
+    } @else {
+      <div class="qr-modal-footer">
+        <a class="link-btn" routerLink="/workspace/patient/access" (click)="close()">
+          Open full Doctor access page
+        </a>
+        <button type="button" class="secondary-btn" (click)="close()">Cancel</button>
+      </div>
+    }
+  </div>
+</div>

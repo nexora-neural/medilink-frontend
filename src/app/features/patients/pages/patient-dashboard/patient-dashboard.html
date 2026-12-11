@@ -2,9 +2,22 @@
   <header class="dashboard-heading">
     <div>
       <p class="eyebrow">PATIENT WORKSPACE</p>
-      <h1 id="dashboard-heading">Your care overview</h1>
+      <h1 id="dashboard-heading">
+        {{ greetingPrefix }}{{ data()?.name ? ', ' + data()?.name : '' }}
+      </h1>
       <p>
-        {{ data()?.name ? 'Welcome, ' + data()?.name : 'Here’s your care overview for today.' }}
+        @if (data(); as dashboard) {
+          @if (dashboard.medicines.length === 0) {
+            Here’s your care overview for today.
+          } @else if (remainingDosesCount > 0) {
+            You have {{ remainingDosesCount }}
+            {{ remainingDosesCount === 1 ? 'dose' : 'doses' }} remaining today.
+          } @else {
+            All {{ dashboard.medicines.length }} doses for today are complete.
+          }
+        } @else {
+          Here’s your care overview for today.
+        }
       </p>
     </div>
     <a class="primary-link" routerLink="/workspace/patient/prescriptions">
@@ -41,9 +54,6 @@
       (action)="refresh()"
     />
   } @else if (data(); as dashboard) {
-    <button class="primary-link dashboard-refresh" type="button" (click)="refresh()">
-      Refresh dashboard
-    </button>
     @if (showOnboardingChecklist) {
       <app-patient-onboarding-checklist (dismiss)="dismissOnboarding()" />
     }
@@ -83,8 +93,10 @@
               <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
               <h2 id="activity-heading">Weekly activity</h2>
             </div>
-            <a routerLink="/workspace/patient/medications" aria-label="View medication activity"
-              >···</a
+            <a
+              routerLink="/workspace/patient/medication-summary"
+              aria-label="View medication adherence"
+              >View adherence ↗</a
             >
           </div>
           <p class="dash-muted">Patient-reported doses</p>
@@ -122,6 +134,31 @@
         @if (doseError(); as err) {
           <p class="dose-inline-error" role="alert">{{ err }}</p>
         }
+        @if (nextDose; as next) {
+          <div class="up-next-card" aria-label="Up next medication">
+            <div class="up-next-header">
+              <span class="up-next-pill">UP NEXT · {{ next.time }}</span>
+              <span
+                class="source-badge"
+                [class.source-doctor]="next.source === 'Doctor-issued'"
+                [class.source-patient]="next.source.includes('Patient-added')"
+                >{{ next.source }}</span
+              >
+            </div>
+            <div class="up-next-body">
+              <div>
+                <strong>{{ next.name }}</strong>
+                <small>{{ next.dose }}</small>
+              </div>
+              <app-patient-schedule-quick-actions
+                [status]="next.status"
+                [medicineName]="next.name"
+                [busy]="recordingDoseId() === next.id"
+                (record)="recordDose(next.id, $event)"
+              />
+            </div>
+          </div>
+        }
         @if (dashboard.medicines.length === 0) {
           <p class="dash-empty" role="status">No medicines are scheduled for today.</p>
         }
@@ -148,38 +185,53 @@
           </div>
         }
       </section>
-      <section class="dash-card updates-card" aria-labelledby="updates-heading">
+      <section class="dash-card quick-actions-card" aria-labelledby="quick-actions-heading">
         <div class="dash-card-title">
           <div>
-            <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-            <h2 id="updates-heading">Recent updates</h2>
+            <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
+            <h2 id="quick-actions-heading">Quick actions</h2>
           </div>
-          <a routerLink="/workspace/patient/notifications">View all</a>
         </div>
-        <p class="dash-muted">Your latest health information</p>
-        @if (dashboard.notices.length === 0) {
-          <p class="dash-empty" role="status">You do not have any recent notifications.</p>
-        }
-        @for (notice of dashboard.notices; track notice.id) {
-          <a class="update-row" routerLink="/workspace/patient/notifications">
-            <span class="update-icon material-symbols-outlined" aria-hidden="true"
-              >description</span
-            >
-            <span
-              ><strong>{{ notice.title }}</strong
-              ><small>{{ notice.body }} · {{ notice.date }}</small></span
-            >
-            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        <p class="dash-muted">Common tasks in one tap</p>
+        <div class="quick-actions-grid">
+          <button
+            type="button"
+            class="quick-action-btn quick-action-primary"
+            (click)="openQrModal()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
+            <span>
+              <strong>Scan Doctor QR</strong>
+              <small>Grant instant record access</small>
+            </span>
+          </button>
+          <a class="quick-action-btn" routerLink="/workspace/patient/report-uploads">
+            <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+            <span>
+              <strong>Upload report</strong>
+              <small>Add lab or scan PDFs</small>
+            </span>
           </a>
-        }
+          <a class="quick-action-btn" routerLink="/workspace/patient/measurements">
+            <span class="material-symbols-outlined" aria-hidden="true">monitor_heart</span>
+            <span>
+              <strong>Log measurement</strong>
+              <small>BP, blood sugar, weight</small>
+            </span>
+          </a>
+          <a class="quick-action-btn" routerLink="/workspace/patient/prescriptions">
+            <span class="material-symbols-outlined" aria-hidden="true">prescriptions</span>
+            <span>
+              <strong>Prescriptions</strong>
+              <small>View or add medicines</small>
+            </span>
+          </a>
+        </div>
         <a class="access-summary" routerLink="/workspace/patient/access">
           <span class="material-symbols-outlined" aria-hidden="true">shield_person</span>
-          <span><strong>Doctor access</strong><small>Manage access grants</small></span>
+          <span><strong>Doctor access</strong><small>Manage active grants</small></span>
           <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
         </a>
-        <a class="text-link prescription-link" routerLink="/workspace/patient/prescriptions"
-          >Open prescriptions</a
-        >
       </section>
     </div>
     <section class="dash-card timeline-card" aria-labelledby="timeline-heading">
@@ -201,7 +253,10 @@
             aria-label="Today’s medication schedule timeline"
           >
             <div class="timeline-grid" aria-hidden="true">
-              <span *ngFor="let tick of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]"></span>
+              <span *ngFor="let tick of timelineTicks"></span>
+            </div>
+            <div class="timeline-now-line" [style.left.%]="nowTimelinePosition" aria-hidden="true">
+              <span>Now</span>
             </div>
             @for (medicine of dashboard.medicines; track medicine.id; let i = $index) {
               <div
@@ -228,26 +283,7 @@
               </div>
             }
             <div class="timeline-axis" aria-hidden="true">
-              <span
-                *ngFor="
-                  let tick of [
-                    '00:00',
-                    '02:00',
-                    '04:00',
-                    '06:00',
-                    '08:00',
-                    '10:00',
-                    '12:00',
-                    '14:00',
-                    '16:00',
-                    '18:00',
-                    '20:00',
-                    '22:00',
-                    '24:00',
-                  ]
-                "
-                >{{ tick }}</span
-              >
+              <span *ngFor="let tick of timelineTicks">{{ tick }}</span>
             </div>
           </div>
         </div>
@@ -259,5 +295,8 @@
       <span class="material-symbols-outlined" aria-hidden="true">info</span> Taken and skipped are
       patient-reported responses, not confirmation of ingestion.
     </p>
+  }
+  @if (qrModalOpen()) {
+    <app-patient-qr-grant-modal (closed)="closeQrModal()" />
   }
 </section>
