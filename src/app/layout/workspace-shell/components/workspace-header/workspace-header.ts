@@ -1,7 +1,19 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  Output,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ActiveRole, ActiveRoleService } from '../../../../core/context/active-role.service';
-import { PatientNotificationStore } from '../../../../features/patients/pages/patient-notifications/patient-notification.store';
+import {
+  PatientNotification,
+  PatientNotificationStore,
+} from '../../../../features/patients/pages/patient-notifications/patient-notification.store';
 
 @Component({
   selector: 'app-workspace-header',
@@ -13,7 +25,11 @@ import { PatientNotificationStore } from '../../../../features/patients/pages/pa
 export class WorkspaceHeader {
   private readonly router = inject(Router);
   private readonly roles = inject(ActiveRoleService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly notificationStore = inject(PatientNotificationStore);
+
+  readonly notificationsOpen = signal(false);
+  readonly loadingNotifications = signal(false);
 
   @Input({ required: true }) activeRole!: ActiveRole;
   @Input() menuOpen = false;
@@ -26,6 +42,63 @@ export class WorkspaceHeader {
 
   get patientUnreadCount(): number {
     return this.activeRole === 'Patient' ? (this.notificationStore.unreadCount() ?? 0) : 0;
+  }
+
+  get recentNotifications(): PatientNotification[] {
+    return (this.notificationStore.notifications?.() ?? []).slice(0, 5);
+  }
+
+  toggleNotifications(event: Event): void {
+    event.stopPropagation();
+    const next = !this.notificationsOpen();
+    this.notificationsOpen.set(next);
+    if (next) {
+      void this.loadPopoverNotifications();
+    }
+  }
+
+  closeNotifications(): void {
+    this.notificationsOpen.set(false);
+  }
+
+  async openNotification(item: PatientNotification): Promise<void> {
+    if (!item.read) {
+      try {
+        await this.notificationStore.markRead?.(this.roles.activeAccountId(), item.id);
+      } catch {
+        // Keep navigation responsive even if marking read fails.
+      }
+    }
+    this.closeNotifications();
+    await this.router.navigateByUrl(item.path ?? '/workspace/patient/notifications');
+  }
+
+  private async loadPopoverNotifications(): Promise<void> {
+    if (this.activeRole !== 'Patient' || !this.notificationStore.listFor) return;
+    const hadCached = (this.notificationStore.notifications?.() ?? []).length > 0;
+    if (!hadCached) this.loadingNotifications.set(true);
+    try {
+      await this.notificationStore.listFor(this.roles.activeAccountId());
+    } catch {
+      // Keep empty/cached state in popover; View all links to full Notifications page.
+    } finally {
+      this.loadingNotifications.set(false);
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.notificationsOpen()) return;
+    const target = event.target as Node | null;
+    const menu = this.host.nativeElement.querySelector('.notifications-menu');
+    if (menu && target && !menu.contains(target)) {
+      this.closeNotifications();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    this.closeNotifications();
   }
 
   get workspacePageTitle(): string {

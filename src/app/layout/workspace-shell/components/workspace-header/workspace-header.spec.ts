@@ -30,14 +30,32 @@ describe('WorkspaceHeader', () => {
     },
   );
 
-  it('exposes the patient notification bell as a keyboard-accessible route link', async () => {
+  it('opens a recent notifications popover with a View all link when clicking the patient bell', async () => {
+    const notifications = signal([
+      {
+        id: 'notif-1',
+        category: 'reports' as const,
+        icon: 'description',
+        title: 'Report available',
+        body: 'Your blood test report is ready to view.',
+        time: '2m ago',
+        createdAt: '2026-12-11T08:00:00Z',
+        path: '/workspace/patient/reports',
+        read: false,
+      },
+    ]);
     await TestBed.configureTestingModule({
       imports: [WorkspaceHeader],
       providers: [
         provideRouter([]),
         {
           provide: PatientNotificationStore,
-          useValue: { unreadCount: signal<number | null>(3) },
+          useValue: {
+            unreadCount: signal<number | null>(3),
+            notifications,
+            listFor: vi.fn().mockResolvedValue(notifications()),
+            markRead: vi.fn().mockResolvedValue(undefined),
+          },
         },
       ],
     }).compileComponents();
@@ -46,14 +64,27 @@ describe('WorkspaceHeader', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const link = fixture.nativeElement.querySelector(
+    const trigger = fixture.nativeElement.querySelector(
       '.patient-notifications-link',
-    ) as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('/workspace/patient/notifications');
-    expect(link.getAttribute('aria-label')).toBe('Notifications, 3 unread');
-    expect(elementCount(link)).toBe('3');
-    link.focus();
-    expect(document.activeElement).toBe(link);
+    ) as HTMLButtonElement;
+    expect(trigger.getAttribute('aria-label')).toBe('Notifications, 3 unread');
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(elementCount(trigger)).toBe('3');
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    trigger.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const popover = fixture.nativeElement.querySelector('.notifications-popover') as HTMLElement;
+    expect(popover).not.toBeNull();
+    expect(popover.textContent).toContain('Report available');
+    const viewAll = popover.querySelector(
+      'a.notifications-view-all[href="/workspace/patient/notifications"]',
+    ) as HTMLAnchorElement | null;
+    expect(viewAll?.textContent).toContain('View all notifications');
   });
 
   it('renders its content and controls', async () => {
@@ -91,6 +122,6 @@ describe('WorkspaceHeader', () => {
   });
 });
 
-function elementCount(link: HTMLAnchorElement): string {
-  return link.querySelector('.notification-count')?.textContent?.trim() ?? '';
+function elementCount(trigger: HTMLElement): string {
+  return trigger.querySelector('.notification-count')?.textContent?.trim() ?? '';
 }

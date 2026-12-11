@@ -42,21 +42,72 @@
     } @else if (activeRole === 'Patient') {
       <span class="role-chip">{{ activeRole }}</span>
 
-      <a
-        class="material-symbols-outlined notification-icon patient-notifications-link"
-        routerLink="/workspace/patient/notifications"
-        [attr.aria-label]="
-          patientUnreadCount ? 'Notifications, ' + patientUnreadCount + ' unread' : 'Notifications'
-        "
-        title="Notifications"
-      >
-        notifications
-        @if (patientUnreadCount > 0) {
-          <span class="notification-count" aria-hidden="true">
-            {{ patientUnreadCount > 99 ? '99+' : patientUnreadCount }}
-          </span>
+      <div class="notifications-menu">
+        <button
+          type="button"
+          class="notification-icon patient-notifications-link"
+          aria-haspopup="dialog"
+          [attr.aria-expanded]="notificationsOpen()"
+          [attr.aria-label]="
+            patientUnreadCount ? 'Notifications, ' + patientUnreadCount + ' unread' : 'Notifications'
+          "
+          title="Notifications"
+          (click)="toggleNotifications($event)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+          @if (patientUnreadCount > 0) {
+            <span class="notification-count" aria-hidden="true">
+              {{ patientUnreadCount > 99 ? '99+' : patientUnreadCount }}
+            </span>
+          }
+        </button>
+
+        @if (notificationsOpen()) {
+          <section class="notifications-popover" role="dialog" aria-label="Recent notifications">
+            <header class="notifications-popover-header">
+              <strong>Notifications</strong>
+              @if (patientUnreadCount > 0) {
+                <span class="popover-unread-badge">{{ patientUnreadCount }} unread</span>
+              }
+            </header>
+
+            @if (loadingNotifications()) {
+              <p class="notifications-popover-empty" role="status">Loading notifications…</p>
+            } @else if (recentNotifications.length === 0) {
+              <p class="notifications-popover-empty">You have no notifications yet.</p>
+            } @else {
+              <ul class="notifications-popover-list">
+                @for (item of recentNotifications; track item.id) {
+                  <li>
+                    <button
+                      type="button"
+                      class="notifications-popover-item"
+                      [class.unread]="!item.read"
+                      (click)="openNotification(item)"
+                    >
+                      <span class="item-top">
+                        <strong>{{ item.title }}</strong>
+                        <small>{{ item.time }}</small>
+                      </span>
+                      <span class="item-body">{{ item.body }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+
+            <footer class="notifications-popover-footer">
+              <a
+                class="notifications-view-all"
+                routerLink="/workspace/patient/notifications"
+                (click)="closeNotifications()"
+              >
+                View all notifications
+              </a>
+            </footer>
+          </section>
         }
-      </a>
+      </div>
 
       <div class="user-summary">
         <span class="avatar" aria-hidden="true">P</span>
