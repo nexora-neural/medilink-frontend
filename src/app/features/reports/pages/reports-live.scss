@@ -387,3 +387,15 @@ textarea {
     width: 100%;
   }
 }
+
+.patient-confirmation {
+  padding: 1rem;
+  border: 1px solid #cce5f1;
+  border-radius: 0.75rem;
+  background: #f3fafe;
+}
+
+.patient-confirmation h3 { margin: 0 0 0.75rem; font-size: 1rem; }
+.patient-confirmation dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; }
+.patient-confirmation dt { color: #647889; font-size: 0.8rem; }
+.patient-confirmation dd { margin: 0.25rem 0 0; overflow-wrap: anywhere; font-weight: 600; }

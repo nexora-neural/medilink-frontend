@@ -1,8 +1,18 @@
-import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  inject,
+  Injector,
+  Input,
+  OnChanges,
+  Output,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ActiveRole } from '../../../../core/context/active-role.service';
 import { NavigationItem } from '../../models/navigation-item';
 import { ActiveOrganizationService } from '../../../../core/context/active-organization.service';
+import { OrganizationsService } from '../../../../features/administration/organizations/organizations.service';
 
 @Component({
   selector: 'app-workspace-sidebar',
@@ -11,9 +21,30 @@ import { ActiveOrganizationService } from '../../../../core/context/active-organ
   templateUrl: './workspace-sidebar.html',
   styleUrl: './workspace-sidebar.scss',
 })
-export class WorkspaceSidebar {
+export class WorkspaceSidebar implements OnChanges {
   private readonly router = inject(Router);
   readonly organizationContext = inject(ActiveOrganizationService);
+  private readonly injector = inject(Injector);
+  readonly organizationNames = signal<Record<string, string>>({});
+  private namesRequested = false;
+
+  ngOnChanges(): void {
+    if (this.activeRole === 'Lab Staff' && !this.namesRequested) {
+      this.namesRequested = true;
+      void this.injector
+        .get(OrganizationsService)
+        .listPublicOrganizations()
+        .then(
+          (organizations) =>
+            this.organizationNames.set(
+              Object.fromEntries(organizations.map((org) => [org.id, org.name])),
+            ),
+          () => {
+            this.namesRequested = false;
+          },
+        );
+    }
+  }
   private readonly patientPrescriptionsPath = '/workspace/patient/prescriptions';
 
   isCurrentPatientPrescriptions(item: NavigationItem): boolean {
