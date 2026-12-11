@@ -1,4 +1,5 @@
 ﻿import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../../../core/auth.service';
 import {
@@ -49,6 +50,7 @@ export class DoctorVaccinationEntry implements OnInit {
   private readonly store = inject(VaccinationStore);
   private readonly queueApi = inject(DoctorPatientQueueApi);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly doctorUserId = signal<string | null>(null);
 
@@ -203,13 +205,20 @@ export class DoctorVaccinationEntry implements OnInit {
 
       this.patients.set(patients);
 
+      const requestedPatientId = this.route.snapshot.queryParamMap.get('patientId');
       const preferredPatient =
-        patients.find(
-          (patient) =>
-            patient.status === 'in-consultation' &&
-            patient.hasMeasurementAccess &&
-            patient.consultationPermission === 'granted',
-        ) ?? patients[0];
+        requestedPatientId === null
+          ? (patients.find(
+              (patient) =>
+                patient.status === 'in-consultation' &&
+                patient.hasMeasurementAccess &&
+                patient.consultationPermission === 'granted',
+            ) ?? patients[0])
+          : patients.find((patient) => patient.id === requestedPatientId);
+
+      if (requestedPatientId !== null && !preferredPatient) {
+        this.error.set('This patient is no longer available in your queue.');
+      }
 
       if (preferredPatient) {
         this.selectedPatientId.set(preferredPatient.id);

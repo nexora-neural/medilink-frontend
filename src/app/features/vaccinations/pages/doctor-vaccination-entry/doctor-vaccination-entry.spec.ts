@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../../../../core/auth.service';
@@ -12,6 +13,7 @@ describe('DoctorVaccinationEntry', () => {
   let component: DoctorVaccinationEntry;
 
   const patientId = 'patient-user-001';
+  const route = { snapshot: { queryParamMap: convertToParamMap({}) } };
   const doctorId = 'doctor-001';
   const consultationId = 'consultation-001';
 
@@ -68,6 +70,7 @@ describe('DoctorVaccinationEntry', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    route.snapshot.queryParamMap = convertToParamMap({});
 
     authMock.getOwnProfile.mockResolvedValue({
       user: {
@@ -121,6 +124,7 @@ describe('DoctorVaccinationEntry', () => {
     await TestBed.configureTestingModule({
       imports: [DoctorVaccinationEntry],
       providers: [
+        { provide: ActivatedRoute, useValue: route },
         { provide: AuthService, useValue: authMock },
         { provide: DoctorPatientQueueApi, useValue: queueMock },
         { provide: VaccinationStore, useValue: storeMock },
@@ -137,6 +141,41 @@ describe('DoctorVaccinationEntry', () => {
     });
 
     fixture.detectChanges();
+  });
+
+  it('selects the linked patient over the default active patient', async () => {
+    const linkedPatientId = 'linked-patient';
+    route.snapshot.queryParamMap = convertToParamMap({ patientId: linkedPatientId });
+    const page = await queueMock.list();
+    queueMock.list.mockResolvedValueOnce({
+      ...page,
+      items: [
+        ...page.items,
+        { ...page.items[0], patient: { patient_user_id: linkedPatientId, display_name: 'Linked' } },
+      ],
+      total: 2,
+    });
+    storeMock.load.mockClear();
+
+    const linkedFixture = TestBed.createComponent(DoctorVaccinationEntry);
+    linkedFixture.detectChanges();
+    await vi.waitFor(() => expect(linkedFixture.componentInstance.loadingPatients()).toBe(false));
+    linkedFixture.detectChanges();
+    expect(linkedFixture.nativeElement.querySelector('select').value).toBe(linkedPatientId);
+    expect(linkedFixture.componentInstance.selectedPatientId()).toBe(linkedPatientId);
+    expect(storeMock.load).toHaveBeenCalledExactlyOnceWith(linkedPatientId);
+  });
+
+  it('leaves the patient unselected when the linked patient is unavailable', async () => {
+    route.snapshot.queryParamMap = convertToParamMap({ patientId: 'missing-patient' });
+    storeMock.load.mockClear();
+
+    const linkedFixture = TestBed.createComponent(DoctorVaccinationEntry);
+    linkedFixture.detectChanges();
+    await vi.waitFor(() => expect(linkedFixture.componentInstance.loadingPatients()).toBe(false));
+    expect(linkedFixture.componentInstance.selectedPatient()).toBeNull();
+    expect(linkedFixture.componentInstance.error()).toContain('no longer available');
+    expect(storeMock.load).not.toHaveBeenCalled();
   });
 
   it('does not offer correction for patient-authored records', () => {

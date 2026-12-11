@@ -26,16 +26,17 @@
     <label class="field">
       <span>Select patient</span>
       <select
-        [value]="selectedPatientId()"
         (change)="updatePatient($any($event.target).value)"
         [disabled]="loadingPatients() || patients().length === 0"
       >
         @if (patients().length === 0) {
           <option value="">No patients available in your queue</option>
+        } @else if (!selectedPatientId()) {
+          <option value="" disabled selected>Select a patient</option>
         }
 
         @for (patient of patients(); track patient.id) {
-          <option [value]="patient.id">
+          <option [value]="patient.id" [selected]="patient.id === selectedPatientId()">
             {{ patient.name }} ({{ patient.referenceNumber }})
           </option>
         }

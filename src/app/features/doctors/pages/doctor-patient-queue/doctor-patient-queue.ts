@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   DoctorPatientQueueApi,
   QueueEntry,
@@ -34,6 +34,7 @@ interface QueuePatient {
 })
 export class DoctorPatientQueue {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly api = inject(DoctorPatientQueueApi);
   readonly searchTerm = signal('');
   readonly selectedFilter = signal<'all' | QueueStatus>('all');
@@ -174,7 +175,15 @@ export class DoctorPatientQueue {
     try {
       const c = await this.api.start(p.grantId);
       this.patchPatient(id, { status: 'in-consultation', consultationId: c.id });
-      await this.loadHistory(p);
+      const opened = await this.router
+        .navigate(['/workspace/doctor/vaccinations'], { queryParams: { patientId: id } })
+        .catch(() => false);
+      if (!opened) {
+        await this.loadHistory(p);
+        this.validationMessage.set(
+          'Consultation started, but Vaccination Entry could not be opened.',
+        );
+      }
     } catch (e) {
       this.validationMessage.set(
         this.message(e, 'Consultation could not be started. Refresh and check access.'),

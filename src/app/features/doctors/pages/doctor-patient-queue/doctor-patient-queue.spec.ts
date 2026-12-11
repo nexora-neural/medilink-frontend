@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DoctorPatientQueue } from './doctor-patient-queue';
@@ -108,14 +108,31 @@ describe('DoctorPatientQueue', () => {
       '/workspace/doctor/prescriptions?patientId=p1&consultationId=consultation-1',
     );
   });
+  it('stays on the queue when the consultation fails to start', async () => {
+    api.start.mockRejectedValueOnce({ status: 403 });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    const f = TestBed.createComponent(DoctorPatientQueue);
+    f.detectChanges();
+    await vi.waitFor(() => expect(f.componentInstance.loading()).toBe(false));
+
+    await f.componentInstance.startConsultation('p1');
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(f.componentInstance.patients()[0].status).toBe('waiting');
+  });
+
   it('starts and ends consultation only after server confirmation', async () => {
     api.start.mockResolvedValue({ id: 'c1', ended_at: null });
     api.end.mockResolvedValue({ id: 'c1', ended_at: '2099-01-01' });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const f = TestBed.createComponent(DoctorPatientQueue);
     f.detectChanges();
     await vi.waitFor(() => expect(f.componentInstance.loading()).toBe(false));
     await f.componentInstance.startConsultation('p1');
     expect(api.start).toHaveBeenCalledWith('g1');
+    expect(navigate).toHaveBeenCalledWith(['/workspace/doctor/vaccinations'], {
+      queryParams: { patientId: 'p1' },
+    });
     expect(f.componentInstance.patients()[0].status).toBe('in-consultation');
     await f.componentInstance.endConsultation('p1');
     expect(api.end).toHaveBeenCalledWith('c1');
