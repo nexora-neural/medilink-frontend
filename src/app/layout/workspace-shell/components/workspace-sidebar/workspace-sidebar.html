@@ -72,7 +72,7 @@
     </select>
 
     @if (organizationContext.availableMemberships().length > 0) {
-      <label for="active-organization">Active organization</label>
+      <label for="active-organization">{{ activeRole === 'Lab Staff' ? 'Active laboratory' : 'Active organization' }}</label>
 
       <select
         id="active-organization"
