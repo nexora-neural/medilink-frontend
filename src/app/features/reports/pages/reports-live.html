@@ -81,19 +81,11 @@
                 <span>I confirm this patient and laboratory.</span>
               </label>
             </section>
-          } @else {
-            <div class="lab-step-heading">
-              <span>2</span>
-              <div>
-                <h3>Confirm patient and laboratory</h3>
-                <p>Find a request to view and confirm patient details.</p>
-              </div>
-            </div>
           }
         </fieldset>
       }
 
-      <form (ngSubmit)="save()">
+      <form (ngSubmit)="save()" [hidden]="lab && (!resolved() || !confirmed) && !locked()">
         @if (lab) {
           <div class="lab-step-heading lab-report-heading">
             <span>3</span>
