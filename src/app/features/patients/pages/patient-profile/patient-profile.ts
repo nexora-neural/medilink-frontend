@@ -1,4 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth.service';
 import { ProfileSummaryCard } from './components/profile-summary-card/profile-summary-card';
 import { PersonalInformationCard } from './components/personal-information-card/personal-information-card';
@@ -6,10 +7,7 @@ import {
   EmergencyContact,
   EmergencyContactCard,
 } from './components/emergency-contact-card/emergency-contact-card';
-import {
-  NotificationPreferences,
-  NotificationPreferencesCard,
-} from './components/notification-preferences-card/notification-preferences-card';
+import { NotificationPreferences } from './components/notification-preferences-card/notification-preferences-card';
 
 export interface PatientDetails {
   name: string;
@@ -19,12 +17,7 @@ export interface PatientDetails {
 
 @Component({
   selector: 'app-patient-profile',
-  imports: [
-    ProfileSummaryCard,
-    PersonalInformationCard,
-    EmergencyContactCard,
-    NotificationPreferencesCard,
-  ],
+  imports: [RouterLink, ProfileSummaryCard, PersonalInformationCard, EmergencyContactCard],
   templateUrl: './patient-profile.html',
   styleUrl: './patient-profile.scss',
 })

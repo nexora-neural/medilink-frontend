@@ -5,9 +5,7 @@
       <h1>My medications</h1>
       <p>Review your schedule and record your responses.</p>
     </div>
-  </header>
 
-  <div class="actions">
     <button
       type="button"
       class="secondary"
@@ -16,7 +14,7 @@
     >
       Refresh responses
     </button>
-  </div>
+  </header>
   @if (error) {
     <p class="error" role="alert">{{ error }}</p>
   }
@@ -307,6 +305,6 @@
 
   <!-- Dose reminders and snooze functionality -->
   @if (!denied && (state === 'ready' || state === 'empty')) {
-    <app-dose-occurrences></app-dose-occurrences>
+    <app-dose-occurrences [embedded]="true"></app-dose-occurrences>
   }
 </div>

@@ -103,6 +103,9 @@ export class WorkspaceHeader {
       case '/workspace/professional-verification/membership-request':
         return 'Organization membership';
       default:
+        if (url.startsWith('/workspace/patient/prescriptions/')) return 'Prescription details';
+        if (url.startsWith('/workspace/patient/reports/')) return 'Report details';
+        if (url.startsWith('/workspace/patient/history/')) return 'Record details';
         if (url.startsWith('/workspace/lab-staff/reports/')) return 'Report details';
         if (url.startsWith('/workspace/admin/applications/')) return 'Application review';
         return 'Workspace';

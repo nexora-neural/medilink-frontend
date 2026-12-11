@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  Input,
   QueryList,
   ViewChildren,
   afterNextRender,
@@ -24,6 +25,7 @@ import { DoseOccurrencesStore } from '../../services/dose-occurrences.store';
   providers: [DoseOccurrencesStore],
 })
 export class DoseOccurrences {
+  @Input() embedded = false;
   readonly store = inject(DoseOccurrencesStore);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);

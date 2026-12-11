@@ -26,8 +26,14 @@
       }}
     </p>
     @if (message) {
-      <div class="success" role="status">
-        <span class="material-symbols-outlined">info</span><span>{{ message }}</span>
+      <div
+        [class]="messageType === 'error' ? 'error-banner' : 'success'"
+        [attr.role]="messageType === 'error' ? 'alert' : 'status'"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">{{
+          messageType === 'error' ? 'error' : 'info'
+        }}</span
+        ><span>{{ message }}</span>
       </div>
     }
     <form #f="ngForm" (ngSubmit)="submit(f)" novalidate>

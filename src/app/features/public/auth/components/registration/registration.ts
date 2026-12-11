@@ -168,6 +168,11 @@ export class RegistrationComponent implements OnChanges {
     if (this.registerStep < this.registerSteps) {
       this.registerStep++;
       this.registerSubmitted = false;
+      controls.password.markAsUntouched();
+      controls.password.markAsPristine();
+      controls.registerConfirm.markAsUntouched();
+      controls.registerConfirm.markAsPristine();
+      this.changeDetector.markForCheck();
     } else {
       this.busy = true;
       try {

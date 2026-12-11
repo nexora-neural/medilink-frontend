@@ -1,1 +1,14 @@
 // Public feature stylesheet supplies the form styles.
+.error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #e8b7b1;
+  border-radius: 0.65rem;
+  background: #fff2f0;
+  color: #922222;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
