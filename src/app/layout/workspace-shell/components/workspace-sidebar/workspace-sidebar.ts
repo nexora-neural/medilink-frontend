@@ -1,4 +1,13 @@
-import { Component, EventEmitter, inject, Injector, Input, OnChanges, Output, signal } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  inject,
+  Injector,
+  Input,
+  OnChanges,
+  Output,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ActiveRole } from '../../../../core/context/active-role.service';
 import { NavigationItem } from '../../models/navigation-item';
@@ -22,13 +31,18 @@ export class WorkspaceSidebar implements OnChanges {
   ngOnChanges(): void {
     if (this.activeRole === 'Lab Staff' && !this.namesRequested) {
       this.namesRequested = true;
-      void this.injector.get(OrganizationsService).listPublicOrganizations().then(
-        (organizations) =>
-          this.organizationNames.set(Object.fromEntries(organizations.map((org) => [org.id, org.name]))),
-        () => {
-          this.namesRequested = false;
-        },
-      );
+      void this.injector
+        .get(OrganizationsService)
+        .listPublicOrganizations()
+        .then(
+          (organizations) =>
+            this.organizationNames.set(
+              Object.fromEntries(organizations.map((org) => [org.id, org.name])),
+            ),
+          () => {
+            this.namesRequested = false;
+          },
+        );
     }
   }
   private readonly patientPrescriptionsPath = '/workspace/patient/prescriptions';
