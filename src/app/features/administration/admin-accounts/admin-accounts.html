@@ -1,18 +1,71 @@
 <section class="admin-page" aria-labelledby="page-title">
   <header>
     <p class="eyebrow">Super Admin</p>
-    <h1 id="page-title">Admin accounts and permissions</h1>
-    <p>Manage delegated Admin access for account support.</p>
+
+    <h1 id="page-title">
+      Admin Accounts and Permissions
+    </h1>
+
+    <p>Manage administrator access and permissions.</p>
   </header>
 
   @if (canManage()) {
     <p class="notice">
-      Only a Super Admin signed in with multi-factor authentication can appoint or revoke Admin
-      access. Admin access does not grant clinical access.
+      Only a Super Admin signed in with multi-factor
+      authentication can appoint or revoke Admin access.
+      Admin access does not grant clinical access.
     </p>
 
-    <form class="panel" (submit)="$event.preventDefault(); search()">
-      <label for="admin-search">Find an account</label>
+    <!-- Summary Cards -->
+
+    <section
+      class="summary-cards"
+      aria-label="Admin account summary"
+    >
+      <article class="summary-card">
+        <span>Total Admins</span>
+
+        <strong>
+          {{ summaryLoaded() ? totalAdmins() : '—' }}
+        </strong>
+
+        <small>Total administrator accounts</small>
+      </article>
+
+      <article class="summary-card">
+        <span>Active Admins</span>
+
+        <strong>
+          {{ summaryLoaded() ? activeAdmins() : '—' }}
+        </strong>
+
+        <small>Active administrator accounts</small>
+      </article>
+
+      <article class="summary-card">
+        <span>Revoked Access</span>
+
+        <strong>{{ revokedAdmins() }}</strong>
+
+        <small>Revoked during this page session</small>
+      </article>
+    </section>
+
+    @if (summaryError()) {
+      <p class="error" role="alert">
+        {{ summaryError() }}
+      </p>
+    }
+
+    <!-- Updated Live Search Section -->
+
+    <form
+      class="panel search-panel"
+      (submit)="$event.preventDefault(); search()"
+    >
+      <label for="admin-search">
+        Find an account
+      </label>
 
       <div class="search-row">
         <input
@@ -21,25 +74,39 @@
           [formControl]="searchControl"
           placeholder="Search by name, email or account ID"
           maxlength="100"
+          [readOnly]="saving() || pendingAccount() !== null"
           aria-describedby="search-help"
-          [attr.aria-invalid]="searchControl.invalid && searchControl.touched"
+          [attr.aria-invalid]="searchControl.invalid"
         />
 
         <button
           class="primary"
           type="submit"
-          [disabled]="loading() || saving() || pendingAccount() !== null"
+          [disabled]="
+            loading() ||
+            saving() ||
+            pendingAccount() !== null ||
+            searchControl.invalid ||
+            (inputQuery().length > 0 &&
+              inputQuery().length < 3)
+          "
         >
           Search
         </button>
       </div>
 
-      <p id="search-help" class="help-text">Only Super Admin can grant or revoke Admin access.</p>
+      <p id="search-help" class="help-text">
+        Search by name, email or account ID to manage access.
+      </p>
 
       @if (searchControl.invalid && searchControl.touched) {
-        <p class="error" role="alert">Use no more than 100 characters.</p>
+        <p class="error" role="alert">
+          Use no more than 100 characters.
+        </p>
       }
     </form>
+
+    <!-- Success Message -->
 
     <div aria-live="polite" aria-atomic="true">
       @if (message()) {
@@ -47,65 +114,164 @@
       }
     </div>
 
+    <!-- Confirmation Popup -->
+
     @if (pendingAccount(); as account) {
-      <section
-        class="confirmation"
-        aria-labelledby="confirm-title"
-        cdkTrapFocus
-        [cdkTrapFocusAutoCapture]="true"
-        (keydown.escape)="cancelChange(); $event.stopPropagation()"
-      >
-        <h2 id="confirm-title">
-          {{ pendingAction() === 'revoke' ? 'Revoke Admin access?' : 'Appoint as Admin?' }}
-        </h2>
-
-        <p>
-          Confirm this change for <strong>{{ account.name }}</strong
-          >.
-        </p>
-
-        <label for="admin-action-reason">Reason for action *</label>
-        <textarea
-          id="admin-action-reason"
-          [formControl]="reasonControl"
-          [readOnly]="saving()"
-          rows="3"
-          maxlength="1000"
-          [attr.aria-invalid]="reasonControl.invalid && reasonControl.touched"
-          [attr.aria-describedby]="
-            reasonControl.invalid && reasonControl.touched ? 'admin-reason-error' : null
+      <div class="confirmation-backdrop">
+        <section
+          class="confirmation confirmation-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-title"
+          cdkTrapFocus
+          [cdkTrapFocusAutoCapture]="true"
+          (keydown.escape)="
+            cancelChange();
+            $event.stopPropagation()
           "
-        ></textarea>
-        @if (reasonControl.invalid && reasonControl.touched) {
-          <p class="error" id="admin-reason-error" role="alert">Enter a reason for this action.</p>
-        }
+        >
+          <div class="modal-top">
+            <span
+              class="modal-icon"
+              aria-hidden="true"
+            >
+              !
+            </span>
 
-        <p>
-          {{
-            pendingAction() === 'revoke'
-              ? 'This removes delegated Admin access. The account remains.'
-              : 'This grants delegated Admin access, without clinical access.'
-          }}
-        </p>
+            <button
+              type="button"
+              class="modal-close"
+              aria-label="Close confirmation"
+              [disabled]="saving()"
+              (click)="cancelChange()"
+            >
+              ×
+            </button>
+          </div>
 
-        @if (actionError()) {
-          <p class="error" role="alert">{{ actionError() }}</p>
-        }
+          <h2 id="confirm-title">
+            {{
+              pendingAction() === 'revoke'
+                ? 'Revoke Admin access?'
+                : 'Appoint as Admin?'
+            }}
+          </h2>
 
-        <div class="actions">
-          <button type="button" cdkFocusInitial [disabled]="saving()" (click)="cancelChange()">
-            Cancel
-          </button>
+          <p class="modal-description">
+            {{
+              pendingAction() === 'revoke'
+                ? 'Are you sure you want to remove administrator access from this user?'
+                : 'Are you sure you want to grant administrator access to this user?'
+            }}
+          </p>
 
-          <button class="primary" type="button" [disabled]="saving()" (click)="confirmChange()">
-            {{ saving() ? 'Saving...' : 'Confirm' }}
-          </button>
-        </div>
-      </section>
+          <div class="modal-account">
+            <strong>{{ account.name }}</strong>
+
+            <p>
+              {{
+                account.isAdmin === true
+                  ? 'Administrator'
+                  : 'User account'
+              }}
+            </p>
+          </div>
+
+          <label for="admin-action-reason">
+            {{
+              pendingAction() === 'revoke'
+                ? 'Reason for revoking access'
+                : 'Reason for granting access'
+            }}
+            *
+          </label>
+
+          <textarea
+            id="admin-action-reason"
+            [formControl]="reasonControl"
+            [readOnly]="saving()"
+            rows="4"
+            placeholder="Enter the reason for this action..."
+            maxlength="1000"
+            [attr.aria-invalid]="
+              reasonControl.invalid &&
+              reasonControl.touched
+            "
+            [attr.aria-describedby]="
+              reasonControl.invalid &&
+              reasonControl.touched
+                ? 'admin-reason-error'
+                : null
+            "
+          ></textarea>
+
+          @if (
+            reasonControl.invalid &&
+            reasonControl.touched
+            ) {
+            <p
+              class="error"
+              id="admin-reason-error"
+              role="alert"
+            >
+              Enter a reason for this action.
+            </p>
+          }
+
+          <p>
+            {{
+              pendingAction() === 'revoke'
+                ? 'This removes delegated Admin access. The account remains.'
+                : 'This grants delegated Admin access, without clinical access.'
+            }}
+          </p>
+
+          @if (actionError()) {
+            <p class="error" role="alert">
+              {{ actionError() }}
+            </p>
+          }
+
+          <div class="actions">
+            <button
+              type="button"
+              cdkFocusInitial
+              [disabled]="saving()"
+              (click)="cancelChange()"
+            >
+              Cancel
+            </button>
+
+            <button
+              class="primary"
+              type="button"
+              [disabled]="saving()"
+              (click)="confirmChange()"
+            >
+              {{
+                saving()
+                  ? 'Saving...'
+                  : pendingAction() === 'revoke'
+                    ? 'Revoke Admin Access'
+                    : 'Grant Admin Access'
+              }}
+            </button>
+          </div>
+        </section>
+      </div>
     }
+
+    <!-- Loading State -->
+
     @if (loading()) {
-      <app-ui-state kind="loading" title="Searching accounts" description="Please wait." />
+      <app-ui-state
+        kind="loading"
+        title="Searching accounts"
+        description="Please wait."
+      />
     }
+
+    <!-- Error State -->
 
     @if (searchError()) {
       <app-ui-state
@@ -117,24 +283,47 @@
       />
     }
 
-    <section class="panel" aria-labelledby="accounts-title" [hidden]="loading() || !!searchError()">
+    <!-- Administrator Accounts -->
+
+    <section
+      class="panel"
+      aria-labelledby="accounts-title"
+      [hidden]="loading() || !!searchError()"
+    >
       <div class="results-header">
-        <h2 id="accounts-title">Accounts</h2>
+        <h2 id="accounts-title">
+          Administrator Accounts
+        </h2>
+
         <span>
-          {{ filteredAccounts().length }} shown / {{ totalAccounts() }} matching accounts
+          {{ filteredAccounts().length }} shown /
+          {{ totalAccounts() }} matching accounts
         </span>
       </div>
-      @if (searched()) {
-        <nav class="actions" aria-label="Account search pages">
+
+      <!-- Search Pagination -->
+
+      @if (searched() && query()) {
+        <nav
+          class="actions"
+          aria-label="Account search pages"
+        >
           <button
             type="button"
-            [disabled]="loading() || saving() || pendingAccount() !== null || currentPage() <= 1"
+            [disabled]="
+              loading() ||
+              saving() ||
+              pendingAccount() !== null ||
+              currentPage() <= 1
+            "
             (click)="search(currentPage() - 1)"
           >
             Previous
           </button>
 
-          <span aria-live="polite">Page {{ currentPage() }}</span>
+          <span aria-live="polite">
+            Page {{ currentPage() }}
+          </span>
 
           <button
             type="button"
@@ -151,12 +340,21 @@
         </nav>
       }
 
-      @for (account of filteredAccounts(); track account.id) {
+      <!-- Individual Administrator Cards -->
+
+      @for (
+        account of filteredAccounts();
+        track account.id
+        ) {
         <article class="account">
           <div class="details">
             <h3>{{ account.name }}</h3>
+
             <p>{{ account.email }}</p>
-            <p class="help-text">{{ account.id }}</p>
+
+            <p class="help-text">
+              {{ account.id }}
+            </p>
           </div>
 
           <span class="badge">
@@ -168,12 +366,19 @@
                   : 'Admin assignment unavailable'
             }}
           </span>
+
           <div class="actions">
             @if (canChange(account, 'appoint')) {
               <button
                 type="button"
-                [disabled]="loading() || saving() || pendingAccount() !== null"
-                [attr.aria-label]="'Appoint ' + account.name + ' as Admin'"
+                [disabled]="
+                  loading() ||
+                  saving() ||
+                  pendingAccount() !== null
+                "
+                [attr.aria-label]="
+                  'Appoint ' + account.name + ' as Admin'
+                "
                 (click)="requestChange(account, 'appoint')"
               >
                 Appoint Admin
@@ -181,8 +386,14 @@
             } @else if (canChange(account, 'revoke')) {
               <button
                 type="button"
-                [disabled]="loading() || saving() || pendingAccount() !== null"
-                [attr.aria-label]="'Revoke Admin access from ' + account.name"
+                [disabled]="
+                  loading() ||
+                  saving() ||
+                  pendingAccount() !== null
+                "
+                [attr.aria-label]="
+                  'Revoke Admin access from ' + account.name
+                "
                 (click)="requestChange(account, 'revoke')"
               >
                 Revoke Admin
@@ -201,14 +412,20 @@
       } @empty {
         <div class="empty" role="status">
           <h3>No accounts found</h3>
-          <p>Try another name, email or account ID.</p>
+
+          <p>
+            Try another name, email or account ID.
+          </p>
         </div>
       }
     </section>
   } @else {
     <section class="panel" role="alert">
       <h2>Access restricted</h2>
-      <p>Only Super Admin can manage Admin accounts.</p>
+
+      <p>
+        Only Super Admin can manage Admin accounts.
+      </p>
     </section>
   }
 </section>
