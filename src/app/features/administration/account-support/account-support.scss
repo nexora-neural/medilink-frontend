@@ -349,15 +349,17 @@ button:focus-visible {
   font-size: 20px;
   line-height: 1;
 }
+
 .account-card .unavailable-action:disabled {
   background: #e8f3fa;
   border: 1px solid #d5e7f1;
   color: #7896ad;
   border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
   opacity: 1;
   cursor: not-allowed;
 }
-
 @media (max-width: 768px) {
   .account-card {
     grid-template-columns: repeat(2, minmax(0, 1fr));

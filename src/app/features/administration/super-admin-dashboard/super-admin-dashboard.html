@@ -77,12 +77,27 @@
 
   <div class="grid">
     <section class="panel">
-      <h2>Organizations awaiting review</h2>
+      <div class="panel-header">
+        <h2>Organizations awaiting review</h2>
 
-      @for (organization of view.data.organizations; track organization.id) {
+        <a
+          class="panel-link"
+          routerLink="/super-admin/organizations"
+        >
+          View organizations
+        </a>
+      </div>
+
+      @for (
+        organization of view.data.organizations;
+        track organization.id
+        ) {
         <a
           class="organization-row"
-          [routerLink]="['/super-admin/organizations', organization.id]"
+          [routerLink]="[
+            '/super-admin/organizations',
+            organization.id
+          ]"
         >
           <span class="grow">
             <strong>{{ organization.name }}</strong>
@@ -94,12 +109,10 @@
           </span>
         </a>
       } @empty {
-        <p class="empty">No organizations awaiting review.</p>
+        <p class="empty">
+          No organizations awaiting review.
+        </p>
       }
-
-      <a routerLink="/super-admin/organizations">
-        View organizations
-      </a>
     </section>
 
     <section class="panel">
@@ -118,15 +131,22 @@
     </section>
 
     <section class="panel">
-      <h2>Operations</h2>
+      <div class="panel-header">
+        <h2>Operations</h2>
 
-      <a routerLink="/super-admin/reminder-health">
-        View reminder worker health
-      </a>
+        <a
+          class="panel-link"
+          routerLink="/super-admin/reminder-health"
+        >
+          View reminder worker health
+        </a>
+      </div>
 
       <p>
         Pending professional verifications
-        <strong>{{ view.data.pendingVerifications }}</strong>
+        <strong>
+          {{ view.data.pendingVerifications }}
+        </strong>
       </p>
 
       <p>
@@ -141,13 +161,20 @@
     </section>
 
     <section class="panel">
-      <h2>Integration clients</h2>
+      <div class="panel-header">
+        <h2>Integration clients</h2>
 
-      <p>Review laboratory connections and submission outcomes.</p>
+        <a
+          class="panel-link"
+          routerLink="/super-admin/integrations"
+        >
+          View integration clients
+        </a>
+      </div>
 
-      <a routerLink="/super-admin/integrations">
-        View integration clients
-      </a>
+      <p>
+        Review laboratory connections and submission outcomes.
+      </p>
     </section>
   </div>
 }

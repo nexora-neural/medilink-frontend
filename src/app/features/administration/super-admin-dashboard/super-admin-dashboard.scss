@@ -167,6 +167,62 @@ button:focus-visible {
   padding: 12px 0;
 }
 
+// Panel heading and right-aligned link
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.panel-header h2 {
+  margin: 0;
+  color: #17324d;
+}
+
+.panel-header .panel-link {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 0 auto;
+  padding: 0;
+  color: #125988;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.panel-header .panel-link:hover {
+  color: #2085b1;
+  text-decoration: none;
+}
+
+.panel-header .panel-link:focus-visible {
+  outline: 2px solid #2085b1;
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+// Mobile responsive layout
+@media (max-width: 600px) {
+  .panel-header {
+    gap: 10px;
+  }
+
+  .panel-header .panel-link {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-header .panel-link {
+    transition: none;
+  }
+}
+
 @media (max-width: 850px) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
