@@ -385,3 +385,9 @@ button.claim-status-refresh:hover:not(:disabled) {
     flex: 1;
   }
 }
+
+/* Pharmacist page alignment */
+:host-context(.pharmacist-workspace) .sharing {
+  max-width: none;
+  margin: 0;
+}

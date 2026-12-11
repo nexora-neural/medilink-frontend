@@ -614,3 +614,14 @@ h1 {
 a.secondary-button {
   text-decoration: none;
 }
+
+/* Pharmacist page alignment */
+:host-context(.pharmacist-workspace) .verification-page {
+  max-width: none;
+  margin: 0;
+}
+
+/* Pharmacist verification heading alignment */
+:host-context(.pharmacist-workspace) .page-heading > div:first-child {
+  margin-right: auto;
+}
