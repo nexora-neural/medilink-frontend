@@ -70,6 +70,25 @@
             {{ busy() ? 'Please wait…' : 'Create code' }}
           </button>
         </div>
+        @if (claimedShares().length > 0) {
+          <div class="claim-alert" role="alert">
+            <div>
+              <strong>Pharmacy is waiting for your confirmation</strong>
+              <p>
+                A pharmacist has claimed your share code. Verify the pharmacy identity below to
+                confirm prescription access.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="primary"
+              (click)="open('confirm', claimedShares()[0], $event)"
+              [disabled]="busy() || !!modal()"
+            >
+              Review &amp; confirm
+            </button>
+          </div>
+        }
         <div class="list-heading">
           <h2>Your prescription shares</h2>
           <button type="button" (click)="load()" [disabled]="busy() || !!modal()">Reload</button>
@@ -389,7 +408,12 @@
           This code is shown once. Give it only to your intended pharmacist. Closing this dialog
           clears it from the screen.
         </p>
-        <output class="share-code" aria-label="Share code">{{ code() }}</output>
+        <div class="share-code-row">
+          <output class="share-code" aria-label="Share code">{{ code() }}</output>
+          <button type="button" class="copy-code-btn" (click)="copyCode()">
+            {{ copiedCode() ? 'Copied!' : 'Copy code' }}
+          </button>
+        </div>
         <p>
           Valid until {{ share.claimExpiresAt | date: 'medium' }} (local time). Single claim; no
           access until you confirm.
