@@ -134,6 +134,35 @@ label {
   font-weight: 600;
 }
 
+.actions button.revoke-admin-button {
+  width: 140px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid #f3c5c5;
+  border-radius: 6px;
+  background: #fde8e8;
+  color: #b54545;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.actions button.revoke-admin-button:hover:not(:disabled) {
+  background: #fbd5d5;
+  border-color: #edaaaa;
+}
+
+.actions button.revoke-admin-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.actions button.revoke-admin-button:focus-visible {
+  outline: 3px solid #b54545;
+  outline-offset: 3px;
+}
+
 .search-row {
   display: flex;
   align-items: center;
@@ -283,7 +312,7 @@ textarea:focus-visible {
   color: #125988;
   border: none;
   border-radius: 30px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.3;
   text-align: center;
@@ -305,6 +334,7 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 
+
 .admin-page .account button[aria-label^='Revoke'],
 .admin-page .account button[aria-label^='Appoint'] {
   display: inline-flex;
@@ -313,21 +343,47 @@ textarea:focus-visible {
   width: 140px;
   min-height: 38px;
   padding: 8px 12px;
-  background: #122d50;
-  border-color: #122d50;
-  color: #fff;
-  border-radius: 30px;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
   white-space: nowrap;
 }
 
-.admin-page .account button[aria-label^='Revoke']:hover:not(:disabled),
+.admin-page .account button[aria-label^='Appoint'] {
+  background: #122d50;
+  border-color: #122d50;
+  color: #fff;
+  border-radius: 30px;
+}
+
 .admin-page .account button[aria-label^='Appoint']:hover:not(:disabled) {
   background: #125988;
   border-color: #125988;
 }
+
+.admin-page .account button.revoke-admin-button {
+  background: #fde8e8;
+  border: 1px solid #f3c5c5;
+  color: #a63b3b;
+  border-radius: 6px;
+  transition: background-color 0.2s ease;
+}
+
+.admin-page .account button.revoke-admin-button:hover:not(:disabled) {
+  background: #fbd5d5;
+  border-color: #edaaaa;
+}
+
+.admin-page .account button.revoke-admin-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-page .account button.revoke-admin-button:focus-visible {
+  outline: 3px solid #b54545;
+  outline-offset: 3px;
+}
+
 
 .confirmation-backdrop {
   position: fixed;

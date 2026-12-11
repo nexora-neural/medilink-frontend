@@ -329,21 +329,24 @@
               >
                 Appoint Admin
               </button>
+
             } @else if (canChange(account, 'revoke')) {
               <button
+                class="revoke-admin-button"
                 type="button"
                 [disabled]="
-                  loading() ||
-                  saving() ||
-                  pendingAccount() !== null
-                "
+      loading() ||
+      saving() ||
+      pendingAccount() !== null
+    "
                 [attr.aria-label]="
-                  'Revoke Admin access from ' + account.name
-                "
+      'Revoke Admin access from ' + account.name
+    "
                 (click)="requestChange(account, 'revoke')"
               >
                 Revoke Admin
               </button>
+
             } @else {
               <span class="help-text">
                 {{
