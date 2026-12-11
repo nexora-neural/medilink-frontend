@@ -1,9 +1,13 @@
+import { Component } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActiveRoleService } from '../../core/context/active-role.service';
 import { AppShell } from './app-shell';
 import { AuthService } from '../../core/auth.service';
 import { vi } from 'vitest';
+
+@Component({ template: '<h1>Workspace test page</h1>' })
+class WorkspaceTestPage {}
 
 describe('AppShell', () => {
   let fixture: ComponentFixture<AppShell>;
@@ -14,7 +18,10 @@ describe('AppShell', () => {
     await TestBed.configureTestingModule({
       imports: [AppShell],
       providers: [
-        provideRouter([]),
+        provideRouter([
+          { path: 'workspace/doctor/patients', component: WorkspaceTestPage },
+          { path: 'workspace/doctor/medicines', component: WorkspaceTestPage },
+        ]),
         {
           provide: AuthService,
           useValue: {
@@ -129,6 +136,32 @@ describe('AppShell', () => {
     roles.setActiveRole('Patient');
     fixture.detectChanges();
     expect(element.querySelector('.doctor-workspace-content')).toBeNull();
+  });
+
+  it('keeps the Doctor workspace shell and animates only when the route path changes', async () => {
+    roles.setAccountRoles('demo-doctor', ['doctor']);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const content = element.querySelector<HTMLElement>('main.doctor-workspace-content')!;
+    const cancel = vi.fn();
+    const animate = vi.fn().mockReturnValue({ cancel });
+    Object.defineProperty(content, 'animate', { value: animate });
+
+    content.scrollTop = 120;
+    await router.navigateByUrl('/workspace/doctor/patients');
+    expect(content.scrollTop).toBe(0);
+    expect(animate).toHaveBeenCalledTimes(1);
+
+    content.scrollTop = 80;
+    await router.navigateByUrl('/workspace/doctor/patients?view=active');
+    expect(content.scrollTop).toBe(80);
+    expect(animate).toHaveBeenCalledTimes(1);
+
+    await router.navigateByUrl('/workspace/doctor/medicines');
+    expect(content.scrollTop).toBe(0);
+    expect(animate).toHaveBeenCalledTimes(2);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(element.querySelector('main.doctor-workspace-content')).toBe(content);
   });
 
   it('shows the vaccination entry link in the Doctor navigation', async () => {

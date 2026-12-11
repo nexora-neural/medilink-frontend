@@ -17,7 +17,11 @@
       (menuToggle)="toggleMenu()"
     />
 
-    <main class="content" [class.doctor-workspace-content]="activeRole() === 'Doctor'">
+    <main
+      #workspaceContent
+      class="content"
+      [class.doctor-workspace-content]="activeRole() === 'Doctor'"
+    >
       <router-outlet />
     </main>
     @if (activeRole() === 'Patient') {

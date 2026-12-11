@@ -10,12 +10,26 @@
 }
 
 .app-layout.doctor-workspace {
+  min-height: 100dvh;
   color: var(--doctor-ink);
   background: var(--doctor-background);
 }
 
+.app-layout .main-shell.doctor-dashboard-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100dvh;
+}
+
 .content.doctor-workspace-content {
-  width: min(100%, 84rem);
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #a8c5d6 transparent;
   padding: clamp(1rem, 3vw, 2.25rem) clamp(0.8rem, 3vw, 2.25rem) 4rem;
 }
 

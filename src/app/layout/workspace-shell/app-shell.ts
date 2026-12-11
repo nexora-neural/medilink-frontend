@@ -1,5 +1,6 @@
-import { Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ActiveRole, ActiveRoleService } from '../../core/context/active-role.service';
 import { AuthService } from '../../core/auth.service';
 import { WorkspaceHeader } from './components/workspace-header/workspace-header';
@@ -158,8 +159,37 @@ export class AppShell {
   readonly activeRole = this.roleContext.activeRole;
   readonly roles = this.roleContext.roles;
   readonly navigation = computed(() => navigationByRole[this.activeRole()]);
+  private readonly workspaceContent = viewChild<ElementRef<HTMLElement>>('workspaceContent');
+  private routeAnimation?: Animation;
   menuOpen = false;
   logoutFailed = false;
+
+  constructor() {
+    let previousPath = this.router.url.split(/[?#]/)[0];
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (!(event instanceof NavigationEnd)) return;
+
+      const path = event.urlAfterRedirects.split(/[?#]/)[0];
+      if (path === previousPath) return;
+      previousPath = path;
+      if (this.activeRole() !== 'Doctor') return;
+
+      const content = this.workspaceContent()?.nativeElement;
+      if (!content) return;
+      content.scrollTop = 0;
+
+      this.routeAnimation?.cancel();
+      if (
+        content.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+      this.routeAnimation = content.animate?.([{ opacity: 0.55 }, { opacity: 1 }], {
+        duration: 180,
+        easing: 'ease-out',
+      });
+    });
+  }
 
   async logout(): Promise<void> {
     this.logoutFailed = false;
