@@ -129,35 +129,6 @@
       <span> {{ filteredAccounts().length }} shown / {{ totalAccounts() }} matching accounts </span>
     </div>
 
-    @if (searched()) {
-      <nav class="confirmation-actions" aria-label="Account search pages">
-        <button
-          type="button"
-          class="secondary-button"
-          [disabled]="loading() || saving() || pendingAccount() !== null || currentPage() <= 1"
-          (click)="search(currentPage() - 1)"
-        >
-          Previous
-        </button>
-
-        <span aria-live="polite">Page {{ currentPage() }}</span>
-
-        <button
-          type="button"
-          class="secondary-button"
-          [disabled]="
-            loading() ||
-            saving() ||
-            pendingAccount() !== null ||
-            currentPage() * pageSize >= totalAccounts()
-          "
-          (click)="search(currentPage() + 1)"
-        >
-          Next
-        </button>
-      </nav>
-    }
-
     @for (account of filteredAccounts(); track account.id) {
       <article class="account-card">
         <div class="account-details">
@@ -193,6 +164,35 @@
         <h3>No accounts found</h3>
         <p>Try another name, email or account ID.</p>
       </div>
+    }
+
+    @if (searched()) {
+      <nav class="confirmation-actions pagination" aria-label="Account search pages">
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="loading() || saving() || pendingAccount() !== null || currentPage() <= 1"
+          (click)="search(currentPage() - 1)"
+        >
+          Previous
+        </button>
+
+        <span aria-live="polite">Page {{ currentPage() }}</span>
+
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="
+            loading() ||
+            saving() ||
+            pendingAccount() !== null ||
+            currentPage() * pageSize >= totalAccounts()
+          "
+          (click)="search(currentPage() + 1)"
+        >
+          Next
+        </button>
+      </nav>
     }
   </section>
 </section>

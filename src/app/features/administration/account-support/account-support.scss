@@ -131,6 +131,11 @@ input:focus-visible {
   flex-wrap: wrap;
 }
 
+.results-header > span {
+  color: #8195a6;
+  font-size: 0.85rem;
+}
+
 .results-header h2,
 .confirmation h2 {
   margin: 0;
