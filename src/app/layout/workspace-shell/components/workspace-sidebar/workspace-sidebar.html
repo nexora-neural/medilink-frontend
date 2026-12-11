@@ -86,7 +86,7 @@
           track membership.id
           ) {
           <option [value]="membership.organization_id">
-            {{ membership.organization_id }}
+            {{ activeRole === 'Lab Staff' ? (organizationNames()[membership.organization_id] || 'Organization name unavailable') : membership.organization_id }}
           </option>
         }
       </select>
