@@ -10,14 +10,19 @@
         }}
       </p>
     </div>
-    <button
-      class="secondary-button"
-      type="button"
-      (click)="load()"
-      [disabled]="loading() || busy()"
-    >
-      Refresh
-    </button>
+    <div>
+      <button
+        class="secondary-button"
+        type="button"
+        (click)="lab ? refreshReports() : load()"
+        [disabled]="loading() || busy() || !permitted()"
+      >
+        {{ lab ? (loading() ? 'Refreshing reports…' : 'Refresh reports') : 'Refresh' }}
+      </button>
+      @if (lab && refreshMessage()) {
+        <p role="status">{{ refreshMessage() }}</p>
+      }
+    </div>
   </header>
 
   @if (!permitted()) {

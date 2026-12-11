@@ -60,6 +60,7 @@ export class ReportsLive {
   readonly locked = signal(false);
   readonly denied = signal(false);
   readonly listError = signal('');
+  readonly refreshMessage = signal('');
   readonly error = signal('');
   readonly message = signal('');
   readonly resolved = signal<ResolvedUploadRequest | null>(null);
@@ -110,6 +111,7 @@ export class ReportsLive {
         this.token = '';
         this.error.set('');
         this.message.set('');
+        this.refreshMessage.set('');
         this.denied.set(!this.permitted());
         void this.load(1);
       });
@@ -184,6 +186,19 @@ export class ReportsLive {
       if (current()) this.listError.set(this.describe(error));
     } finally {
       if (current()) this.loading.set(false);
+    }
+  }
+
+  async refreshReports(): Promise<void> {
+    if (!this.permitted() || this.loading() || this.busy()) return;
+    const current = this.guard();
+    this.refreshMessage.set('');
+    const expectedVersion = this.listVersion + 1;
+    await this.load();
+    if (current() && this.listVersion === expectedVersion) {
+      this.refreshMessage.set(
+        this.listError() ? 'Unable to refresh reports. See the error below.' : 'Reports refreshed.',
+      );
     }
   }
 
