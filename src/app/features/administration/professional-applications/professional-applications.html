@@ -1,10 +1,16 @@
 <section aria-labelledby="applications-title">
   <header class="heading">
-    <h1 #heading id="applications-title" tabindex="-1">Professional applications</h1>
+    <h1 #heading id="applications-title" tabindex="-1">
+      Professional applications
+    </h1>
     <p>Review doctor, pharmacist and lab staff applications.</p>
   </header>
 
-  <section class="panel" aria-label="Application queue" [attr.aria-busy]="state() === 'loading'">
+  <section
+    class="panel"
+    aria-label="Application queue"
+    [attr.aria-busy]="state() === 'loading'"
+  >
     @switch (state()) {
       @case ('loading') {
         <app-ui-state
@@ -13,6 +19,7 @@
           description="Fetching the review queue."
         />
       }
+
       @case ('error') {
         <app-ui-state
           kind="error"
@@ -22,37 +29,78 @@
           (action)="load()"
         />
       }
+
       @case ('ready') {
-        <label for="application-search">Search applications</label>
-        <input
-          #search
-          id="application-search"
-          type="search"
-          placeholder="Name, application ID, role or organization"
-          [value]="query()"
-          (input)="query.set(search.value)"
-        />
+        <form
+          class="search-form"
+          (submit)="$event.preventDefault(); search()"
+        >
+          <label for="application-search">
+            Search applications
+          </label>
+
+          <div class="search-row">
+            <input
+              #searchInput
+              id="application-search"
+              type="search"
+              placeholder="Search by name, role, status, application ID or organization"
+              [value]="query()"
+              (input)="onSearchInput(searchInput.value)"
+              aria-describedby="application-search-help"
+            />
+
+            <button
+              class="search-button"
+              type="submit"
+              [disabled]="
+                query().trim().length > 0 &&
+                query().trim().length < 3
+              "
+            >
+              Search
+            </button>
+          </div>
+
+          <p id="application-search-help" class="search-help">
+            Search by name, role, status, application ID or organization.
+          </p>
+        </form>
+
         @if (visibleApplications().length) {
           <ul class="queue">
-            @for (application of visibleApplications(); track application.id) {
+            @for (
+              application of paginatedApplications();
+              track application.id
+              ) {
               <li>
-                <a class="queue-row" [routerLink]="[application.id]">
+                <a
+                  class="queue-row"
+                  [routerLink]="[application.id]"
+                >
                   <span class="applicant">
                     <strong>{{ application.name }}</strong>
-                    <small
-                      >{{ application.id }} · {{ application.role }} ·
-                      {{ application.organization }}</small
-                    >
+
+                    <small>
+                      {{ application.id }} ·
+                      {{ application.role }} ·
+                      {{ application.organization }}
+                    </small>
                   </span>
-                  <span class="badge" [attr.data-status]="application.status">{{
-                    application.status
-                  }}</span>
+
+                  <span
+                    class="badge"
+                    [attr.data-status]="application.status"
+                  >
+                    {{ application.status }}
+                  </span>
+
                   <span aria-hidden="true">↗</span>
                 </a>
               </li>
             }
           </ul>
-        } @else if (query().trim()) {
+        } @else if (searchQuery()) {
           <app-ui-state
             title="No matching applications"
             description="Try a different search term."
@@ -66,4 +114,37 @@
       }
     }
   </section>
+
+  @if (state() === 'ready' && visibleApplications().length > 0) {
+    <div
+      class="pagination"
+      role="group"
+      aria-label="Application pagination"
+    >
+      <button
+        class="pagination-button previous-button"
+        type="button"
+        [disabled]="currentPage() <= 1"
+        (click)="previousPage()"
+      >
+        <span aria-hidden="true">‹</span>
+        Previous
+      </button>
+
+      <span class="pagination-info" aria-live="polite">
+        Page {{ currentPage() }} ·
+        {{ visibleApplications().length }} items
+      </span>
+
+      <button
+        class="pagination-button next-button"
+        type="button"
+        [disabled]="currentPage() >= totalPages()"
+        (click)="nextPage()"
+      >
+        Next
+        <span aria-hidden="true">›</span>
+      </button>
+    </div>
+  }
 </section>
