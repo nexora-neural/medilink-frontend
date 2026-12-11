@@ -17,6 +17,20 @@
   --ml-color-primary: var(--doctor-accent);
 }
 
+:is(main.doctor-workspace-content, .consultation-dialog) {
+  :is(h1, h2, h3, h4) {
+    line-height: 1.3;
+    letter-spacing: normal;
+    word-spacing: 0.04em;
+    overflow-wrap: anywhere;
+  }
+
+  :is(label, button, .information-label, .queue-stat-label) {
+    line-height: 1.4;
+    word-spacing: 0.035em;
+  }
+}
+
 main.doctor-workspace-content {
   :is(
     .doctor-dashboard,
@@ -48,8 +62,8 @@ main.doctor-workspace-content {
   app-doctor-placeholder h1 {
     color: var(--doctor-ink);
     font-size: clamp(1.65rem, 3vw, 2.4rem);
-    line-height: 1.2;
-    letter-spacing: -0.015em;
+    line-height: 1.25;
+    letter-spacing: normal;
   }
 
   :is(.subtitle, .subheading, .section-description) {
@@ -58,6 +72,10 @@ main.doctor-workspace-content {
 
   :is(.eyebrow, .section-heading > .material-symbols-outlined) {
     color: var(--doctor-accent);
+  }
+
+  .verification-page .page-heading h1 {
+    letter-spacing: normal;
   }
 
   app-doctor-placeholder .placeholder {

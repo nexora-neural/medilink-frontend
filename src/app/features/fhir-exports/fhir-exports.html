@@ -96,11 +96,11 @@
           @if (activeRole() === 'Doctor') {
             <span class="material-symbols-outlined" aria-hidden="true">medication</span>
           }
-          MedicationRequest resources
+          <span>{{
+            activeRole() === 'Doctor' ? 'Medication requests' : 'MedicationRequest resources'
+          }}</span>
         </h2>
-        <p>
-          Each prescription item is exported separately. Patient-source items remain unavailable.
-        </p>
+        <p>Each prescription item is exported separately. Patient-source items remain unavailable.</p>
       </div>
       @if (prescriptions().length) {
         <button
