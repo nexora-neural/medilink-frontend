@@ -10,14 +10,19 @@
         }}
       </p>
     </div>
-    <button
-      class="secondary-button"
-      type="button"
-      (click)="load()"
-      [disabled]="loading() || busy()"
-    >
-      Refresh
-    </button>
+    <div>
+      <button
+        class="secondary-button"
+        type="button"
+        (click)="lab ? refreshReports() : load()"
+        [disabled]="loading() || busy() || !permitted()"
+      >
+        {{ lab ? (loading() ? 'Refreshing reports…' : 'Refresh reports') : 'Refresh' }}
+      </button>
+      @if (lab && refreshMessage()) {
+        <p role="status">{{ refreshMessage() }}</p>
+      }
+    </div>
   </header>
 
   @if (!permitted()) {
@@ -39,13 +44,27 @@
 
     <article class="upload-panel">
       <div class="section-heading">
-        <h2>Upload report</h2>
+        <h2 [class.lab-upload-heading]="lab">Upload report</h2>
       </div>
 
       @if (lab) {
+        <p class="active-laboratory" role="status">
+          <strong>Uploading for:</strong>
+          @if (!activeLaboratoryId()) {
+            Select a laboratory in the sidebar.
+          } @else if (laboratoryNamesLoading()) {
+            Loading laboratory name…
+          } @else {
+            {{ laboratoryNames()[activeLaboratoryId()!] || 'Laboratory name unavailable' }}
+          }
+        </p>
         <fieldset [disabled]="busy() || locked()">
+          <div class="lab-step-heading">
+            <span>1</span>
+            <div><h3>Find patient request</h3><p>Enter the token shared by the patient.</p></div>
+          </div>
           <label>
-            Patient request token
+            Patient request token *
             <input maxlength="256" [ngModel]="token" (ngModelChange)="changeToken($event)" />
           </label>
 
@@ -54,27 +73,34 @@
           </button>
 
           @if (resolved(); as request) {
-            <p>
-              Patient: {{ request.patient.display_name }} |
-              {{ request.patient.date_of_birth || 'Date of birth unavailable' }}
-            </p>
-            <p>
-              Laboratory: {{ request.laboratory_id }} | Expires
-              {{ request.expires_at | date: 'medium' }}
-            </p>
-            <label class="confirmation-checkbox">
-              <input type="checkbox" [(ngModel)]="confirmed" />
-              <span>I confirm this patient and laboratory.</span>
-            </label>
+            <section class="patient-confirmation" aria-labelledby="patient-confirmation-title">
+              <h3 id="patient-confirmation-title">2. Confirm patient and laboratory</h3>
+              <dl>
+                <div><dt>Patient</dt><dd>{{ request.patient.display_name }}</dd></div>
+                <div><dt>Date of birth</dt><dd>{{ request.patient.date_of_birth || 'Unavailable' }}</dd></div>
+                <div><dt>Laboratory ID</dt><dd>{{ request.laboratory_id }}</dd></div>
+                <div><dt>Request expires</dt><dd>{{ request.expires_at | date: 'medium' }}</dd></div>
+              </dl>
+              <label class="confirmation-checkbox">
+                <input type="checkbox" [(ngModel)]="confirmed" />
+                <span>I confirm this patient and laboratory.</span>
+              </label>
+            </section>
           }
         </fieldset>
       }
 
-      <form (ngSubmit)="save()">
+      <form (ngSubmit)="save()" [hidden]="lab && (!resolved() || !confirmed) && !locked()">
+        @if (lab) {
+          <div class="lab-step-heading lab-report-heading">
+            <span>3</span>
+            <div><h3>Report details</h3><p>Enter the report information and select a file.</p></div>
+          </div>
+        }
         <fieldset [disabled]="busy() || locked()">
           <label>
-            Report type
-            <input name="type" [(ngModel)]="reportType" required maxlength="200" />
+            Report type{{ lab ? " *" : "" }}
+            <input name="type" [(ngModel)]="reportType" required maxlength="200" [attr.placeholder]="lab ? 'e.g. Full Blood Count' : null" />
           </label>
 
           <label>
@@ -84,18 +110,18 @@
 
           @if (lab) {
             <label>
-              Laboratory reference
+              Laboratory reference *
               <input name="reference" [(ngModel)]="labReference" required maxlength="150" />
             </label>
           }
 
           <label>
-            Notes
+            Notes{{ lab ? " (optional)" : "" }}
             <textarea name="notes" [(ngModel)]="notes" maxlength="2000"></textarea>
           </label>
 
           <label>
-            Report file (PDF, JPEG or PNG)
+            Report file (PDF, JPEG or PNG){{ lab ? " *" : "" }}
             <input
               type="file"
               accept="application/pdf,image/jpeg,image/png"
@@ -126,7 +152,7 @@
     <section class="reports-section" aria-labelledby="saved-reports-title">
       <div class="section-heading">
         <div>
-          <h2 id="saved-reports-title">Saved reports</h2>
+          <h2 id="saved-reports-title" [class.lab-upload-heading]="lab">Saved reports</h2>
           <p>{{ total() }} report(s) available</p>
         </div>
       </div>

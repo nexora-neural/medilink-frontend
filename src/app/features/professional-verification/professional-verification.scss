@@ -17,6 +17,16 @@
   margin-bottom: 1.5rem;
 }
 
+.heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.heading-actions a {
+  text-decoration: none;
+}
+
 .eyebrow {
   color: #1689ba;
   font-size: 0.68rem;

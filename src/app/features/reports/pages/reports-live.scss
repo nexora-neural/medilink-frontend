@@ -387,3 +387,67 @@ textarea {
     width: 100%;
   }
 }
+
+.patient-confirmation {
+  padding: 1rem;
+  border: 1px solid #cce5f1;
+  border-radius: 0.75rem;
+  background: #f3fafe;
+}
+
+.patient-confirmation h3 { margin: 0 0 0.75rem; font-size: 1rem; }
+.patient-confirmation dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; }
+.patient-confirmation dt { color: #647889; font-size: 0.8rem; }
+.patient-confirmation dd { margin: 0.25rem 0 0; overflow-wrap: anywhere; font-weight: 600; }
+
+.lab-step-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.lab-step-heading > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  color: #137fac;
+  background: #eaf5fc;
+  font-weight: 700;
+}
+
+.lab-step-heading h3 {
+  margin: 0;
+  color: #173750;
+  font-size: 1rem;
+}
+
+.lab-step-heading p {
+  margin: 0.25rem 0 0;
+  color: #647889;
+  font-size: 0.85rem;
+}
+
+.lab-report-heading {
+  margin: 1.5rem 0 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e0e8ee;
+}
+
+.active-laboratory {
+  padding: 0.75rem 1rem;
+  margin: 0 0 1.25rem;
+  border: 1px solid #cce5f1;
+  border-radius: 0.5rem;
+  background: #f3fafe;
+  color: #26465e;
+  overflow-wrap: anywhere;
+}
+
+.section-heading h2.lab-upload-heading {
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.4;
+}
