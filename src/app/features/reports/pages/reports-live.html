@@ -43,6 +43,16 @@
       </div>
 
       @if (lab) {
+        <p class="active-laboratory" role="status">
+          <strong>Uploading for:</strong>
+          @if (!activeLaboratoryId()) {
+            Select a laboratory in the sidebar.
+          } @else if (laboratoryNamesLoading()) {
+            Loading laboratory name…
+          } @else {
+            {{ laboratoryNames()[activeLaboratoryId()!] || 'Laboratory name unavailable' }}
+          }
+        </p>
         <fieldset [disabled]="busy() || locked()">
           <div class="lab-step-heading">
             <span>1</span>

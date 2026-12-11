@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   computed,
   effect,
   inject,
@@ -19,6 +20,7 @@ import {
   ResolvedUploadRequest,
 } from '../../lab-upload-requests/services/lab-upload-request-api.service';
 import { ReportApi, ReportAttempt, SavedReport } from '../services/report-api.service';
+import { OrganizationsService } from '../../administration/organizations/organizations.service';
 
 @Component({
   selector: 'app-reports-live',
@@ -34,6 +36,10 @@ export class ReportsLive {
   private readonly organizations = inject(ActiveOrganizationService);
   private readonly route = inject(ActivatedRoute);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  readonly laboratoryNames = signal<Record<string, string>>({});
+  readonly laboratoryNamesLoading = signal(false);
+  readonly activeLaboratoryId = this.organizations.activeOrganizationId;
 
   private version = 0;
   private listVersion = 0;
@@ -71,6 +77,18 @@ export class ReportsLive {
   file: File | null = null;
 
   constructor() {
+    if (this.lab) {
+      this.laboratoryNamesLoading.set(true);
+      void this.injector
+        .get(OrganizationsService)
+        .listPublicOrganizations()
+        .then(
+          (items) =>
+            this.laboratoryNames.set(Object.fromEntries(items.map((item) => [item.id, item.name]))),
+          () => this.laboratoryNames.set({}),
+        )
+        .finally(() => this.laboratoryNamesLoading.set(false));
+    }
     inject(DestroyRef).onDestroy(() => {
       this.alive = false;
       this.version++;
