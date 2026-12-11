@@ -1,4 +1,4 @@
-<div class="app-layout">
+<div class="app-layout" [class.doctor-workspace]="activeRole() === 'Doctor'">
   <app-workspace-sidebar
     [activeRole]="activeRole()"
     [navigation]="navigation()"
@@ -17,7 +17,7 @@
       (menuToggle)="toggleMenu()"
     />
 
-    <main class="content">
+    <main class="content" [class.doctor-workspace-content]="activeRole() === 'Doctor'">
       <router-outlet />
     </main>
     @if (activeRole() === 'Patient') {

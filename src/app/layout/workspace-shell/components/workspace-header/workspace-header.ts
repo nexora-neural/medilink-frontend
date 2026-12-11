@@ -85,7 +85,11 @@ export class WorkspaceHeader {
 
     switch (url) {
       case '/workspace/doctor/dashboard':
-        return 'Dashboard';
+        return 'Overview';
+      case '/workspace/doctor/medicines':
+        return 'Medicine catalogue';
+      case '/workspace/fhir-exports':
+        return 'FHIR exports';
 
       case '/workspace/doctor/records':
         return 'Patient records';
@@ -103,7 +107,19 @@ export class WorkspaceHeader {
       case '/workspace/doctor/notifications':
         return 'Notifications';
       case '/workspace/doctor/prescription-review':
-        return 'Prescription review';
+        return 'Evidence review';
+      case '/workspace/doctor/medication-summary':
+        return 'Medication summary';
+      case '/workspace/doctor/correction-requests':
+        return 'Correction requests';
+      case '/workspace/doctor/corrections':
+        return 'Correct a patient record';
+      case '/workspace/doctor/correction-history':
+        return 'Correction history';
+      case '/workspace/doctor/vaccinations':
+        return 'Vaccinations';
+      case '/workspace/doctor/prescriptions/sample-order/issue':
+        return 'Issue prescription (preview)';
       case '/workspace/doctor/reports':
         return 'Laboratory reports';
 
@@ -111,6 +127,7 @@ export class WorkspaceHeader {
         if (/^\/workspace\/doctor\/prescriptions\/[^/]+\/issue$/.test(url))
           return 'Review & issue prescription';
         if (url.startsWith('/workspace/doctor/patients/')) return 'Patient details';
+        if (url.startsWith('/workspace/doctor/prescriptions/')) return 'Prescriptions';
         return 'Workspace';
     }
   }

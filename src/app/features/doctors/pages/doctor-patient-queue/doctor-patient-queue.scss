@@ -60,114 +60,6 @@
   }
 }
 
-.queue-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(0.5rem, 2vw, 1rem);
-  margin-bottom: 1.25rem;
-}
-
-.queue-stat {
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: 0.5rem;
-  min-width: 0;
-  min-height: 7rem;
-  padding: clamp(0.75rem, 2vw, 1.3rem);
-  border: 1px solid var(--care-border);
-  border-radius: 1rem;
-  background: #fff;
-  color: #36586f;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 650;
-  text-align: left;
-  cursor: pointer;
-
-  .material-symbols-outlined {
-    color: var(--care-accent);
-    font-size: 1.25rem;
-  }
-
-  strong {
-    color: var(--care-ink);
-    font-size: 1.85rem;
-    line-height: 1;
-  }
-
-  &:hover {
-    background: var(--care-tint);
-  }
-
-  &[aria-pressed='true'] {
-    border-color: transparent;
-    background: var(--queue-gradient);
-    color: #fff;
-    text-shadow: 0 1px 2px rgb(18 45 80 / 55%);
-
-    .material-symbols-outlined,
-    strong {
-      color: inherit;
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--care-accent);
-    outline-offset: 2px;
-  }
-}
-
-.queue-stat-label {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.queue-stat-overview {
-  border-radius: 12px;
-  gap: 0.45rem;
-
-  .queue-stat-label {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-  }
-
-  strong {
-    margin-top: 0.4rem;
-    font-size: 2.2rem;
-  }
-
-  &[aria-pressed='true'] {
-    .queue-stat-progress {
-      background: rgb(255 255 255 / 30%);
-    }
-
-    .queue-stat-progress > span {
-      background: #fff;
-    }
-  }
-}
-
-.queue-stat-progress {
-  width: 100%;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--care-tint);
-
-  > span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--care-accent);
-  }
-}
-
-.queue-stat-caption {
-  font-size: 0.72rem;
-}
-
 .queue-main {
   display: grid;
   gap: 1rem;
@@ -652,12 +544,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-@media (max-width: 700px) {
-  .queue-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 600px) {

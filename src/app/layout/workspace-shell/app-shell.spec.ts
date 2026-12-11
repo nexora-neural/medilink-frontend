@@ -15,7 +15,13 @@ describe('AppShell', () => {
       imports: [AppShell],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { logout: vi.fn().mockResolvedValue(undefined) } },
+        {
+          provide: AuthService,
+          useValue: {
+            logout: vi.fn().mockResolvedValue(undefined),
+            getOwnProfile: vi.fn().mockRejectedValue(new Error('No signed-in fixture')),
+          },
+        },
       ],
     }).compileComponents();
 
@@ -90,6 +96,40 @@ describe('AppShell', () => {
       ).toBeNull();
     },
   );
+
+  it('scopes the workspace theme to the Doctor role and exposes every doctor destination', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.doctor-workspace')).toBeNull();
+    roles.setAccountRoles('demo-multi-role', ['doctor', 'patient']);
+    roles.setActiveRole('Doctor');
+    fixture.detectChanges();
+
+    expect(element.querySelector('.doctor-workspace main.doctor-workspace-content')).toBeTruthy();
+    const labels = Array.from(
+      element.querySelectorAll('.primary-navigation a span:last-child'),
+      (label) => label.textContent?.trim().replace(/\s+/g, ' '),
+    );
+    expect(labels).toEqual([
+      'Overview',
+      'Medicine catalogue',
+      'Patients',
+      'FHIR exports',
+      'My QR code',
+      'Verification',
+      'Notifications',
+      'Patient records',
+      'Medication summary',
+      'Evidence review',
+      'Correction requests',
+      'Prescriptions',
+      'Vaccinations',
+      'Issue prescription (preview)',
+    ]);
+
+    roles.setActiveRole('Patient');
+    fixture.detectChanges();
+    expect(element.querySelector('.doctor-workspace-content')).toBeNull();
+  });
 
   it('shows the vaccination entry link in the Doctor navigation', async () => {
     roles.setAccountRoles('demo-doctor', ['doctor']);

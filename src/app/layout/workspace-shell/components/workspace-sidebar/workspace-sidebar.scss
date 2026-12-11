@@ -207,22 +207,23 @@
 
 /* Hover */
 .doctor-dashboard-sidebar .primary-navigation a:hover {
-  background: #edf6fd;
-  color: #1780b2;
+  background: var(--doctor-tint);
+  color: var(--doctor-accent);
 }
 
 /* Active navigation */
 .doctor-dashboard-sidebar .primary-navigation a.active {
-  background: #e8f4fc;
-  color: #087eaf;
-  font-weight: 600;
+  background: var(--doctor-gradient);
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(18 45 80 / 45%);
+  font-weight: 650;
 }
 
 /* Footer */
 .doctor-dashboard-sidebar .sidebar-footer {
   margin-top: auto;
   padding: 20px 10px 0;
-  border-top: 1px solid #edf1f6;
+  border-top: 1px solid var(--doctor-border);
 }
 
 .doctor-dashboard-sidebar .sidebar-footer label {

@@ -23,6 +23,16 @@ export class WorkspaceSidebar {
     );
   }
 
+  usesExactMatch(item: NavigationItem): boolean {
+    const activePath = this.router.url.split(/[?#]/)[0];
+    return (
+      item.path === '/workspace' ||
+      item.path === '/workspace/doctor/dashboard' ||
+      (item.path === '/workspace/doctor/prescriptions' &&
+        activePath === '/workspace/doctor/prescriptions/sample-order/issue')
+    );
+  }
+
   refreshPatientPrescriptions(event: MouseEvent, item: NavigationItem): void {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;

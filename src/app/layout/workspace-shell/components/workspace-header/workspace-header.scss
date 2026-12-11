@@ -198,19 +198,21 @@
 /* ML-235: Doctor Dashboard header only */
 
 .topbar.doctor-dashboard-header {
-  min-height: 90px;
-  padding: 0 44px;
+  min-height: 76px;
+  padding: 0 clamp(16px, 3vw, 36px);
+  border-bottom-color: var(--doctor-border);
+  background: var(--doctor-surface);
 }
 
 .doctor-dashboard-header .breadcrumb {
   gap: 18px;
   font-size: 14px;
-  color: #8a9cb2;
+  color: var(--doctor-muted);
 }
 
 .doctor-dashboard-header .breadcrumb strong {
-  color: #8a9cb2;
-  font-weight: 400;
+  color: var(--doctor-ink);
+  font-weight: 650;
 }
 
 .doctor-dashboard-header .topbar-actions {
@@ -229,20 +231,20 @@
 .doctor-dashboard-header .avatar {
   width: 46px;
   height: 46px;
-  background: #e3f0fa;
-  color: #397dac;
+  background: var(--doctor-tint);
+  color: var(--doctor-accent);
   font-size: 14px;
 }
 
 .doctor-dashboard-header .user-summary strong {
-  color: #122b4c;
+  color: var(--doctor-ink);
   font-size: 13px;
   font-weight: 700;
 }
 
 .doctor-dashboard-header .user-summary small {
   margin-top: 4px;
-  color: #8a9cb2;
+  color: var(--doctor-muted);
   font-size: 11px;
 }
 
