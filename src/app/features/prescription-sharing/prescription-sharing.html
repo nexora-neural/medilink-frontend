@@ -410,7 +410,7 @@
             <button
               type="button"
               (click)="changeClaimPage(-1)"
-              [disabled]="currentClaimPage() <= 1"
+              [disabled]="busy() || currentClaimPage() <= 1"
             >
               Previous
             </button>
@@ -418,7 +418,7 @@
             <button
               type="button"
               (click)="changeClaimPage(1)"
-              [disabled]="currentClaimPage() >= totalClaimPages()"
+              [disabled]="busy() || currentClaimPage() >= totalClaimPages()"
             >
               Next
             </button>
