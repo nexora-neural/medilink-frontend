@@ -1,0 +1,29 @@
+<div class="consultation-dialog">
+  <header>
+    <div>
+      <h1>Consultation Workspace</h1>
+      <p>{{ data.patientName }}</p>
+    </div>
+    <button type="button" class="close-button" (click)="dialog.close()">
+      <span class="material-symbols-outlined" aria-hidden="true">close</span> Close
+    </button>
+  </header>
+  <nav aria-label="Consultation sections">
+    @for (section of sections; track section.label) {
+      <button
+        type="button"
+        [attr.aria-pressed]="selected() === section"
+        (click)="selected.set(section)"
+      >
+        {{ section.label }}
+      </button>
+    }
+  </nav>
+  <ng-container
+    *ngComponentOutlet="
+      selected().view;
+      injector: patientContext;
+      inputs: selected() === sections[0] ? embeddedInputs : undefined
+    "
+  />
+</div>

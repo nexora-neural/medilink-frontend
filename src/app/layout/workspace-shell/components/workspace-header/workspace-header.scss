@@ -177,7 +177,7 @@
     gap: 0.45rem;
   }
 
-  .topbar-actions .user-summary > span:not(.avatar),
+  .topbar-actions .user-summary > span:not(.avatar, .doctor-account-name),
   .topbar-actions .user-summary small {
     display: none;
   }

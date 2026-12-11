@@ -164,32 +164,6 @@
                 }
 
                 <div class="patient-actions">
-                  <a
-                    class="secondary-button"
-                    [routerLink]="['/workspace/doctor/patients', patient.id]"
-                  >
-                    View patient records
-                  </a>
-                  @if (patient.hasMeasurementAccess) {
-                    <a
-                      class="secondary-button"
-                      [routerLink]="['/workspace/doctor/patients', patient.id, 'measurement-trends']"
-                    >
-                      View measurement trends
-                    </a>
-                  }
-                  @if (patient.hasPrescriptionAccess) {
-                    <a
-                      class="secondary-button"
-                      routerLink="/workspace/doctor/prescriptions"
-                      [queryParams]="{
-                        patientId: patient.id,
-                        consultationId: patient.consultationId,
-                      }"
-                    >
-                      View prescriptions
-                    </a>
-                  }
                   @if (patient.status === 'waiting') {
                     <button
                       type="button"
@@ -208,12 +182,13 @@
                   } @else if (patient.status === 'in-consultation') {
                     <button
                       type="button"
-                      class="secondary-button"
-                      (click)="openVaccinationEntry(patient.id)"
+                      class="primary-button"
+                      (click)="openConsultation(patient.id)"
                       [disabled]="actionInProgress() !== null"
-                      [attr.aria-label]="'Open Vaccination Entry for ' + patient.name"
+                      [attr.aria-label]="'Open consultation for ' + patient.name"
                     >
-                      Vaccination Entry
+                      <span class="material-symbols-outlined" aria-hidden="true">clinical_notes</span>
+                      Open consultation
                     </button>
                     <button
                       type="button"
@@ -222,6 +197,7 @@
                       [disabled]="actionInProgress() !== null"
                       [attr.aria-label]="'End consultation with ' + patient.name"
                     >
+                      <span class="material-symbols-outlined" aria-hidden="true">stop_circle</span>
                       {{ actionInProgress() === patient.id ? 'Ending…' : 'End consultation' }}
                     </button>
                   } @else if (patient.status === 'completed') {

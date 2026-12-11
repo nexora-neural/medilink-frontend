@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { DoctorVaccinationEntry } from '../../../vaccinations/pages/doctor-vaccination-entry/doctor-vaccination-entry';
+import { ConsultationWorkspace } from '../consultation-workspace/consultation-workspace';
 import { BehaviorSubject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DoctorPatientQueue } from './doctor-patient-queue';
@@ -96,21 +96,19 @@ describe('DoctorPatientQueue', () => {
     expect(f.componentInstance.patients()[0].consultationContext).toBe(
       'reports, prescriptions, measurements_vaccinations, history_allergies',
     );
-    const link: HTMLAnchorElement = f.nativeElement.querySelector(
-      'a[href^="/workspace/doctor/prescriptions"]',
-    );
-    expect(link.textContent).toContain('View prescriptions');
-    expect(
-      f.nativeElement.querySelector('a[href="/workspace/doctor/patients/p1/measurement-trends"]')
-        ?.textContent,
-    ).toContain('View measurement trends');
-    expect(link.getAttribute('href')).toBe('/workspace/doctor/prescriptions?patientId=p1');
-
+    expect(f.nativeElement.querySelector('.patient-actions a')).toBeNull();
     await f.componentInstance.startConsultation('p1');
-    f.detectChanges();
     expect(api.start).toHaveBeenCalledWith('consult-grant');
-    expect(link.getAttribute('href')).toBe(
-      '/workspace/doctor/prescriptions?patientId=p1&consultationId=consultation-1',
+    expect(dialog.open).toHaveBeenCalledExactlyOnceWith(
+      ConsultationWorkspace,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          patientId: 'p1',
+          consultationId: 'consultation-1',
+          hasMeasurementAccess: true,
+          hasPrescriptionAccess: true,
+        }),
+      }),
     );
   });
   it('stays on the queue when the consultation fails to start', async () => {
@@ -134,10 +132,18 @@ describe('DoctorPatientQueue', () => {
     await f.componentInstance.startConsultation('p1');
     expect(api.start).toHaveBeenCalledWith('g1');
     expect(dialog.open).toHaveBeenCalledExactlyOnceWith(
-      DoctorVaccinationEntry,
-      expect.objectContaining({ data: { patientId: 'p1' } }),
+      ConsultationWorkspace,
+      expect.objectContaining({
+        data: expect.objectContaining({ patientId: 'p1', consultationId: 'c1' }),
+      }),
     );
     expect(f.componentInstance.patients()[0].status).toBe('in-consultation');
+    f.detectChanges();
+    const reopen = f.nativeElement.querySelector('button[aria-label^="Open consultation for"]');
+    reopen.click();
+    expect(dialog.open).toHaveBeenCalledTimes(2);
+    expect(api.start).toHaveBeenCalledTimes(1);
+    expect(api.end).not.toHaveBeenCalled();
     await f.componentInstance.endConsultation('p1');
     expect(api.end).toHaveBeenCalledWith('c1');
     expect(f.componentInstance.patients()[0].status).toBe('completed');

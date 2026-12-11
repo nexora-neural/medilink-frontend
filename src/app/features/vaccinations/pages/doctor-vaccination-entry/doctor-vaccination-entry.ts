@@ -1,4 +1,4 @@
-﻿import { Component, computed, inject, OnInit, signal } from '@angular/core';
+﻿import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 
@@ -53,6 +53,7 @@ export class DoctorVaccinationEntry implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly dialogData = inject<{ patientId: string }>(MAT_DIALOG_DATA, { optional: true });
+  readonly embedded = input(false);
   readonly dialogRef = inject(MatDialogRef<DoctorVaccinationEntry>, { optional: true });
 
   readonly doctorUserId = signal<string | null>(null);

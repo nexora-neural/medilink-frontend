@@ -1,8 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { DoctorVaccinationEntry } from '../../../vaccinations/pages/doctor-vaccination-entry/doctor-vaccination-entry';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  ConsultationWorkspace,
+  ConsultationWorkspaceData,
+} from '../consultation-workspace/consultation-workspace';
+import { ActivatedRoute } from '@angular/router';
 import {
   DoctorPatientQueueApi,
   QueueEntry,
@@ -30,7 +33,7 @@ interface QueuePatient {
 @Component({
   selector: 'app-doctor-patient-queue',
   standalone: true,
-  imports: [DatePipe, RouterLink, MatDialogModule],
+  imports: [DatePipe, MatDialogModule],
   templateUrl: './doctor-patient-queue.html',
   styleUrl: './doctor-patient-queue.scss',
 })
@@ -189,12 +192,20 @@ export class DoctorPatientQueue {
     } finally {
       this.actionInProgress.set(null);
     }
-    this.openVaccinationEntry(id);
+    this.openConsultation(id);
   }
-  openVaccinationEntry(patientId: string): void {
-    this.dialog.open(DoctorVaccinationEntry, {
-      data: { patientId },
-      ariaLabel: 'Vaccination Entry',
+  openConsultation(patientId: string): void {
+    const patient = this.patients().find((entry) => entry.id === patientId);
+    if (!patient?.consultationId || patient.status !== 'in-consultation') return;
+    this.dialog.open<ConsultationWorkspace, ConsultationWorkspaceData>(ConsultationWorkspace, {
+      data: {
+        patientId,
+        patientName: patient.name,
+        consultationId: patient.consultationId,
+        hasMeasurementAccess: patient.hasMeasurementAccess,
+        hasPrescriptionAccess: patient.hasPrescriptionAccess,
+      },
+      ariaLabel: 'Consultation Workspace',
       autoFocus: 'dialog',
       width: '900px',
       maxWidth: 'calc(100vw - 24px)',

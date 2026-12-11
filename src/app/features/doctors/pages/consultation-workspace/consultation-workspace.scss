@@ -1,0 +1,63 @@
+.consultation-dialog {
+  box-sizing: border-box;
+  max-height: 88dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 4vw, 28px);
+  color: #172b43;
+}
+
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.25rem, 4vw, 1.75rem);
+  }
+
+  p {
+    margin: 4px 0 0;
+    color: #48677e;
+    overflow-wrap: anywhere;
+  }
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid #d8e6ee;
+  border-radius: 8px;
+  background: #f5f9fb;
+  color: #28647f;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: #eaf4f9;
+  }
+
+  &[aria-pressed='true'] {
+    background: #137fac;
+    border-color: #137fac;
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #137fac;
+    outline-offset: 2px;
+  }
+}

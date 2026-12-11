@@ -1,17 +1,19 @@
 ﻿
-<div class="vaccination-page" [class.vaccination-page-dialog]="dialogRef">
-  <header class="page-heading">
-    <div>
-      <span class="eyebrow">DOCTOR WORKSPACE</span>
-      <h1>Vaccination Entry</h1>
-      <p>Record and correct a patient's vaccination during an active consultation.</p>
-    </div>
-    @if (dialogRef; as dialog) {
-      <button type="button" class="dialog-close" (click)="dialog.close()">
-        Close <span class="material-symbols-outlined" aria-hidden="true">close</span>
-      </button>
-    }
-  </header>
+<div class="vaccination-page" [class.vaccination-page-dialog]="dialogRef && !embedded()" [class.vaccination-page-embedded]="embedded()">
+  @if (!embedded()) {
+    <header class="page-heading">
+      <div>
+        <span class="eyebrow">DOCTOR WORKSPACE</span>
+        <h1>Vaccination Entry</h1>
+        <p>Record and correct a patient's vaccination during an active consultation.</p>
+      </div>
+      @if (dialogRef; as dialog) {
+        <button type="button" class="dialog-close" (click)="dialog.close()">
+          Close <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      }
+    </header>
+  }
 
   @if (loadingPatients()) {
     <div class="form-message" role="status">
