@@ -67,6 +67,9 @@
             [attr.aria-valuenow]="responsePercent"
             aria-valuemin="0"
             aria-valuemax="100"
+            [attr.aria-valuetext]="
+              dashboard.takenCount + ' of ' + dashboard.medicines.length + ' doses reported taken'
+            "
           >
             <span [style.width.%]="responsePercent"></span>
           </div>
@@ -135,6 +138,8 @@
               <app-patient-schedule-quick-actions
                 [status]="next.status"
                 [medicineName]="next.name"
+                [scheduledTime]="next.time"
+                [eligible]="canRespond(next)"
                 [busy]="recordingDoseId() === next.id"
                 (record)="recordDose(next.id, $event)"
               />
@@ -155,6 +160,8 @@
             <app-patient-schedule-quick-actions
               [status]="medicine.status"
               [medicineName]="medicine.name"
+              [scheduledTime]="medicine.time"
+              [eligible]="canRespond(medicine)"
               [busy]="recordingDoseId() === medicine.id"
               (record)="recordDose(medicine.id, $event)"
             />

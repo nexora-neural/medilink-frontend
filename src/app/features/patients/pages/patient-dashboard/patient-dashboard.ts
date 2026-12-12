@@ -1,4 +1,12 @@
-import { Component, ElementRef, inject, PendingTasks, signal, ViewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  inject,
+  OnDestroy,
+  PendingTasks,
+  signal,
+  ViewChild,
+} from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
@@ -26,13 +34,15 @@ type DashboardState = 'ready' | 'loading' | 'expired' | 'denied' | 'error';
   templateUrl: './patient-dashboard.html',
   styleUrl: './patient-dashboard.scss',
 })
-export class PatientDashboard {
+export class PatientDashboard implements OnDestroy {
   private readonly api = inject(PatientDashboardApiService);
   private readonly pendingTasks = inject(PendingTasks);
   @ViewChild('timelineScroll') private timelineScrollRef?: ElementRef<HTMLElement>;
   private requestId = 0;
+  private clockInterval: number | null = null;
   readonly state = signal<DashboardState>('loading');
   readonly data = signal<Awaited<ReturnType<PatientDashboardApiService['load']>> | null>(null);
+  readonly currentTime = signal(Date.now());
   readonly todayLabel = signal('');
   readonly onboardingDismissed = signal(false);
   readonly recordingDoseId = signal<string | null>(null);
@@ -41,6 +51,15 @@ export class PatientDashboard {
 
   constructor() {
     void this.refresh();
+    if (typeof window !== 'undefined') {
+      this.clockInterval = window.setInterval(() => this.currentTime.set(Date.now()), 60_000);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.clockInterval !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.clockInterval);
+    }
   }
 
   get showOnboardingChecklist(): boolean {
@@ -66,7 +85,8 @@ export class PatientDashboard {
   }
 
   async recordDose(occurrenceId: string, response: 'taken' | 'skipped'): Promise<void> {
-    if (this.recordingDoseId()) return;
+    const dose = this.data()?.medicines.find((medicine) => medicine.id === occurrenceId);
+    if (this.recordingDoseId() || !dose || !this.canRespond(dose)) return;
     this.recordingDoseId.set(occurrenceId);
     this.doseError.set(null);
     try {
@@ -100,7 +120,7 @@ export class PatientDashboard {
   get remainingDosesCount(): number {
     const data = this.data();
     if (!data) return 0;
-    return data.medicines.filter((m) => m.status === 'pending').length;
+    return data.medicines.filter((m) => m.status !== 'taken' && m.status !== 'skipped').length;
   }
 
   get doseHeadline(): string {
@@ -119,14 +139,16 @@ export class PatientDashboard {
 
   get doseBreakdown(): string {
     const medicines = this.data()?.medicines ?? [];
-    const now = Date.now();
+    const now = this.currentTime();
     const skipped = medicines.filter((medicine) => medicine.status === 'skipped').length;
-    const pending = medicines.filter((medicine) => medicine.status === 'pending');
-    const overdue = pending.filter((medicine) => Date.parse(medicine.scheduledFor) <= now).length;
-    const upcoming = pending.length - overdue;
+    const unanswered = medicines.filter(
+      (medicine) => medicine.status !== 'taken' && medicine.status !== 'skipped',
+    );
+    const awaiting = unanswered.filter((medicine) => Date.parse(medicine.scheduledFor) <= now).length;
+    const upcoming = unanswered.length - awaiting;
     const parts = [
       skipped ? `${skipped} skipped` : '',
-      overdue ? `${overdue} overdue` : '',
+      awaiting ? `${awaiting} awaiting response` : '',
       upcoming ? `${upcoming} upcoming` : '',
     ].filter(Boolean);
 
@@ -137,7 +159,30 @@ export class PatientDashboard {
   get nextDose() {
     const data = this.data();
     if (!data) return null;
-    return data.medicines.find((m) => m.status === 'pending') ?? null;
+    const now = this.currentTime();
+    return (
+      data.medicines
+        .filter(
+          (medicine) =>
+            medicine.status !== 'taken' &&
+            medicine.status !== 'skipped' &&
+            medicine.status !== 'cancelled' &&
+            Date.parse(medicine.scheduledFor) > now,
+        )
+        .sort((left, right) => Date.parse(left.scheduledFor) - Date.parse(right.scheduledFor))[0] ??
+      null
+    );
+  }
+
+  canRespond(dose: { status: string; scheduledFor: string }): boolean {
+    const scheduledAt = Date.parse(dose.scheduledFor);
+    return (
+      dose.status !== 'taken' &&
+      dose.status !== 'skipped' &&
+      dose.status !== 'cancelled' &&
+      Number.isFinite(scheduledAt) &&
+      scheduledAt <= this.currentTime()
+    );
   }
 
   openQrModal(): void {

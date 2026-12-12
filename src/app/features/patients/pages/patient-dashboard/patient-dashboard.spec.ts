@@ -159,19 +159,18 @@ describe('PatientDashboard', () => {
 
   it('supports inline Taken and Skip dose buttons inside Today’s schedule', async () => {
     let doseStatus = 'due';
+    const scheduledAt = new Date(Date.now() - 60_000).toISOString();
     request.mockImplementation(async (path: string) => {
       if (path === 'me') return profile;
       if (path.startsWith('me/notifications?')) return { items: [], total: 0, page_size: 5 };
       if (path.startsWith('patients/self/dose-occurrences?')) {
-        const now = new Date();
-        now.setHours(14, 0, 0, 0);
         return {
           items: [
             {
               id: 'dose-due-1',
               schedule_id: 'schedule-1',
               status: doseStatus,
-              scheduled_for: now.toISOString(),
+              scheduled_for: scheduledAt,
             },
           ],
           total: 1,
@@ -222,6 +221,66 @@ describe('PatientDashboard', () => {
       expect.any(String),
     );
     expect(el.querySelector('.dose-status-pill.dose-taken')?.textContent?.trim()).toBe('Taken');
+  });
+
+  it('shows future doses as upcoming and blocks early response submissions', async () => {
+    const scheduledAt = new Date(Date.now() + 60 * 60_000).toISOString();
+    request.mockImplementation(async (path: string) => {
+      if (path === 'me') return profile;
+      if (path.startsWith('me/notifications?')) return { items: [], total: 0, page_size: 5 };
+      if (path.startsWith('patients/self/dose-occurrences?')) {
+        return {
+          items: [
+            {
+              id: 'future-dose',
+              schedule_id: 'schedule-1',
+              status: 'due',
+              scheduled_for: scheduledAt,
+            },
+          ],
+          total: 1,
+          page_size: 100,
+        };
+      }
+      if (path.startsWith('patients/self/medication-schedules?')) {
+        return {
+          items: [{ schedule: { id: 'schedule-1', prescription_item_id: 'item-1' }, times: [] }],
+          total: 1,
+          page_size: 100,
+        };
+      }
+      if (path.startsWith('patients/self/prescriptions?')) {
+        return {
+          items: [
+            {
+              prescription: { source: 'doctor' },
+              items: [{ id: 'item-1', medicine_name_snapshot: 'Amoxicillin', dose_text: '500 mg' }],
+            },
+          ],
+          total: 1,
+          page_size: 100,
+        };
+      }
+      throw new Error(path);
+    });
+
+    const fixture = TestBed.createComponent(PatientDashboard);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.canRespond(fixture.componentInstance.data()!.medicines[0])).toBe(
+      false,
+    );
+    expect(el.querySelector('.dose-status-pill.dose-upcoming')?.textContent?.trim()).toBe(
+      'Upcoming',
+    );
+    expect(el.querySelector('.dose-quick-taken')).toBeNull();
+    expect(el.querySelector('.dose-quick-skip')).toBeNull();
+    expect(fixture.componentInstance.nextDose?.id).toBe('future-dose');
+
+    await fixture.componentInstance.recordDose('future-dose', 'taken');
+    expect(postWithKey).not.toHaveBeenCalled();
   });
 
   it('opens Scan Doctor QR modal, attaches live camera stream, and grants doctor access', async () => {
