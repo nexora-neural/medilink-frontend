@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { Component, Input, computed, inject, signal } from '@angular/core';
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
@@ -20,11 +19,18 @@ type PendingStatusAction = {
   schedule: MedicationScheduleDetail;
   status: SchedulableStatus;
 };
+type ScheduleGroupKey = 'active' | 'paused' | 'awaiting' | 'other';
+interface ScheduleGroup {
+  key: ScheduleGroupKey;
+  title: string;
+  description: string;
+  items: SchedulePrescriptionItem[];
+}
 
 @Component({
   selector: 'app-medicine-schedule',
   standalone: true,
-  imports: [DatePipe, UiState, PageHeader],
+  imports: [UiState, PageHeader],
   templateUrl: './medicine-schedule.html',
   styleUrl: './medicine-schedule.scss',
 })
@@ -56,6 +62,50 @@ export class MedicineSchedule {
         (item) => this.canStartSchedule(item) && !this.currentSchedule(item.item.id),
       ).length,
   );
+
+  readonly prescriptionGroups = computed(() => {
+    const groups: ScheduleGroup[] = [
+      {
+        key: 'active',
+        title: 'Active reminders',
+        description: 'Reminder delivery is on for these prescriptions.',
+        items: [],
+      },
+      {
+        key: 'paused',
+        title: 'Paused reminders',
+        description: 'Saved reminder times are kept while delivery is paused.',
+        items: [],
+      },
+      {
+        key: 'awaiting',
+        title: 'Awaiting confirmation',
+        description: 'Eligible prescriptions that can have a daily reminder schedule set up.',
+        items: [],
+      },
+      {
+        key: 'other',
+        title: 'Other prescription items',
+        description: 'Draft, as-needed, unsupported, or ended items remain available for review.',
+        items: [],
+      },
+    ];
+
+    for (const item of this.prescriptionItems()) {
+      const schedule = this.currentSchedule(item.item.id);
+      const group =
+        schedule?.schedule.status === 'active'
+          ? groups[0]
+          : schedule?.schedule.status === 'paused'
+            ? groups[1]
+            : this.canStartSchedule(item)
+              ? groups[2]
+              : groups[3];
+      group.items.push(item);
+    }
+
+    return groups.filter((group) => group.items.length > 0);
+  });
 
   constructor() {
     void this.load();
@@ -179,6 +229,29 @@ export class MedicineSchedule {
       .join(', ');
   }
 
+  formatTimestamp(value: string, timezone: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Date unavailable';
+
+    try {
+      return new Intl.DateTimeFormat('en', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: timezone,
+      }).format(date);
+    } catch {
+      return new Intl.DateTimeFormat('en', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(date);
+    }
+  }
+
+  statusClass(status: string): string {
+    if (status === 'active' || status === 'paused' || status === 'draft') return status;
+    return 'inactive';
+  }
+
   selectionKey(itemId: string, schedule?: MedicationScheduleDetail | null): string {
     return schedule ? `${itemId}:${schedule.schedule.id}` : this.newScheduleKey(itemId);
   }
@@ -188,7 +261,13 @@ export class MedicineSchedule {
   }
 
   beginReplacement(item: SchedulePrescriptionItem, schedule: MedicationScheduleDetail): void {
-    if (schedule.schedule.status !== 'active' || this.pageState() !== 'ready') return;
+    if (
+      schedule.schedule.status !== 'active' ||
+      this.pageState() !== 'ready' ||
+      !this.canStartSchedule(item)
+    ) {
+      return;
+    }
     const key = this.selectionKey(item.item.id, schedule);
     const selected = schedule.times.map(({ time_of_day }) => time_of_day.slice(0, 5)).sort();
     this.selectedTimes.update((values) => ({ ...values, [key]: selected }));
@@ -329,7 +408,7 @@ export class MedicineSchedule {
     item: SchedulePrescriptionItem,
     schedule: MedicationScheduleDetail,
   ): Promise<void> {
-    if (schedule.schedule.status !== 'active') return;
+    if (schedule.schedule.status !== 'active' || !this.canStartSchedule(item)) return;
     await this.save(item, schedule);
   }
 
