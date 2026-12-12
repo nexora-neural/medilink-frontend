@@ -489,10 +489,16 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
       return;
     }
     if (latest.status === 'failed') {
+      const engineUnavailable = latest.error_code === 'OCR_ENGINE_UNAVAILABLE';
+      const retryLimitReached = latest.attempt_count >= this.maxOcrAttempts;
       this.ocrError.set(
-        latest.attempt_count >= this.maxOcrAttempts
-          ? 'The OCR retry limit has been reached. Enter the details manually or upload a clearer copy.'
-          : 'The OCR service could not read this prescription. Retry the failed job or enter its details manually.',
+        engineUnavailable
+          ? retryLimitReached
+            ? 'The OCR service was temporarily unavailable. No text extraction was completed, and this job has reached its retry limit.'
+            : 'The OCR service is temporarily unavailable. No text extraction was completed.'
+          : retryLimitReached
+            ? 'The OCR retry limit has been reached. Enter the details manually or upload a clearer copy.'
+            : 'The OCR service could not read this prescription. Retry the failed job or enter its details manually.',
       );
       try {
         await this.loadOriginalForJob(latest, generation);
