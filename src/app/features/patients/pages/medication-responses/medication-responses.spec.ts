@@ -255,7 +255,7 @@ describe('ML-206 medication responses', () => {
     }
   });
 
-  it('separates response completion from taken doses and handles Today filters and zero doses', async () => {
+  it('separates recorded-response completion from taken doses and supports Today filters', async () => {
     const { component, root, fixture } = await setup();
     const taken = { ...row(), status: 'taken' as const, versions: [original] };
     const skipped = {

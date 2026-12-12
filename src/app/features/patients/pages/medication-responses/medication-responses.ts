@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   ChangeDetectorRef,
   Component,
@@ -17,6 +16,7 @@ import { ActiveRoleService } from '../../../../core/context/active-role.service'
 import { ActivatedRoute, Router } from '@angular/router';
 import { MedicineSchedule } from '../../../medicine-schedule/pages/medicine-schedule/medicine-schedule';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { MedicationHistory } from './medication-history';
 import {
   PATIENT_TIME_ZONE,
   patientDateKey,
@@ -36,7 +36,7 @@ import {
 @Component({
   selector: 'app-medication-responses',
   standalone: true,
-  imports: [FormsModule, DatePipe, MedicineSchedule, PageHeader],
+  imports: [FormsModule, MedicineSchedule, MedicationHistory, PageHeader],
   templateUrl: './medication-responses.html',
   styleUrl: './medication-responses.scss',
 })
@@ -139,9 +139,8 @@ export class MedicationResponses implements OnInit {
   }
 
   get todayCompletionPercentage(): number {
-    return this.todayEligibleCount
-      ? Math.round((this.reportedCount / this.todayEligibleCount) * 100)
-      : 0;
+    if (this.todayEligibleCount === 0) return 0;
+    return Math.round((this.reportedCount / this.todayEligibleCount) * 100);
   }
 
   get reportedTakenCount(): number {
@@ -182,6 +181,22 @@ export class MedicationResponses implements OnInit {
     });
   }
 
+  get historyOccurrences(): ResponseOccurrence[] {
+    const today = patientDateKey(new Date());
+    const todayStart = patientMidnight(today).getTime();
+    const cutoff = patientMidnight(today, -30).getTime();
+    return this.occurrences
+      .filter((item) => {
+        const scheduled = Date.parse(item.scheduledFor);
+        return scheduled < todayStart && (this.historyRange === 'all' || scheduled >= cutoff);
+      })
+      .sort((left, right) => Date.parse(right.scheduledFor) - Date.parse(left.scheduledFor));
+  }
+
+  get historyReportedCount(): number {
+    return this.historyOccurrences.filter((item) => this.hasResponse(item)).length;
+  }
+
   todayDateLabel(): string {
     return new Intl.DateTimeFormat('en-US', {
       timeZone: PATIENT_TIME_ZONE,
@@ -190,6 +205,28 @@ export class MedicationResponses implements OnInit {
       day: 'numeric',
       year: 'numeric',
     }).format(new Date());
+  }
+
+  formatDoseDateTime(item: ResponseOccurrence): string {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: item.timezone || PATIENT_TIME_ZONE,
+      month: 'short',
+      day: '2-digit',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(item.scheduledFor));
+  }
+
+  formatSelectedTimestamp(value: string): string {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: this.selected?.timezone || PATIENT_TIME_ZONE,
+      month: 'short',
+      day: '2-digit',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(value));
   }
 
   formatDoseTime(item: ResponseOccurrence): string {
@@ -209,22 +246,6 @@ export class MedicationResponses implements OnInit {
 
   isNextDose(item: ResponseOccurrence): boolean {
     return this.nextUpcomingDose?.id === item.id;
-  }
-
-  get historyOccurrences(): ResponseOccurrence[] {
-    const today = patientDateKey(new Date());
-    const todayStart = patientMidnight(today).getTime();
-    const cutoff = patientMidnight(today, -30).getTime();
-    return this.occurrences
-      .filter((item) => {
-        const scheduled = Date.parse(item.scheduledFor);
-        return scheduled < todayStart && (this.historyRange === 'all' || scheduled >= cutoff);
-      })
-      .sort((left, right) => Date.parse(right.scheduledFor) - Date.parse(left.scheduledFor));
-  }
-
-  get historyReportedCount(): number {
-    return this.historyOccurrences.filter((item) => this.hasResponse(item)).length;
   }
 
   hasResponse(item: ResponseOccurrence): boolean {
