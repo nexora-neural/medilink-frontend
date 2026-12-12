@@ -34,6 +34,85 @@ describe('PatientDashboard', () => {
     });
   });
 
+  it('anchors the timeline to the patient-local day across midnight', async () => {
+    request.mockImplementation(async (path: string) => {
+      if (path === 'me') return profile;
+      if (path.startsWith('me/notifications?')) return { items: [] };
+      if (path.startsWith('patients/self/dose-occurrences?'))
+        return { items: [], total: 0, page_size: 100 };
+      throw new Error(path);
+    });
+
+    const fixture = TestBed.createComponent(PatientDashboard);
+    await fixture.whenStable();
+    const component = fixture.componentInstance;
+    component.currentTime.set(Date.parse('2026-12-11T18:30:00.000Z'));
+
+    expect(component.timelineTicks.map((tick) => tick.label)).toEqual([
+      '00:00',
+      '02:00',
+      '04:00',
+      '06:00',
+      '08:00',
+      '10:00',
+      '12:00',
+      '14:00',
+      '16:00',
+      '18:00',
+      '20:00',
+      '22:00',
+      '24:00',
+    ]);
+    expect(component.timelineCurrentTimeLabel).toBe('00:00');
+    expect(component.nowTimelinePosition).toBe(0);
+    expect(component.timelinePosition('2026-12-12T23:30:00+05:30')).toBeCloseTo(97.92, 1);
+  });
+
+  it('keeps concurrent timeline events separate and exposes their response status', async () => {
+    request.mockImplementation(async (path: string) => {
+      if (path === 'me') return profile;
+      if (path.startsWith('me/notifications?')) return { items: [] };
+      if (path.startsWith('patients/self/dose-occurrences?'))
+        return { items: [], total: 0, page_size: 100 };
+      throw new Error(path);
+    });
+
+    const fixture = TestBed.createComponent(PatientDashboard);
+    await fixture.whenStable();
+    const component = fixture.componentInstance;
+    component.currentTime.set(Date.parse('2026-12-12T06:30:00.000Z'));
+    const loaded = component.data()!;
+    const scheduledFor = '2026-12-12T06:30:00.000Z';
+    component.data.set({
+      ...loaded,
+      medicines: ['taken-dose', 'skipped-dose', 'due-dose'].map((id, index) => ({
+        id,
+        status: ['taken', 'skipped', 'due'][index],
+        scheduledFor,
+        name: `Synthetic medicine ${index + 1}`,
+        dose: '1 tablet',
+        time: '12:00 PM',
+        source: '',
+      })),
+    });
+    fixture.detectChanges();
+
+    const events = component.timelineEvents;
+    const el = fixture.nativeElement as HTMLElement;
+    const timeline = el.querySelector('.timeline-scroll') as HTMLElement;
+    const eventLinks = Array.from(el.querySelectorAll('.timeline-event a'));
+    expect(events.map((event) => event.lane)).toEqual([0, 1, 2]);
+    expect(component.timelineCanvasHeight).toBeGreaterThan(190);
+    expect(timeline.getAttribute('role')).toBe('region');
+    expect(timeline.getAttribute('tabindex')).toBe('0');
+    expect(eventLinks.map((link) => link.getAttribute('aria-label'))).toEqual([
+      'Synthetic medicine 1, 1 tablet, 12:00 PM, Taken',
+      'Synthetic medicine 2, 1 tablet, 12:00 PM, Skipped',
+      'Synthetic medicine 3, 1 tablet, 12:00 PM, Awaiting response',
+    ]);
+    expect(el.querySelectorAll('.timeline-event').length).toBe(3);
+  });
+
   it('loads only the signed-in patient and maps live schedule and notifications', async () => {
     request.mockImplementation(async (path: string) => {
       if (path === 'me') return profile;
@@ -96,10 +175,18 @@ describe('PatientDashboard', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Patient A');
     expect(fixture.nativeElement.textContent).toContain('Medicine A');
-    expect(fixture.nativeElement.textContent).toContain('Doctor-issued');
+    expect(fixture.nativeElement.textContent).not.toContain('Doctor-issued');
     expect(fixture.nativeElement.textContent).toContain('Quick actions');
     expect(fixture.componentInstance.responsePercent).toBe(100);
     expect(fixture.nativeElement.querySelector('.timeline-event').style.left).toMatch(/%$/);
+    expect(
+      fixture.nativeElement.querySelector('.dose-progress')?.getAttribute('aria-valuetext'),
+    ).toBe('1 of 1 doses reported taken');
+    expect(
+      fixture.nativeElement
+        .querySelector('.week-bars [role="listitem"]')
+        ?.getAttribute('aria-label'),
+    ).toMatch(/no doses scheduled/);
   });
 
   it('recovers after failure and renders empty API results', async () => {
@@ -114,6 +201,8 @@ describe('PatientDashboard', () => {
     await fixture.componentInstance.refresh();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No medicines are scheduled for today.');
+    expect(fixture.nativeElement.querySelector('.dose-progress')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No doses scheduled today.');
     expect(fixture.nativeElement.textContent).toContain('Scan Doctor QR');
   });
 
@@ -159,19 +248,18 @@ describe('PatientDashboard', () => {
 
   it('supports inline Taken and Skip dose buttons inside Today’s schedule', async () => {
     let doseStatus = 'due';
+    const scheduledAt = new Date(Date.now() - 60_000).toISOString();
     request.mockImplementation(async (path: string) => {
       if (path === 'me') return profile;
       if (path.startsWith('me/notifications?')) return { items: [], total: 0, page_size: 5 };
       if (path.startsWith('patients/self/dose-occurrences?')) {
-        const now = new Date();
-        now.setHours(14, 0, 0, 0);
         return {
           items: [
             {
               id: 'dose-due-1',
               schedule_id: 'schedule-1',
               status: doseStatus,
-              scheduled_for: now.toISOString(),
+              scheduled_for: scheduledAt,
             },
           ],
           total: 1,
@@ -210,6 +298,9 @@ describe('PatientDashboard', () => {
     expect(el.querySelector('.onboarding-card')).toBeNull();
     const takenBtn = el.querySelector('.dose-quick-taken') as HTMLButtonElement;
     expect(takenBtn).not.toBeNull();
+    expect(takenBtn.getAttribute('aria-label')).toBe(
+      'Mark Amoxicillin as taken at ' + fixture.componentInstance.data()!.medicines[0].time,
+    );
     expect(el.querySelector('.dose-quick-skip')).not.toBeNull();
 
     takenBtn.click();
@@ -222,6 +313,66 @@ describe('PatientDashboard', () => {
       expect.any(String),
     );
     expect(el.querySelector('.dose-status-pill.dose-taken')?.textContent?.trim()).toBe('Taken');
+  });
+
+  it('shows future doses as upcoming and blocks early response submissions', async () => {
+    const scheduledAt = new Date(Date.now() + 60 * 60_000).toISOString();
+    request.mockImplementation(async (path: string) => {
+      if (path === 'me') return profile;
+      if (path.startsWith('me/notifications?')) return { items: [], total: 0, page_size: 5 };
+      if (path.startsWith('patients/self/dose-occurrences?')) {
+        return {
+          items: [
+            {
+              id: 'future-dose',
+              schedule_id: 'schedule-1',
+              status: 'due',
+              scheduled_for: scheduledAt,
+            },
+          ],
+          total: 1,
+          page_size: 100,
+        };
+      }
+      if (path.startsWith('patients/self/medication-schedules?')) {
+        return {
+          items: [{ schedule: { id: 'schedule-1', prescription_item_id: 'item-1' }, times: [] }],
+          total: 1,
+          page_size: 100,
+        };
+      }
+      if (path.startsWith('patients/self/prescriptions?')) {
+        return {
+          items: [
+            {
+              prescription: { source: 'doctor' },
+              items: [{ id: 'item-1', medicine_name_snapshot: 'Amoxicillin', dose_text: '500 mg' }],
+            },
+          ],
+          total: 1,
+          page_size: 100,
+        };
+      }
+      throw new Error(path);
+    });
+
+    const fixture = TestBed.createComponent(PatientDashboard);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(
+      fixture.componentInstance.canRespond(fixture.componentInstance.data()!.medicines[0]),
+    ).toBe(false);
+    expect(el.querySelector('.dose-status-pill.dose-upcoming')?.textContent?.trim()).toBe(
+      'Upcoming',
+    );
+    expect(el.querySelector('.dose-quick-taken')).toBeNull();
+    expect(el.querySelector('.dose-quick-skip')).toBeNull();
+    expect(fixture.componentInstance.nextDose?.id).toBe('future-dose');
+
+    await fixture.componentInstance.recordDose('future-dose', 'taken');
+    expect(postWithKey).not.toHaveBeenCalled();
   });
 
   it('opens Scan Doctor QR modal, attaches live camera stream, and grants doctor access', async () => {
@@ -266,7 +417,7 @@ describe('PatientDashboard', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const scanBtn = el.querySelector('.quick-action-primary') as HTMLButtonElement;
+    const scanBtn = el.querySelector('button.quick-action-btn') as HTMLButtonElement;
     scanBtn.click();
     await fixture.whenStable();
     fixture.detectChanges();

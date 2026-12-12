@@ -6,13 +6,14 @@ import { ActiveRoleService } from '../../../../core/context/active-role.service'
 import { LabUploadRequestApi } from '../../services/lab-upload-request-api.service';
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { PatientLabRequestState } from '../../services/patient-lab-request-state';
 import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-patient-lab-requests-live',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState],
+  imports: [DatePipe, ReactiveFormsModule, UiState, PageHeader],
   providers: [PatientLabRequestState],
   templateUrl: './patient-lab-requests-live.html',
   styleUrl: './patient-lab-requests.scss',
@@ -34,6 +35,11 @@ export class PatientLabRequestsLive {
   readonly revoking = signal(false);
   readonly pendingRevokeId = signal<string | null>(null);
   readonly revokeError = signal('');
+  readonly labSearch = signal('');
+  readonly visibleLaboratories = computed(() => {
+    const term = this.labSearch().trim().toLowerCase();
+    return this.data.laboratories().filter((lab) => !term || lab.name.toLowerCase().includes(term));
+  });
 
   readonly reasonControl = new FormControl('', {
     nonNullable: true,
@@ -158,7 +164,12 @@ export class PatientLabRequestsLive {
   };
 
   labName(id: string): string {
-    return this.data.laboratories().find((lab) => lab.id === id)?.name ?? `Laboratory ${id}`;
+    return this.data.laboratories().find((lab) => lab.id === id)?.name ?? 'Laboratory';
+  }
+
+  requestReference(id: string): string {
+    const readable = id.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase();
+    return `#REQ-${readable || 'UNKNOWN'}`;
   }
 
   changeLaboratoryPage(offset: number): void {

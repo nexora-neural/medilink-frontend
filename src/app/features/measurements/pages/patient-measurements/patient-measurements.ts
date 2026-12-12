@@ -6,6 +6,7 @@ import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import { CorrectionHistory } from '../../components/correction-history/correction-history';
 import { MeasurementForm } from '../../components/measurement-form/measurement-form';
 import { MeasurementList } from '../../components/measurement-list/measurement-list';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 
 import { MeasurementDraft, MeasurementRecord } from '../../models/measurement.model';
 import { MeasurementApiService } from '../../services/measurement-api.service';
@@ -16,7 +17,7 @@ type PageState = 'ready' | 'loading' | 'empty' | 'error';
 @Component({
   selector: 'app-patient-measurements',
   standalone: true,
-  imports: [RouterLink, UiState, CorrectionHistory, MeasurementForm, MeasurementList],
+  imports: [RouterLink, UiState, CorrectionHistory, MeasurementForm, MeasurementList, PageHeader],
   providers: [MeasurementApiService, MeasurementStore],
   templateUrl: './patient-measurements.html',
   styleUrl: './patient-measurements.scss',

@@ -36,6 +36,7 @@ export class ReportCorrectionStore implements OnDestroy {
   page = 1;
   total = 0;
   laboratory = 'your laboratory';
+  private patientDisplayName = '';
   selectedId = '';
   base = '/workspace/lab-staff/reports';
   message = '';
@@ -147,7 +148,12 @@ export class ReportCorrectionStore implements OnDestroy {
           this.page,
         );
         if (!current()) return;
-        this.reports = result.items.map((row) => this.map(row));
+        this.reports = [...result.items]
+          .sort((left, right) => {
+            const reportDate = Date.parse(right.report_date ?? '') - Date.parse(left.report_date ?? '');
+            return reportDate || Date.parse(right.created_at) - Date.parse(left.created_at);
+          })
+          .map((row) => this.map(row));
         this.total = result.total;
         this.page = result.page;
       } else {
@@ -158,6 +164,10 @@ export class ReportCorrectionStore implements OnDestroy {
         ]);
         if (!current()) return;
         this.selectedReport = report;
+        this.patientDisplayName =
+          this.isPatient && report.patient_user_id === me.user.id
+            ? me.user.display_name?.trim() || 'You'
+            : '';
         this.reports = [this.map(report)];
         this.applyHistory(history.items, history.page, history.total);
         this.editable = this.canEdit(report, me);
@@ -200,7 +210,12 @@ export class ReportCorrectionStore implements OnDestroy {
   private map(row: CorrectionReport): LabReport {
     return {
       id: row.id,
-      patient: row.patient_user_id,
+      savedAt: row.created_at,
+      patient: this.isPatient
+        ? this.patientDisplayName || 'You'
+        : row.patient_user_id
+          ? '#' + row.patient_user_id.slice(0, 8)
+          : 'Not provided',
       request: row.upload_request_id ?? 'Not applicable',
       type: row.report_type,
       date: row.report_date ?? '',

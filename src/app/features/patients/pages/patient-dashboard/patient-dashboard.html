@@ -1,30 +1,15 @@
 <section class="patient-dashboard" aria-labelledby="dashboard-heading">
-  <header class="dashboard-heading">
-    <div>
-      <p class="eyebrow">PATIENT WORKSPACE</p>
-      <h1 id="dashboard-heading">
-        {{ greetingPrefix }}{{ data()?.name ? ', ' + data()?.name : '' }}
-      </h1>
-      <p>
-        @if (data(); as dashboard) {
-          @if (dashboard.medicines.length === 0) {
-            Here’s your care overview for today.
-          } @else if (remainingDosesCount > 0) {
-            You have {{ remainingDosesCount }}
-            {{ remainingDosesCount === 1 ? 'dose' : 'doses' }} remaining today.
-          } @else {
-            All {{ dashboard.medicines.length }} doses for today are complete.
-          }
-        } @else {
-          Here’s your care overview for today.
-        }
-      </p>
-    </div>
-    <a class="primary-link" routerLink="/workspace/patient/prescriptions">
+  <app-page-header
+    eyebrow="Patient workspace"
+    [title]="greetingPrefix + (data()?.name ? ', ' + data()?.name : '')"
+    [subtitle]="data() ? doseHeadline : 'Here’s your care overview for today.'"
+    headingId="dashboard-heading"
+  >
+    <a class="primary-link" page-header-action routerLink="/workspace/patient/prescriptions">
       <span class="material-symbols-outlined" aria-hidden="true">add</span>
       Add prescription
     </a>
-  </header>
+  </app-page-header>
   @if (state() === 'loading') {
     <app-ui-state
       kind="loading"
@@ -75,17 +60,24 @@
             </div>
             <span class="dose-label">PATIENT-REPORTED</span>
           </div>
-          <div
-            class="dose-progress"
-            role="progressbar"
-            aria-label="Patient-reported doses"
-            [attr.aria-valuenow]="responsePercent"
-            aria-valuemin="0"
-            aria-valuemax="100"
-          >
-            <span [style.width.%]="responsePercent"></span>
-          </div>
-          <p>Responses reflect what you recorded.</p>
+          @if (dashboard.medicines.length) {
+            <div
+              class="dose-progress"
+              role="progressbar"
+              aria-label="Patient-reported doses taken"
+              [attr.aria-valuenow]="responsePercent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuetext]="
+                dashboard.takenCount + ' of ' + dashboard.medicines.length + ' doses reported taken'
+              "
+            >
+              <span [style.width.%]="responsePercent"></span>
+            </div>
+            <p>{{ doseBreakdown }} · Responses reflect what you recorded.</p>
+          } @else {
+            <p role="status">No doses scheduled today.</p>
+          }
         </section>
         <section class="dash-card activity-card" aria-labelledby="activity-heading">
           <div class="dash-card-title">
@@ -99,23 +91,51 @@
               >View adherence ↗</a
             >
           </div>
-          <p class="dash-muted">Patient-reported doses</p>
-          <div class="week-bars">
+          <p id="activity-description" class="dash-muted">
+            Reported taken doses out of scheduled doses for the last seven days.
+          </p>
+          <div class="week-bars" role="list" aria-label="Weekly patient-reported dose activity">
             @for (day of dashboard.weekActivity; track day.date) {
               <div
+                role="listitem"
+                tabindex="0"
                 [attr.aria-label]="
-                  day.date + ': ' + day.taken + ' of ' + day.total + ' reported taken'
+                  day.total
+                    ? day.date +
+                      ': ' +
+                      day.taken +
+                      ' of ' +
+                      day.total +
+                      ' scheduled doses reported taken'
+                    : day.date + ': no doses scheduled'
+                "
+                [attr.title]="
+                  day.total
+                    ? day.date +
+                      ': ' +
+                      day.taken +
+                      ' of ' +
+                      day.total +
+                      ' scheduled doses reported taken'
+                    : day.date + ': no doses scheduled'
                 "
               >
                 <div class="week-bar-track">
-                  <span *ngIf="day.total" [style.height.%]="day.height"></span
-                  ><i *ngIf="!day.total"></i>
+                  <span *ngIf="day.taken" [style.height.%]="day.height"></span>
+                  <i *ngIf="!day.total" class="week-bar-no-schedule"></i>
+                  <i *ngIf="day.total && !day.taken" class="week-bar-no-reports"></i>
                 </div>
                 <small>{{ day.label }}</small>
+                <span class="week-bar-tooltip" aria-hidden="true">
+                  {{
+                    day.total
+                      ? day.taken + ' of ' + day.total + ' reported taken'
+                      : 'No doses scheduled'
+                  }}
+                </span>
               </div>
             }
           </div>
-          <p class="activity-note">Taken and skipped responses recorded in your schedule.</p>
         </section>
       </div>
       <section class="dash-card schedule-card" aria-labelledby="schedule-heading">
@@ -138,12 +158,6 @@
           <div class="up-next-card" aria-label="Up next medication">
             <div class="up-next-header">
               <span class="up-next-pill">UP NEXT · {{ next.time }}</span>
-              <span
-                class="source-badge"
-                [class.source-doctor]="next.source === 'Doctor-issued'"
-                [class.source-patient]="next.source.includes('Patient-added')"
-                >{{ next.source }}</span
-              >
             </div>
             <div class="up-next-body">
               <div>
@@ -153,6 +167,8 @@
               <app-patient-schedule-quick-actions
                 [status]="next.status"
                 [medicineName]="next.name"
+                [scheduledTime]="next.time"
+                [eligible]="canRespond(next)"
                 [busy]="recordingDoseId() === next.id"
                 (record)="recordDose(next.id, $event)"
               />
@@ -168,17 +184,13 @@
             <div class="schedule-line" aria-hidden="true"></div>
             <div class="schedule-info">
               <strong>{{ medicine.name }}</strong
-              ><small>{{ medicine.dose }}</small
-              ><span
-                class="source-badge"
-                [class.source-doctor]="medicine.source === 'Doctor-issued'"
-                [class.source-patient]="medicine.source.includes('Patient-added')"
-                >{{ medicine.source }}</span
-              >
+              ><small>{{ medicine.dose }}</small>
             </div>
             <app-patient-schedule-quick-actions
               [status]="medicine.status"
               [medicineName]="medicine.name"
+              [scheduledTime]="medicine.time"
+              [eligible]="canRespond(medicine)"
               [busy]="recordingDoseId() === medicine.id"
               (record)="recordDose(medicine.id, $event)"
             />
@@ -194,16 +206,15 @@
         </div>
         <p class="dash-muted">Common tasks in one tap</p>
         <div class="quick-actions-grid">
-          <button
-            type="button"
-            class="quick-action-btn quick-action-primary"
-            (click)="openQrModal()"
-          >
+          <button type="button" class="quick-action-btn" (click)="openQrModal()">
             <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
             <span>
               <strong>Scan Doctor QR</strong>
               <small>Grant instant record access</small>
             </span>
+            <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
+              >chevron_right</span
+            >
           </button>
           <a class="quick-action-btn" routerLink="/workspace/patient/report-uploads">
             <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
@@ -211,6 +222,9 @@
               <strong>Upload report</strong>
               <small>Add lab or scan PDFs</small>
             </span>
+            <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
+              >chevron_right</span
+            >
           </a>
           <a class="quick-action-btn" routerLink="/workspace/patient/measurements">
             <span class="material-symbols-outlined" aria-hidden="true">monitor_heart</span>
@@ -218,6 +232,9 @@
               <strong>Log measurement</strong>
               <small>BP, blood sugar, weight</small>
             </span>
+            <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
+              >chevron_right</span
+            >
           </a>
           <a class="quick-action-btn" routerLink="/workspace/patient/prescriptions">
             <span class="material-symbols-outlined" aria-hidden="true">prescriptions</span>
@@ -225,13 +242,21 @@
               <strong>Prescriptions</strong>
               <small>View or add medicines</small>
             </span>
+            <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
+              >chevron_right</span
+            >
+          </a>
+          <a class="quick-action-btn" routerLink="/workspace/patient/access">
+            <span class="material-symbols-outlined" aria-hidden="true">shield_person</span>
+            <span>
+              <strong>Doctor access</strong>
+              <small>Manage active grants</small>
+            </span>
+            <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
+              >chevron_right</span
+            >
           </a>
         </div>
-        <a class="access-summary" routerLink="/workspace/patient/access">
-          <span class="material-symbols-outlined" aria-hidden="true">shield_person</span>
-          <span><strong>Doctor access</strong><small>Manage active grants</small></span>
-          <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
-        </a>
       </section>
     </div>
     <section class="dash-card timeline-card" aria-labelledby="timeline-heading">
@@ -245,45 +270,76 @@
         >
       </div>
       @if (dashboard.medicines.length) {
-        <div class="timeline-scroll">
+        <div
+          class="timeline-scroll"
+          #timelineScroll
+          role="region"
+          tabindex="0"
+          [attr.aria-label]="
+            'Medication schedule timeline for ' +
+            todayLabel() +
+            '. Scroll horizontally to browse the day.'
+          "
+        >
+          <p class="sr-only">Current patient-local time: {{ timelineCurrentTimeLabel }}</p>
           <div
             class="timeline-canvas"
-            [style.height.px]="dashboard.medicines.length > 4 ? 340 : 190"
-            role="img"
-            aria-label="Today’s medication schedule timeline"
+            [style.height.px]="timelineCanvasHeight"
+            role="group"
+            aria-label="Medication schedule events and time markers"
           >
             <div class="timeline-grid" aria-hidden="true">
-              <span *ngFor="let tick of timelineTicks"></span>
+              @for (tick of timelineTicks; track tick.position) {
+                <span [style.left.%]="tick.position"></span>
+              }
             </div>
             <div class="timeline-now-line" [style.left.%]="nowTimelinePosition" aria-hidden="true">
               <span>Now</span>
             </div>
-            @for (medicine of dashboard.medicines; track medicine.id; let i = $index) {
+            @for (event of timelineEvents; track event.medicine.id) {
               <div
                 class="timeline-event"
-                [class.card-before-marker]="cardBeforeMarker(medicine.time)"
-                [style.left.%]="timelinePosition(medicine.time)"
-                [style.top.px]="
-                  dashboard.medicines.length > 4 ? 24 + (i % 5) * 54 : i % 2 === 0 ? 24 : 86
-                "
+                [class.card-before-marker]="event.beforeMarker"
+                [style.left.%]="event.position"
+                [style.top.px]="24 + event.lane * 54"
               >
                 <span class="timeline-time-marker" aria-hidden="true"></span>
                 <a
                   class="time-med"
                   routerLink="/workspace/patient/medications"
-                  [attr.aria-label]="medicine.name + ', ' + medicine.dose + ', ' + medicine.time"
+                  [attr.aria-label]="timelineMedicineLabel(event.medicine)"
                 >
                   <span class="time-med-icon material-symbols-outlined" aria-hidden="true"
                     >medication</span
                   ><span class="time-med-copy"
-                    ><strong>{{ medicine.name }}</strong
-                    ><small>{{ medicine.dose }}</small></span
+                    ><strong>{{ event.medicine.name }}</strong
+                    ><small>{{ event.medicine.dose }}</small></span
+                  >
+                  <span
+                    class="timeline-status"
+                    [class.timeline-status-taken]="event.medicine.status === 'taken'"
+                    [class.timeline-status-skipped]="event.medicine.status === 'skipped'"
+                    [class.timeline-status-upcoming]="
+                      timelineStatusLabel(event.medicine) === 'Upcoming'
+                    "
+                    [class.timeline-status-awaiting]="
+                      timelineStatusLabel(event.medicine) === 'Awaiting response'
+                    "
+                    [class.timeline-status-cancelled]="event.medicine.status === 'cancelled'"
+                    >{{ timelineStatusLabel(event.medicine) }}</span
                   >
                 </a>
               </div>
             }
             <div class="timeline-axis" aria-hidden="true">
-              <span *ngFor="let tick of timelineTicks">{{ tick }}</span>
+              @for (tick of timelineTicks; track tick.position) {
+                <span
+                  [style.left.%]="tick.position"
+                  [class.timeline-axis-start]="tick.position === 0"
+                  [class.timeline-axis-end]="tick.position === 100"
+                  >{{ tick.label }}</span
+                >
+              }
             </div>
           </div>
         </div>

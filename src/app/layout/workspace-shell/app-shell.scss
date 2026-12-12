@@ -17,12 +17,13 @@
 
 
 .content {
-  width: min(100%, 89.375rem);
+  width: 100%;
   min-width: 0;
-  max-width: 100%;
+  max-width: var(--ml-workspace-max-width);
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 2.25rem 2.4rem 4rem;
+  padding: 2rem 2.25rem 3rem;
+  font-family: var(--ml-font-family);
 }
 
 
@@ -36,7 +37,7 @@
   }
 
   .content {
-    padding: 1.5rem 1rem 6rem;
+    padding: 1rem 1rem 6rem;
   }
 
   .patient-bottom-nav {
@@ -65,7 +66,7 @@
     background: transparent;
     color: #8799a7;
     font: inherit;
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     text-decoration: none;
   }
 
@@ -81,6 +82,36 @@
     outline: 3px solid #165f87;
     outline-offset: -3px;
   }
+}
+
+.content :is(h1, h2, h3) {
+  font-family: var(--ml-font-family);
+}
+
+.content h1 {
+  font-size: clamp(1.5rem, 2.5vw, var(--ml-page-title-size));
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.content h2 {
+  font-size: var(--ml-section-title-size);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.content h3 {
+  font-size: var(--ml-card-title-size);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.content :is(.eyebrow, .page-eyebrow, .badge, .status-badge, .status-pill, .source-badge, small) {
+  font-size: max(var(--ml-min-text-size), 0.75rem);
+}
+
+.content :is(a, button) {
+  font-family: var(--ml-font-family);
 }
 
 /* Match main content offset to Doctor sidebar */

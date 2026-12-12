@@ -31,6 +31,8 @@ export interface PatientActivity {
   action: string;
   scope: string;
   occurredAt: string;
+  targetType?: string;
+  outcome?: string;
 }
 export interface Page<T> {
   items: T[];

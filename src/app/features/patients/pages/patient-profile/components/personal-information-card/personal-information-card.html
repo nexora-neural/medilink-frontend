@@ -33,31 +33,8 @@
 
     <div class="profile-detail-row">
       <span>Mobile number</span>
-      <strong>{{ profile().phone }}</strong>
+    <strong>{{ profile().phone || 'Not provided' }}</strong>
     </div>
-
-    <footer class="card-footer">
-      <button
-        class="secondary-btn"
-        type="button"
-        disabled
-        title="Account settings is not implemented yet"
-      >
-        Account settings
-        <span class="material-symbols-outlined">
-          arrow_outward
-        </span>
-      </button>
-
-      <button
-        class="primary-btn"
-        type="button"
-        (click)="editRequested.emit()"
-      >
-        <span class="material-symbols-outlined">edit</span>
-        Edit details
-      </button>
-    </footer>
   } @else {
     <form
       class="profile-edit-form"

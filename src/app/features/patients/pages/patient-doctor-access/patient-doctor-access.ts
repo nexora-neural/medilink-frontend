@@ -9,7 +9,6 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   AccessGrant,
@@ -19,6 +18,7 @@ import {
 } from './access-grants-api.service';
 import { DoctorIdentityService } from '../../../doctor-identity/doctor-identity.service';
 import { QrCameraScanner } from '../../../doctor-identity/qr-camera-scanner';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 
 type ReviewStatus = 'empty' | 'loading' | 'ready' | 'error';
 const DOCTOR_REFERENCE_MAX_LENGTH = 256;
@@ -30,7 +30,7 @@ type GrantStatus = 'active' | 'expired' | 'revoked';
 @Component({
   selector: 'app-patient-doctor-access',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, PageHeader],
   templateUrl: './patient-doctor-access.html',
   styleUrl: './patient-doctor-access.scss',
 })

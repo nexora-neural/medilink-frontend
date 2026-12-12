@@ -90,6 +90,9 @@ const prescriptionTypes: Record<string, string> = {
 })
 export class PatientPrescriptions implements OnInit, OnDestroy {
   readonly maxOcrAttempts = 3;
+  jobStatusLabel(status: string): string {
+    return status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
   readonly maxInstructionsLength = MAX_INSTRUCTIONS_LENGTH;
   private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);

@@ -1,15 +1,9 @@
-<main class="access-page">
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">PATIENT WORKSPACE</p>
-      <h1>Doctor access</h1>
-      <p class="page-description">
-        Scan a doctor's QR code or enter the reference manually to review their identity.
-      </p>
-    </div>
-
-    <a routerLink="/workspace" class="back-link"> Back to dashboard </a>
-  </header>
+<section class="access-page">
+  <app-page-header eyebrow="Privacy and access" title="Doctor access" subtitle="Scan a doctor's QR code or enter the reference manually to review their identity.">
+    <button class="secondary-button" type="button" page-header-action (click)="loadGrants()" [disabled]="grantsView() === 'loading'">
+      Refresh
+    </button>
+  </app-page-header>
 
   <section class="access-grid">
     <article class="scanner-card">
@@ -18,6 +12,7 @@
         <p>Use your device camera to scan the doctor's QR code.</p>
       </div>
 
+      @if (cameraStatus() !== 'idle') {
       <div class="camera-area">
         <video
           #cameraVideo
@@ -61,6 +56,7 @@
           <div class="scan-indicator" role="status" aria-live="polite">Scanning for QR code...</div>
         }
       </div>
+      }
 
       @if (cameraMessage()) {
         <p
@@ -86,7 +82,7 @@
             [disabled]="cameraStartInProgress()"
           >
             <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
-            Scan QR code
+            Scan Doctor QR
           </button>
         }
 
@@ -376,16 +372,6 @@
       <p>Grants saved for your account. Active grants end at expiry or when you revoke them.</p>
     </div>
 
-    <div class="camera-actions" role="group" aria-label="Grant list preview state">
-      <button
-        type="button"
-        class="secondary-button"
-        (click)="loadGrants()"
-        [disabled]="grantsView() === 'loading'"
-      >
-        Refresh grants
-      </button>
-    </div>
 
     <div [attr.aria-busy]="grantsView() === 'loading'">
       <p role="status" aria-atomic="true">
@@ -521,4 +507,4 @@
       }
     </div>
   </section>
-</main>
+</section>

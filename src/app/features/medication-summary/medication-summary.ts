@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../core/context/active-role.service';
+import { PageHeader } from '../../shared/components/page-header/page-header';
 import {
   Adherence,
   Failure,
@@ -62,7 +63,7 @@ function dateOffset(days: number): string {
 @Component({
   selector: 'app-medication-summary',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, TitleCasePipe],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, TitleCasePipe, PageHeader],
   templateUrl: './medication-summary.html',
   styleUrl: './medication-summary.scss',
 })

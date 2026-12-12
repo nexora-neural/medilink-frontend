@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../core/context/active-role.service';
+import { PageHeader } from '../../shared/components/page-header/page-header';
 import {
   canShare,
   currentStatus,
@@ -26,7 +27,7 @@ import { PrescriptionSharingApiService } from './prescription-sharing-api.servic
 
 @Component({
   selector: 'app-prescription-sharing',
-  imports: [A11yModule, DatePipe, RouterLink],
+  imports: [A11yModule, DatePipe, RouterLink, PageHeader],
   providers: [{ provide: PRESCRIPTION_SHARING, useClass: PrescriptionSharingApiService }],
   templateUrl: './prescription-sharing.html',
   styleUrl: './prescription-sharing.scss',
@@ -66,6 +67,13 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   } | null>(null);
   readonly claimedShares = computed(() =>
     this.data().shares.filter((s) => this.status(s) === 'claimed'),
+  );
+  readonly shareablePrescriptions = computed(() => this.data().prescriptions.filter(canShare));
+  readonly canCreateShare = computed(
+    () =>
+      !this.busy() &&
+      !this.modal() &&
+      this.shareablePrescriptions().some((item) => item.id === this.prescriptionId()),
   );
   readonly copiedCode = signal(false);
   readonly canShare = canShare;
@@ -139,6 +147,12 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   }
   status(share: PrescriptionShare) {
     return currentStatus(share, this.now());
+  }
+  verificationLabel(value?: string | null): string {
+    const label = value?.trim();
+    return label
+      ? label.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+      : 'Not provided';
   }
   value(event: Event): string {
     return (event.target as HTMLInputElement).value;

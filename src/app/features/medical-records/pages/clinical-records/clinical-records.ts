@@ -7,6 +7,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import {
   AllergyStatus,
   ClinicalEntryDraft,
@@ -36,7 +37,7 @@ interface RecordData {
 @Component({
   selector: 'app-clinical-records',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState, RouterLink, DoctorPatientRecords],
+  imports: [DatePipe, ReactiveFormsModule, UiState, RouterLink, DoctorPatientRecords, PageHeader],
   templateUrl: './clinical-records.html',
   styleUrl: './clinical-records.scss',
 })

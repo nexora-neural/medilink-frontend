@@ -1,19 +1,13 @@
 
 <section class="measurements-page" aria-labelledby="measurements-title">
-  <header class="page-heading">
-    <div>
-      <h1 id="measurements-title">Health measurements</h1>
-
-      <p class="subtitle">Review values, units, dates and recorded source.</p>
-    </div>
-
-    <button class="primary-button" type="button" (click)="add()">
+  <app-page-header eyebrow="Health records" title="Health measurements" subtitle="Review values, units, dates and recorded source." headingId="measurements-title">
+    <button class="primary-button" type="button" page-header-action (click)="add()">
       <span class="material-symbols-outlined" aria-hidden="true"> add </span>
       Add measurement
     </button>
-  </header>
+  </app-page-header>
 
-  <p><a routerLink="/workspace/patient/measurement-trends">View measurement trends ↗</a></p>
+  <p><a class="measurement-trends-link" routerLink="/workspace/patient/measurement-trends">View measurement trends ↗</a></p>
 
   <p class="preview-notice">
     Your measurements are saved securely and can be reviewed here.

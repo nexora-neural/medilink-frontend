@@ -1,20 +1,22 @@
-<div class="page">
-  <header class="heading">
-    <div>
-      <p class="eyebrow">PATIENT WORKSPACE</p>
-      <h1>My medications</h1>
-      <p>Review your schedule and record your responses.</p>
-    </div>
-
-    <button
-      type="button"
-      class="secondary"
-      [disabled]="saving || opening || state === 'loading'"
-      (click)="load()"
-    >
-      Refresh responses
-    </button>
-  </header>
+<section class="page" aria-labelledby="medications-heading" [attr.inert]="isDetailOpen ? '' : null">
+  <app-page-header
+    eyebrow="Patient workspace"
+    title="My medications"
+    subtitle="Review your schedule and record your responses."
+    headingId="medications-heading"
+  >
+    @if (activeTab !== 'active-schedules') {
+      <button
+        type="button"
+        class="secondary"
+        page-header-action
+        [disabled]="saving || opening || state === 'loading'"
+        (click)="load()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">refresh</span>Refresh
+      </button>
+    }
+  </app-page-header>
   @if (error) {
     <p class="error" role="alert">{{ error }}</p>
   }
@@ -23,6 +25,16 @@
   }
   @if (mustRefresh) {
     <p role="status">Refresh responses before continuing.</p>
+  }
+  @if (snoozeMessage) {
+    <p
+      class="feedback"
+      [class.error]="snoozeError"
+      [class.success]="!snoozeError"
+      [attr.role]="snoozeError ? 'alert' : 'status'"
+    >
+      {{ snoozeMessage }}
+    </p>
   }
 
   @if (state === 'loading') {
@@ -33,278 +45,533 @@
       <p>Please try again.</p>
       <button type="button" (click)="retry()">Try again</button>
     </div>
-  } @else if (state === 'empty') {
-    <div class="panel">
-      <h2>No medications scheduled</h2>
-      <p>
-        Your daily medication reminders will appear here once you confirm your schedule.
-      </p>
-    </div>
-  } @else if (view === 'schedule') {
-    <section class="stats" aria-label="Response summary">
-      <div>
-        <span>Scheduled</span>
-        <strong>{{ occurrences.length }}</strong>
-      </div>
-
-      <div>
-        <span>Responses recorded</span>
-        <strong>{{ reportedCount }}</strong>
-      </div>
-
-      <div>
-        <span>Awaiting response</span>
-        <strong>{{ awaitingCount }}</strong>
-      </div>
-    </section>
-
-    <section class="panel">
-      <h2 #scheduleHeading tabindex="-1">Medication schedule</h2>
-      <p class="muted">Choose an occurrence to record or review a response.</p>
-
-      @if (!occurrences.length) {
-        <p>No medications scheduled.</p>
-      }
-
-      <div class="cards">
-        @for (item of occurrences; track item.id) {
-          <article class="card">
-            <div class="card-top">
-              <div>
-                <h3>{{ item.medicineName }}</h3>
-                <p>{{ item.dosage }}</p>
-              </div>
-
-              <span class="badge">
-                {{ item.versions[0]?.response || item.status }}
-              </span>
-            </div>
-
-            <p class="scheduled">Scheduled: {{ item.scheduledFor | date: 'medium' }}</p>
-
-            <div class="actions">
-              <button
-                #scheduleAction
-                [attr.data-occurrence]="item.id"
-                data-action="response"
-                type="button"
-                [disabled]="saving || opening || mustRefresh || !canRespond(item)"
-                (click)="start(item)"
-              >
-                {{ hasResponse(item) ? 'Correct response' : 'Record response' }}
-              </button>
-
-              <button
-                #scheduleAction
-                [attr.data-occurrence]="item.id"
-                data-action="history"
-                type="button"
-                class="secondary"
-                [disabled]="saving || opening || mustRefresh"
-                (click)="history(item)"
-              >
-                Response history
-              </button>
-            </div>
-          </article>
-        }
-      </div>
-    </section>
-  } @else if (view === 'form' && selected) {
-    <button
-      type="button"
-      class="back"
-      [disabled]="saving || opening || mustRefresh"
-      (click)="back()"
-    >
-      &larr; Back to schedule
-    </button>
-
-    <section class="panel form-panel">
-      <h2 #viewHeading tabindex="-1">
-        {{ current ? 'Correct response' : 'Record response' }}
-      </h2>
-
-      <p>
-        {{ selected.medicineName }} &middot; {{ selected.dosage }} &middot;
-        {{ selected.scheduledFor | date: 'medium' }}
-      </p>
-
-      <p class="muted">
-        For Taken, enter when you took the dose, including late reports. Skipped has no reported
-        taken time.
-      </p>
-
-      <form (ngSubmit)="save()" novalidate>
-        <fieldset [disabled]="saving || mustRefresh">
-          <legend>Response <span aria-hidden="true">*</span></legend>
-
-          <div class="choices">
-            <label>
-              <input type="radio" name="choice" [(ngModel)]="choice" value="taken" />
-              Taken
-            </label>
-
-            <label>
-              <input type="radio" name="choice" [(ngModel)]="choice" value="skipped" />
-              Skipped
-            </label>
+  } @else {
+    <nav class="medication-tabs" aria-label="Medication views">
+      <button
+        type="button"
+        [class.active]="activeTab === 'today'"
+        [attr.aria-current]="activeTab === 'today' ? 'page' : null"
+        (click)="selectTab('today')"
+      >
+        Today
+      </button>
+      <button
+        #historyTab
+        type="button"
+        [class.active]="activeTab === 'history'"
+        [attr.aria-current]="activeTab === 'history' ? 'page' : null"
+        (click)="selectTab('history')"
+      >
+        History
+      </button>
+      <button
+        type="button"
+        [class.active]="activeTab === 'active-schedules'"
+        [attr.aria-current]="activeTab === 'active-schedules' ? 'page' : null"
+        (click)="selectTab('active-schedules')"
+      >
+        Active Schedules
+      </button>
+    </nav>
+    @if (activeTab === 'active-schedules') {
+      <app-medicine-schedule [embedded]="true" />
+    } @else if (activeTab === 'today') {
+      <section class="stats" aria-label="Today’s medication summary">
+        <article class="stat-card">
+          <span class="material-symbols-outlined stat-icon" aria-hidden="true">medication</span>
+          <div>
+            <span>Today’s doses</span><strong>{{ todayOccurrences.length }}</strong>
           </div>
+        </article>
+        <article class="stat-card">
+          <span class="material-symbols-outlined stat-icon" aria-hidden="true">task_alt</span>
+          <div>
+            <span>Responses recorded</span><strong>{{ reportedCount }}</strong>
+          </div>
+        </article>
+        <article class="stat-card">
+          <span class="material-symbols-outlined stat-icon" aria-hidden="true"
+            >pending_actions</span
+          >
+          <div>
+            <span>Awaiting response</span><strong>{{ awaitingCount }}</strong>
+          </div>
+        </article>
+      </section>
 
-          @if (submitted && !choice) {
-            <p class="error" role="alert">Choose Taken or Skipped.</p>
-          }
-        </fieldset>
+      <section class="response-progress" aria-labelledby="response-progress-title">
+        <div class="progress-heading">
+          <div>
+            <h2 id="response-progress-title">Daily response completion</h2>
+            <p>
+              {{ todayDateLabel() }} · {{ reportedCount }} of {{ todayEligibleCount }} eligible
+              doses have a recorded response.
+            </p>
+          </div>
+          <strong>{{ todayCompletionPercentage }}%</strong>
+        </div>
+        <progress
+          max="100"
+          [value]="todayCompletionPercentage"
+          aria-label="Daily response completion"
+        ></progress>
+        <p class="progress-note">
+          {{ reportedTakenCount }} reported taken · {{ reportedSkippedCount }} reported skipped.
+          Responses are patient-reported and do not confirm ingestion.
+        </p>
+      </section>
 
-        @if (choice === 'taken') {
-          <label for="reported">
-            Reported taken date and time <span aria-hidden="true">*</span>
+      <section class="panel timeline-panel" aria-labelledby="schedule-heading">
+        <div class="section-heading">
+          <div>
+            <h2 #scheduleHeading id="schedule-heading" tabindex="-1">
+              Today’s medication schedule
+            </h2>
+            <p class="muted">Review each scheduled dose and record or correct your response.</p>
+          </div>
+          <span class="date-chip">{{ todayDateLabel() }}</span>
+        </div>
+
+        <div class="list-tools">
+          <label class="search-control"
+            >Search medications
+            <input
+              type="search"
+              name="todaySearch"
+              [(ngModel)]="todaySearch"
+              placeholder="Search by name or dose"
+              autocomplete="off"
+            />
           </label>
-
-          <input
-            id="reported"
-            type="datetime-local"
-            name="reportedAt"
-            [(ngModel)]="reportedAt"
-            [disabled]="saving || mustRefresh"
-            required
-            aria-describedby="time-help"
-          />
-
-          <small id="time-help"> When you took this dose, in your local time. </small>
-
-          @if (submitted && (!reportedAt || invalidDateMarker())) {
-            <p class="error" role="alert">Enter a valid date and time that is not in the future.</p>
-          }
-        }
-
-        @if (current) {
-          <label for="reason"> Reason for correction <span aria-hidden="true">*</span> </label>
-
-          <textarea
-            id="reason"
-            name="reason"
-            [(ngModel)]="reason"
-            [disabled]="saving || mustRefresh"
-            rows="3"
-            maxlength="1000"
-            required
-          ></textarea>
-
-          @if (submitted && !reason.trim()) {
-            <p class="error" role="alert">Enter a reason for the correction.</p>
-          }
-
-          <p class="muted">The previous response remains in the history.</p>
-        }
-
-        <div class="actions">
-          <button type="submit" [disabled]="saving || mustRefresh">
-            {{ saving ? 'Saving…' : current ? 'Save correction' : 'Save response' }}
-          </button>
-
-          <button
-            type="button"
-            class="secondary"
-            [disabled]="saving || opening || mustRefresh"
-            (click)="back()"
+          <label
+            >Status
+            <select name="todayFilter" [(ngModel)]="todayFilter">
+              <option value="all">All doses</option>
+              <option value="awaiting">Awaiting response</option>
+              <option value="taken">Taken</option>
+              <option value="skipped">Skipped</option>
+              <option value="upcoming">Upcoming</option>
+            </select>
+          </label>
+          <span class="result-count"
+            >{{ filteredTodayOccurrences.length }} of {{ todayOccurrences.length }} doses</span
           >
-            Cancel
-          </button>
         </div>
-      </form>
-    </section>
-  } @else if (view === 'history' && selected) {
-    <button
-      type="button"
-      class="back"
-      [disabled]="saving || opening || mustRefresh"
-      (click)="back()"
-    >
-      &larr; Back to schedule
-    </button>
 
-    <section class="panel">
-      <h2 #viewHeading tabindex="-1">Response history</h2>
-
-      <p>
-        {{ selected.medicineName }} &middot; {{ selected.dosage }} &middot;
-        {{ selected.scheduledFor | date: 'medium' }}
-      </p>
-
-      @if (notice) {
-        <p class="success" role="status">{{ notice }}</p>
-      }
-
-      @if (!selected.versions.length) {
-        <div class="empty">
-          <h3>No responses yet</h3>
-          <p>Record a response to see its history here.</p>
-
-          <button
-            type="button"
-            [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
-            (click)="start(selected)"
-          >
-            Record response
-          </button>
-        </div>
-      } @else {
-        <div class="history">
-          @for (version of selected.versions; track version.id) {
-            <article class="history-item">
-              <div class="card-top">
-                <h3>{{ version.response }}</h3>
-                <span class="badge">
-                  {{ $index === 0 ? 'Current' : 'Previous' }}
+        @if (!todayOccurrences.length) {
+          <div class="empty-state">
+            <span class="material-symbols-outlined" aria-hidden="true">event_available</span>
+            <h3>No doses scheduled today</h3>
+            <p>Your scheduled medication doses will appear here.</p>
+          </div>
+        } @else if (!filteredTodayOccurrences.length) {
+          <div class="empty-state compact-empty">
+            <h3>No doses match these filters</h3>
+            <p>Change the search text or choose a different status.</p>
+          </div>
+        } @else {
+          <ol class="dose-timeline" aria-label="Doses in chronological order">
+            @for (item of filteredTodayOccurrences; track item.id) {
+              <li class="timeline-row" [class.next-dose]="isNextDose(item)">
+                <time class="timeline-time" [attr.datetime]="item.scheduledFor">{{
+                  formatDoseTime(item)
+                }}</time>
+                <span
+                  class="timeline-marker"
+                  [class.taken]="item.status === 'taken'"
+                  [class.skipped]="item.status === 'skipped'"
+                  [class.upcoming]="statusLabel(item) === 'Upcoming'"
+                  [class.awaiting]="
+                    !hasResponse(item) &&
+                    item.status !== 'cancelled' &&
+                    statusLabel(item) !== 'Upcoming'
+                  "
+                  aria-hidden="true"
+                >
+                  <span class="material-symbols-outlined">{{ responseIcon(item) }}</span>
                 </span>
-              </div>
-
-              <dl>
-                <div>
-                  <dt>Reported time</dt>
-                  <dd>
-                    {{
-                      version.reported_taken_at
-                        ? (version.reported_taken_at | date: 'medium')
-                        : 'Not applicable (Skipped)'
-                    }}
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Entry time</dt>
-                  <dd>{{ version.recorded_at | date: 'medium' }}</dd>
-                </div>
-
-                @if (version.correction_reason) {
-                  <div>
-                    <dt>Correction reason</dt>
-                    <dd>{{ version.correction_reason }}</dd>
+                <article class="dose-card">
+                  <div class="dose-card-heading">
+                    <div class="dose-copy">
+                      <h3>{{ item.medicineName }}</h3>
+                      <p>{{ item.dosage }}</p>
+                    </div>
+                    <span
+                      class="status-badge"
+                      [class.taken]="item.status === 'taken'"
+                      [class.skipped]="item.status === 'skipped'"
+                      [class.upcoming]="statusLabel(item) === 'Upcoming'"
+                      [class.cancelled]="item.status === 'cancelled'"
+                      [class.awaiting]="
+                        !hasResponse(item) &&
+                        item.status !== 'cancelled' &&
+                        statusLabel(item) !== 'Upcoming'
+                      "
+                    >
+                      <span class="material-symbols-outlined" aria-hidden="true">{{
+                        responseIcon(item)
+                      }}</span
+                      >{{ statusLabel(item) }}
+                    </span>
                   </div>
-                }
-              </dl>
-            </article>
-          }
-        </div>
-
-        <button
-          type="button"
-          [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
-          (click)="start(selected)"
-        >
-          Correct current response
-        </button>
-      }
-    </section>
+                  <p class="dose-time-detail">Scheduled {{ formatDoseDateTime(item) }}</p>
+                  @if (isNextDose(item)) {
+                    <p class="next-dose-note">
+                      <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span
+                      >Next scheduled dose
+                    </p>
+                  }
+                  @if (!hasResponse(item) && statusLabel(item) === 'Overdue') {
+                    <p class="response-helper">No response recorded.</p>
+                  }
+                  <div class="actions">
+                    <button
+                      #scheduleAction
+                      [attr.data-occurrence]="item.id"
+                      data-action="response"
+                      type="button"
+                      [disabled]="saving || opening || mustRefresh || !canRespond(item)"
+                      (click)="start(item)"
+                    >
+                      {{ hasResponse(item) ? 'Correct response' : 'Record response' }}
+                    </button>
+                    <button
+                      #scheduleAction
+                      [attr.data-occurrence]="item.id"
+                      data-action="history"
+                      type="button"
+                      class="secondary"
+                      [disabled]="saving || opening || mustRefresh"
+                      (click)="history(item)"
+                    >
+                      Response history
+                    </button>
+                    @if (snoozeEligible(item)) {
+                      <button
+                        type="button"
+                        class="secondary"
+                        [disabled]="snoozeBusyId !== null"
+                        (click)="toggleSnooze(item)"
+                      >
+                        {{ snoozeBusyId === item.id ? 'Saving…' : 'Snooze reminder' }}
+                      </button>
+                    }
+                  </div>
+                  @if (!canRespond(item) && !hasResponse(item) && item.status !== 'cancelled') {
+                    <p class="action-hint">Response becomes available at the scheduled time.</p>
+                  }
+                  @if (selectedSnoozeId === item.id) {
+                    <div class="snooze-options" aria-label="Snooze reminder duration">
+                      <span>Remind me again in</span>
+                      <button
+                        type="button"
+                        [disabled]="snoozeBusyId !== null"
+                        (click)="snooze(item, 15)"
+                      >
+                        15 minutes
+                      </button>
+                      <button
+                        type="button"
+                        [disabled]="snoozeBusyId !== null"
+                        (click)="snooze(item, 30)"
+                      >
+                        30 minutes
+                      </button>
+                    </div>
+                  }
+                </article>
+              </li>
+            }
+          </ol>
+        }
+      </section>
+    } @else {
+      <app-medication-history
+        [rows]="historyOccurrences"
+        [reportedCount]="historyReportedCount"
+        [range]="historyRange"
+        [actionsDisabled]="opening || mustRefresh"
+        (rangeChange)="setHistoryRange($event)"
+        (openResponse)="history($event)"
+      />
+    }
   }
 
   <p class="footnote">
     Taken and skipped are patient-reported responses; they do not confirm ingestion.
   </p>
+</section>
+@if (isDetailOpen && selected) {
+  <div
+    class="detail-backdrop"
+    (click)="$event.target === $event.currentTarget && back()"
+    aria-hidden="false"
+  >
+    <section
+      class="response-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="response-drawer-title"
+      aria-describedby="response-drawer-description"
+      cdkTrapFocus
+      [attr.aria-busy]="opening || saving"
+      (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); back()"
+    >
+      <header class="drawer-header">
+        <div>
+          <p class="drawer-eyebrow">Scheduled dose</p>
+          <h2 #viewHeading id="response-drawer-title" tabindex="-1">
+            {{
+              view === 'form'
+                ? current
+                  ? 'Correct response'
+                  : 'Record response'
+                : 'Response history'
+            }}
+          </h2>
+          <p id="response-drawer-description">
+            Review the response activity for this medication dose.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="secondary drawer-close"
+          aria-label="Close response details"
+          [disabled]="saving || opening || mustRefresh"
+          (click)="back()"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </header>
 
-  <!-- Dose reminders and snooze functionality -->
-  @if (!denied && (state === 'ready' || state === 'empty')) {
-    <app-dose-occurrences [embedded]="true"></app-dose-occurrences>
-  }
-</div>
+      <div class="drawer-body">
+        <section class="selected-dose" aria-label="Medication and scheduled dose">
+          <div class="selected-medication">
+            <span class="material-symbols-outlined" aria-hidden="true">medication</span>
+            <div>
+              <span class="summary-label">Medication</span>
+              <h3>{{ selected.medicineName }}</h3>
+              <p>{{ selected.dosage }}</p>
+            </div>
+          </div>
+          <dl class="dose-summary-details">
+            <div>
+              <dt>Scheduled date and time</dt>
+              <dd>{{ formatDoseDateTime(selected) }}</dd>
+            </div>
+            <div>
+              <dt>Current recorded response</dt>
+              <dd>
+                @if (current; as response) {
+                  <span
+                    class="status-badge"
+                    [class.taken]="response.response === 'taken'"
+                    [class.skipped]="response.response === 'skipped'"
+                  >
+                    {{ response.response === 'taken' ? 'Taken' : 'Skipped' }} · patient-reported
+                  </span>
+                } @else {
+                  <span class="status-badge awaiting">No response recorded</span>
+                }
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        @if (error) {
+          <p class="error drawer-error" role="alert">{{ error }}</p>
+        }
+        @if (mustRefresh) {
+          <p class="feedback" role="alert">
+            Refresh responses before continuing. The last save could not be confirmed.
+          </p>
+        }
+        @if (notice) {
+          <p class="success" role="status">{{ notice }}</p>
+        }
+
+        @if (view === 'form') {
+          <section class="correction-panel" aria-labelledby="correction-form-heading">
+            <h3 id="correction-form-heading">
+              {{ current ? 'Update your recorded response' : 'Record your response' }}
+            </h3>
+            <p class="muted">
+              Choose what you reported for this scheduled dose. Taken and skipped are
+              patient-reported responses; they do not confirm ingestion.
+            </p>
+
+            <form (ngSubmit)="save()" novalidate>
+              <fieldset [disabled]="saving || mustRefresh">
+                <legend>Response <span aria-hidden="true">*</span></legend>
+                <div class="choices">
+                  <label>
+                    <input type="radio" name="choice" [(ngModel)]="choice" value="taken" />
+                    Taken
+                  </label>
+                  <label>
+                    <input type="radio" name="choice" [(ngModel)]="choice" value="skipped" />
+                    Skipped
+                  </label>
+                </div>
+                @if (submitted && !choice) {
+                  <p class="error" role="alert">Choose Taken or Skipped.</p>
+                }
+              </fieldset>
+
+              @if (choice === 'taken') {
+                <label for="reported">
+                  Reported taken date and time <span aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="reported"
+                  type="datetime-local"
+                  name="reportedAt"
+                  [(ngModel)]="reportedAt"
+                  [disabled]="saving || mustRefresh"
+                  required
+                  aria-describedby="time-help"
+                />
+                <small id="time-help">When you took this dose, in your local time.</small>
+                @if (submitted && (!reportedAt || invalidDateMarker())) {
+                  <p class="error" role="alert">
+                    Enter a valid date and time that is not in the future.
+                  </p>
+                }
+              }
+
+              @if (current) {
+                <label for="reason">
+                  Reason for correction <span aria-hidden="true">*</span>
+                </label>
+                <textarea
+                  id="reason"
+                  name="reason"
+                  [(ngModel)]="reason"
+                  [disabled]="saving || mustRefresh"
+                  rows="4"
+                  maxlength="1000"
+                  required
+                  aria-describedby="correction-history-help"
+                ></textarea>
+                @if (submitted && !reason.trim()) {
+                  <p class="error" role="alert">Enter a reason for the correction.</p>
+                }
+                @if (submitted && reason.trim().length > 1000) {
+                  <p class="error" role="alert">The reason must be 1,000 characters or fewer.</p>
+                }
+                <p id="correction-history-help" class="muted">
+                  The existing response remains in the timeline as a superseded record.
+                </p>
+              }
+
+              <div class="drawer-actions">
+                <button type="submit" [disabled]="saving || mustRefresh">
+                  {{ saving ? 'Saving…' : current ? 'Save correction' : 'Save response' }}
+                </button>
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="saving || opening || mustRefresh"
+                  (click)="showHistory()"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </section>
+        } @else {
+          <section class="activity-section" aria-labelledby="response-activity-heading">
+            <div class="section-heading activity-heading">
+              <div>
+                <h3 id="response-activity-heading">Response activity</h3>
+                <p class="muted">Newest activity first. Earlier records are retained.</p>
+              </div>
+              @if (selected.versions.length) {
+                <button
+                  type="button"
+                  [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
+                  (click)="start(selected)"
+                >
+                  Correct current response
+                </button>
+              }
+            </div>
+
+            @if (!selected.versions.length) {
+              <div class="empty-state">
+                <span class="material-symbols-outlined" aria-hidden="true">history</span>
+                <h3>No responses recorded</h3>
+                <p>This scheduled dose does not have a response history yet.</p>
+                <button
+                  type="button"
+                  [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
+                  (click)="start(selected)"
+                >
+                  Record response
+                </button>
+              </div>
+            } @else {
+              <ol class="response-timeline" aria-label="Response activity, newest first">
+                @for (version of selected.versions; track version.id) {
+                  <li class="response-event" [class.current-event]="isCurrentVersion(version)">
+                    <span
+                      class="event-marker"
+                      [class.taken]="version.response === 'taken'"
+                      [class.skipped]="version.response === 'skipped'"
+                      aria-hidden="true"
+                    ></span>
+                    <article class="history-item">
+                      <div class="card-top">
+                        <div>
+                          <span class="event-kind">{{ responseVersionLabel(version) }}</span>
+                          <h4>{{ version.response === 'taken' ? 'Taken' : 'Skipped' }}</h4>
+                        </div>
+                        <span class="badge" [class.current-badge]="isCurrentVersion(version)">
+                          {{ isCurrentVersion(version) ? 'Current' : 'Superseded' }}
+                        </span>
+                      </div>
+                      <dl>
+                        <div>
+                          <dt>Patient-reported time</dt>
+                          <dd>
+                            @if (version.reported_taken_at) {
+                              <time [attr.datetime]="version.reported_taken_at">
+                                {{ formatSelectedTimestamp(version.reported_taken_at) }}
+                              </time>
+                            } @else {
+                              No reported taken time for this skipped response.
+                            }
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {{ version.correction_of_id ? 'Correction time' : 'Entry time' }}
+                          </dt>
+                          <dd>
+                            <time [attr.datetime]="version.recorded_at">
+                              {{ formatSelectedTimestamp(version.recorded_at) }}
+                            </time>
+                          </dd>
+                        </div>
+                        @if (version.correction_reason) {
+                          <div class="correction-reason">
+                            <dt>Correction reason</dt>
+                            <dd>{{ version.correction_reason }}</dd>
+                          </div>
+                        }
+                      </dl>
+                    </article>
+                  </li>
+                }
+              </ol>
+            }
+          </section>
+        }
+      </div>
+
+      <p class="drawer-disclaimer">
+        Taken and skipped are patient-reported responses; they do not confirm ingestion.
+      </p>
+    </section>
+  </div>
+}

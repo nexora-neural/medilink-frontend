@@ -57,6 +57,8 @@ export class WorkspaceHeader {
       }
       if (accountId !== this.loadedAccountId) {
         this.loadedAccountId = accountId;
+        this.userDisplayName.set(this.readCachedDisplayName(accountId));
+        this.userEmail.set('');
         void this.loadDisplayName(accountId);
       }
     });
@@ -142,6 +144,7 @@ export class WorkspaceHeader {
 
   async signOut(): Promise<void> {
     this.closeProfileMenu();
+    this.clearCachedDisplayName(this.rolesService.activeAccountId());
     try {
       await this.auth?.logout?.();
     } catch {
@@ -150,16 +153,55 @@ export class WorkspaceHeader {
     await this.router.navigateByUrl('/login');
   }
 
+  private profileNameKey(accountId: string): string {
+    return 'medilink.profile.display-name.' + accountId;
+  }
+
+  private readCachedDisplayName(accountId: string): string {
+    try {
+      return typeof sessionStorage === 'undefined'
+        ? ''
+        : sessionStorage.getItem(this.profileNameKey(accountId))?.trim() ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  private cacheDisplayName(accountId: string, displayName: string): void {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(this.profileNameKey(accountId), displayName);
+      }
+    } catch {
+      // Keep the in-memory display name if browser storage is unavailable.
+    }
+  }
+
+  private clearCachedDisplayName(accountId: string | null): void {
+    if (!accountId) return;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(this.profileNameKey(accountId));
+      }
+    } catch {
+      // Ignore unavailable browser storage.
+    }
+  }
+
   private async loadDisplayName(accountId: string): Promise<void> {
     if (!this.auth?.getOwnProfile) return;
     try {
       const response = await this.auth.getOwnProfile();
       if (this.rolesService.activeAccountId() === accountId && response?.user) {
-        if (response.user.display_name) this.userDisplayName.set(response.user.display_name);
+        const displayName = response.user.display_name?.trim();
+        if (displayName) {
+          this.userDisplayName.set(displayName);
+          this.cacheDisplayName(accountId, displayName);
+        }
         if (response.user.email) this.userEmail.set(response.user.email);
       }
     } catch {
-      // Fall back to activeRole when profile cannot be fetched.
+      // Keep the session-cached display name when the profile endpoint is unavailable.
     }
   }
 
@@ -244,6 +286,8 @@ export class WorkspaceHeader {
         return 'Upload reports';
       case '/workspace/patient/lab-upload-requests':
         return 'Lab upload requests';
+      case '/workspace/patient/measurement-trends':
+        return 'Measurement trends';
       case '/workspace/patient/measurements':
         return 'Measurements';
       case '/workspace/patient/vaccinations':

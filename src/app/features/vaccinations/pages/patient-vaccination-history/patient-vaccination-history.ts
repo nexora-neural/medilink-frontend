@@ -2,6 +2,7 @@
 
 import { AuthService } from '../../../../core/auth.service';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 
 import { VaccinationRecord } from '../../models/vaccination.model';
 import { VaccinationStore } from '../../services/vaccination-store';
@@ -11,7 +12,7 @@ type PageState = 'ready' | 'loading' | 'empty' | 'error';
 @Component({
   selector: 'app-patient-vaccination-history',
   standalone: true,
-  imports: [UiState],
+  imports: [UiState, PageHeader],
   templateUrl: './patient-vaccination-history.html',
   styleUrl: './patient-vaccination-history.scss',
 })

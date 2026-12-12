@@ -128,15 +128,18 @@
 }
 .faq-contact a {
   width: 100%;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  position: relative;
+  gap: 10px;
+  position: static;
+  text-align: center;
   margin: 0;
   background: #fff;
   color: #183e58;
 }
 .faq-contact a span {
-  position: absolute;
-  right: 14px;
+  flex: 0 0 auto;
 }
 .faq-list {
   display: grid;

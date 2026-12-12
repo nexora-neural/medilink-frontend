@@ -1,0 +1,187 @@
+<section class="stats" aria-label="Medication history summary">
+  <article class="stat-card">
+    <span class="material-symbols-outlined" aria-hidden="true">history</span>
+    <div>
+      <span>Historical doses</span><strong>{{ rows.length }}</strong>
+    </div>
+  </article>
+  <article class="stat-card">
+    <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+    <div>
+      <span>Responses recorded</span><strong>{{ reportedCount }}</strong>
+    </div>
+  </article>
+  <label class="stat-card range-card">
+    <span>History range</span>
+    <select [ngModel]="range" (ngModelChange)="rangeChange.emit($event)">
+      <option value="30days">Last 30 days</option>
+      <option value="all">All available history</option>
+    </select>
+  </label>
+</section>
+
+<section class="panel" aria-labelledby="history-heading">
+  <header class="section-heading">
+    <div>
+      <h2 id="history-heading">Medication history</h2>
+      <p>Past doses are shown by scheduled date. Responses are patient-reported.</p>
+    </div>
+  </header>
+
+  <div class="history-tools">
+    <label class="search-control">
+      Search medications
+      <input
+        type="search"
+        [(ngModel)]="search"
+        (ngModelChange)="filtersChanged()"
+        placeholder="Search by name or dose"
+        autocomplete="off"
+      />
+    </label>
+    <label>
+      Status
+      <select [(ngModel)]="status" (ngModelChange)="filtersChanged()">
+        <option value="all">All statuses</option>
+        <option value="taken">Taken</option>
+        <option value="skipped">Skipped</option>
+        <option value="awaiting">No response</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </label>
+    <label>
+      Sort by
+      <select [(ngModel)]="sort" (ngModelChange)="filtersChanged()">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+      </select>
+    </label>
+    @if (hasActiveFilters) {
+      <button type="button" class="text-button" (click)="resetFilters()">
+        Reset search and filters
+      </button>
+    }
+  </div>
+
+  @if (!rows.length) {
+    <div class="empty-state">
+      <span class="material-symbols-outlined" aria-hidden="true">history</span>
+      <h3>No medication history found</h3>
+      <p>
+        There are no medication records for this date range. Try selecting all available history.
+      </p>
+    </div>
+  } @else if (!filteredRows.length) {
+    <div class="empty-state compact-empty">
+      <h3>No records match these filters</h3>
+      <p>Change your search or status filter to see more records.</p>
+      <button type="button" class="secondary" (click)="resetFilters()">Reset filters</button>
+    </div>
+  } @else {
+    <p class="result-count">
+      Showing {{ showingStart }}–{{ showingEnd }} of {{ filteredRows.length }} matching doses
+    </p>
+    <div class="table-wrap">
+      <table>
+        <caption class="visually-hidden">
+          Medication history, sorted
+          {{
+            sort === 'newest' ? 'newest first' : 'oldest first'
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Medication</th>
+            <th scope="col">Scheduled</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of pageRows; track item.id) {
+            <tr>
+              <th scope="row">
+                <span>{{ item.medicineName }}</span>
+                <small>{{ item.dosage }}</small>
+              </th>
+              <td>{{ formatDoseDateTime(item) }}</td>
+              <td>
+                <span
+                  class="status-badge"
+                  [class.taken]="item.status === 'taken'"
+                  [class.skipped]="item.status === 'skipped'"
+                  [class.cancelled]="item.status === 'cancelled'"
+                  [class.awaiting]="!hasResponse(item) && item.status !== 'cancelled'"
+                  >{{ statusLabel(item) }}</span
+                >
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="actionsDisabled"
+                  (click)="openResponse.emit(item)"
+                >
+                  View response history
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="mobile-list" aria-label="Medication history">
+      @for (item of pageRows; track item.id) {
+        <article class="mobile-card">
+          <div class="card-top">
+            <div>
+              <h3>{{ item.medicineName }}</h3>
+              <p>{{ item.dosage }}</p>
+            </div>
+            <span
+              class="status-badge"
+              [class.taken]="item.status === 'taken'"
+              [class.skipped]="item.status === 'skipped'"
+              [class.cancelled]="item.status === 'cancelled'"
+              [class.awaiting]="!hasResponse(item) && item.status !== 'cancelled'"
+              >{{ statusLabel(item) }}</span
+            >
+          </div>
+          <p class="scheduled">{{ formatDoseDateTime(item) }}</p>
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="actionsDisabled"
+            (click)="openResponse.emit(item)"
+          >
+            View response history
+          </button>
+        </article>
+      }
+    </div>
+    <nav class="pagination" aria-label="Medication history pages">
+      <label>
+        Rows per page
+        <select [ngModel]="pageSize" (ngModelChange)="setPageSize($event)">
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="20">20</option>
+          <option [ngValue]="50">50</option>
+        </select>
+      </label>
+      <span>Page {{ page }} of {{ totalPages }}</span>
+      <div class="pagination-actions">
+        <button type="button" class="secondary" [disabled]="page <= 1" (click)="setPage(page - 1)">
+          Previous
+        </button>
+        <button
+          type="button"
+          class="secondary"
+          [disabled]="page >= totalPages"
+          (click)="setPage(page + 1)"
+        >
+          Next
+        </button>
+      </div>
+    </nav>
+  }
+</section>

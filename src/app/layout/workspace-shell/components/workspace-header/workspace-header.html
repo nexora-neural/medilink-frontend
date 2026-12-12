@@ -20,7 +20,7 @@
   <div class="breadcrumb">
     <a class="breadcrumb-home" [routerLink]="workspaceHomePath">{{ activeRole }} Workspace</a>
     <span aria-hidden="true">/</span>
-    <strong>{{ workspacePageTitle }}</strong>
+    <strong [class.no-capitalize]="workspacePageTitle === 'Measurement trends'">{{ workspacePageTitle }}</strong>
   </div>
 
   <div class="topbar-actions">

@@ -1,11 +1,5 @@
 <section class="settings-page" aria-labelledby="settings-title">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">YOUR ACCOUNT</p>
-      <h1 id="settings-title">Settings</h1>
-      <p>Manage your account, preferences and privacy in one place.</p>
-    </div>
-  </header>
+  <app-page-header eyebrow="Your account" title="Settings" subtitle="Manage your account, preferences and privacy in one place." headingId="settings-title" />
 
   <aside class="preview-note" role="note">
     These preferences are saved to your patient profile and apply to supported in-app reminders.
@@ -231,6 +225,16 @@
           </div>
           <a routerLink="/workspace/patient/access">
             Manage access
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
+          </a>
+        </div>
+        <div class="settings-link-row">
+          <div>
+            <strong>Export health data</strong>
+            <small>Download supported Patient and MedicationRequest resources in FHIR R4 format.</small>
+          </div>
+          <a routerLink="/workspace/fhir-exports">
+            Open FHIR export
             <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
           </a>
         </div>

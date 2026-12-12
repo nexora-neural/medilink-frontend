@@ -30,7 +30,7 @@
   .activity small {
     display: block;
     color: #8da0af;
-    font-size: 11px;
+    font-size: 0.75rem;
     margin-top: 5px;
     line-height: 1.5;
   }
@@ -39,7 +39,7 @@
     border-radius: 30px;
     background: #eef5fa;
     color: #56778d;
-    font-size: 10px;
+    font-size: 0.75rem;
     font-weight: 750;
     padding: 7px 10px;
     white-space: nowrap;
@@ -51,6 +51,34 @@
   .badge.amber {
     background: #fff4dc;
     color: #a76e13;
+  }
+
+  .report-group {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 24px;
+  }
+
+  .report-group h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  .history-help {
+    margin: 0;
+    color: #667c8d;
+    font-size: 14px;
+  }
+
+  .patient-row.superseded {
+    background: #f6f8fa;
+    border-color: #dce4e9;
+    color: #536778;
+  }
+
+  .badge.muted {
+    color: #536778;
+    background: #e9eef2;
   }
   .icon {
     display: grid;
@@ -93,7 +121,7 @@
   .record a {
     display: inline-block;
     color: #1683b2;
-    font-size: 11px;
+    font-size: 0.75rem;
     margin-top: 8px;
   }
   .form-panel label {

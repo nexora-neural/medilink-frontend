@@ -1,8 +1,10 @@
 <section class="requests-page" aria-labelledby="live-requests-title">
-  <header class="page-heading">
-    <h1 id="live-requests-title">Lab upload requests</h1>
-    <p>Manage requests for a laboratory to upload your reports.</p>
-  </header>
+  <app-page-header
+    eyebrow="Patient workspace"
+    title="Lab upload requests"
+    subtitle="Manage requests for a laboratory to upload your reports."
+    headingId="live-requests-title"
+  />
 
   @if (data.permitted() && createdToken(); as token) {
     <section class="panel" aria-labelledby="created-token-title">
@@ -55,34 +57,27 @@
     />
   } @else {
     <section class="panel" aria-labelledby="live-laboratories-title">
-      <h2 id="live-laboratories-title">Available laboratories</h2>
-
-      @if (data.laboratories().length === 0) {
-        <p>No active laboratories are available on this page.</p>
-      } @else {
-        <ul>
-          @for (lab of data.laboratories(); track lab.id) {
-            <li>{{ lab.name }}</li>
-          }
-        </ul>
-      }
+      <h2 id="live-laboratories-title">Create a lab upload request</h2>
 
       <form (submit)="$event.preventDefault(); createRequest()">
         <div class="field">
           <label for="live-laboratory">Laboratory *</label>
+          <input id="laboratory-search" type="search" [value]="labSearch()" (input)="labSearch.set($any($event.target).value)" placeholder="Search available laboratories" aria-label="Search laboratories" />
 
           <select
             id="live-laboratory"
             [formControl]="labControl"
             required
             [attr.aria-invalid]="labControl.touched && labControl.invalid"
+            [disabled]="data.laboratories().length === 0"
           >
             <option value="">Select a laboratory</option>
 
-            @for (lab of data.laboratories(); track lab.id) {
+            @for (lab of visibleLaboratories(); track lab.id) {
               <option [value]="lab.id">{{ lab.name }}</option>
             }
           </select>
+          @if (data.laboratories().length === 0) { <small>No active laboratories are available.</small> }
         </div>
 
         @if (createError()) {
@@ -100,27 +95,6 @@
         </div>
       </form>
 
-      <div class="button-row">
-        <button
-          class="secondary-button"
-          type="button"
-          [disabled]="data.laboratoryPage() <= 1"
-          (click)="changeLaboratoryPage(-1)"
-        >
-          Previous laboratories
-        </button>
-
-        <span>Page {{ data.laboratoryPage() }}</span>
-
-        <button
-          class="secondary-button"
-          type="button"
-          [disabled]="data.laboratoryPage() * 20 >= data.laboratoryTotal()"
-          (click)="changeLaboratoryPage(1)"
-        >
-          Next laboratories
-        </button>
-      </div>
     </section>
 
     @if (revokeError()) {
@@ -133,7 +107,7 @@
 
         <p>This will stop this request from being used for a report upload.</p>
 
-        <p class="request-reference">{{ request.id }}</p>
+        <p class="request-reference">{{ requestReference(request.id) }}</p>
 
         <form (submit)="$event.preventDefault(); confirmRevoke()">
           <div class="field">
@@ -199,7 +173,7 @@
                 <dl class="request-metadata">
                   <div class="full-width">
                     <dt>Request ID</dt>
-                    <dd class="request-reference">{{ request.id }}</dd>
+                    <dd class="request-reference">{{ requestReference(request.id) }}</dd>
                   </div>
 
                   <div>

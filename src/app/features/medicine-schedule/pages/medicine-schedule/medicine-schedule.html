@@ -1,13 +1,12 @@
-<section class="schedule-page" aria-labelledby="schedule-title">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">PATIENT WORKSPACE</p>
-      <h1 id="schedule-title">Medicine schedule</h1>
-      <p class="subtitle">
-        Review clinician-entered reminder suggestions and confirm the daily times you want to use.
-      </p>
-    </div>
-  </header>
+<section class="schedule-page" [class.embedded]="embedded" aria-labelledby="schedule-title">
+  @if (!embedded) {
+    <app-page-header
+      eyebrow="Patient workspace"
+      title="Medicine schedule"
+      subtitle="Review clinician-entered reminder suggestions and confirm the daily times you want to use."
+      headingId="schedule-title"
+    />
+  }
 
   <div class="information-notice" role="note">
     <span class="material-symbols-outlined" aria-hidden="true">info</span>
@@ -34,12 +33,12 @@
       <article class="summary-card">
         <span>Saved schedules</span>
         <strong>{{ activeScheduleCount() }}</strong>
-        <small>Current reminder schedules</small>
+        <small>Active or paused schedules</small>
       </article>
       <article class="summary-card">
         <span>Awaiting confirmation</span>
         <strong>{{ awaitingConfirmationCount() }}</strong>
-        <small>Daily fixed-time items</small>
+        <small>Eligible fixed-time prescriptions</small>
       </article>
     </section>
   }
@@ -85,307 +84,408 @@
           <h2 id="medicines-heading">Prescription items</h2>
           <p>Clinical directions are displayed as issued and cannot be changed here.</p>
         </div>
-        <button type="button" class="secondary-button" (click)="retry()">Reload from server</button>
+        <button type="button" class="secondary-button" (click)="retry()">
+          Reload prescriptions and schedules
+        </button>
       </div>
 
-      <div class="medicine-list">
-        @for (entry of prescriptionItems(); track entry.item.id) {
-          @let item = entry.item;
-          @let schedule = currentSchedule(item.id);
-          @let key = selectionKey(item.id, schedule);
-          <article class="medicine-card">
-            <div class="medicine-header">
-              <div class="medicine-title">
-                <span class="medicine-icon material-symbols-outlined" aria-hidden="true">
-                  medication
-                </span>
-                <div>
-                  <h3>{{ item.medicine_name_snapshot }}</h3>
-                  <p>{{ item.dose_text }}{{ item.route ? ' · ' + item.route : '' }}</p>
-                </div>
+      <div class="schedule-groups">
+        @for (group of prescriptionGroups(); track group.key) {
+          <section class="schedule-group" [attr.aria-labelledby]="group.key + '-group-heading'">
+            <div class="group-heading">
+              <div>
+                <h3 [id]="group.key + '-group-heading'">{{ group.title }}</h3>
+                <p>{{ group.description }}</p>
               </div>
-              <span
-                class="status-pill"
-                [class.active]="entry.prescription.status === 'active'"
-                [class.paused]="entry.prescription.status !== 'active'"
-              >
-                {{ entry.prescription.status }} prescription
+              <span class="group-count">
+                {{ group.items.length }} {{ group.items.length === 1 ? 'item' : 'items' }}
               </span>
             </div>
 
-            <dl class="medicine-details">
-              <div>
-                <dt>Prescribed frequency</dt>
-                <dd>{{ item.frequency }}{{ item.is_prn ? ' · As needed' : '' }}</dd>
-              </div>
-              <div>
-                <dt>Course dates</dt>
-                <dd>
-                  {{ entry.prescription.starts_on ?? 'Start date not specified' }}
-                  @if (entry.prescription.ends_on) {
-                    to {{ entry.prescription.ends_on }}
-                  }
-                </dd>
-              </div>
-              <div class="instructions-detail">
-                <dt>Clinical instructions</dt>
-                <dd>{{ item.instructions || 'No additional instructions.' }}</dd>
-              </div>
-            </dl>
-
-            @if (schedule) {
-              <section class="saved-schedule" aria-label="Saved reminder schedule">
-                <div>
-                  <h4>Saved reminder times</h4>
-                  <p>{{ formatTimes(schedule) }} · {{ schedule.schedule.timezone }}</p>
-                  <small>Confirmed {{ schedule.schedule.confirmed_at | date: 'medium' }}</small>
-                </div>
-                <span class="status-pill" [class.active]="schedule.schedule.status === 'active'">
-                  {{ schedule.schedule.status }}
-                </span>
-              </section>
-
-              @if (!isEditing(schedule)) {
-                <div class="medicine-actions">
-                  <button
-                    type="button"
-                    class="secondary-button"
-                    [disabled]="savingKeys().includes(key)"
-                    (click)="beginStatusChange(schedule, 'cancelled')"
-                  >
-                    Stop reminders
-                  </button>
-                  @if (schedule.schedule.status === 'active') {
-                    <button
-                      type="button"
-                      class="secondary-button"
-                      (click)="beginStatusChange(schedule, 'paused')"
+            <div class="medicine-list">
+              @for (entry of group.items; track entry.item.id) {
+                @let item = entry.item;
+                @let schedule = currentSchedule(item.id);
+                @let key = selectionKey(item.id, schedule);
+                <article class="medicine-card">
+                  <div class="medicine-header">
+                    <div class="medicine-title">
+                      <span class="medicine-icon material-symbols-outlined" aria-hidden="true">
+                        medication
+                      </span>
+                      <div>
+                        <h3>{{ item.medicine_name_snapshot }}</h3>
+                        <p>{{ item.dose_text }}{{ item.route ? ' · ' + item.route : '' }}</p>
+                      </div>
+                    </div>
+                    <span
+                      [class]="'status-pill ' + statusClass(entry.prescription.status)"
+                      [attr.aria-label]="'Prescription status: ' + entry.prescription.status"
                     >
-                      Pause reminders
-                    </button>
-                  } @else if (schedule.schedule.status === 'paused') {
-                    <button
-                      type="button"
-                      class="secondary-button"
-                      (click)="beginStatusChange(schedule, 'active')"
-                    >
-                      Resume reminders
-                    </button>
-                  }
-                </div>
-              }
-
-              @if (pendingStatusAction()?.schedule?.schedule?.id === schedule.schedule.id) {
-                <section class="confirmation-panel" aria-label="Confirm schedule status change">
-                  <h4>
-                    {{
-                      pendingStatusAction()?.status === 'cancelled'
-                        ? 'Stop reminders'
-                        : pendingStatusAction()?.status === 'paused'
-                          ? 'Pause reminders'
-                          : 'Resume reminders'
-                    }}
-                  </h4>
-                  <p>
-                    @if (pendingStatusAction()?.status === 'cancelled') {
-                      This ends this reminder schedule and cancels future unanswered doses. Past
-                        doses are retained. Your prescription directions remain unchanged.
-                    } @else {
-                      This changes reminder delivery only. Your confirmed times and prescription
-                        directions remain unchanged.
-                    }
-                  </p>
-                  <label class="reason-field">
-                    Reason for this change
-                    <textarea
-                      rows="3"
-                      maxlength="1000"
-                      [value]="statusReason()"
-                      (input)="setStatusReason($any($event.target).value)"
-                    ></textarea>
-                  </label>
-                  <div class="medicine-actions">
-                    <button type="button" class="secondary-button" (click)="cancelStatusChange()">
-                      Keep current status
-                    </button>
-                    <button
-                      type="button"
-                      class="primary-button"
-                      [disabled]="!canConfirmStatusChange(schedule)"
-                      (click)="confirmStatusChange(schedule)"
-                    >
-                      @if (savingKeys().includes(key)) {
-                        Saving...
-                      } @else {
-                        Confirm status change
-                      }
-                    </button>
-                  </div>
-                </section>
-              }
-
-              @if (schedule.schedule.status === 'active' && !isEditing(schedule)) {
-                <button
-                  type="button"
-                  class="secondary-button"
-                  (click)="beginReplacement(entry, schedule)"
-                >
-                  Change reminder times
-                </button>
-              }
-
-              @if (isEditing(schedule)) {
-                <div class="confirmation-panel">
-                  <h4>Choose replacement reminder times</h4>
-                  <p>These times will replace the reminder schedule after you confirm them.</p>
-                  <div class="time-grid">
-                    @for (slot of slots(entry); track slot) {
-                      <label [for]="'replace-' + item.id + '-' + slot">
-                        Daily reminder {{ slot + 1 }}
-                      </label>
-                      <input
-                        [id]="'replace-' + item.id + '-' + slot"
-                        type="time"
-                        [value]="selectedTime(key, slot)"
-                        (input)="setSelectedTime(key, slot, $any($event.target).value)"
-                      />
-                    }
-                  </div>
-                  <label class="confirm-check">
-                    <input
-                      type="checkbox"
-                      [checked]="confirmedTimes()[key] === true"
-                      (change)="setConfirmed(key, $any($event.target).checked)"
-                    />
-                    <span class="confirm-check-text">
-                      I confirm these reminder times. My prescription directions stay unchanged.
+                      {{ entry.prescription.status }} prescription
                     </span>
-                  </label>
-                  <div class="medicine-actions">
-                    <button
-                      type="button"
-                      class="secondary-button"
-                      (click)="cancelReplacement(schedule.schedule.id)"
-                    >
-                      Keep current times
-                    </button>
-                    <button
-                      type="button"
-                      class="primary-button"
-                      [disabled]="!canSubmit(entry, key)"
-                      (click)="replaceSchedule(entry, schedule)"
-                    >
-                      @if (savingKeys().includes(key)) {
-                        Saving...
-                      } @else {
-                        Confirm replacement
-                      }
-                    </button>
                   </div>
-                </div>
-              }
-            } @else if (canStartSchedule(entry)) {
-              <section class="confirmation-panel" aria-label="Confirm daily reminder schedule">
-                <h4>Confirm daily reminder times</h4>
-                @if (item.suggested_reminder_times?.length) {
-                  <p class="suggestion-note">
-                    Suggested by the prescribing clinician. Review and adjust these times before
-                    confirming.
-                  </p>
-                } @else {
-                  <p class="suggestion-note">
-                    No times were suggested by the prescriber. Choose reminder times that work for
-                    you; this will not change the prescription.
-                  </p>
-                }
-                <div class="time-grid">
-                  @for (slot of slots(entry, key); track slot) {
-                    <label [for]="'new-' + item.id + '-' + slot">
-                      Daily reminder {{ slot + 1 }}
-                    </label>
-                    <div class="custom-time-row">
-                      <input
-                        [id]="'new-' + item.id + '-' + slot"
-                        type="time"
-                        [value]="selectedTime(key, slot)"
-                        (input)="setSelectedTime(key, slot, $any($event.target).value)"
-                      />
-                      @if (entry.requiredDailyTimes === null && (selectedTimes()[key]?.length ?? 1) > 1) {
+
+                  <dl class="medicine-details">
+                    <div>
+                      <dt>Prescribed frequency</dt>
+                      <dd>{{ item.frequency }}{{ item.is_prn ? ' · As needed' : '' }}</dd>
+                    </div>
+                    <div>
+                      <dt>Course dates</dt>
+                      <dd>
+                        {{ entry.prescription.starts_on ?? 'Start date not specified' }}
+                        @if (entry.prescription.ends_on) {
+                          to {{ entry.prescription.ends_on }}
+                        }
+                      </dd>
+                    </div>
+                    <div class="instructions-detail">
+                      <dt>Clinical instructions</dt>
+                      <dd>{{ item.instructions || 'No additional instructions.' }}</dd>
+                    </div>
+                  </dl>
+
+                  @if (schedule) {
+                    <section class="saved-schedule" aria-label="Saved reminder schedule">
+                      <div>
+                        <h4>Saved reminder times</h4>
+                        <p>{{ formatTimes(schedule) }} · {{ schedule.schedule.timezone }}</p>
+                        <details class="confirmation-details">
+                          <summary>Confirmation details</summary>
+                          <p>
+                            Confirmed
+                            <time [attr.datetime]="schedule.schedule.confirmed_at">
+                              {{
+                                formatTimestamp(
+                                  schedule.schedule.confirmed_at,
+                                  schedule.schedule.timezone
+                                )
+                              }}
+                            </time>
+                            · {{ schedule.schedule.timezone }}
+                          </p>
+                        </details>
+                      </div>
+                      <span
+                        [class]="'status-pill ' + statusClass(schedule.schedule.status)"
+                        [attr.aria-label]="'Reminder status: ' + schedule.schedule.status"
+                      >
+                        {{ schedule.schedule.status }}
+                      </span>
+                    </section>
+
+                    @if (!isEditing(schedule)) {
+                      <div class="medicine-actions">
                         <button
                           type="button"
-                          class="secondary-button remove-time-btn"
-                          (click)="removeCustomTime(key, slot)"
+                          class="secondary-button danger-button"
+                          [disabled]="savingKeys().includes(key)"
+                          (click)="beginStatusChange(schedule, 'cancelled')"
                         >
-                          Remove
+                          Stop reminders
                         </button>
-                      }
+                        @if (schedule.schedule.status === 'active') {
+                          <button
+                            type="button"
+                            class="secondary-button"
+                            [disabled]="savingKeys().includes(key)"
+                            (click)="beginStatusChange(schedule, 'paused')"
+                          >
+                            Pause reminders
+                          </button>
+                        } @else if (
+                          schedule.schedule.status === 'paused' && canStartSchedule(entry)
+                        ) {
+                          <button
+                            type="button"
+                            class="secondary-button"
+                            [disabled]="savingKeys().includes(key)"
+                            (click)="beginStatusChange(schedule, 'active')"
+                          >
+                            Resume reminders
+                          </button>
+                        }
+                        @if (schedule.schedule.status === 'active' && canStartSchedule(entry)) {
+                          <button
+                            type="button"
+                            class="secondary-button"
+                            [disabled]="savingKeys().includes(key)"
+                            (click)="beginReplacement(entry, schedule)"
+                          >
+                            Change reminder times
+                          </button>
+                        }
+                      </div>
+                    }
+
+                    @if (
+                      schedule.schedule.status === 'active' &&
+                      !isEditing(schedule) &&
+                      !canStartSchedule(entry)
+                    ) {
+                      <p class="unavailable-note">
+                        This prescription is not eligible for a reminder time change. You can still
+                        pause or stop the existing schedule.
+                      </p>
+                    }
+
+                    @if (schedule.schedule.status === 'paused' && !canStartSchedule(entry)) {
+                      <p class="unavailable-note">
+                        This prescription is not eligible to resume reminders. You can still stop
+                        the existing schedule.
+                      </p>
+                    }
+
+                    @if (pendingStatusAction()?.schedule?.schedule?.id === schedule.schedule.id) {
+                      <section
+                        class="confirmation-panel"
+                        role="group"
+                        aria-label="Review schedule status change"
+                      >
+                        <h4>
+                          {{
+                            pendingStatusAction()?.status === 'cancelled'
+                              ? 'Stop reminders'
+                              : pendingStatusAction()?.status === 'paused'
+                                ? 'Pause reminders'
+                                : 'Resume reminders'
+                          }}
+                        </h4>
+                        <p>
+                          @if (pendingStatusAction()?.status === 'cancelled') {
+                            This ends this reminder schedule and cancels future unanswered doses.
+                            Past doses are retained. It does not stop or cancel your prescription;
+                            continue to follow its directions.
+                          } @else {
+                            This changes reminder delivery only. Your confirmed times and
+                            prescription directions remain unchanged.
+                          }
+                        </p>
+                        <label class="reason-field">
+                          Reason for this change
+                          <textarea
+                            rows="3"
+                            maxlength="1000"
+                            [value]="statusReason()"
+                            (input)="setStatusReason($any($event.target).value)"
+                          ></textarea>
+                        </label>
+                        <div class="medicine-actions">
+                          <button
+                            type="button"
+                            class="secondary-button"
+                            (click)="cancelStatusChange()"
+                          >
+                            Keep current status
+                          </button>
+                          <button
+                            type="button"
+                            class="primary-button"
+                            [disabled]="!canConfirmStatusChange(schedule)"
+                            (click)="confirmStatusChange(schedule)"
+                          >
+                            @if (savingKeys().includes(key)) {
+                              Saving...
+                            } @else {
+                              Confirm status change
+                            }
+                          </button>
+                        </div>
+                      </section>
+                    }
+
+                    @if (isEditing(schedule)) {
+                      <div class="confirmation-panel">
+                        <h4>Choose replacement reminder times</h4>
+                        <p>
+                          These times will replace the reminder schedule after you confirm them.
+                        </p>
+                        <div class="time-grid">
+                          @for (slot of slots(entry); track slot) {
+                            <label [for]="'replace-' + item.id + '-' + slot">
+                              Daily reminder {{ slot + 1 }}
+                            </label>
+                            <input
+                              [id]="'replace-' + item.id + '-' + slot"
+                              type="time"
+                              [value]="selectedTime(key, slot)"
+                              (input)="setSelectedTime(key, slot, $any($event.target).value)"
+                            />
+                          }
+                        </div>
+                        <label class="confirm-check">
+                          <input
+                            type="checkbox"
+                            [checked]="confirmedTimes()[key] === true"
+                            (change)="setConfirmed(key, $any($event.target).checked)"
+                          />
+                          <span class="confirm-check-text">
+                            I confirm these reminder times. My prescription directions stay
+                            unchanged.
+                          </span>
+                        </label>
+                        <div class="medicine-actions">
+                          <button
+                            type="button"
+                            class="secondary-button"
+                            (click)="cancelReplacement(schedule.schedule.id)"
+                          >
+                            Keep current times
+                          </button>
+                          <button
+                            type="button"
+                            class="primary-button"
+                            [disabled]="!canSubmit(entry, key)"
+                            (click)="replaceSchedule(entry, schedule)"
+                          >
+                            @if (savingKeys().includes(key)) {
+                              Saving...
+                            } @else {
+                              Confirm replacement
+                            }
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  } @else {
+                    <div class="reminder-status-row">
+                      <span>Reminder status</span>
+                      <span
+                        class="status-pill"
+                        [class.not-set]="canStartSchedule(entry)"
+                        [class.unavailable]="!canStartSchedule(entry)"
+                        [attr.aria-label]="
+                          'Reminder status: ' +
+                          (canStartSchedule(entry) ? 'not set up' : 'unavailable')
+                        "
+                      >
+                        {{ canStartSchedule(entry) ? 'Not set up' : 'Unavailable' }}
+                      </span>
                     </div>
                   }
-                </div>
-                @if (entry.requiredDailyTimes === null && (selectedTimes()[key]?.length ?? 1) < 6) {
-                  <button
-                    type="button"
-                    class="secondary-button add-time-btn"
-                    (click)="addCustomTime(key)"
-                  >
-                    + Add reminder time
-                  </button>
-                }
-                <label class="confirm-check">
-                  <input
-                    type="checkbox"
-                    [checked]="confirmedTimes()[key] === true"
-                    (change)="setConfirmed(key, $any($event.target).checked)"
-                  />
-                  <span class="confirm-check-text">
-                    I reviewed and confirm these reminder times. They do not change my prescribed
-                    dose, frequency or instructions.
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  class="primary-button"
-                  [disabled]="!canSubmit(entry, key)"
-                  (click)="confirmNewSchedule(entry)"
-                >
-                  @if (savingKeys().includes(key)) {
-                    Saving...
-                  } @else {
-                    Confirm reminder schedule
-                  }
-                </button>
-              </section>
-            } @else if (entry.prescription.status === 'active' && item.is_prn) {
-              <p class="unavailable-note">
-                Fixed-time reminders are not available for as-needed (PRN) directions.
-              </p>
-            } @else if (
-              entry.prescription.status === 'active' && entry.requiredDailyTimes === null
-              ) {
-              <p class="unavailable-note">
-                This instruction is not a supported daily fixed-time schedule. The prescription has
-                not been changed.
-              </p>
-            } @else if (entry.prescription.status !== 'active') {
-              <p class="unavailable-note">
-                A reminder schedule can be confirmed only for an active issued prescription.
-              </p>
-            } @else {
-              <p class="unavailable-note">This prescription course has ended.</p>
-            }
 
-            @if (scheduleHistory(item.id).length > 0) {
-              <details class="schedule-history">
-                <summary>Previous reminder schedules</summary>
-                @for (previous of scheduleHistory(item.id); track previous.schedule.id) {
-                  <p>
-                    {{ formatTimes(previous) }} · {{ previous.schedule.status }} ·
-                    {{ previous.schedule.confirmed_at | date: 'medium' }}
-                  </p>
-                }
-              </details>
-            }
-          </article>
+                  @if (!schedule && canStartSchedule(entry)) {
+                    <section
+                      class="confirmation-panel"
+                      aria-label="Confirm daily reminder schedule"
+                    >
+                      <h4>Confirm daily reminder times</h4>
+                      @if (item.suggested_reminder_times?.length) {
+                        <p class="suggestion-note">
+                          Suggested by the prescribing clinician. Review and adjust these times
+                          before confirming.
+                        </p>
+                      } @else {
+                        <p class="suggestion-note">
+                          No times were suggested by the prescriber. Choose reminder times that work
+                          for you; this will not change the prescription.
+                        </p>
+                      }
+                      <div class="time-grid">
+                        @for (slot of slots(entry, key); track slot) {
+                          <label [for]="'new-' + item.id + '-' + slot">
+                            Daily reminder {{ slot + 1 }}
+                          </label>
+                          <div class="custom-time-row">
+                            <input
+                              [id]="'new-' + item.id + '-' + slot"
+                              type="time"
+                              [value]="selectedTime(key, slot)"
+                              (input)="setSelectedTime(key, slot, $any($event.target).value)"
+                            />
+                            @if (
+                              entry.requiredDailyTimes === null &&
+                              (selectedTimes()[key]?.length ?? 1) > 1
+                            ) {
+                              <button
+                                type="button"
+                                class="secondary-button remove-time-btn"
+                                (click)="removeCustomTime(key, slot)"
+                              >
+                                Remove
+                              </button>
+                            }
+                          </div>
+                        }
+                      </div>
+                      @if (
+                        entry.requiredDailyTimes === null && (selectedTimes()[key]?.length ?? 1) < 6
+                      ) {
+                        <button
+                          type="button"
+                          class="secondary-button add-time-btn"
+                          (click)="addCustomTime(key)"
+                        >
+                          + Add reminder time
+                        </button>
+                      }
+                      <label class="confirm-check">
+                        <input
+                          type="checkbox"
+                          [checked]="confirmedTimes()[key] === true"
+                          (change)="setConfirmed(key, $any($event.target).checked)"
+                        />
+                        <span class="confirm-check-text">
+                          I reviewed and confirm these reminder times. They do not change my
+                          prescribed dose, frequency or instructions.
+                        </span>
+                      </label>
+                      <button
+                        type="button"
+                        class="primary-button"
+                        [disabled]="!canSubmit(entry, key)"
+                        (click)="confirmNewSchedule(entry)"
+                      >
+                        @if (savingKeys().includes(key)) {
+                          Saving...
+                        } @else {
+                          Confirm reminder schedule
+                        }
+                      </button>
+                    </section>
+                  } @else if (!schedule && entry.prescription.status === 'active' && item.is_prn) {
+                    <p class="unavailable-note">
+                      Fixed-time reminders are not available for as-needed (PRN) directions.
+                    </p>
+                  } @else if (
+                    !schedule &&
+                    entry.prescription.status === 'active' &&
+                    entry.requiredDailyTimes === null
+                  ) {
+                    <p class="unavailable-note">
+                      This instruction is not a supported daily fixed-time schedule. The
+                      prescription has not been changed.
+                    </p>
+                  } @else if (!schedule && entry.prescription.status !== 'active') {
+                    <p class="unavailable-note">
+                      A reminder schedule can be confirmed only for an active issued prescription.
+                    </p>
+                  } @else if (!schedule) {
+                    <p class="unavailable-note">This prescription course has ended.</p>
+                  }
+
+                  @if (scheduleHistory(item.id).length > 0) {
+                    <details class="schedule-history">
+                      <summary>Previous reminder schedules</summary>
+                      @for (previous of scheduleHistory(item.id); track previous.schedule.id) {
+                        <p>
+                          {{ formatTimes(previous) }} · {{ previous.schedule.status }} ·
+                          {{
+                            formatTimestamp(
+                              previous.schedule.confirmed_at,
+                              previous.schedule.timezone
+                            )
+                          }}
+                          · {{ previous.schedule.timezone }}
+                        </p>
+                      }
+                    </details>
+                  }
+                </article>
+              }
+            </div>
+          </section>
         }
       </div>
     </section>
