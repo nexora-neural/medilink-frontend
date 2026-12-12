@@ -34,6 +34,8 @@ describe('PatientDashboard', () => {
     });
   });
 
+  afterEach(() => vi.useRealTimers());
+
   it('anchors the timeline to the patient-local day across midnight', async () => {
     request.mockImplementation(async (path: string) => {
       if (path === 'me') return profile;
@@ -114,6 +116,8 @@ describe('PatientDashboard', () => {
   });
 
   it('loads only the signed-in patient and maps live schedule and notifications', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-12T06:30:00.000Z'));
     request.mockImplementation(async (path: string) => {
       if (path === 'me') return profile;
       if (path.startsWith('me/notifications?'))
@@ -128,8 +132,7 @@ describe('PatientDashboard', () => {
           ],
         };
       if (path.startsWith('patients/self/dose-occurrences?')) {
-        const now = new Date();
-        now.setHours(21, 0, 0, 0);
+        const now = new Date('2026-12-12T15:30:00.000Z');
         return {
           items: [
             {
@@ -316,6 +319,8 @@ describe('PatientDashboard', () => {
   });
 
   it('shows future doses as upcoming and blocks early response submissions', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-12T06:30:00.000Z'));
     const scheduledAt = new Date(Date.now() + 60 * 60_000).toISOString();
     request.mockImplementation(async (path: string) => {
       if (path === 'me') return profile;
