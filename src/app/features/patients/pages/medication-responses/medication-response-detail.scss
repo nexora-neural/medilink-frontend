@@ -17,7 +17,6 @@
   background: #f8fbfc;
   box-shadow: -12px 0 36px rgb(13 32 49 / 16%);
   color: #183449;
-  outline: none;
 }
 
 .drawer-header {
@@ -78,10 +77,15 @@
   display: grid;
   gap: 18px;
   margin-bottom: 20px;
+  padding: 16px;
+}
+
+.selected-dose,
+.activity-section,
+.correction-panel {
   border: 1px solid #dbe8ee;
   border-radius: 12px;
   background: #fff;
-  padding: 16px;
 }
 
 .selected-medication {
@@ -136,8 +140,7 @@
   padding-top: 14px;
 }
 
-.dose-summary-details > div,
-.history-item dl > div {
+.dose-summary-details > div {
   min-width: 0;
 }
 
@@ -154,9 +157,6 @@
 
 .activity-section,
 .correction-panel {
-  border: 1px solid #dbe8ee;
-  border-radius: 12px;
-  background: #fff;
   padding: 18px;
 }
 
@@ -238,21 +238,7 @@
 }
 
 .history-item dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  margin: 14px 0 0;
-}
-
-.history-item dt {
-  color: #607d8c;
-  font-size: 0.8rem;
-}
-
-.history-item dd {
-  margin: 4px 0 0;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
 }
 
 .history-item .correction-reason {
