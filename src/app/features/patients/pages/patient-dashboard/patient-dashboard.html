@@ -101,12 +101,22 @@
                 tabindex="0"
                 [attr.aria-label]="
                   day.total
-                    ? day.date + ': ' + day.taken + ' of ' + day.total + ' scheduled doses reported taken'
+                    ? day.date +
+                      ': ' +
+                      day.taken +
+                      ' of ' +
+                      day.total +
+                      ' scheduled doses reported taken'
                     : day.date + ': no doses scheduled'
                 "
                 [attr.title]="
                   day.total
-                    ? day.date + ': ' + day.taken + ' of ' + day.total + ' scheduled doses reported taken'
+                    ? day.date +
+                      ': ' +
+                      day.taken +
+                      ' of ' +
+                      day.total +
+                      ' scheduled doses reported taken'
                     : day.date + ': no doses scheduled'
                 "
               >
@@ -196,11 +206,7 @@
         </div>
         <p class="dash-muted">Common tasks in one tap</p>
         <div class="quick-actions-grid">
-          <button
-            type="button"
-            class="quick-action-btn"
-            (click)="openQrModal()"
-          >
+          <button type="button" class="quick-action-btn" (click)="openQrModal()">
             <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
             <span>
               <strong>Scan Doctor QR</strong>
@@ -264,45 +270,76 @@
         >
       </div>
       @if (dashboard.medicines.length) {
-        <div class="timeline-scroll" #timelineScroll>
+        <div
+          class="timeline-scroll"
+          #timelineScroll
+          role="region"
+          tabindex="0"
+          [attr.aria-label]="
+            'Medication schedule timeline for ' +
+            todayLabel() +
+            '. Scroll horizontally to browse the day.'
+          "
+        >
+          <p class="sr-only">Current patient-local time: {{ timelineCurrentTimeLabel }}</p>
           <div
             class="timeline-canvas"
-            [style.height.px]="dashboard.medicines.length > 4 ? 340 : 190"
-            role="img"
-            aria-label="Today’s medication schedule timeline"
+            [style.height.px]="timelineCanvasHeight"
+            role="group"
+            aria-label="Medication schedule events and time markers"
           >
             <div class="timeline-grid" aria-hidden="true">
-              <span *ngFor="let tick of timelineTicks"></span>
+              @for (tick of timelineTicks; track tick.position) {
+                <span [style.left.%]="tick.position"></span>
+              }
             </div>
             <div class="timeline-now-line" [style.left.%]="nowTimelinePosition" aria-hidden="true">
               <span>Now</span>
             </div>
-            @for (medicine of dashboard.medicines; track medicine.id; let i = $index) {
+            @for (event of timelineEvents; track event.medicine.id) {
               <div
                 class="timeline-event"
-                [class.card-before-marker]="cardBeforeMarker(medicine.time)"
-                [style.left.%]="timelinePosition(medicine.time)"
-                [style.top.px]="
-                  dashboard.medicines.length > 4 ? 24 + (i % 5) * 54 : i % 2 === 0 ? 24 : 86
-                "
+                [class.card-before-marker]="event.beforeMarker"
+                [style.left.%]="event.position"
+                [style.top.px]="24 + event.lane * 54"
               >
                 <span class="timeline-time-marker" aria-hidden="true"></span>
                 <a
                   class="time-med"
                   routerLink="/workspace/patient/medications"
-                  [attr.aria-label]="medicine.name + ', ' + medicine.dose + ', ' + medicine.time"
+                  [attr.aria-label]="timelineMedicineLabel(event.medicine)"
                 >
                   <span class="time-med-icon material-symbols-outlined" aria-hidden="true"
                     >medication</span
                   ><span class="time-med-copy"
-                    ><strong>{{ medicine.name }}</strong
-                    ><small>{{ medicine.dose }}</small></span
+                    ><strong>{{ event.medicine.name }}</strong
+                    ><small>{{ event.medicine.dose }}</small></span
+                  >
+                  <span
+                    class="timeline-status"
+                    [class.timeline-status-taken]="event.medicine.status === 'taken'"
+                    [class.timeline-status-skipped]="event.medicine.status === 'skipped'"
+                    [class.timeline-status-upcoming]="
+                      timelineStatusLabel(event.medicine) === 'Upcoming'
+                    "
+                    [class.timeline-status-awaiting]="
+                      timelineStatusLabel(event.medicine) === 'Awaiting response'
+                    "
+                    [class.timeline-status-cancelled]="event.medicine.status === 'cancelled'"
+                    >{{ timelineStatusLabel(event.medicine) }}</span
                   >
                 </a>
               </div>
             }
             <div class="timeline-axis" aria-hidden="true">
-              <span *ngFor="let tick of timelineTicks">{{ tick }}</span>
+              @for (tick of timelineTicks; track tick.position) {
+                <span
+                  [style.left.%]="tick.position"
+                  [class.timeline-axis-start]="tick.position === 0"
+                  [class.timeline-axis-end]="tick.position === 100"
+                  >{{ tick.label }}</span
+                >
+              }
             </div>
           </div>
         </div>

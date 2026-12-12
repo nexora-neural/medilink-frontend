@@ -1,13 +1,14 @@
 import {
   Component,
   ElementRef,
+  HostListener,
   inject,
   OnDestroy,
   PendingTasks,
   signal,
   ViewChild,
 } from '@angular/core';
-import { NgFor, NgIf } from '@angular/common';
+import { NgIf } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
@@ -15,14 +16,36 @@ import { PatientDashboardApiService } from './patient-dashboard-api.service';
 import { PatientOnboardingChecklist } from './components/patient-onboarding-checklist/patient-onboarding-checklist';
 import { PatientScheduleQuickActions } from './components/patient-schedule-quick-actions/patient-schedule-quick-actions';
 import { PatientQrGrantModal } from './components/patient-qr-grant-modal/patient-qr-grant-modal';
+import {
+  patientDateKey,
+  patientMidnight,
+  PATIENT_TIME_ZONE,
+} from '../../../../shared/utils/patient-time';
 
 type DashboardState = 'ready' | 'loading' | 'expired' | 'denied' | 'error';
+type DashboardMedicine = Awaited<
+  ReturnType<PatientDashboardApiService['load']>
+>['medicines'][number];
+
+interface TimelineTick {
+  label: string;
+  position: number;
+}
+
+interface TimelineEvent {
+  medicine: DashboardMedicine;
+  position: number;
+  lane: number;
+  beforeMarker: boolean;
+}
+
+const TIMELINE_DAY_MS = 24 * 60 * 60 * 1000;
+const TIMELINE_CARD_WIDTH = 250;
 
 @Component({
   selector: 'app-patient-dashboard',
   standalone: true,
   imports: [
-    NgFor,
     NgIf,
     RouterLink,
     PageHeader,
@@ -52,7 +75,13 @@ export class PatientDashboard implements OnDestroy {
   constructor() {
     void this.refresh();
     if (typeof window !== 'undefined') {
-      this.clockInterval = window.setInterval(() => this.currentTime.set(Date.now()), 60_000);
+      this.clockInterval = window.setInterval(() => {
+        const now = Date.now();
+        const dayChanged =
+          patientDateKey(new Date(now)) !== patientDateKey(new Date(this.currentTime()));
+        this.currentTime.set(now);
+        if (dayChanged) void this.refresh();
+      }, 60_000);
     }
   }
 
@@ -144,7 +173,9 @@ export class PatientDashboard implements OnDestroy {
     const unanswered = medicines.filter(
       (medicine) => medicine.status !== 'taken' && medicine.status !== 'skipped',
     );
-    const awaiting = unanswered.filter((medicine) => Date.parse(medicine.scheduledFor) <= now).length;
+    const awaiting = unanswered.filter(
+      (medicine) => Date.parse(medicine.scheduledFor) <= now,
+    ).length;
     const upcoming = unanswered.length - awaiting;
     const parts = [
       skipped ? `${skipped} skipped` : '',
@@ -199,6 +230,7 @@ export class PatientDashboard implements OnDestroy {
     this.data.set(null);
     this.state.set('loading');
     const now = new Date();
+    this.currentTime.set(now.getTime());
     try {
       const data = await this.api.load(now);
       if (requestId !== this.requestId) return;
@@ -221,7 +253,9 @@ export class PatientDashboard implements OnDestroy {
         }
       }
       this.state.set('ready');
-      setTimeout(() => this.centerTimelineOnNow());
+      if (typeof window !== 'undefined') {
+        window.requestAnimationFrame(() => this.centerTimelineOnNow());
+      }
     } catch (error) {
       if (requestId !== this.requestId) return;
       const { status, code, message } = (error ?? {}) as {
@@ -245,39 +279,118 @@ export class PatientDashboard implements OnDestroy {
 
   private centerTimelineOnNow(): void {
     const el = this.timelineScrollRef?.nativeElement;
-    if (!el || el.scrollWidth <= el.clientWidth) return;
-    el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll <= 0) return;
+    const markerPosition = (el.scrollWidth * this.nowTimelinePosition) / 100;
+    el.scrollLeft = Math.min(maxScroll, Math.max(0, markerPosition - el.clientWidth / 2));
   }
 
-  private get nowMinutes(): number {
-    const now = new Date();
-    return now.getHours() * 60 + now.getMinutes();
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    if (typeof window !== 'undefined') {
+      window.requestAnimationFrame(() => this.centerTimelineOnNow());
+    }
   }
 
-  get timelineTicks(): string[] {
-    const baseHour = new Date().getHours();
+  private get timelineStartTimestamp(): number {
+    return patientMidnight(patientDateKey(new Date(this.currentTime()))).getTime();
+  }
+
+  private formatTimelineTime(timestamp: number): string {
+    return new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: PATIENT_TIME_ZONE,
+    }).format(new Date(timestamp));
+  }
+
+  get timelineCurrentTimeLabel(): string {
+    return this.formatTimelineTime(this.currentTime());
+  }
+
+  get timelineTicks(): TimelineTick[] {
     return Array.from({ length: 13 }, (_, i) => {
-      const h = (((baseHour - 12 + i * 2) % 24) + 24) % 24;
-      return `${String(h).padStart(2, '0')}:00`;
+      const hours = i * 2;
+      return {
+        label:
+          hours === 24
+            ? '24:00'
+            : this.formatTimelineTime(this.timelineStartTimestamp + hours * 60 * 60 * 1000),
+        position: (hours / 24) * 100,
+      };
     });
   }
 
   get nowTimelinePosition(): number {
-    return 50;
+    const elapsed = this.currentTime() - this.timelineStartTimestamp;
+    return Math.min(100, Math.max(0, (elapsed / TIMELINE_DAY_MS) * 100));
   }
 
-  timelinePosition(time: string): number {
-    const match = time.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-    if (!match) return 0;
-    const hours = (Number(match[1]) % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0);
-    const medMinutes = hours * 60 + Number(match[2]);
-    let diff = medMinutes - this.nowMinutes;
-    if (diff > 720) diff -= 1440;
-    if (diff < -720) diff += 1440;
-    return Math.min(100, Math.max(0, ((diff + 720) / 1440) * 100));
+  timelinePosition(scheduledFor: string): number {
+    const scheduledAt = Date.parse(scheduledFor);
+    if (!Number.isFinite(scheduledAt)) return 0;
+    const elapsed = scheduledAt - this.timelineStartTimestamp;
+    return Math.min(100, Math.max(0, (elapsed / TIMELINE_DAY_MS) * 100));
   }
 
-  cardBeforeMarker(time: string): boolean {
-    return this.timelinePosition(time) > 70;
+  timelineStatusLabel(medicine: DashboardMedicine): string {
+    if (medicine.status === 'taken') return 'Taken';
+    if (medicine.status === 'skipped') return 'Skipped';
+    if (medicine.status === 'cancelled') return 'Cancelled';
+    return Date.parse(medicine.scheduledFor) > this.currentTime()
+      ? 'Upcoming'
+      : 'Awaiting response';
+  }
+
+  timelineMedicineLabel(medicine: DashboardMedicine): string {
+    return [medicine.name, medicine.dose, medicine.time, this.timelineStatusLabel(medicine)]
+      .filter(Boolean)
+      .join(', ');
+  }
+
+  get timelineEvents(): TimelineEvent[] {
+    const start = this.timelineStartTimestamp;
+    const end = start + TIMELINE_DAY_MS;
+    const width = this.timelineCanvasWidth;
+    const laneIntervals: Array<Array<{ start: number; end: number }>> = [];
+    const medicines = [...(this.data()?.medicines ?? [])]
+      .filter((medicine) => {
+        const timestamp = Date.parse(medicine.scheduledFor);
+        return Number.isFinite(timestamp) && timestamp >= start && timestamp < end;
+      })
+      .sort((left, right) => Date.parse(left.scheduledFor) - Date.parse(right.scheduledFor));
+
+    return medicines.map((medicine) => {
+      const position = this.timelinePosition(medicine.scheduledFor);
+      const markerX = (position / 100) * width;
+      const beforeMarker = position > 70;
+      const intervalStart = beforeMarker ? markerX - TIMELINE_CARD_WIDTH - 10 : markerX + 10;
+      const intervalEnd = intervalStart + TIMELINE_CARD_WIDTH;
+      let lane = laneIntervals.findIndex((intervals) =>
+        intervals.every(
+          (interval) => intervalEnd + 8 <= interval.start || intervalStart >= interval.end + 8,
+        ),
+      );
+      if (lane < 0) {
+        lane = laneIntervals.length;
+        laneIntervals.push([]);
+      }
+      laneIntervals[lane].push({ start: intervalStart, end: intervalEnd });
+      return { medicine, position, lane, beforeMarker };
+    });
+  }
+
+  get timelineCanvasWidth(): number {
+    return Math.max(1400, (this.timelineScrollRef?.nativeElement.clientWidth ?? 700) * 2);
+  }
+
+  get timelineCanvasHeight(): number {
+    const laneCount = this.timelineEvents.reduce(
+      (count, event) => Math.max(count, event.lane + 1),
+      0,
+    );
+    return Math.max(190, 100 + laneCount * 54);
   }
 }
