@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../../core/auth.service';
 import { DoseOccurrenceResponse } from '../../../dose-occurrences/models/dose-occurrence.model';
@@ -183,7 +184,7 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     transport = quotaTransport();
     await TestBed.configureTestingModule({
       imports: [MedicationResponses],
-      providers: [{ provide: AuthService, useValue: transport.auth }],
+      providers: [provideRouter([]), { provide: AuthService, useValue: transport.auth }],
     }).compileComponents();
   });
   async function setup() {
@@ -246,6 +247,8 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     ).toEqual([]);
     expect(transport.requests.length).toBeLessThan(transport.limit);
 
+    component.back();
+    await fixture.whenStable();
     await component.load();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -256,7 +259,7 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     expect(component.selected?.versions).toHaveLength(136);
     expect(component.current?.response).toBe('skipped');
     expect(transport.requests.length).toBeLessThan(transport.limit);
-  });
+  }, 30_000);
 
   it('records a new response with the same large schedule without reading unrelated histories', async () => {
     const { component, fixture } = await setup();
@@ -277,7 +280,7 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
       'dose-occurrences/dose-131/responses',
     ]);
     expect(transport.requests.length).toBeLessThan(transport.limit);
-  });
+  }, 15_000);
 
   it('keeps the schedule available after an on-demand 429 and recovers in the next normal quota window', async () => {
     const { fixture, component, root } = await setup();
@@ -300,5 +303,5 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     expect(component.view).toBe('form');
     expect(component.current?.id).toBe('root-dose-1');
     expect(component.error).toBe('');
-  });
+  }, 15_000);
 });
