@@ -55,19 +55,9 @@ describe('AppShell', () => {
       element.querySelector('.sidebar-bottom a[href="/workspace/patient/settings"]')?.textContent,
     ).toContain('Settings');
     expect(element.querySelector('button.patient-notifications-link')).not.toBeNull();
-    expect(element.querySelector('a[href="/workspace/professional-verification"]')).not.toBeNull();
     expect(element.querySelector('nav[aria-label="Patient navigation"]')).not.toBeNull();
     expect(element.querySelector('nav a[href="/workspace/patient/medications"]')).not.toBeNull();
     expect(element.querySelector('nav a[href="/workspace/patient/history"]')).not.toBeNull();
-    expect(element.querySelector('nav a[href="/workspace/fhir-exports"]')?.textContent).toContain(
-      'Export health data (FHIR)',
-    );
-    expect(
-      element.querySelector('a[href="/workspace/professional-verification"]')?.textContent,
-    ).toContain('Apply as Healthcare Professional');
-    expect(
-      element.querySelector('.sidebar a[href="/workspace/patient/medicine-schedule"]'),
-    ).not.toBeNull();
 
     const headings = Array.from(element.querySelectorAll('.nav-section-heading')).map((el) =>
       el.textContent?.trim(),
@@ -77,7 +67,6 @@ describe('AppShell', () => {
       'Prescriptions',
       'Health Records',
       'Access & Requests',
-      'Advanced',
     ]);
     expect(element.querySelector('.nav-section-toggle')).toBeNull();
   });

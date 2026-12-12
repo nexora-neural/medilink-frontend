@@ -18,7 +18,13 @@ export interface PatientDetails {
 
 @Component({
   selector: 'app-patient-profile',
-  imports: [RouterLink, ProfileSummaryCard, PersonalInformationCard, EmergencyContactCard, PageHeader],
+  imports: [
+    RouterLink,
+    ProfileSummaryCard,
+    PersonalInformationCard,
+    EmergencyContactCard,
+    PageHeader,
+  ],
   templateUrl: './patient-profile.html',
   styleUrl: './patient-profile.scss',
 })

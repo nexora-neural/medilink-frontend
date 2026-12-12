@@ -16,7 +16,9 @@ export class PatientActivityList {
       'report.published': 'Report added to your records',
       'document.upload': 'Document uploaded',
     };
-    return labels[action] ?? action.replace(/[._]/g, ' ').replace(/^./, (letter) => letter.toUpperCase());
+    return (
+      labels[action] ?? action.replace(/[._]/g, ' ').replace(/^./, (letter) => letter.toUpperCase())
+    );
   }
 
   targetTypeLabel(targetType?: string): string {

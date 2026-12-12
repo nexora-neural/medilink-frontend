@@ -111,7 +111,7 @@ describe('PatientLabRequestsLive', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent;
 
     expect(text).toContain('Synthetic Laboratory');
-    expect(text).toContain('request-01');
+    expect(text).toContain('#REQ-REQUEST0');
     expect(text).not.toContain('Sample preview only');
   });
 

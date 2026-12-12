@@ -237,7 +237,14 @@ describe('workspace routing', () => {
     TestBed.inject(ActiveRoleService).setAccountRoles('routing-lab-user', ['lab_staff']);
 
     const harness = await RouterTestingHarness.create();
+    vi.mocked(TestBed.inject(AuthService).getAuthorized).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+    } as never);
     await harness.navigateByUrl('/workspace/lab-staff/reports');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
 
     expect(TestBed.inject(Router).url).toBe('/workspace/lab-staff/reports');
     expect(harness.routeNativeElement?.querySelector('app-report-list-page')).not.toBeNull();

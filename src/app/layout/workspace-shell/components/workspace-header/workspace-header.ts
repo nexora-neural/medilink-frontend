@@ -161,7 +161,7 @@ export class WorkspaceHeader {
     try {
       return typeof sessionStorage === 'undefined'
         ? ''
-        : sessionStorage.getItem(this.profileNameKey(accountId))?.trim() ?? '';
+        : (sessionStorage.getItem(this.profileNameKey(accountId))?.trim() ?? '');
     } catch {
       return '';
     }

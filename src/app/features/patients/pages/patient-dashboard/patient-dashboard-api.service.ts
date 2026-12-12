@@ -1,6 +1,10 @@
 import { inject, Injectable } from '@angular/core';
 import { AuthService, MeResponse } from '../../../../core/auth.service';
-import { patientDateKey, patientMidnight, PATIENT_TIME_ZONE } from '../../../../shared/utils/patient-time';
+import {
+  patientDateKey,
+  patientMidnight,
+  PATIENT_TIME_ZONE,
+} from '../../../../shared/utils/patient-time';
 
 interface Page<T> {
   items: T[];
@@ -108,9 +112,7 @@ export class PatientDashboardApiService {
         date: new Intl.DateTimeFormat('en', {
           dateStyle: 'medium',
           timeZone: PATIENT_TIME_ZONE,
-        }).format(
-          new Date(notice.created_at),
-        ),
+        }).format(new Date(notice.created_at)),
       })),
       weekActivity: days.slice(0, 7).map((day, index) => {
         const entries = visible.filter((dose) => {

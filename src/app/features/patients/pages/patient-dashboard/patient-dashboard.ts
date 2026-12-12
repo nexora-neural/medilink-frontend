@@ -55,7 +55,7 @@ const TIMELINE_CARD_WIDTH = 250;
     PatientQrGrantModal,
   ],
   templateUrl: './patient-dashboard.html',
-  styleUrl: './patient-dashboard.scss',
+  styleUrls: ['./patient-dashboard.scss', './patient-dashboard-timeline.scss'],
 })
 export class PatientDashboard implements OnDestroy {
   private readonly api = inject(PatientDashboardApiService);

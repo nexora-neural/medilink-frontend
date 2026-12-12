@@ -104,7 +104,8 @@ export class ClinicalCorrections {
     return this.availableRecords.filter(
       (item) =>
         (!this.recordTypeFilter || item.type === this.recordTypeFilter) &&
-        (!term || `${item.title} ${item.type} ${item.description ?? ''}`.toLowerCase().includes(term)),
+        (!term ||
+          `${item.title} ${item.type} ${item.description ?? ''}`.toLowerCase().includes(term)),
     );
   }
 
@@ -117,10 +118,9 @@ export class ClinicalCorrections {
     this.recordsLoading = true;
     this.recordsError = '';
     try {
-      const page = await this.auth.getAuthorized<Page<ClinicalRecord>>(
-        'patients/' + encodeURIComponent(patientId) + '/clinical-records?page=1&page_size=100',
+      this.availableRecords = await this.allPages<ClinicalRecord>(
+        'patients/' + encodeURIComponent(patientId) + '/clinical-records',
       );
-      this.availableRecords = page?.items ?? [];
       if (this.recordId) {
         const linkedRecord = this.availableRecords.find((item) => item.id === this.recordId);
         if (linkedRecord) {

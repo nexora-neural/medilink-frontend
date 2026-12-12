@@ -150,7 +150,8 @@ export class ReportCorrectionStore implements OnDestroy {
         if (!current()) return;
         this.reports = [...result.items]
           .sort((left, right) => {
-            const reportDate = Date.parse(right.report_date ?? '') - Date.parse(left.report_date ?? '');
+            const reportDate =
+              Date.parse(right.report_date ?? '') - Date.parse(left.report_date ?? '');
             return reportDate || Date.parse(right.created_at) - Date.parse(left.created_at);
           })
           .map((row) => this.map(row));

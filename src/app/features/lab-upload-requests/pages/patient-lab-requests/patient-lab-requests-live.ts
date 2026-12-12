@@ -168,7 +168,10 @@ export class PatientLabRequestsLive {
   }
 
   requestReference(id: string): string {
-    const readable = id.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase();
+    const readable = id
+      .replace(/[^a-z0-9]/gi, '')
+      .slice(0, 8)
+      .toUpperCase();
     return `#REQ-${readable || 'UNKNOWN'}`;
   }
 

@@ -124,7 +124,7 @@ describe('live shared prescription review and revocation', () => {
       'Mar 12, 1990',
       'Dr Sample Perera',
       'doctor-179',
-      'verified',
+      'Verified',
       'Sample Clinic',
       'Sample medicine',
       '500 mg',

@@ -16,7 +16,9 @@ import { RouterLink } from '@angular/router';
       } @else if (status === 'skipped') {
         <span
           class="dose-status-pill dose-skipped"
-          [attr.aria-label]="'Patient-reported Skipped for ' + medicineName + ' at ' + scheduledTime"
+          [attr.aria-label]="
+            'Patient-reported Skipped for ' + medicineName + ' at ' + scheduledTime
+          "
           >Skipped</span
         >
       } @else if (!eligible) {

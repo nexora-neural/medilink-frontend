@@ -36,6 +36,9 @@
     @if (account() && view.kind !== 'denied' && view.kind !== 'expired') {
       <nav class="correction-actions" aria-label="Clinical corrections">
         @if (audience === 'patient') {
+          <a class="action-button" routerLink="/workspace/patient/correction-request">
+            Request a correction
+          </a>
           <a class="action-button" routerLink="/workspace/patient/correction-history">
             Correction history
           </a>

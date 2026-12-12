@@ -12,7 +12,6 @@
         <p>Use your device camera to scan the doctor's QR code.</p>
       </div>
 
-      @if (cameraStatus() !== 'idle') {
       <div class="camera-area">
         <video
           #cameraVideo
@@ -56,7 +55,6 @@
           <div class="scan-indicator" role="status" aria-live="polite">Scanning for QR code...</div>
         }
       </div>
-      }
 
       @if (cameraMessage()) {
         <p

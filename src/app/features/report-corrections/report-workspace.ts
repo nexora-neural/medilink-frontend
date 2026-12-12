@@ -1,4 +1,12 @@
-import { Component, OnDestroy, ViewEncapsulation, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  ViewEncapsulation,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import { ActivatedRoute, RouterOutlet } from '@angular/router';
 import { ActiveRoleService } from '../../core/context/active-role.service';
 import { ActiveOrganizationService } from '../../core/context/active-organization.service';
