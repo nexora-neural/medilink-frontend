@@ -56,6 +56,13 @@ h2 {
   text-decoration: none;
   white-space: nowrap;
 }
+.primary-link:focus-visible,
+.dash-card-title > a:focus-visible,
+.dash-card-label > a:focus-visible,
+.quick-action-btn:focus-visible {
+  outline: 3px solid #38a6d1;
+  outline-offset: 2px;
+}
 
 .dose-breakdown {
   color: #61788e;
@@ -301,6 +308,7 @@ h2 {
 .schedule-info strong {
   font-size: 12px;
   color: #274a61;
+  overflow-wrap: anywhere;
 }
 .schedule-info small {
   font-size: 12px;
@@ -537,6 +545,29 @@ h2 {
   .quick-actions-card {
     min-height: auto;
   }
+  .schedule-row {
+    display: grid;
+    grid-template-columns: max-content 2px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+  }
+  .schedule-time {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .schedule-line {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .schedule-info {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .schedule-row > app-patient-schedule-quick-actions {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: start;
+  }
   .quick-actions-card {
     grid-column: auto;
   }
@@ -621,6 +652,9 @@ h2 {
   background: #f8fafc;
   border-color: #cbd5e1;
 }
+.quick-action-btn:active {
+  background: #eef6fb;
+}
 .quick-action-btn .material-symbols-outlined {
   width: 34px;
   height: 34px;
@@ -685,4 +719,10 @@ h2 {
   font-weight: 700;
   padding: 3px 7px;
   border-radius: 99px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-action-btn {
+    transition: none;
+  }
 }

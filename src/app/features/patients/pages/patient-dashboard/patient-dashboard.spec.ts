@@ -219,6 +219,9 @@ describe('PatientDashboard', () => {
     expect(el.querySelector('.onboarding-card')).toBeNull();
     const takenBtn = el.querySelector('.dose-quick-taken') as HTMLButtonElement;
     expect(takenBtn).not.toBeNull();
+    expect(takenBtn.getAttribute('aria-label')).toBe(
+      'Mark Amoxicillin as taken at ' + fixture.componentInstance.data()!.medicines[0].time,
+    );
     expect(el.querySelector('.dose-quick-skip')).not.toBeNull();
 
     takenBtn.click();

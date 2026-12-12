@@ -110,9 +110,9 @@ import { RouterLink } from '@angular/router';
     .round-action {
       display: grid;
       place-items: center;
-      flex: 0 0 27px;
-      width: 27px;
-      height: 27px;
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       background: #f1f7fa;
       color: #257fa7;
