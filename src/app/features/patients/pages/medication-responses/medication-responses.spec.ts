@@ -1,10 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { DoseOccurrencesApiService } from '../../../dose-occurrences/services/dose-occurrences-api.service';
 import { MedicationResponses } from './medication-responses';
+import { MedicationHistory } from './medication-history';
 import {
   MedicationResponse,
   MedicationResponsesApiService,
@@ -56,6 +58,7 @@ describe('ML-206 medication responses', () => {
         },
       ],
     }).compileComponents();
+    await TestBed.inject(Router).navigateByUrl('/');
   });
 
   async function setup() {
@@ -126,6 +129,8 @@ describe('ML-206 medication responses', () => {
       patientId: 'patient-1',
       occurrences: [{ ...row(), status: 'skipped', versions: [] }],
     });
+    component.back();
+    await TestBed.inject(Router).navigateByUrl('/');
     await component.load();
     expect(component.occurrences[0].versions).toEqual([]);
     expect(component.reportedCount).toBe(1);
@@ -253,6 +258,42 @@ describe('ML-206 medication responses', () => {
     } finally {
       root.remove();
     }
+  });
+
+  it('opens a deep-linkable detail drawer without losing history filters or browser state', async () => {
+    const { component, fixture, root } = await setup();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/?tab=history');
+    component.historyRange = 'all';
+    fixture.detectChanges();
+    const historyList = fixture.debugElement.query(By.directive(MedicationHistory))
+      .componentInstance as MedicationHistory;
+    historyList.search = 'keep this search';
+    fixture.detectChanges(false);
+
+    await component.history(component.occurrences[0]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(router.url).toContain('responseId=dose-1');
+    expect(root.querySelector('[role="dialog"]')?.getAttribute('aria-labelledby')).toBe(
+      'response-drawer-title',
+    );
+    expect(root.querySelector('.page')?.hasAttribute('inert')).toBe(true);
+    expect(root.querySelector('app-medication-history')).not.toBeNull();
+    expect((root.querySelector('.search-control input') as HTMLInputElement).value).toBe(
+      'keep this search',
+    );
+
+    await router.navigateByUrl('/?tab=history');
+    fixture.detectChanges();
+
+    expect(root.querySelector('[role="dialog"]')).toBeNull();
+    expect(root.querySelector('.page')?.hasAttribute('inert')).toBe(false);
+    expect((root.querySelector('.search-control input') as HTMLInputElement).value).toBe(
+      'keep this search',
+    );
+    expect(component.activeTab).toBe('history');
   });
 
   it('separates recorded-response completion from taken doses and supports Today filters', async () => {

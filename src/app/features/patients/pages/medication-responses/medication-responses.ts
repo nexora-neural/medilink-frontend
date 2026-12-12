@@ -1,3 +1,4 @@
+import { A11yModule } from '@angular/cdk/a11y';
 import {
   ChangeDetectorRef,
   Component,
@@ -36,9 +37,9 @@ import {
 @Component({
   selector: 'app-medication-responses',
   standalone: true,
-  imports: [FormsModule, MedicineSchedule, MedicationHistory, PageHeader],
+  imports: [A11yModule, FormsModule, MedicineSchedule, MedicationHistory, PageHeader],
   templateUrl: './medication-responses.html',
-  styleUrl: './medication-responses.scss',
+  styleUrls: ['./medication-responses.scss', './medication-response-detail.scss'],
 })
 export class MedicationResponses implements OnInit {
   private readonly api = inject(MedicationResponsesApiService);
@@ -47,12 +48,15 @@ export class MedicationResponses implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
+  @ViewChild('historyTab') historyTab?: ElementRef<HTMLButtonElement>;
   @ViewChild('scheduleHeading') scheduleHeading?: ElementRef<HTMLElement>;
   @ViewChild('viewHeading') viewHeading?: ElementRef<HTMLElement>;
   @ViewChildren('scheduleAction') scheduleActions?: QueryList<ElementRef<HTMLButtonElement>>;
 
   private generation = 0;
   private patientId = '';
+  private routeResponseId: string | null = null;
+  private openerElement: HTMLElement | null = null;
   private pendingFocus: 'view' | 'schedule' | 'schedule-heading' | null = null;
   private scheduleOrigin: 'response' | 'history' = 'response';
   state: 'loading' | 'ready' | 'empty' | 'error' = 'loading';
@@ -83,6 +87,16 @@ export class MedicationResponses implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const tab = params.get('tab');
       this.activeTab = tab === 'active-schedules' || tab === 'history' ? tab : 'today';
+      const responseId = params.get('responseId');
+      const responseChanged = responseId !== this.routeResponseId;
+      this.routeResponseId = responseId;
+      if (responseChanged) {
+        if (responseId) {
+          void this.openFromRoute(responseId);
+        } else if (this.view !== 'schedule') {
+          this.closeFromNavigation();
+        }
+      }
     });
     this.roles.workspaceChanges$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.generation++;
@@ -107,16 +121,38 @@ export class MedicationResponses implements OnInit {
       this.viewHeading.nativeElement.focus();
       this.pendingFocus = null;
     } else if (this.pendingFocus === 'schedule' && this.selected) {
-      const target = this.scheduleActions?.find(
+      const opener = this.openerElement?.isConnected ? this.openerElement : null;
+      const action = this.scheduleActions?.find(
         ({ nativeElement }) =>
           nativeElement.dataset['occurrence'] === this.selected?.id &&
           nativeElement.dataset['action'] === this.scheduleOrigin,
       );
+      const target =
+        opener ??
+        action?.nativeElement ??
+        (this.activeTab === 'history' ? this.historyTab?.nativeElement : undefined) ??
+        this.scheduleHeading?.nativeElement;
       if (target) {
-        target.nativeElement.focus();
+        target.focus();
         this.pendingFocus = null;
+        this.openerElement = null;
       }
     }
+  }
+
+  get isDetailOpen(): boolean {
+    return this.selected !== null && this.view !== 'schedule';
+  }
+
+  isCurrentVersion(version: MedicationResponse): boolean {
+    return this.current?.id === version.id;
+  }
+
+  responseVersionLabel(version: MedicationResponse): string {
+    if (this.isCurrentVersion(version)) {
+      return version.correction_of_id ? 'Current correction' : 'Current response';
+    }
+    return version.correction_of_id ? 'Superseded correction' : 'Original response';
   }
 
   get current(): MedicationResponse | undefined {
@@ -346,6 +382,7 @@ export class MedicationResponses implements OnInit {
       this.occurrences = snapshot.occurrences;
       this.state = this.occurrences.length ? 'ready' : 'empty';
       this.pendingFocus = 'schedule-heading';
+      if (this.routeResponseId) void this.openFromRoute(this.routeResponseId);
     } catch (cause) {
       if (generation !== this.generation) return;
       this.state = 'error';
@@ -372,9 +409,22 @@ export class MedicationResponses implements OnInit {
     await this.open(item, 'history');
   }
 
-  private async open(item: ResponseOccurrence, view: 'form' | 'history'): Promise<void> {
+  private async open(
+    item: ResponseOccurrence,
+    view: 'form' | 'history',
+    updateRoute = true,
+  ): Promise<void> {
     if (this.saving || this.opening || this.mustRefresh) return;
-    if (this.view === 'schedule') this.scheduleOrigin = view === 'form' ? 'response' : 'history';
+    if (this.view === 'schedule') {
+      this.scheduleOrigin = view === 'form' ? 'response' : 'history';
+      const activeElement = document.activeElement;
+      this.openerElement =
+        updateRoute &&
+        activeElement instanceof HTMLElement &&
+        activeElement.closest('.page-content')
+          ? activeElement
+          : null;
+    }
     const generation = this.generation;
     this.opening = true;
     this.cdr.markForCheck();
@@ -393,6 +443,13 @@ export class MedicationResponses implements OnInit {
       this.submitted = false;
       this.view = view;
       this.pendingFocus = 'view';
+      if (updateRoute && this.route.snapshot.queryParamMap.get('responseId') !== item.id) {
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { responseId: item.id },
+          queryParamsHandling: 'merge',
+        });
+      }
     } catch (cause) {
       if (generation === this.generation) {
         this.handleError(cause, 'Unable to load response history. Please try again.');
@@ -472,6 +529,46 @@ export class MedicationResponses implements OnInit {
 
   back(): void {
     if (this.saving || this.opening || this.mustRefresh) return;
+    this.closeFromNavigation();
+    if (this.route.snapshot.queryParamMap.has('responseId')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { responseId: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
+  }
+
+  showHistory(): void {
+    if (this.saving || this.opening || this.mustRefresh || !this.selected) return;
+    this.view = 'history';
+    this.notice = '';
+    this.error = '';
+    this.pendingFocus = 'view';
+    this.cdr.markForCheck();
+  }
+
+  private async openFromRoute(responseId: string): Promise<void> {
+    if (this.state !== 'ready' && this.state !== 'empty') return;
+    const occurrence = this.occurrences.find(({ id }) => id === responseId);
+    if (!occurrence) {
+      this.error = 'This scheduled dose is not available in the current medication history.';
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { responseId: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+      this.cdr.markForCheck();
+      return;
+    }
+    if (this.selected?.id === responseId && this.view !== 'schedule') return;
+    await this.open(occurrence, 'history', false);
+  }
+
+  private closeFromNavigation(): void {
+    if (this.view === 'schedule') return;
     this.view = 'schedule';
     this.pendingFocus = 'schedule';
     this.notice = '';

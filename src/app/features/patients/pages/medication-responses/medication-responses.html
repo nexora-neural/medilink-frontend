@@ -1,4 +1,4 @@
-<section class="page" aria-labelledby="medications-heading">
+<section class="page" aria-labelledby="medications-heading" [attr.inert]="isDetailOpen ? '' : null">
   <app-page-header
     eyebrow="Patient workspace"
     title="My medications"
@@ -45,7 +45,7 @@
       <p>Please try again.</p>
       <button type="button" (click)="retry()">Try again</button>
     </div>
-  } @else if (view === 'schedule') {
+  } @else {
     <nav class="medication-tabs" aria-label="Medication views">
       <button
         type="button"
@@ -56,6 +56,7 @@
         Today
       </button>
       <button
+        #historyTab
         type="button"
         [class.active]="activeTab === 'history'"
         [attr.aria-current]="activeTab === 'history' ? 'page' : null"
@@ -294,196 +295,283 @@
         (openResponse)="history($event)"
       />
     }
-  } @else if (view === 'form' && selected) {
-    <button
-      type="button"
-      class="back"
-      [disabled]="saving || opening || mustRefresh"
-      (click)="back()"
-    >
-      &larr; Back to schedule
-    </button>
-
-    <section class="panel form-panel">
-      <h2 #viewHeading tabindex="-1">
-        {{ current ? 'Correct response' : 'Record response' }}
-      </h2>
-
-      <p>
-        {{ selected.medicineName }} &middot; {{ selected.dosage }} &middot;
-        {{ formatDoseDateTime(selected) }}
-      </p>
-
-      <p class="muted">
-        For Taken, enter when you took the dose, including late reports. Skipped has no reported
-        taken time.
-      </p>
-
-      <form (ngSubmit)="save()" novalidate>
-        <fieldset [disabled]="saving || mustRefresh">
-          <legend>Response <span aria-hidden="true">*</span></legend>
-
-          <div class="choices">
-            <label>
-              <input type="radio" name="choice" [(ngModel)]="choice" value="taken" />
-              Taken
-            </label>
-
-            <label>
-              <input type="radio" name="choice" [(ngModel)]="choice" value="skipped" />
-              Skipped
-            </label>
-          </div>
-
-          @if (submitted && !choice) {
-            <p class="error" role="alert">Choose Taken or Skipped.</p>
-          }
-        </fieldset>
-
-        @if (choice === 'taken') {
-          <label for="reported">
-            Reported taken date and time <span aria-hidden="true">*</span>
-          </label>
-
-          <input
-            id="reported"
-            type="datetime-local"
-            name="reportedAt"
-            [(ngModel)]="reportedAt"
-            [disabled]="saving || mustRefresh"
-            required
-            aria-describedby="time-help"
-          />
-
-          <small id="time-help"> When you took this dose, in your local time. </small>
-
-          @if (submitted && (!reportedAt || invalidDateMarker())) {
-            <p class="error" role="alert">Enter a valid date and time that is not in the future.</p>
-          }
-        }
-
-        @if (current) {
-          <label for="reason"> Reason for correction <span aria-hidden="true">*</span> </label>
-
-          <textarea
-            id="reason"
-            name="reason"
-            [(ngModel)]="reason"
-            [disabled]="saving || mustRefresh"
-            rows="3"
-            maxlength="1000"
-            required
-          ></textarea>
-
-          @if (submitted && !reason.trim()) {
-            <p class="error" role="alert">Enter a reason for the correction.</p>
-          }
-
-          <p class="muted">The previous response remains in the history.</p>
-        }
-
-        <div class="actions">
-          <button type="submit" [disabled]="saving || mustRefresh">
-            {{ saving ? 'Saving…' : current ? 'Save correction' : 'Save response' }}
-          </button>
-
-          <button
-            type="button"
-            class="secondary"
-            [disabled]="saving || opening || mustRefresh"
-            (click)="back()"
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
-    </section>
-  } @else if (view === 'history' && selected) {
-    <button
-      type="button"
-      class="back"
-      [disabled]="saving || opening || mustRefresh"
-      (click)="back()"
-    >
-      &larr; Back to schedule
-    </button>
-
-    <section class="panel">
-      <h2 #viewHeading tabindex="-1">Response history</h2>
-
-      <p>
-        {{ selected.medicineName }} &middot; {{ selected.dosage }} &middot;
-        {{ formatDoseDateTime(selected) }}
-      </p>
-
-      @if (notice) {
-        <p class="success" role="status">{{ notice }}</p>
-      }
-
-      @if (!selected.versions.length) {
-        <div class="empty">
-          <h3>No responses yet</h3>
-          <p>Record a response to see its history here.</p>
-
-          <button
-            type="button"
-            [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
-            (click)="start(selected)"
-          >
-            Record response
-          </button>
-        </div>
-      } @else {
-        <div class="history">
-          @for (version of selected.versions; track version.id) {
-            <article class="history-item">
-              <div class="card-top">
-                <h3>{{ version.response }}</h3>
-                <span class="badge">
-                  {{ $index === 0 ? 'Current' : 'Previous' }}
-                </span>
-              </div>
-
-              <dl>
-                <div>
-                  <dt>Reported time</dt>
-                  <dd>
-                    {{
-                      version.reported_taken_at
-                        ? formatSelectedTimestamp(version.reported_taken_at)
-                        : 'Not applicable (Skipped)'
-                    }}
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Entry time</dt>
-                  <dd>{{ formatSelectedTimestamp(version.recorded_at) }}</dd>
-                </div>
-
-                @if (version.correction_reason) {
-                  <div>
-                    <dt>Correction reason</dt>
-                    <dd>{{ version.correction_reason }}</dd>
-                  </div>
-                }
-              </dl>
-            </article>
-          }
-        </div>
-
-        <button
-          type="button"
-          [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
-          (click)="start(selected)"
-        >
-          Correct current response
-        </button>
-      }
-    </section>
   }
 
   <p class="footnote">
     Taken and skipped are patient-reported responses; they do not confirm ingestion.
   </p>
 </section>
+@if (isDetailOpen && selected) {
+  <div
+    class="detail-backdrop"
+    (click)="$event.target === $event.currentTarget && back()"
+    aria-hidden="false"
+  >
+    <section
+      class="response-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="response-drawer-title"
+      aria-describedby="response-drawer-description"
+      cdkTrapFocus
+      [attr.aria-busy]="opening || saving"
+      (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); back()"
+    >
+      <header class="drawer-header">
+        <div>
+          <p class="drawer-eyebrow">Scheduled dose</p>
+          <h2 #viewHeading id="response-drawer-title" tabindex="-1">
+            {{
+              view === 'form'
+                ? current
+                  ? 'Correct response'
+                  : 'Record response'
+                : 'Response history'
+            }}
+          </h2>
+          <p id="response-drawer-description">
+            Review the response activity for this medication dose.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="secondary drawer-close"
+          aria-label="Close response details"
+          [disabled]="saving || opening || mustRefresh"
+          (click)="back()"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </header>
+
+      <div class="drawer-body">
+        <section class="selected-dose" aria-label="Medication and scheduled dose">
+          <div class="selected-medication">
+            <span class="material-symbols-outlined" aria-hidden="true">medication</span>
+            <div>
+              <span class="summary-label">Medication</span>
+              <h3>{{ selected.medicineName }}</h3>
+              <p>{{ selected.dosage }}</p>
+            </div>
+          </div>
+          <dl class="dose-summary-details">
+            <div>
+              <dt>Scheduled date and time</dt>
+              <dd>{{ formatDoseDateTime(selected) }}</dd>
+            </div>
+            <div>
+              <dt>Current recorded response</dt>
+              <dd>
+                @if (current; as response) {
+                  <span
+                    class="status-badge"
+                    [class.taken]="response.response === 'taken'"
+                    [class.skipped]="response.response === 'skipped'"
+                  >
+                    {{ response.response === 'taken' ? 'Taken' : 'Skipped' }} · patient-reported
+                  </span>
+                } @else {
+                  <span class="status-badge awaiting">No response recorded</span>
+                }
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        @if (error) {
+          <p class="error drawer-error" role="alert">{{ error }}</p>
+        }
+        @if (mustRefresh) {
+          <p class="feedback" role="alert">
+            Refresh responses before continuing. The last save could not be confirmed.
+          </p>
+        }
+        @if (notice) {
+          <p class="success" role="status">{{ notice }}</p>
+        }
+
+        @if (view === 'form') {
+          <section class="correction-panel" aria-labelledby="correction-form-heading">
+            <h3 id="correction-form-heading">
+              {{ current ? 'Update your recorded response' : 'Record your response' }}
+            </h3>
+            <p class="muted">
+              Choose what you reported for this scheduled dose. Taken and skipped are
+              patient-reported responses; they do not confirm ingestion.
+            </p>
+
+            <form (ngSubmit)="save()" novalidate>
+              <fieldset [disabled]="saving || mustRefresh">
+                <legend>Response <span aria-hidden="true">*</span></legend>
+                <div class="choices">
+                  <label>
+                    <input type="radio" name="choice" [(ngModel)]="choice" value="taken" />
+                    Taken
+                  </label>
+                  <label>
+                    <input type="radio" name="choice" [(ngModel)]="choice" value="skipped" />
+                    Skipped
+                  </label>
+                </div>
+                @if (submitted && !choice) {
+                  <p class="error" role="alert">Choose Taken or Skipped.</p>
+                }
+              </fieldset>
+
+              @if (choice === 'taken') {
+                <label for="reported">
+                  Reported taken date and time <span aria-hidden="true">*</span>
+                </label>
+                <input
+                  id="reported"
+                  type="datetime-local"
+                  name="reportedAt"
+                  [(ngModel)]="reportedAt"
+                  [disabled]="saving || mustRefresh"
+                  required
+                  aria-describedby="time-help"
+                />
+                <small id="time-help">When you took this dose, in your local time.</small>
+                @if (submitted && (!reportedAt || invalidDateMarker())) {
+                  <p class="error" role="alert">
+                    Enter a valid date and time that is not in the future.
+                  </p>
+                }
+              }
+
+              @if (current) {
+                <label for="reason">
+                  Reason for correction <span aria-hidden="true">*</span>
+                </label>
+                <textarea
+                  id="reason"
+                  name="reason"
+                  [(ngModel)]="reason"
+                  [disabled]="saving || mustRefresh"
+                  rows="4"
+                  maxlength="1000"
+                  required
+                  aria-describedby="correction-history-help"
+                ></textarea>
+                @if (submitted && !reason.trim()) {
+                  <p class="error" role="alert">Enter a reason for the correction.</p>
+                }
+                @if (submitted && reason.trim().length > 1000) {
+                  <p class="error" role="alert">The reason must be 1,000 characters or fewer.</p>
+                }
+                <p id="correction-history-help" class="muted">
+                  The existing response remains in the timeline as a superseded record.
+                </p>
+              }
+
+              <div class="drawer-actions">
+                <button type="submit" [disabled]="saving || mustRefresh">
+                  {{ saving ? 'Saving…' : current ? 'Save correction' : 'Save response' }}
+                </button>
+                <button
+                  type="button"
+                  class="secondary"
+                  [disabled]="saving || opening || mustRefresh"
+                  (click)="showHistory()"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </section>
+        } @else {
+          <section class="activity-section" aria-labelledby="response-activity-heading">
+            <div class="section-heading activity-heading">
+              <div>
+                <h3 id="response-activity-heading">Response activity</h3>
+                <p class="muted">Newest activity first. Earlier records are retained.</p>
+              </div>
+              @if (selected.versions.length) {
+                <button
+                  type="button"
+                  [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
+                  (click)="start(selected)"
+                >
+                  Correct current response
+                </button>
+              }
+            </div>
+
+            @if (!selected.versions.length) {
+              <div class="empty-state">
+                <span class="material-symbols-outlined" aria-hidden="true">history</span>
+                <h3>No responses recorded</h3>
+                <p>This scheduled dose does not have a response history yet.</p>
+                <button
+                  type="button"
+                  [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
+                  (click)="start(selected)"
+                >
+                  Record response
+                </button>
+              </div>
+            } @else {
+              <ol class="response-timeline" aria-label="Response activity, newest first">
+                @for (version of selected.versions; track version.id) {
+                  <li class="response-event" [class.current-event]="isCurrentVersion(version)">
+                    <span
+                      class="event-marker"
+                      [class.taken]="version.response === 'taken'"
+                      [class.skipped]="version.response === 'skipped'"
+                      aria-hidden="true"
+                    ></span>
+                    <article class="history-item">
+                      <div class="card-top">
+                        <div>
+                          <span class="event-kind">{{ responseVersionLabel(version) }}</span>
+                          <h4>{{ version.response === 'taken' ? 'Taken' : 'Skipped' }}</h4>
+                        </div>
+                        <span class="badge" [class.current-badge]="isCurrentVersion(version)">
+                          {{ isCurrentVersion(version) ? 'Current' : 'Superseded' }}
+                        </span>
+                      </div>
+                      <dl>
+                        <div>
+                          <dt>Patient-reported time</dt>
+                          <dd>
+                            @if (version.reported_taken_at) {
+                              <time [attr.datetime]="version.reported_taken_at">
+                                {{ formatSelectedTimestamp(version.reported_taken_at) }}
+                              </time>
+                            } @else {
+                              No reported taken time for this skipped response.
+                            }
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {{ version.correction_of_id ? 'Correction time' : 'Entry time' }}
+                          </dt>
+                          <dd>
+                            <time [attr.datetime]="version.recorded_at">
+                              {{ formatSelectedTimestamp(version.recorded_at) }}
+                            </time>
+                          </dd>
+                        </div>
+                        @if (version.correction_reason) {
+                          <div class="correction-reason">
+                            <dt>Correction reason</dt>
+                            <dd>{{ version.correction_reason }}</dd>
+                          </div>
+                        }
+                      </dl>
+                    </article>
+                  </li>
+                }
+              </ol>
+            }
+          </section>
+        }
+      </div>
+
+      <p class="drawer-disclaimer">
+        Taken and skipped are patient-reported responses; they do not confirm ingestion.
+      </p>
+    </section>
+  </div>
+}
