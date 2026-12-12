@@ -60,23 +60,23 @@
             </div>
             <span class="dose-label">PATIENT-REPORTED</span>
           </div>
-          <div
-            class="dose-progress"
-            role="progressbar"
-            aria-label="Patient-reported doses"
-            [attr.aria-valuenow]="responsePercent"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            [attr.aria-valuetext]="
-              dashboard.takenCount + ' of ' + dashboard.medicines.length + ' doses reported taken'
-            "
-          >
-            <span [style.width.%]="responsePercent"></span>
-          </div>
-          @if (doseBreakdown) {
+          @if (dashboard.medicines.length) {
+            <div
+              class="dose-progress"
+              role="progressbar"
+              aria-label="Patient-reported doses taken"
+              [attr.aria-valuenow]="responsePercent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuetext]="
+                dashboard.takenCount + ' of ' + dashboard.medicines.length + ' doses reported taken'
+              "
+            >
+              <span [style.width.%]="responsePercent"></span>
+            </div>
             <p>{{ doseBreakdown }} · Responses reflect what you recorded.</p>
           } @else {
-            <p>Responses reflect what you recorded.</p>
+            <p role="status">No doses scheduled today.</p>
           }
         </section>
         <section class="dash-card activity-card" aria-labelledby="activity-heading">
@@ -91,19 +91,38 @@
               >View adherence ↗</a
             >
           </div>
-          <p class="dash-muted">Patient-reported doses</p>
-          <div class="week-bars">
+          <p id="activity-description" class="dash-muted">
+            Reported taken doses out of scheduled doses for the last seven days.
+          </p>
+          <div class="week-bars" role="list" aria-label="Weekly patient-reported dose activity">
             @for (day of dashboard.weekActivity; track day.date) {
               <div
+                role="listitem"
+                tabindex="0"
                 [attr.aria-label]="
-                  day.date + ': ' + day.taken + ' of ' + day.total + ' reported taken'
+                  day.total
+                    ? day.date + ': ' + day.taken + ' of ' + day.total + ' scheduled doses reported taken'
+                    : day.date + ': no doses scheduled'
+                "
+                [attr.title]="
+                  day.total
+                    ? day.date + ': ' + day.taken + ' of ' + day.total + ' scheduled doses reported taken'
+                    : day.date + ': no doses scheduled'
                 "
               >
                 <div class="week-bar-track">
-                  <span *ngIf="day.total" [style.height.%]="day.height"></span
-                  ><i *ngIf="!day.total"></i>
+                  <span *ngIf="day.taken" [style.height.%]="day.height"></span>
+                  <i *ngIf="!day.total" class="week-bar-no-schedule"></i>
+                  <i *ngIf="day.total && !day.taken" class="week-bar-no-reports"></i>
                 </div>
                 <small>{{ day.label }}</small>
+                <span class="week-bar-tooltip" aria-hidden="true">
+                  {{
+                    day.total
+                      ? day.taken + ' of ' + day.total + ' reported taken'
+                      : 'No doses scheduled'
+                  }}
+                </span>
               </div>
             }
           </div>

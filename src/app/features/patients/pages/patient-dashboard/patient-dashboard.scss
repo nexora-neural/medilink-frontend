@@ -178,12 +178,19 @@ h2 {
   margin: 14px 0 0;
 }
 .week-bars > div {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 7px;
 }
+.week-bars > div:focus-visible {
+  outline: 2px solid #168bbd;
+  outline-offset: 3px;
+  border-radius: 5px;
+}
 .week-bar-track {
+  position: relative;
   height: 88px;
   width: 100%;
   max-width: 28px;
@@ -199,12 +206,40 @@ h2 {
   width: 100%;
   border-radius: 20px;
   background: #278dbc;
-  min-height: 6px;
 }
-.week-bar-track i {
+.week-bar-track i.week-bar-no-schedule {
   width: 100%;
   height: 100%;
   background: #e7edf1;
+}
+.week-bar-track i.week-bar-no-reports {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: #bfced8;
+}
+.week-bar-tooltip {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  z-index: 3;
+  visibility: hidden;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #17324d;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.week-bars > div:hover .week-bar-tooltip,
+.week-bars > div:focus-visible .week-bar-tooltip {
+  visibility: visible;
+  opacity: 1;
 }
 .week-bars small {
   font-size: 12px;

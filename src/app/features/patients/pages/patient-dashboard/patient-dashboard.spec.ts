@@ -100,6 +100,14 @@ describe('PatientDashboard', () => {
     expect(fixture.nativeElement.textContent).toContain('Quick actions');
     expect(fixture.componentInstance.responsePercent).toBe(100);
     expect(fixture.nativeElement.querySelector('.timeline-event').style.left).toMatch(/%$/);
+    expect(fixture.nativeElement.querySelector('.dose-progress')?.getAttribute('aria-valuetext')).toBe(
+      '1 of 1 doses reported taken',
+    );
+    expect(
+      fixture.nativeElement
+        .querySelector('.week-bars [role="listitem"]')
+        ?.getAttribute('aria-label'),
+    ).toMatch(/no doses scheduled/);
   });
 
   it('recovers after failure and renders empty API results', async () => {
@@ -114,6 +122,8 @@ describe('PatientDashboard', () => {
     await fixture.componentInstance.refresh();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No medicines are scheduled for today.');
+    expect(fixture.nativeElement.querySelector('.dose-progress')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No doses scheduled today.');
     expect(fixture.nativeElement.textContent).toContain('Scan Doctor QR');
   });
 
