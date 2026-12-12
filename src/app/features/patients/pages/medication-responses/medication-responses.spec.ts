@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { DoseOccurrencesApiService } from '../../../dose-occurrences/services/dose-occurrences-api.service';
@@ -47,6 +48,7 @@ describe('ML-206 medication responses', () => {
     await TestBed.configureTestingModule({
       imports: [MedicationResponses],
       providers: [
+        provideRouter([]),
         { provide: MedicationResponsesApiService, useValue: api },
         {
           provide: DoseOccurrencesApiService,
@@ -195,7 +197,7 @@ describe('ML-206 medication responses', () => {
     api.load.mockResolvedValueOnce({ patientId: 'patient-1', occurrences: [] });
     await component.load();
     fixture.detectChanges();
-    expect(root.textContent).toContain('No medications scheduled');
+    expect(root.textContent).toContain('No doses scheduled today');
   });
 
   it('retains the exact reported timestamp when correcting only the reason', async () => {
@@ -251,5 +253,39 @@ describe('ML-206 medication responses', () => {
     } finally {
       root.remove();
     }
+  });
+
+  it('separates response completion from taken doses and handles Today filters and zero doses', async () => {
+    const { component, root, fixture } = await setup();
+    const taken = { ...row(), status: 'taken' as const, versions: [original] };
+    const skipped = {
+      ...row(),
+      id: 'dose-2',
+      status: 'skipped' as const,
+      versions: [
+        { ...original, id: 'log-skip', dose_occurrence_id: 'dose-2', response: 'skipped' as const },
+      ],
+    };
+    component.occurrences = [taken, skipped];
+    fixture.detectChanges();
+
+    expect(component.todayEligibleCount).toBe(2);
+    expect(component.reportedCount).toBe(2);
+    expect(component.reportedTakenCount).toBe(1);
+    expect(component.reportedSkippedCount).toBe(1);
+    expect(component.todayCompletionPercentage).toBe(100);
+
+    component.todayFilter = 'taken';
+    expect(component.filteredTodayOccurrences.map((item) => item.id)).toEqual(['dose-1']);
+    component.todayFilter = 'all';
+    component.todaySearch = 'missing medicine';
+    expect(component.filteredTodayOccurrences).toEqual([]);
+
+    api.load.mockResolvedValue({ patientId: 'patient-1', occurrences: [] });
+    await component.load();
+    fixture.detectChanges();
+    expect(component.todayEligibleCount).toBe(0);
+    expect(component.todayCompletionPercentage).toBe(0);
+    expect(root.textContent).toContain('No doses scheduled today');
   });
 });

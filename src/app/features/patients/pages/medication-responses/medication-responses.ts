@@ -18,6 +18,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MedicineSchedule } from '../../../medicine-schedule/pages/medicine-schedule/medicine-schedule';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import {
+  PATIENT_TIME_ZONE,
   patientDateKey,
   patientLocalInputDateTime,
   patientLocalDateTimeToIso,
@@ -58,6 +59,8 @@ export class MedicationResponses implements OnInit {
   view: 'schedule' | 'form' | 'history' = 'schedule';
   activeTab: 'today' | 'history' | 'active-schedules' = 'today';
   historyRange: '30days' | 'all' = '30days';
+  todaySearch = '';
+  todayFilter: 'all' | 'awaiting' | 'taken' | 'skipped' | 'upcoming' = 'all';
   selectedSnoozeId: string | null = null;
   snoozeBusyId: string | null = null;
   snoozeMessage = '';
@@ -79,8 +82,7 @@ export class MedicationResponses implements OnInit {
     afterEveryRender({ write: () => this.focusPending() });
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const tab = params.get('tab');
-      this.activeTab =
-        tab === 'active-schedules' || tab === 'history' ? tab : 'today';
+      this.activeTab = tab === 'active-schedules' || tab === 'history' ? tab : 'today';
     });
     this.roles.workspaceChanges$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.generation++;
@@ -132,6 +134,83 @@ export class MedicationResponses implements OnInit {
       .sort((left, right) => Date.parse(left.scheduledFor) - Date.parse(right.scheduledFor));
   }
 
+  get todayEligibleCount(): number {
+    return this.todayOccurrences.filter((item) => item.status !== 'cancelled').length;
+  }
+
+  get todayCompletionPercentage(): number {
+    return this.todayEligibleCount
+      ? Math.round((this.reportedCount / this.todayEligibleCount) * 100)
+      : 0;
+  }
+
+  get reportedTakenCount(): number {
+    return this.todayOccurrences.filter((item) => item.status === 'taken').length;
+  }
+
+  get reportedSkippedCount(): number {
+    return this.todayOccurrences.filter((item) => item.status === 'skipped').length;
+  }
+
+  get nextUpcomingDose(): ResponseOccurrence | undefined {
+    const now = Date.now();
+    return this.todayOccurrences.find(
+      (item) =>
+        item.status === 'upcoming' &&
+        item.scheduleStatus === 'active' &&
+        Date.parse(item.scheduledFor) > now &&
+        (!item.startsAt || Date.parse(item.startsAt) <= Date.parse(item.scheduledFor)) &&
+        (!item.endsAt || Date.parse(item.endsAt) > now),
+    );
+  }
+
+  get filteredTodayOccurrences(): ResponseOccurrence[] {
+    const query = this.todaySearch.trim().toLocaleLowerCase();
+    return this.todayOccurrences.filter((item) => {
+      const matchesText =
+        !query || `${item.medicineName} ${item.dosage}`.toLocaleLowerCase().includes(query);
+      const matchesStatus =
+        this.todayFilter === 'all' ||
+        (this.todayFilter === 'taken' && item.status === 'taken') ||
+        (this.todayFilter === 'skipped' && item.status === 'skipped') ||
+        (this.todayFilter === 'upcoming' && this.statusLabel(item) === 'Upcoming') ||
+        (this.todayFilter === 'awaiting' &&
+          item.status !== 'cancelled' &&
+          !this.hasResponse(item) &&
+          Date.parse(item.scheduledFor) <= Date.now());
+      return matchesText && matchesStatus;
+    });
+  }
+
+  todayDateLabel(): string {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: PATIENT_TIME_ZONE,
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(new Date());
+  }
+
+  formatDoseTime(item: ResponseOccurrence): string {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: item.timezone || PATIENT_TIME_ZONE,
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(item.scheduledFor));
+  }
+
+  responseIcon(item: ResponseOccurrence): string {
+    if (item.status === 'taken') return 'check_circle';
+    if (item.status === 'skipped') return 'do_not_disturb_on';
+    if (item.status === 'cancelled') return 'cancel';
+    return this.statusLabel(item) === 'Upcoming' ? 'schedule' : 'pending';
+  }
+
+  isNextDose(item: ResponseOccurrence): boolean {
+    return this.nextUpcomingDose?.id === item.id;
+  }
+
   get historyOccurrences(): ResponseOccurrence[] {
     const today = patientDateKey(new Date());
     const todayStart = patientMidnight(today).getTime();
@@ -153,8 +232,9 @@ export class MedicationResponses implements OnInit {
   }
 
   get awaitingCount(): number {
-    return this.todayOccurrences.filter((item) => item.status !== 'cancelled' && !this.hasResponse(item))
-      .length;
+    return this.todayOccurrences.filter(
+      (item) => item.status !== 'cancelled' && !this.hasResponse(item),
+    ).length;
   }
 
   statusLabel(item: ResponseOccurrence): string {
@@ -221,11 +301,12 @@ export class MedicationResponses implements OnInit {
     } catch (cause) {
       const status = httpStatus(cause);
       this.snoozeError = true;
-      this.snoozeMessage = status === 409
-        ? 'This reminder changed. Refresh the page before trying again.'
-        : status === 422
-          ? 'The server rejected this snooze time. Refresh and choose another duration.'
-          : 'The reminder could not be snoozed. Refresh to check the latest state.';
+      this.snoozeMessage =
+        status === 409
+          ? 'This reminder changed. Refresh the page before trying again.'
+          : status === 422
+            ? 'The server rejected this snooze time. Refresh and choose another duration.'
+            : 'The reminder could not be snoozed. Refresh to check the latest state.';
     } finally {
       this.snoozeBusyId = null;
     }
