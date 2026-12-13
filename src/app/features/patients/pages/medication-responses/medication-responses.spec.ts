@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { DoseOccurrencesApiService } from '../../../dose-occurrences/services/dose-occurrences-api.service';
 import { MedicationResponses } from './medication-responses';
@@ -43,6 +43,8 @@ const row = (): ResponseOccurrence => ({
 describe('ML-206 medication responses', () => {
   const api = { load: vi.fn(), history: vi.fn(), save: vi.fn() };
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T06:30:00.000Z'));
     vi.resetAllMocks();
     api.load.mockImplementation(async () => ({ patientId: 'patient-1', occurrences: [row()] }));
     api.history.mockResolvedValue([]);
@@ -60,6 +62,8 @@ describe('ML-206 medication responses', () => {
     }).compileComponents();
     await TestBed.inject(Router).navigateByUrl('/');
   });
+
+  afterEach(() => vi.useRealTimers());
 
   async function setup() {
     const fixture = TestBed.createComponent(MedicationResponses);

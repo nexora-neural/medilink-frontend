@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../../core/auth.service';
 import { DoseOccurrenceResponse } from '../../../dose-occurrences/models/dose-occurrence.model';
 import { MedicationResponses } from './medication-responses';
@@ -181,12 +181,16 @@ function quotaTransport() {
 describe('ML-206 large schedules under the normal authenticated quota', () => {
   let transport: ReturnType<typeof quotaTransport>;
   beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-13T06:30:00.000Z'));
     transport = quotaTransport();
     await TestBed.configureTestingModule({
       imports: [MedicationResponses],
       providers: [provideRouter([]), { provide: AuthService, useValue: transport.auth }],
     }).compileComponents();
   });
+  afterEach(() => vi.useRealTimers());
+
   async function setup() {
     const fixture = TestBed.createComponent(MedicationResponses);
     fixture.detectChanges();
