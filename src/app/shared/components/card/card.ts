@@ -20,11 +20,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     :host {
       display: block;
       border-radius: 12px !important;
-      border: 1px solid #e2e8f0;
-      background: #ffffff;
+      border: 1px solid light-dark(#e2e8f0, var(--ml-dark-border));
+      background: light-dark(#ffffff, var(--ml-dark-surface));
     }
     :host(.ml-card-muted) {
-      background: #f8fafc;
+      background: light-dark(#f8fafc, var(--ml-dark-background));
     }
     :host(.ml-card-pad-default) {
       padding: 24px !important;

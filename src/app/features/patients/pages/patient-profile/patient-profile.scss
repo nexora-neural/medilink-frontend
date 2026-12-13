@@ -21,7 +21,7 @@
 .eyebrow {
   display: block;
   margin-bottom: 10px;
-  color: #1689ba;
+  color: light-dark(#1689ba, var(--ml-dark-accent));
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.2px;
@@ -29,7 +29,7 @@
 
 .profile-heading h1 {
   margin: 0;
-  color: #122d50;
+  color: light-dark(#122d50, var(--ml-dark-text));
   font-size: 27px;
   font-weight: 650;
   letter-spacing: -0.8px;
@@ -38,7 +38,7 @@
 
 .profile-heading p {
   margin: 7px 0 0;
-  color: #8ca0b0;
+  color: light-dark(#8ca0b0, var(--ml-dark-muted));
   font-size: 12px;
   line-height: 1.6;
 }
@@ -64,7 +64,7 @@
 }
 
 .edit-profile-btn:focus-visible {
-  outline: 3px solid #87c8e8;
+  outline: 3px solid light-dark(#87c8e8, var(--ml-dark-border));
   outline-offset: 3px;
 }
 
@@ -117,20 +117,20 @@
   flex-wrap: wrap;
   margin-top: 16px;
   padding: 20px 24px;
-  border: 1px solid #e3ebf2;
+  border: 1px solid light-dark(#e3ebf2, var(--ml-dark-border));
   border-radius: 16px;
-  background: #ffffff;
+  background: light-dark(#ffffff, var(--ml-dark-surface));
 }
 
 .profile-settings-link h2 {
   margin: 0 0 4px;
-  color: #122d50;
+  color: light-dark(#122d50, var(--ml-dark-text));
   font-size: 16px;
 }
 
 .profile-settings-link p {
   margin: 0;
-  color: #60788c;
+  color: light-dark(#60788c, var(--ml-dark-muted));
   font-size: 13px;
 }
 
@@ -139,14 +139,14 @@
   align-items: center;
   padding: 10px 16px;
   border-radius: 10px;
-  border: 1px solid #bfd6e6;
-  background: #f4f9fc;
-  color: #126f97;
+  border: 1px solid light-dark(#bfd6e6, var(--ml-dark-border));
+  background: light-dark(#f4f9fc, var(--ml-dark-background));
+  color: light-dark(#126f97, var(--ml-dark-accent));
   font-size: 13px;
   font-weight: 650;
   text-decoration: none;
 }
 
 .settings-link-btn:hover {
-  background: #e6f2f9;
+  background: light-dark(#e6f2f9, var(--ml-dark-raised));
 }

@@ -16,14 +16,14 @@
   width: 62px;
   height: 62px;
   border-radius: 50%;
-  background: #e3f3fb;
-  color: #122d50;
+  background: light-dark(#e3f3fb, var(--ml-dark-raised));
+  color: light-dark(#122d50, var(--ml-dark-text));
   font-weight: 700;
 }
 
 .profile-summary-card h2 {
   margin: 16px 0 5px;
-  color: #1c4057;
+  color: light-dark(#1c4057, var(--ml-dark-text));
   font-size: 15px;
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -31,14 +31,14 @@
 
 .account-label {
   margin: 0;
-  color: #91a5b2;
+  color: light-dark(#91a5b2, var(--ml-dark-muted));
   font-size: 12px;
 }
 
 .profile-divider {
   height: 1px;
   margin: 21px 0;
-  background: #edf2f6;
+  background: light-dark(#edf2f6, var(--ml-dark-raised));
 }
 
 .contact-row {
@@ -46,7 +46,7 @@
   align-items: flex-start;
   gap: 9px;
   margin: 13px 0;
-  color: #79919f;
+  color: light-dark(#79919f, var(--ml-dark-muted));
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -55,7 +55,7 @@
 .contact-row .material-symbols-outlined {
   flex: 0 0 auto;
   font-size: 17px;
-  color: #88abba;
+  color: light-dark(#88abba, var(--ml-dark-accent));
 }
 
 @media (max-width: 700px) {

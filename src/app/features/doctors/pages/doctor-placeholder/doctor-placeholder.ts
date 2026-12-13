@@ -25,14 +25,14 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
       :host {
         display: block;
         max-width: 760px;
-        color: #17324d;
+        color: light-dark(#17324d, var(--ml-dark-text));
       }
       img {
         width: 144px;
         height: 144px;
       }
       a {
-        color: #347da9;
+        color: light-dark(#347da9, var(--ml-dark-accent));
       }
     `,
   ],

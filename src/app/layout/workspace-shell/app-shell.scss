@@ -1,12 +1,12 @@
 :host {
   display: block;
   min-height: 100vh;
-  color: #17334f;
+  color: light-dark(#17334f, var(--ml-dark-text));
 }
 
 .app-layout {
   min-height: 100vh;
-  background: #f6f9fc;
+  background: light-dark(#f6f9fc, var(--ml-dark-background));
 }
 
 .app-layout.doctor-workspace {
@@ -71,8 +71,8 @@
     grid-template-columns: repeat(5, 1fr);
     min-height: 4.25rem;
     padding: 0.4rem 0.25rem max(0.4rem, env(safe-area-inset-bottom));
-    border-top: 1px solid #e7eef3;
-    background: #fff;
+    border-top: 1px solid light-dark(#e7eef3, var(--ml-dark-border));
+    background: light-dark(#fff, var(--ml-dark-surface));
     box-shadow: 0 -4px 18px #193c5510;
   }
 
@@ -85,7 +85,7 @@
     gap: 0.2rem;
     border: 0;
     background: transparent;
-    color: #8799a7;
+    color: light-dark(#8799a7, var(--ml-dark-muted));
     font: inherit;
     font-size: 0.75rem;
     text-decoration: none;
@@ -95,7 +95,7 @@
     font-size: 1.3rem;
   }
   .patient-bottom-nav .active {
-    color: #1684b4;
+    color: light-dark(#1684b4, var(--ml-dark-accent));
     font-weight: 700;
   }
   .patient-bottom-nav a:focus-visible,
@@ -136,11 +136,11 @@
 }
 
 .app-layout:has(app-lab-dashboard) {
-  background: #f3f7fb;
+  background: light-dark(#f3f7fb, var(--ml-dark-background));
 }
 
 .app-layout:has(app-pharmacist-dashboard) {
-  background: #f3f7fb;
+  background: light-dark(#f3f7fb, var(--ml-dark-background));
 }
 
 .content:has(> app-pharmacist-dashboard) {

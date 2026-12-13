@@ -8,7 +8,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 17px 0;
-  border-top: 1px solid #edf2f6;
+  border-top: 1px solid light-dark(#edf2f6, var(--ml-dark-border));
   font-size: 13px;
 }
 
@@ -24,7 +24,7 @@ strong {
 small {
   display: block;
   margin-top: 5px;
-  color: #8da0af;
+  color: light-dark(#8da0af, var(--ml-dark-muted));
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -35,8 +35,8 @@ small {
   flex-shrink: 0;
   padding: 7px 10px;
   border-radius: 30px;
-  background: #eef5fa;
-  color: #56778d;
+  background: light-dark(#eef5fa, var(--ml-dark-raised));
+  color: light-dark(#56778d, var(--ml-dark-muted));
   font-size: 12px;
   font-weight: 750;
   white-space: nowrap;

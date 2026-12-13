@@ -1,9 +1,9 @@
 :host {
-  --navy: #153653;
-  --cyan: #1685a7;
-  --ink: #183449;
-  --muted: #607d8c;
-  --border: #dbe8ee;
+  --navy: light-dark(#153653, var(--ml-dark-text));
+  --cyan: light-dark(#1685a7, var(--ml-dark-accent));
+  --ink: light-dark(#183449, var(--ml-dark-text));
+  --muted: light-dark(#607d8c, var(--ml-dark-muted));
+  --border: light-dark(#dbe8ee, var(--ml-dark-border));
   display: block;
   color: var(--ink);
 }
@@ -71,7 +71,7 @@ h3 {
   border: 0;
   border-radius: 8px 8px 0 0;
   background: transparent;
-  color: #3f596f;
+  color: light-dark(#3f596f, var(--ml-dark-accent));
   padding: 10px 16px;
   font: inherit;
   font-weight: 600;
@@ -82,7 +82,7 @@ h3 {
   box-shadow: inset 0 -3px var(--navy);
 }
 .medication-tabs button:hover:not(:disabled) {
-  background: #eef6fa;
+  background: light-dark(#eef6fa, var(--ml-dark-raised));
   color: var(--navy);
 }
 .stats {
@@ -98,7 +98,7 @@ h3 {
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   padding: 16px;
 }
 .stat-card {
@@ -164,12 +164,12 @@ h3 {
 }
 .response-progress progress::-webkit-progress-bar {
   border-radius: 99px;
-  background: #e6eef2;
+  background: light-dark(#e6eef2, var(--ml-dark-raised));
 }
 .response-progress progress::-webkit-progress-value,
 .response-progress progress::-moz-progress-bar {
   border-radius: 99px;
-  background: var(--cyan);
+  background: light-dark(var(--cyan), var(--ml-color-primary-action));
 }
 .progress-note {
   margin: 0;
@@ -182,8 +182,8 @@ h3 {
 .date-chip {
   flex: 0 0 auto;
   border-radius: 8px;
-  background: #eef6fa;
-  color: #315c7c;
+  background: light-dark(#eef6fa, var(--ml-dark-raised));
+  color: light-dark(#315c7c, var(--ml-dark-accent));
   padding: 7px 11px;
   font-size: 0.84rem;
   font-weight: 600;
@@ -198,7 +198,7 @@ h3 {
 .list-tools label {
   display: grid;
   gap: 6px;
-  color: #40596c;
+  color: light-dark(#40596c, var(--ml-dark-muted));
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -208,9 +208,9 @@ textarea,
 select {
   box-sizing: border-box;
   min-height: 44px;
-  border: 1px solid #a7c0cc;
+  border: 1px solid light-dark(#a7c0cc, var(--ml-dark-border));
   border-radius: 8px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   color: var(--ink);
   padding: 9px 11px;
   font: inherit;
@@ -254,12 +254,12 @@ textarea {
   bottom: -13px;
   left: 105px;
   width: 2px;
-  background: #dbe8ee;
+  background: light-dark(#dbe8ee, var(--ml-dark-raised));
   content: '';
 }
 .timeline-time {
   padding-top: 17px;
-  color: #526d80;
+  color: light-dark(#526d80, var(--ml-dark-muted));
   font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -272,23 +272,23 @@ textarea {
   height: 20px;
   margin-top: 17px;
   place-items: center;
-  border: 2px solid #93b9cb;
+  border: 2px solid light-dark(#93b9cb, var(--ml-dark-border));
   border-radius: 50%;
-  background: #fff;
-  color: #315c7c;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#315c7c, var(--ml-dark-accent));
 }
 .dose-card,
 .card,
 .history-item {
   min-width: 0;
-  border: 1px solid #e1ebf0;
+  border: 1px solid light-dark(#e1ebf0, var(--ml-dark-border));
   border-radius: 10px;
-  background: #f8fafb;
+  background: light-dark(#f8fafb, var(--ml-dark-background));
   padding: 14px 16px;
 }
 .timeline-row.next-dose .dose-card {
   border-color: #74b4cf;
-  background: #f2f9fc;
+  background: light-dark(#f2f9fc, var(--ml-dark-background));
 }
 .dose-copy {
   min-width: 0;
@@ -309,8 +309,8 @@ textarea {
   gap: 5px;
   min-height: 28px;
   border-radius: 999px;
-  background: #eaf2f7;
-  color: #315c7c;
+  background: light-dark(#eaf2f7, var(--ml-dark-raised));
+  color: light-dark(#315c7c, var(--ml-dark-accent));
   padding: 4px 9px;
   font-size: 0.78rem;
   font-weight: 700;
@@ -323,31 +323,31 @@ textarea {
 .status-badge.taken,
 .timeline-marker.taken {
   border-color: #3d9167;
-  background: #e5f5eb;
-  color: #17643c;
+  background: light-dark(#e5f5eb, #21452e);
+  color: light-dark(#17643c, #87e0bc);
 }
 .status-badge.skipped,
 .timeline-marker.skipped {
   border-color: #8293a2;
-  background: #edf2f5;
-  color: #40596c;
+  background: light-dark(#edf2f5, var(--ml-dark-raised));
+  color: light-dark(#40596c, var(--ml-dark-muted));
 }
 .status-badge.upcoming,
 .timeline-marker.upcoming,
 .badge.upcoming {
   border-color: #408fb4;
-  background: #e7f3f8;
-  color: #155f7c;
+  background: light-dark(#e7f3f8, var(--ml-dark-raised));
+  color: light-dark(#155f7c, var(--ml-dark-text));
 }
 .status-badge.awaiting,
 .timeline-marker.awaiting {
   border-color: #c38b25;
-  background: #fff4df;
-  color: #755514;
+  background: light-dark(#fff4df, #453921);
+  color: light-dark(#755514, #ffd08a);
 }
 .status-badge.cancelled {
-  background: #f1f2f4;
-  color: #596574;
+  background: light-dark(#f1f2f4, var(--ml-dark-raised));
+  color: light-dark(#596574, var(--ml-dark-muted));
 }
 .dose-time-detail,
 .scheduled {
@@ -360,7 +360,7 @@ textarea {
   align-items: center;
   gap: 5px;
   margin: 8px 0 0;
-  color: #176c8b;
+  color: light-dark(#176c8b, var(--ml-dark-accent));
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -379,9 +379,9 @@ textarea {
 }
 button {
   min-height: 44px;
-  border: 1px solid var(--navy);
+  border: 1px solid light-dark(var(--navy), var(--ml-color-primary-action));
   border-radius: 8px;
-  background: var(--navy);
+  background: light-dark(var(--navy), var(--ml-color-primary-action));
   color: #fff;
   padding: 9px 14px;
   font: inherit;
@@ -393,12 +393,12 @@ button:hover:not(:disabled) {
   background: #0d2940;
 }
 button.secondary {
-  border-color: #b9cbd5;
-  background: #fff;
+  border-color: light-dark(#b9cbd5, var(--ml-dark-border));
+  background: light-dark(#fff, var(--ml-dark-surface));
   color: var(--navy);
 }
 button.secondary:hover:not(:disabled) {
-  background: #f1f6f8;
+  background: light-dark(#f1f6f8, var(--ml-dark-raised));
 }
 button:disabled {
   opacity: 0.55;
@@ -425,8 +425,8 @@ select:focus-visible,
   color: var(--muted);
 }
 .badge.overdue {
-  background: #fbeaec;
-  color: #8a2d31;
+  background: light-dark(#fbeaec, #452125);
+  color: light-dark(#8a2d31, #ffa9a8);
 }
 .empty-state {
   display: grid;
@@ -439,7 +439,7 @@ select:focus-visible,
   margin: 0 0 14px;
   border: 0;
   background: transparent;
-  color: #126e91;
+  color: light-dark(#126e91, var(--ml-dark-accent));
   padding: 4px 0;
 }
 .back:hover:not(:disabled) {
@@ -469,7 +469,7 @@ label {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  border: 1px solid #cfdee6;
+  border: 1px solid light-dark(#cfdee6, var(--ml-dark-border));
   border-radius: 8px;
   padding: 8px 14px;
 }
@@ -481,12 +481,12 @@ small {
 }
 .error {
   margin: 8px 0;
-  color: #9c2532;
+  color: light-dark(#9c2532, #ffa9a8);
 }
 .success {
   border-radius: 8px;
-  background: #e9f8ef;
-  color: #126343;
+  background: light-dark(#e9f8ef, #21452f);
+  color: light-dark(#126343, #87e0bc);
   padding: 12px;
 }
 .history {

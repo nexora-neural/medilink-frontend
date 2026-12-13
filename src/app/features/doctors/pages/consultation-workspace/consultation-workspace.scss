@@ -146,17 +146,17 @@ button {
     align-items: flex-start;
     gap: 10px;
     padding: 12px;
-    border: 1px solid #dce9f2;
+    border: 1px solid light-dark(#dce9f2, var(--ml-dark-border));
     border-radius: 12px;
-    background: #f5f9fc;
+    background: light-dark(#f5f9fc, var(--ml-dark-background));
   }
 }
 
 .history-marker {
   padding: 6px;
   border-radius: 8px;
-  background: #e3f3fb;
-  color: #176a9a;
+  background: light-dark(#e3f3fb, var(--ml-dark-raised));
+  color: light-dark(#176a9a, var(--ml-dark-accent));
   font-size: 1.125rem;
 }
 
@@ -165,22 +165,22 @@ button {
   flex: 1 1 14rem;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 10px;
-  color: #36586f;
+  color: light-dark(#36586f, var(--ml-dark-accent));
   font-size: 0.85rem;
 }
 
 .history-status {
   padding: 4px 8px;
   border-radius: 999px;
-  background: #eaf4fc;
-  color: #176a9a;
+  background: light-dark(#eaf4fc, var(--ml-dark-raised));
+  color: light-dark(#176a9a, var(--ml-dark-accent));
   font-size: 0.75rem;
   font-weight: 600;
 }
 
 .history-completed {
-  background: #eaf7ef;
-  color: #167447;
+  background: light-dark(#eaf7ef, #21452f);
+  color: light-dark(#167447, #87e0bc);
 }
 
 .history-empty {

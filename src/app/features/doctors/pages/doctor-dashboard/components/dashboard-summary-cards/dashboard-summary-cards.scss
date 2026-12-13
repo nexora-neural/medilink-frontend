@@ -11,8 +11,8 @@
 
 .metric {
   min-height: 163px;
-  background: #fff;
-  border: 1px solid #e6edf5;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e6edf5, var(--ml-dark-border));
   border-radius: 16px;
   padding: 27px 26px 21px;
 }
@@ -32,7 +32,7 @@
   margin: 0 0 19px;
   font-size: 12px;
   font-weight: 600;
-  color: #738091;
+  color: light-dark(#738091, var(--ml-dark-muted));
 }
 
 .metric strong {
@@ -40,7 +40,7 @@
   font-size: 31px;
   line-height: 1;
   margin-bottom: 10px;
-  color: #183452;
+  color: light-dark(#183452, var(--ml-dark-text));
 }
 
 .metric strong.verification {
@@ -49,7 +49,7 @@
 }
 
 .metric strong.verified {
-  color: #478b62;
+  color: light-dark(#478b62, #87e0bc);
 }
 
 .metric span {
@@ -58,7 +58,7 @@
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #eef2f7 25%, #e4edf5 50%, #eef2f7 75%);
+  background: linear-gradient(90deg, light-dark(#eef2f7, var(--ml-dark-raised)) 25%, light-dark(#e4edf5, var(--ml-dark-raised)) 50%, light-dark(#eef2f7, var(--ml-dark-raised)) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.3s infinite;
   border-radius: 7px;

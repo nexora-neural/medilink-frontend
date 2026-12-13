@@ -14,14 +14,14 @@
   min-width: 0;
   min-height: 140px;
   padding: 22px;
-  background: #fff;
-  border: 1px solid #e7eef4;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e7eef4, var(--ml-dark-border));
   border-radius: 16px;
 }
 .stat span {
   font-size: 12px;
   font-weight: 650;
-  color: #71879a;
+  color: light-dark(#71879a, var(--ml-dark-muted));
 }
 .stat strong {
   margin-top: 16px;
@@ -46,7 +46,7 @@
 }
 .accent span, .accent strong, .accent small { color: #fff; }
 .verified {
-  color: #2b936e;
+  color: light-dark(#2b936e, #87e0bc);
 }
 @media (max-width: 850px) {
   .stats {

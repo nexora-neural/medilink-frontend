@@ -28,14 +28,14 @@ import { ViewState } from '../../operations-activity.models';
     .state {
       margin: 0;
       padding: 25px;
-      color: #8195a6;
+      color: light-dark(#8195a6, var(--ml-dark-muted));
       font-size: 13px;
       line-height: 1.6;
       text-align: center;
     }
     .error {
       margin: 0 0 12px;
-      color: #b74f53;
+      color: light-dark(#b74f53, #ffa9a8);
     }
   `,
 })

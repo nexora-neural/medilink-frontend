@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #193455;
+  color: light-dark(#193455, var(--ml-dark-text));
 }
 
 .prescription-page {
@@ -25,7 +25,7 @@ p {
 
 .eyebrow {
   margin: 0;
-  color: #007fa8;
+  color: light-dark(#007fa8, var(--ml-dark-accent));
   font-weight: 700;
 }
 
@@ -33,13 +33,13 @@ p {
 .panel {
   margin-top: 24px;
   padding: 24px;
-  border: 1px solid #d6e3ef;
+  border: 1px solid light-dark(#d6e3ef, var(--ml-dark-border));
   border-radius: 18px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .preview-notice {
-  background: #eaf6fd;
+  background: light-dark(#eaf6fd, var(--ml-dark-raised));
   line-height: 1.7;
 }
 
@@ -64,9 +64,9 @@ select {
   width: 100%;
   min-height: 48px;
   padding: 12px;
-  border: 1px solid #adbed1;
+  border: 1px solid light-dark(#adbed1, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   color: inherit;
   font: inherit;
 }
@@ -93,9 +93,9 @@ select {
   gap: 10px;
   margin-top: 20px;
   padding: 18px;
-  border: 1px solid #b7d8e8;
+  border: 1px solid light-dark(#b7d8e8, var(--ml-dark-border));
   border-radius: 12px;
-  background: #f2f9fc;
+  background: light-dark(#f2f9fc, var(--ml-dark-background));
 }
 
 .renewal-form h4,
@@ -108,7 +108,7 @@ select {
   width: 100%;
   min-height: 44px;
   padding: 12px;
-  border: 1px solid #adbed1;
+  border: 1px solid light-dark(#adbed1, var(--ml-dark-border));
   border-radius: 10px;
   color: inherit;
   font: inherit;
@@ -116,12 +116,12 @@ select {
 }
 
 .renewal-form [role='alert'] {
-  color: #b42318;
+  color: light-dark(#b42318, #ffa9a8);
 }
 
 .prescription-card {
   padding: 20px;
-  border: 1px solid #d6e3ef;
+  border: 1px solid light-dark(#d6e3ef, var(--ml-dark-border));
   border-radius: 14px;
 }
 
@@ -141,7 +141,7 @@ select {
 .badge {
   padding: 6px 12px;
   border-radius: 999px;
-  background: #eaf6fd;
+  background: light-dark(#eaf6fd, var(--ml-dark-raised));
 }
 
 dl {
@@ -153,7 +153,7 @@ dl {
 
 dt {
   margin-bottom: 6px;
-  color: #526a85;
+  color: light-dark(#526a85, var(--ml-dark-muted));
 }
 
 dd {
@@ -173,10 +173,10 @@ button {
   box-sizing: border-box;
   min-height: 44px;
   padding: 10px 18px;
-  border: 1px solid #adbed1;
+  border: 1px solid light-dark(#adbed1, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
-  color: #193455;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#193455, var(--ml-dark-text));
   font: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -227,9 +227,9 @@ textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 12px;
-  border: 1px solid #adbed1;
+  border: 1px solid light-dark(#adbed1, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   color: inherit;
   font: inherit;
   resize: vertical;
@@ -245,7 +245,7 @@ textarea:focus-visible {
 }
 
 .action-error {
-  color: #b42318;
+  color: light-dark(#b42318, #ffa9a8);
 }
 
 button:disabled {

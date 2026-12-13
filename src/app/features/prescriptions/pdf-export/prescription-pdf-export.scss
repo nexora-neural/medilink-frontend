@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #193455;
+  color: light-dark(#193455, var(--ml-dark-text));
 }
 
 .export-page {
@@ -16,7 +16,7 @@
 
 .eyebrow {
   margin: 0;
-  color: #007fa8;
+  color: light-dark(#007fa8, var(--ml-dark-accent));
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -26,14 +26,14 @@
 .preview-notice,
 .panel {
   padding: 24px;
-  border: 1px solid #d6e3ef;
+  border: 1px solid light-dark(#d6e3ef, var(--ml-dark-border));
   border-radius: 18px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .preview-notice {
   margin-top: 24px;
-  background: #eaf6fd;
+  background: light-dark(#eaf6fd, var(--ml-dark-raised));
   line-height: 1.7;
 }
 
@@ -70,23 +70,23 @@
   min-height: 28px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #eaf6fd;
+  background: light-dark(#eaf6fd, var(--ml-dark-raised));
   font-size: 0.85rem;
   font-weight: 700;
 }
 
 .lifecycle-badge {
-  background: #fff3d6;
+  background: light-dark(#fff3d6, #453b21);
   text-transform: capitalize;
 }
 
 .lifecycle-badge.current {
-  background: #e5f7ed;
-  color: #17643a;
+  background: light-dark(#e5f7ed, #214531);
+  color: light-dark(#17643a, #87e0bc);
 }
 
 .warning-badge {
-  background: #fff3d6;
+  background: light-dark(#fff3d6, #453b21);
 }
 
 .validation-panel,
@@ -95,8 +95,8 @@
   padding: 16px;
   border: 1px solid #c64242;
   border-radius: 12px;
-  background: #fff5f4;
-  color: #8f1e18;
+  background: light-dark(#fff5f4, var(--ml-dark-background));
+  color: light-dark(#8f1e18, #ffa9a8);
 }
 
 .validation-panel h3,
@@ -112,16 +112,16 @@
 .document {
   margin-top: 24px;
   padding: clamp(20px, 4vw, 40px);
-  border: 1px solid #d6e3ef;
+  border: 1px solid light-dark(#d6e3ef, var(--ml-dark-border));
   border-radius: 12px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   box-shadow: 0 12px 30px rgb(25 52 85 / 7%);
 }
 
 .document-heading {
   justify-content: flex-start;
   padding-bottom: 20px;
-  border-bottom: 2px solid #d6e3ef;
+  border-bottom: 2px solid light-dark(#d6e3ef, var(--ml-dark-border));
 }
 
 .document-heading h3 {
@@ -135,7 +135,7 @@
 
 .document-section {
   padding: 22px 0;
-  border-bottom: 1px solid #e2eaf2;
+  border-bottom: 1px solid light-dark(#e2eaf2, var(--ml-dark-border));
 }
 
 .document-section h4 {
@@ -153,7 +153,7 @@
 
 dt {
   margin-bottom: 4px;
-  color: #526a85;
+  color: light-dark(#526a85, var(--ml-dark-muted));
   font-size: 0.82rem;
 }
 
@@ -169,7 +169,7 @@ dd {
 
 .medicine-card {
   padding: 18px;
-  border: 1px solid #d6e3ef;
+  border: 1px solid light-dark(#d6e3ef, var(--ml-dark-border));
   border-radius: 12px;
 }
 
@@ -194,8 +194,8 @@ dd {
 
 .document-footer {
   padding-top: 18px;
-  border-top: 2px solid #d6e3ef;
-  color: #526a85;
+  border-top: 2px solid light-dark(#d6e3ef, var(--ml-dark-border));
+  color: light-dark(#526a85, var(--ml-dark-muted));
   font-size: 0.82rem;
   line-height: 1.5;
 }
@@ -212,15 +212,15 @@ dd {
 
 .security-note,
 .fine-print {
-  color: #526a85;
+  color: light-dark(#526a85, var(--ml-dark-muted));
   font-size: 0.88rem;
 }
 
 .success-message {
   padding: 12px;
   border-radius: 10px;
-  background: #e5f7ed;
-  color: #17643a;
+  background: light-dark(#e5f7ed, #214531);
+  color: light-dark(#17643a, #87e0bc);
 }
 
 .button {
@@ -230,10 +230,10 @@ dd {
   box-sizing: border-box;
   min-height: 46px;
   padding: 10px 16px;
-  border: 1px solid #adbed1;
+  border: 1px solid light-dark(#adbed1, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
-  color: #193455;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#193455, var(--ml-dark-text));
   font: inherit;
   font-weight: 700;
   text-decoration: none;
@@ -309,8 +309,8 @@ dd {
 @media print {
   :host,
   .export-page {
-    color: #000;
-    background: #fff;
+    color: light-dark(#000, var(--ml-dark-text));
+    background: light-dark(#fff, var(--ml-dark-surface));
   }
 
   .export-page {

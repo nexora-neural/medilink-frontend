@@ -18,10 +18,12 @@ import {
 } from '../../../../features/patients/pages/patient-notifications/patient-notification.store';
 import { HeaderProfileDropdown } from './header-profile-dropdown/header-profile-dropdown';
 
+import { ThemeToggle } from '../../../../shared/components/theme-toggle/theme-toggle';
+
 @Component({
   selector: 'app-workspace-header',
   standalone: true,
-  imports: [RouterLink, HeaderProfileDropdown],
+  imports: [RouterLink, HeaderProfileDropdown, ThemeToggle],
   templateUrl: './workspace-header.html',
   styleUrl: './workspace-header.scss',
 })

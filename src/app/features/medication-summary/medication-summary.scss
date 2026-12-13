@@ -1,13 +1,13 @@
 
 :host {
   display: block;
-  --medilink-navy: #142f50;
-  --medilink-blue: #2695c2;
-  --medilink-blue-dark: #176b98;
-  --medilink-bg: #f3f8fc;
-  --medilink-border: #dce8f0;
-  --medilink-muted: #667d90;
-  --medilink-highlight: #e8f4fa;
+  --medilink-navy: light-dark(#142f50, var(--ml-dark-text));
+  --medilink-blue: light-dark(#2695c2, var(--ml-dark-accent));
+  --medilink-blue-dark: light-dark(#176b98, var(--ml-dark-accent));
+  --medilink-bg: light-dark(#f3f8fc, var(--ml-dark-background));
+  --medilink-border: light-dark(#dce8f0, var(--ml-dark-border));
+  --medilink-muted: light-dark(#667d90, var(--ml-dark-muted));
+  --medilink-highlight: light-dark(#e8f4fa, var(--ml-dark-raised));
 }
 
 .summary {
@@ -68,7 +68,7 @@ small {
 }
 
 .notice {
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   border: 1px solid var(--medilink-border);
   border-radius: 14px;
   padding: 1.25rem;
@@ -77,7 +77,7 @@ small {
 
 .notice {
   background: var(--medilink-highlight);
-  border-color: #c9e3f1;
+  border-color: light-dark(#c9e3f1, var(--ml-dark-border));
 }
 
 .notice p {
@@ -107,8 +107,8 @@ button,
 
 input,
 select {
-  border: 1px solid #bdcfdd;
-  background: #fff;
+  border: 1px solid light-dark(#bdcfdd, var(--ml-dark-border));
+  background: light-dark(#fff, var(--ml-dark-surface));
   color: var(--medilink-navy);
 }
 
@@ -119,8 +119,8 @@ select:hover {
 
 button,
 .link-button {
-  border: 1px solid var(--medilink-navy);
-  background: var(--medilink-navy);
+  border: 1px solid light-dark(var(--medilink-navy), var(--ml-color-primary-action));
+  background: light-dark(var(--medilink-navy), var(--ml-color-primary-action));
   color: #fff;
   cursor: pointer;
   text-decoration: none;
@@ -147,12 +147,12 @@ button:active,
 }
 
 :focus-visible {
-  outline: 3px solid #83c8e7;
+  outline: 3px solid light-dark(#83c8e7, var(--ml-dark-border));
   outline-offset: 3px;
 }
 
 .error {
-  color: #a41f2c;
+  color: light-dark(#a41f2c, #ffa9a8);
   margin: 0.7rem 0 0;
 }
 
@@ -169,8 +169,8 @@ select {
 }
 
 .stat {
-  background: #f4f8fb;
-  border: 1px solid #e5edf3;
+  background: light-dark(#f4f8fb, var(--ml-dark-background));
+  border: 1px solid light-dark(#e5edf3, var(--ml-dark-border));
   border-radius: 10px;
   padding: 1rem;
   display: grid;
@@ -212,7 +212,7 @@ small {
 }
 
 .records li {
-  border-top: 1px solid #e3edf4;
+  border-top: 1px solid light-dark(#e3edf4, var(--ml-dark-border));
   padding: 0.85rem 0;
   display: flex;
   align-items: center;
@@ -227,7 +227,7 @@ small {
 .badge {
   background: var(--medilink-highlight);
   color: var(--medilink-blue-dark);
-  border: 1px solid #d3e9f4;
+  border: 1px solid light-dark(#d3e9f4, var(--ml-dark-border));
   border-radius: 999px;
   padding: 0.3rem 0.7rem;
   font-weight: 650;
@@ -236,12 +236,12 @@ small {
 .empty {
   padding: 1rem;
   background: var(--medilink-bg);
-  border: 1px dashed #c8dce9;
+  border: 1px dashed light-dark(#c8dce9, var(--ml-dark-border));
   border-radius: 10px;
 }
 
 .explanation {
-  border-top: 1px solid #e3edf4;
+  border-top: 1px solid light-dark(#e3edf4, var(--ml-dark-border));
   padding-top: 0.8rem;
   margin-top: 0.5rem;
   font-size: 0.9rem;

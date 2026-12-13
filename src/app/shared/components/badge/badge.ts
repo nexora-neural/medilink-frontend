@@ -42,24 +42,24 @@ export type BadgeVariant = 'neutral' | 'success' | 'warning' | 'danger' | 'info'
       line-height: 1;
     }
     .ml-badge-neutral {
-      background: #f1f5f9;
-      color: #475569;
+      background: light-dark(#f1f5f9, var(--ml-dark-background));
+      color: light-dark(#475569, var(--ml-dark-muted));
     }
     .ml-badge-success {
-      background: #e7f6ec;
-      color: #166534;
+      background: light-dark(#e7f6ec, #21452d);
+      color: light-dark(#166534, #87e0bc);
     }
     .ml-badge-warning {
-      background: #fef3c7;
-      color: #92400e;
+      background: light-dark(#fef3c7, #453e21);
+      color: light-dark(#92400e, #ffd08a);
     }
     .ml-badge-danger {
-      background: #fee2e2;
-      color: #991b1b;
+      background: light-dark(#fee2e2, #452121);
+      color: light-dark(#991b1b, #ffa9a8);
     }
     .ml-badge-info {
-      background: #e0f2fe;
-      color: #075985;
+      background: light-dark(#e0f2fe, var(--ml-dark-raised));
+      color: light-dark(#075985, var(--ml-dark-text));
     }
   `,
 })

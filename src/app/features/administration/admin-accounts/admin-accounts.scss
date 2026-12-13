@@ -1,7 +1,7 @@
 
 :host {
   display: block;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
 }
 
 * {
@@ -25,7 +25,7 @@
 }
 
 .eyebrow {
-  color: #4587ae;
+  color: light-dark(#4587ae, var(--ml-dark-accent));
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -42,17 +42,17 @@
 }
 
 .admin-page > header p:not(.eyebrow) {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   font-size: 12px;
   margin: 7px 0 0;
 }
 
 .notice {
   padding: 16px;
-  border: 1px solid #dcebf4;
+  border: 1px solid light-dark(#dcebf4, var(--ml-dark-border));
   border-radius: 12px;
-  background: #e8f3fa;
-  color: #28485f;
+  background: light-dark(#e8f3fa, var(--ml-dark-raised));
+  color: light-dark(#28485f, var(--ml-dark-text));
   line-height: 1.6;
 }
 
@@ -69,8 +69,8 @@
   gap: 8px;
   min-height: 112px;
   padding: 16px 20px;
-  background: #fff;
-  border: 1px solid #e8eff4;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 12px;
 }
 
@@ -93,7 +93,7 @@
 
 .summary-card small {
   font-size: 11px;
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
 }
 
 .summary-card:first-child span,
@@ -102,15 +102,15 @@
 }
 
 .summary-card:nth-child(2) strong {
-  color: #125988;
+  color: light-dark(#125988, var(--ml-dark-accent));
 }
 
 .panel,
 .confirmation {
   margin-top: 20px;
   padding: 24px;
-  background: #fff;
-  border: 1px solid #e8eff4;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 12px;
   box-shadow: none;
 }
@@ -118,11 +118,11 @@
 h2 {
   margin-top: 0;
   font-size: 1.2rem;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
 }
 
 .panel h2 {
-  color: #28485f;
+  color: light-dark(#28485f, var(--ml-dark-text));
   font-size: 16px;
   font-weight: 700;
 }
@@ -130,7 +130,7 @@ h2 {
 label {
   display: block;
   margin-bottom: 10px;
-  color: #28485f;
+  color: light-dark(#28485f, var(--ml-dark-text));
   font-weight: 600;
 }
 
@@ -138,10 +138,10 @@ label {
   width: 140px;
   min-height: 38px;
   padding: 8px 14px;
-  border: 1px solid #f3c5c5;
+  border: 1px solid light-dark(#f3c5c5, var(--ml-dark-border));
   border-radius: 6px;
-  background: #fde8e8;
-  color: #b54545;
+  background: light-dark(#fde8e8, #452121);
+  color: light-dark(#b54545, #ffa9a8);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -149,8 +149,8 @@ label {
 }
 
 .actions button.revoke-admin-button:hover:not(:disabled) {
-  background: #fbd5d5;
-  border-color: #edaaaa;
+  background: light-dark(#fbd5d5, #452121);
+  border-color: light-dark(#edaaaa, var(--ml-dark-border));
 }
 
 .actions button.revoke-admin-button:disabled {
@@ -175,10 +175,10 @@ textarea {
   min-width: 0;
   min-height: 46px;
   padding: 12px 14px;
-  background: #fff;
-  border: 1px solid #dce7ee;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#dce7ee, var(--ml-dark-border));
   border-radius: 10px;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
   font: inherit;
 }
 
@@ -187,7 +187,7 @@ textarea {
 }
 
 .search-row input::placeholder {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
 }
 
 .search-row input:focus {
@@ -213,10 +213,10 @@ textarea {
 button {
   min-height: 44px;
   padding: 10px 18px;
-  border: 1px solid #dce7ee;
+  border: 1px solid light-dark(#dce7ee, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
-  color: #17324d;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#17324d, var(--ml-dark-text));
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -255,7 +255,7 @@ textarea:focus-visible {
 }
 
 .results-header span {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   font-size: 12px;
 }
 
@@ -266,14 +266,14 @@ textarea:focus-visible {
   gap: 16px;
   padding: 16px;
   margin-top: 12px;
-  background: #fff;
-  border: 1px solid #e8eff4;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 12px;
 }
 
 .admin-page .account:hover {
-  background: #f5f9fc;
-  border-color: #d5e7f1;
+  background: light-dark(#f5f9fc, var(--ml-dark-background));
+  border-color: light-dark(#d5e7f1, var(--ml-dark-border));
 }
 
 .account .details {
@@ -289,12 +289,12 @@ textarea:focus-visible {
 
 .details p {
   margin: 4px 0;
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   font-size: 12px;
 }
 
 .help-text {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   font-size: 12px;
   line-height: 1.6;
 }
@@ -308,8 +308,8 @@ textarea:focus-visible {
   width: 140px;
   min-height: 38px;
   padding: 8px 12px;
-  background: #e8f3fa;
-  color: #125988;
+  background: light-dark(#e8f3fa, var(--ml-dark-raised));
+  color: light-dark(#125988, var(--ml-dark-accent));
   border: none;
   border-radius: 30px;
   font-size: 11px;
@@ -362,16 +362,16 @@ textarea:focus-visible {
 }
 
 .admin-page .account button.revoke-admin-button {
-  background: #fde8e8;
-  border: 1px solid #f3c5c5;
-  color: #a63b3b;
+  background: light-dark(#fde8e8, #452121);
+  border: 1px solid light-dark(#f3c5c5, var(--ml-dark-border));
+  color: light-dark(#a63b3b, #ffa9a8);
   border-radius: 6px;
   transition: background-color 0.2s ease;
 }
 
 .admin-page .account button.revoke-admin-button:hover:not(:disabled) {
-  background: #fbd5d5;
-  border-color: #edaaaa;
+  background: light-dark(#fbd5d5, #452121);
+  border-color: light-dark(#edaaaa, var(--ml-dark-border));
 }
 
 .admin-page .account button.revoke-admin-button:disabled {
@@ -420,8 +420,8 @@ textarea:focus-visible {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #fcebec;
-  color: #b42318;
+  background: light-dark(#fcebec, #452123);
+  color: light-dark(#b42318, #ffa9a8);
   font-size: 24px;
   font-weight: 700;
 }
@@ -433,12 +433,12 @@ textarea:focus-visible {
 }
 
 .modal-description {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   line-height: 1.6;
 }
 
 .modal-account {
-  background: #eaf5fb;
+  background: light-dark(#eaf5fb, var(--ml-dark-raised));
   padding: 16px;
   border-radius: 10px;
   margin: 16px 0 22px;
@@ -446,7 +446,7 @@ textarea:focus-visible {
 
 .modal-account p {
   margin: 5px 0 0;
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
 }
 
 .confirmation-modal textarea {
@@ -454,7 +454,7 @@ textarea:focus-visible {
 }
 
 .confirmation-modal .actions {
-  border-top: 1px solid #dce7ee;
+  border-top: 1px solid light-dark(#dce7ee, var(--ml-dark-border));
   padding-top: 20px;
   margin-top: 20px;
 }
@@ -462,13 +462,13 @@ textarea:focus-visible {
 .success {
   padding: 16px;
   border-radius: 12px;
-  background: #eff8f3;
-  color: #185b35;
+  background: light-dark(#eff8f3, #214531);
+  color: light-dark(#185b35, #87e0bc);
   line-height: 1.6;
 }
 
 .error {
-  color: #a52222;
+  color: light-dark(#a52222, #ffa9a8);
 }
 
 .empty {
@@ -477,14 +477,14 @@ textarea:focus-visible {
 }
 
 .empty p {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
 }
 
 .admin-page .pagination {
   gap: 12px;
   margin-top: 24px;
   padding-top: 20px;
-  border-top: 1px solid #e8eff4;
+  border-top: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
 }
 
 .pagination-button {
@@ -499,25 +499,25 @@ textarea:focus-visible {
 }
 
 .previous-button {
-  background: #e8f3fa;
-  border-color: #d5e7f1;
-  color: #125988;
+  background: light-dark(#e8f3fa, var(--ml-dark-raised));
+  border-color: light-dark(#d5e7f1, var(--ml-dark-border));
+  color: light-dark(#125988, var(--ml-dark-accent));
 }
 
 .previous-button:hover:not(:disabled) {
-  background: #d5e7f1;
-  border-color: #bfd9e9;
+  background: light-dark(#d5e7f1, var(--ml-dark-raised));
+  border-color: light-dark(#bfd9e9, var(--ml-dark-border));
 }
 
 button.pagination-button:disabled {
-  background: #e8eff4;
-  border-color: #dce7ee;
-  color: #8495a5;
+  background: light-dark(#e8eff4, var(--ml-dark-raised));
+  border-color: light-dark(#dce7ee, var(--ml-dark-border));
+  color: light-dark(#8495a5, var(--ml-dark-muted));
   opacity: 1;
 }
 
 .pagination-info {
-  color: #526d82;
+  color: light-dark(#526d82, var(--ml-dark-muted));
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;

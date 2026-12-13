@@ -13,7 +13,7 @@
   font-size: 0.75rem;
   letter-spacing: 1.2px;
   font-weight: 800;
-  color: #1689ba;
+  color: light-dark(#1689ba, var(--ml-dark-accent));
   margin-bottom: 9px;
 }
 h1 {
@@ -24,7 +24,7 @@ h1 {
 }
 p {
   font-size: 13px;
-  color: #526b7d;
+  color: light-dark(#526b7d, var(--ml-dark-muted));
   line-height: 1.6;
   margin: 8px 0 0;
 }
@@ -83,15 +83,15 @@ p {
   width: 44px;
   min-height: 44px;
   padding: 0;
-  border: 1px solid #c9dce8;
+  border: 1px solid light-dark(#c9dce8, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
-  color: #167fac;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#167fac, var(--ml-dark-accent));
   cursor: pointer;
 }
 
 .refresh-button:hover:not(:disabled) {
-  background: #edf6fb;
+  background: light-dark(#edf6fb, var(--ml-dark-raised));
 }
 
 .refresh-button:disabled {

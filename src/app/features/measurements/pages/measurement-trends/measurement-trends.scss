@@ -4,7 +4,7 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  color: #122d50;
+  color: light-dark(#122d50, var(--ml-dark-text));
 }
 
 * {
@@ -50,20 +50,20 @@ p {
 }
 
 h1 {
-  color: #122d50;
+  color: light-dark(#122d50, var(--ml-dark-text));
   font-size: 27px;
   letter-spacing: -0.8px;
   overflow-wrap: anywhere;
 }
 
 .page-heading p {
-  color: #6b8190;
+  color: light-dark(#6b8190, var(--ml-dark-muted));
   font-size: 13px;
   margin-top: 7px;
 }
 
 .back-link {
-  color: #1984ae;
+  color: light-dark(#1984ae, var(--ml-dark-accent));
   font-size: 13px;
   font-weight: 700;
   max-width: 100%;
@@ -74,8 +74,8 @@ h1 {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  background: #fff;
-  border: 1px solid #e8eff4;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 12px;
   padding: 20px;
 }
@@ -86,13 +86,13 @@ h1 {
 }
 
 .panel-title h2 {
-  color: #23445b;
+  color: light-dark(#23445b, var(--ml-dark-text));
   font-size: 16px;
   overflow-wrap: anywhere;
 }
 
 .panel-title p {
-  color: #6c8595;
+  color: light-dark(#6c8595, var(--ml-dark-muted));
   font-size: 13px;
   margin-top: 6px;
   overflow-wrap: anywhere;
@@ -119,7 +119,7 @@ label {
   display: grid;
   min-width: 0;
   gap: 6px;
-  color: #49677a;
+  color: light-dark(#49677a, var(--ml-dark-muted));
   font-size: 13px;
   font-weight: 700;
 }
@@ -132,11 +132,11 @@ button {
   max-width: 100%;
   min-height: 44px;
   font: inherit;
-  border: 1px solid #c9dbe5;
+  border: 1px solid light-dark(#c9dbe5, var(--ml-dark-border));
   border-radius: 8px;
   padding: 9px 12px;
-  color: #23445b;
-  background: #fbfdfe;
+  color: light-dark(#23445b, var(--ml-dark-text));
+  background: light-dark(#fbfdfe, var(--ml-dark-surface));
 }
 
 button {
@@ -148,9 +148,9 @@ button {
 }
 
 button.secondary {
-  color: #1984ae;
-  background: white;
-  border-color: #d6eaf3;
+  color: light-dark(#1984ae, var(--ml-dark-accent));
+  background: light-dark(white, var(--ml-dark-surface));
+  border-color: light-dark(#d6eaf3, var(--ml-dark-border));
 }
 
 :focus-visible {
@@ -164,14 +164,14 @@ button.secondary {
 }
 
 .error {
-  color: #a02626;
+  color: light-dark(#a02626, #ffa9a8);
   font-size: 13px;
   margin-top: 10px;
   overflow-wrap: anywhere;
 }
 
 .chart-help {
-  color: #607d8e;
+  color: light-dark(#607d8e, var(--ml-dark-muted));
   line-height: 1.5;
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -181,8 +181,8 @@ button.secondary {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  background: #fff;
-  border: 1px solid #edf0f5;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#edf0f5, var(--ml-dark-border));
   border-radius: 8px;
   padding: 20px;
   margin-top: 16px;
@@ -192,7 +192,7 @@ button.secondary {
 .chart h3,
 .records-heading {
   font-size: 14px;
-  color: #284c61;
+  color: light-dark(#284c61, var(--ml-dark-text));
   overflow-wrap: anywhere;
 }
 
@@ -201,12 +201,12 @@ button.secondary {
   display: block;
   width: 28px;
   height: 1px;
-  background: #cbd5e1;
+  background: light-dark(#cbd5e1, var(--ml-dark-raised));
   margin-top: 10px;
 }
 
 .chart h3 span {
-  color: #668596;
+  color: light-dark(#668596, var(--ml-dark-muted));
   font-weight: 400;
 }
 
@@ -218,7 +218,7 @@ button.secondary {
   gap: 6px;
   margin: 14px 0 4px;
   font-size: 12px;
-  color: #64748b;
+  color: light-dark(#64748b, var(--ml-dark-muted));
 }
 
 .legend-dot {
@@ -257,7 +257,7 @@ svg {
 }
 
 .axis-label {
-  fill: #64748b;
+  fill: light-dark(#64748b, var(--ml-dark-muted));
   font-size: 12px;
 }
 
@@ -295,13 +295,13 @@ table {
   border-collapse: collapse;
   text-align: left;
   font-size: 13px;
-  color: #416176;
+  color: light-dark(#416176, var(--ml-dark-accent));
 }
 
 th,
 td {
   padding: 12px;
-  border-bottom: 1px solid #e8eff4;
+  border-bottom: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   white-space: nowrap;
 }
 
@@ -314,11 +314,11 @@ td {
 
 .state h3 {
   font-size: 16px;
-  color: #34576a;
+  color: light-dark(#34576a, var(--ml-dark-accent));
 }
 
 .state p {
-  color: #668596;
+  color: light-dark(#668596, var(--ml-dark-muted));
   margin: 8px 0 16px;
   font-size: 13px;
 }

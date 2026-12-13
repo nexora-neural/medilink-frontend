@@ -7,16 +7,16 @@
   margin-bottom: 0.5rem;
   gap: 0.5rem;
   padding: 0.6rem 1rem;
-  border: 1px solid #dbe9f1;
+  border: 1px solid light-dark(#dbe9f1, var(--ml-dark-border));
   border-radius: 0.5rem;
-  background: #fff;
-  color: #317a9d;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#317a9d, var(--ml-dark-accent));
   font-weight: 600;
   text-decoration: none;
 }
 
 .back:hover {
-  background: #f4f9fc;
+  background: light-dark(#f4f9fc, var(--ml-dark-background));
 }
 
 .review-grid {
@@ -41,7 +41,7 @@ h2 {
 
 .applicant-meta,
 .muted {
-  color: #526982;
+  color: light-dark(#526982, var(--ml-dark-muted));
 }
 
 .applicant-meta {
@@ -53,7 +53,7 @@ h2 {
 
   div {
     padding: 0.5rem 0;
-    border-bottom: 1px solid #e4ecf3;
+    border-bottom: 1px solid light-dark(#e4ecf3, var(--ml-dark-border));
   }
 
   dt {
@@ -70,7 +70,7 @@ h2 {
 .notice:not(:empty) {
   padding: 0.8rem;
   border-radius: 0.6rem;
-  background: #edf5fc;
+  background: light-dark(#edf5fc, var(--ml-dark-raised));
 }
 
 .notice:empty {
@@ -80,7 +80,7 @@ h2 {
 .evidence {
   margin-top: 0.5rem;
   padding: 0 0.75rem;
-  border: 1px solid #d7e3ef;
+  border: 1px solid light-dark(#d7e3ef, var(--ml-dark-border));
   border-radius: 0.55rem;
 }
 
@@ -135,7 +135,7 @@ button:disabled {
 }
 
 .error {
-  color: #963135;
+  color: light-dark(#963135, #ffa9a8);
 }
 
 ol {

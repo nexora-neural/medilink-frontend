@@ -6,7 +6,7 @@
   margin-bottom: 1.5rem;
 }
 .eyebrow {
-  color: #1689ba;
+  color: light-dark(#1689ba, var(--ml-dark-accent));
   font-size: 0.75rem;
   font-weight: 750;
   letter-spacing: 0.09em;
@@ -14,14 +14,14 @@
 }
 h1 {
   margin: 0.45rem 0;
-  color: #173750;
+  color: light-dark(#173750, var(--ml-dark-text));
   font-size: clamp(1.65rem, 4vw, 2rem);
   letter-spacing: -0.04em;
 }
 .page-heading p,
 .panel-heading p {
   margin: 0;
-  color: #8499a8;
+  color: light-dark(#8499a8, var(--ml-dark-muted));
   font-size: 0.85rem;
   line-height: 1.6;
 }
@@ -34,8 +34,8 @@ h1 {
 .panel {
   min-width: 0;
   padding: 1.4rem;
-  background: #fff;
-  border: 1px solid #e8eff4;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 0.8125rem;
 }
 .panel-heading {
@@ -43,7 +43,7 @@ h1 {
 }
 .panel-heading h2 {
   margin: 0 0 0.35rem;
-  color: #26465e;
+  color: light-dark(#26465e, var(--ml-dark-text));
   font-size: 1rem;
 }
 .state-picker {
@@ -55,9 +55,9 @@ h1 {
 .state-picker button {
   min-height: 2.3rem;
   padding: 0.45rem 0.75rem;
-  color: #6d8192;
-  background: #fff;
-  border: 1px solid #dceaf2;
+  color: light-dark(#6d8192, var(--ml-dark-muted));
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#dceaf2, var(--ml-dark-border));
   border-radius: 0.45rem;
   font-size: 0.78rem;
   font-weight: 650;
@@ -65,9 +65,9 @@ h1 {
 }
 .state-picker button:hover,
 .state-picker button.selected {
-  color: #137fac;
-  background: #eaf5fc;
-  border-color: #cde9f7;
+  color: light-dark(#137fac, var(--ml-dark-accent));
+  background: light-dark(#eaf5fc, var(--ml-dark-raised));
+  border-color: light-dark(#cde9f7, var(--ml-dark-border));
 }
 .form-panel form {
   display: grid;
@@ -75,7 +75,7 @@ h1 {
 }
 .form-message {
   margin: 0;
-  color: #318368;
+  color: light-dark(#318368, #87e0bc);
   font-size: 0.8rem;
 }
 .primary-button {

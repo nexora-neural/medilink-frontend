@@ -1,7 +1,7 @@
 
 :host {
   display: block;
-  color: #173454;
+  color: light-dark(#173454, var(--ml-dark-text));
 }
 
 .health {
@@ -16,7 +16,7 @@ h1 {
 }
 
 .eyebrow {
-  color: #087ca4;
+  color: light-dark(#087ca4, var(--ml-dark-accent));
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -76,9 +76,9 @@ button:disabled {
 
 .job {
   padding: 20px;
-  border: 1px solid #d5e2e9;
+  border: 1px solid light-dark(#d5e2e9, var(--ml-dark-border));
   border-radius: 12px;
-  background: #ffffff;
+  background: light-dark(#ffffff, var(--ml-dark-surface));
 }
 
 .status {
@@ -87,12 +87,12 @@ button:disabled {
 }
 
 .status[data-status='healthy'] {
-  color: #12633c;
+  color: light-dark(#12633c, #87e0bc);
 }
 
 .status[data-status='failed'],
 .status[data-status='stale'] {
-  color: #a32923;
+  color: light-dark(#a32923, #ffa9a8);
 }
 
 

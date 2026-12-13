@@ -3,7 +3,7 @@
   padding: 45px 0 100px;
 }
 .public-detail-hero {
-  background: #edf7fc;
+  background: light-dark(#edf7fc, var(--ml-dark-raised));
   border-radius: 20px;
   padding: 65px 7%;
   margin-bottom: 65px;
@@ -12,13 +12,13 @@
   font-size: clamp(40px, 5vw, 66px);
   line-height: 1.05;
   letter-spacing: -2.5px;
-  color: #122d50;
+  color: light-dark(#122d50, var(--ml-dark-text));
   margin: 16px 0;
 }
 .public-detail-hero > p {
   font-size: 15px;
   line-height: 1.8;
-  color: #69889c;
+  color: light-dark(#69889c, var(--ml-dark-muted));
   max-width: 590px;
 }
 

@@ -23,7 +23,7 @@
   min-height: 74px;
   padding: 14px 16px;
 
-  background: #f4f7fa;
+  background: light-dark(#f4f7fa, var(--ml-dark-background));
   border-radius: 12px;
 }
 
@@ -45,8 +45,8 @@
   flex-shrink: 0;
 
   border-radius: 10px;
-  background: #ffffff;
-  color: #438ebd;
+  background: light-dark(#ffffff, var(--ml-dark-surface));
+  color: light-dark(#438ebd, var(--ml-dark-accent));
 
   .material-symbols-outlined {
     font-size: 22px;
@@ -60,7 +60,7 @@
   min-width: 0;
 
   strong {
-    color: #183153;
+    color: light-dark(#183153, var(--ml-dark-text));
     font-size: 13px;
     font-weight: 700;
   }
@@ -72,7 +72,7 @@
 }
 
 .corrected-label {
-  color: #438ebd;
+  color: light-dark(#438ebd, var(--ml-dark-accent));
   font-size: 12px;
   font-weight: 600;
 }
@@ -94,10 +94,10 @@
   padding: 4px 10px;
 
   border-radius: 8px;
-  border: 1px solid #f1dca2;
+  border: 1px solid light-dark(#f1dca2, var(--ml-dark-border));
 
-  background: #fff6da;
-  color: #906200;
+  background: light-dark(#fff6da, #453c21);
+  color: light-dark(#906200, #ffd08a);
 
   font-size: 12px;
   font-weight: 600;
@@ -105,7 +105,7 @@
 }
 
 .reading {
-  color: #183153;
+  color: light-dark(#183153, var(--ml-dark-text));
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
@@ -119,10 +119,10 @@
   align-items: center;
   justify-content: center;
 
-  border: 1px solid #d8e7f1;
+  border: 1px solid light-dark(#d8e7f1, var(--ml-dark-border));
   border-radius: 8px;
-  background: #ffffff;
-  color: #438ebd;
+  background: light-dark(#ffffff, var(--ml-dark-surface));
+  color: light-dark(#438ebd, var(--ml-dark-accent));
   cursor: pointer;
 
   .material-symbols-outlined {
@@ -130,11 +130,11 @@
   }
 
   &:hover {
-    background: #e7f2f9;
+    background: light-dark(#e7f2f9, var(--ml-dark-raised));
   }
 
   &:focus-visible {
-    outline: 3px solid #87c8e8;
+    outline: 3px solid light-dark(#87c8e8, var(--ml-dark-border));
     outline-offset: 2px;
   }
 }

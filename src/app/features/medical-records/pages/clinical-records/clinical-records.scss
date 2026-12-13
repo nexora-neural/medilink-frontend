@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #193052;
+  color: light-dark(#193052, var(--ml-dark-text));
 }
 
 .records-page {
@@ -48,7 +48,7 @@ h3 {
 .help-text,
 .field small,
 .entry-metadata dt {
-  color: #52657d;
+  color: light-dark(#52657d, var(--ml-dark-muted));
   line-height: 1.6;
 }
 
@@ -60,18 +60,18 @@ h3 {
 .panel {
   margin-bottom: 24px;
   padding: 24px;
-  border: 1px solid #dbe5ef;
+  border: 1px solid light-dark(#dbe5ef, var(--ml-dark-border));
   border-radius: 16px;
 }
 
 .panel {
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .status-message {
-  background: #edf8f1;
-  border-color: #afd5bc;
-  color: #235638;
+  background: light-dark(#edf8f1, #21452e);
+  border-color: light-dark(#afd5bc, var(--ml-dark-border));
+  color: light-dark(#235638, #87e0bc);
 }
 
 .allergy-status {
@@ -105,13 +105,13 @@ button {
 }
 
 .secondary-button {
-  background: #fff;
-  color: #193052;
-  border-color: #b9cadc;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#193052, var(--ml-dark-text));
+  border-color: light-dark(#b9cadc, var(--ml-dark-border));
 }
 
 .secondary-button:hover:not(:disabled) {
-  background: #eef5fb;
+  background: light-dark(#eef5fb, var(--ml-dark-raised));
 }
 
 button:disabled {
@@ -172,10 +172,10 @@ textarea {
   width: 100%;
   min-height: 44px;
   padding: 12px;
-  border: 1px solid #b9cadc;
+  border: 1px solid light-dark(#b9cadc, var(--ml-dark-border));
   border-radius: 8px;
-  background: #fff;
-  color: #193052;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#193052, var(--ml-dark-text));
 }
 
 textarea {
@@ -188,7 +188,7 @@ textarea {
 
 .error-message {
   margin-top: 16px;
-  color: #b42318;
+  color: light-dark(#b42318, #ffa9a8);
   line-height: 1.6;
 }
 
@@ -201,7 +201,7 @@ textarea {
 }
 
 .section-heading > span {
-  color: #52657d;
+  color: light-dark(#52657d, var(--ml-dark-muted));
 }
 
 .entry-list {
@@ -214,9 +214,9 @@ textarea {
 
 .entry-card {
   padding: 20px;
-  border: 1px solid #dbe5ef;
+  border: 1px solid light-dark(#dbe5ef, var(--ml-dark-border));
   border-radius: 12px;
-  background: #f7f9fc;
+  background: light-dark(#f7f9fc, var(--ml-dark-background));
   overflow-wrap: anywhere;
 }
 
@@ -226,16 +226,16 @@ textarea {
 }
 
 .entry-kind {
-  color: #315d80;
+  color: light-dark(#315d80, var(--ml-dark-accent));
   font-size: 0.85rem;
   font-weight: 600;
 }
 
 .status-badge {
   padding: 5px 10px;
-  border: 1px solid #c4d6e7;
+  border: 1px solid light-dark(#c4d6e7, var(--ml-dark-border));
   border-radius: 20px;
-  background: #eaf2fa;
+  background: light-dark(#eaf2fa, var(--ml-dark-raised));
   font-size: 0.8rem;
 }
 
@@ -314,15 +314,15 @@ textarea {
   padding: 10px 16px;
   border: 1px solid #193052;
   border-radius: 8px;
-  background: #fff;
-  color: #193052;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#193052, var(--ml-dark-text));
   line-height: 1.4;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
 .action-button:hover {
-  background: #eef5fb;
+  background: light-dark(#eef5fb, var(--ml-dark-raised));
 }
 
 .action-button:focus-visible {
@@ -353,8 +353,8 @@ nav[aria-label='Record correction actions'] {
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: #edf2f7;
-  color: #5d7285;
+  background: light-dark(#edf2f7, var(--ml-dark-raised));
+  color: light-dark(#5d7285, var(--ml-dark-muted));
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.75rem;
   font-weight: 600;
@@ -370,7 +370,7 @@ nav[aria-label='Record correction actions'] {
 
   h1 {
     margin: 0 0 4px;
-    color: #173750;
+    color: light-dark(#173750, var(--ml-dark-text));
     font-size: 1.125rem;
   }
 
@@ -382,14 +382,14 @@ nav[aria-label='Record correction actions'] {
   .panel {
     margin-bottom: 12px;
     padding: clamp(12px, 3vw, 20px);
-    border-color: #dce9f2;
+    border-color: light-dark(#dce9f2, var(--ml-dark-border));
     border-radius: 12px;
   }
 
   .allergy-panel,
   .entry-card {
-    background: #f5f9fc;
-    border-color: #dce9f2;
+    background: light-dark(#f5f9fc, var(--ml-dark-background));
+    border-color: light-dark(#dce9f2, var(--ml-dark-border));
   }
 
   .allergy-panel {
@@ -399,7 +399,7 @@ nav[aria-label='Record correction actions'] {
 
     p {
       margin: 0;
-      color: #36586f;
+      color: light-dark(#36586f, var(--ml-dark-accent));
     }
   }
 
@@ -409,7 +409,7 @@ nav[aria-label='Record correction actions'] {
 
   .section-heading > span,
   .entry-kind {
-    color: #36586f;
+    color: light-dark(#36586f, var(--ml-dark-accent));
   }
 }
 
@@ -469,11 +469,11 @@ nav[aria-label='Record correction actions'] {
 
   .correction-actions .action-button {
     border-color: var(--doctor-border, #dce8f1);
-    background: var(--doctor-background, #f4f8fb);
+    background: var(--doctor-background, light-dark(#f4f8fb, var(--ml-dark-background)));
     color: var(--doctor-ink, #122d50);
 
     &:hover {
-      background: var(--doctor-tint, #e7f3fb);
+      background: var(--doctor-tint, light-dark(#e7f3fb, var(--ml-dark-raised)));
     }
   }
 }

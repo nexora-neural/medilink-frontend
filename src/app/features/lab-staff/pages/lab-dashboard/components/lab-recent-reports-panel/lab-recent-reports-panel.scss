@@ -12,12 +12,12 @@
   margin: 9px 0;
   padding: 14px;
   border-radius: 12px;
-  background: #f6f9fc;
-  color: #1b3b54;
+  background: light-dark(#f6f9fc, var(--ml-dark-background));
+  color: light-dark(#1b3b54, var(--ml-dark-text));
   text-align: left;
 }
 .report-row:hover {
-  background: #eaf5fb;
+  background: light-dark(#eaf5fb, var(--ml-dark-raised));
 }
 .icon {
   display: grid;
@@ -26,8 +26,8 @@
   width: 42px;
   height: 42px;
   border-radius: 11px;
-  background: #eaf6fc;
-  color: #2686b2;
+  background: light-dark(#eaf6fc, var(--ml-dark-raised));
+  color: light-dark(#2686b2, var(--ml-dark-accent));
   font-size: 20px;
 }
 .grow {
@@ -41,15 +41,15 @@ strong {
 small {
   display: block;
   margin-top: 5px;
-  color: #8da0af;
+  color: light-dark(#8da0af, var(--ml-dark-muted));
   font-size: 0.75rem;
   line-height: 1.5;
 }
 .badge {
   padding: 7px 10px;
   border-radius: 30px;
-  background: #eef5fa;
-  color: #56778d;
+  background: light-dark(#eef5fa, var(--ml-dark-raised));
+  color: light-dark(#56778d, var(--ml-dark-muted));
   font-size: 0.75rem;
   font-weight: 750;
   white-space: nowrap;

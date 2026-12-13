@@ -15,6 +15,7 @@
       </button>
       @if (notificationsOpen) { <div class="popover" role="status"><strong>Notifications</strong><p>Sample notification preview.</p></div> }
     </div>
+    <app-theme-toggle />
     <div class="popover-anchor">
       <button type="button" class="profile-button" [attr.aria-expanded]="profileOpen" (click)="toggleProfile()">
         <span class="avatar" aria-hidden="true">RF</span>

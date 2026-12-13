@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
 }
 
 * {
@@ -14,7 +14,7 @@
 }
 
 .eyebrow {
-  color: #4587ae;
+  color: light-dark(#4587ae, var(--ml-dark-accent));
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -23,7 +23,7 @@
 
 h1 {
   margin: 8px 0;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
   font-size: clamp(24px, 2.3vw, 31px);
   font-weight: 700;
   line-height: 1.2;
@@ -32,7 +32,7 @@ h1 {
 .page-header p,
 .help-text,
 .account-details p {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
 }
 
 .page-header p {
@@ -43,10 +43,10 @@ h1 {
 .demo-notice {
   margin: 16px 0 20px;
   padding: 16px;
-  border: 1px solid #dcebf4;
+  border: 1px solid light-dark(#dcebf4, var(--ml-dark-border));
   border-radius: 12px;
-  background: #e8f3fa;
-  color: #28485f;
+  background: light-dark(#e8f3fa, var(--ml-dark-raised));
+  color: light-dark(#28485f, var(--ml-dark-text));
   line-height: 1.6;
 }
 
@@ -55,15 +55,15 @@ h1 {
 .confirmation {
   margin-top: 20px;
   padding: 24px;
-  border: 1px solid #e8eff4;
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 12px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 label {
   display: block;
   margin-bottom: 10px;
-  color: #28485f;
+  color: light-dark(#28485f, var(--ml-dark-text));
   font-weight: 600;
 }
 
@@ -80,10 +80,10 @@ label {
   min-width: 0;
   min-height: 46px;
   padding: 12px 14px;
-  border: 1px solid #dce7ee;
+  border: 1px solid light-dark(#dce7ee, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
-  color: #17324d;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#17324d, var(--ml-dark-text));
   font: inherit;
 }
 
@@ -93,7 +93,7 @@ label {
 }
 
 .search-row input::placeholder {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
 }
 
 .search-row input:focus,
@@ -117,7 +117,7 @@ label {
 button {
   min-height: 44px;
   padding: 10px 18px;
-  border: 1px solid #dce7ee;
+  border: 1px solid light-dark(#dce7ee, var(--ml-dark-border));
   border-radius: 10px;
   font: inherit;
   font-weight: 600;
@@ -145,14 +145,14 @@ button {
 
 .secondary-button,
 .previous-button {
-  background: #e8f3fa;
-  border-color: #d5e7f1;
-  color: #125988;
+  background: light-dark(#e8f3fa, var(--ml-dark-raised));
+  border-color: light-dark(#d5e7f1, var(--ml-dark-border));
+  color: light-dark(#125988, var(--ml-dark-accent));
 }
 
 .secondary-button:hover:not(:disabled),
 .previous-button:hover:not(:disabled) {
-  background: #d5e7f1;
+  background: light-dark(#d5e7f1, var(--ml-dark-raised));
 }
 
 button:disabled {
@@ -180,13 +180,13 @@ button:focus-visible {
 .results-header h2,
 .confirmation h2 {
   margin: 0;
-  color: #28485f;
+  color: light-dark(#28485f, var(--ml-dark-text));
   font-size: 16px;
   font-weight: 700;
 }
 
 .results-header span {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   font-size: 12px;
 }
 
@@ -197,14 +197,14 @@ button:focus-visible {
   gap: 16px;
   padding: 16px;
   margin-top: 12px;
-  border: 1px solid #e8eff4;
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 12px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .account-card:hover {
-  background: #f5f9fc;
-  border-color: #d5e7f1;
+  background: light-dark(#f5f9fc, var(--ml-dark-background));
+  border-color: light-dark(#d5e7f1, var(--ml-dark-border));
 }
 
 .account-details {
@@ -214,7 +214,7 @@ button:focus-visible {
 
 .account-details h3 {
   margin: 0 0 6px;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
   font-size: 15px;
   font-weight: 700;
 }
@@ -236,8 +236,8 @@ button:focus-visible {
   min-height: 38px;
   padding: 8px 12px;
   border-radius: 30px;
-  background: #e8f3fa;
-  color: #125988;
+  background: light-dark(#e8f3fa, var(--ml-dark-raised));
+  color: light-dark(#125988, var(--ml-dark-accent));
   font-size: 12px;
   font-weight: 600;
   text-align: center;
@@ -245,13 +245,13 @@ button:focus-visible {
 }
 
 .status.active {
-  background: #e6f5ec;
-  color: #185b35;
+  background: light-dark(#e6f5ec, #21452f);
+  color: light-dark(#185b35, #87e0bc);
 }
 
 .status.suspended {
-  background: #fff0df;
-  color: #814300;
+  background: light-dark(#fff0df, #453421);
+  color: light-dark(#814300, #ffd08a);
 }
 
 .account-action {
@@ -270,17 +270,17 @@ button:focus-visible {
 .success-message {
   padding: 16px;
   border-radius: 12px;
-  background: #eff8f3;
-  color: #185b35;
+  background: light-dark(#eff8f3, #214531);
+  color: light-dark(#185b35, #87e0bc);
 }
 
 .error-text {
-  color: #a52222;
+  color: light-dark(#a52222, #ffa9a8);
 }
 
 .confirmation {
-  border-color: #d5e7f1;
-  background: #f5f9fc;
+  border-color: light-dark(#d5e7f1, var(--ml-dark-border));
+  background: light-dark(#f5f9fc, var(--ml-dark-background));
 }
 
 .confirmation p {
@@ -299,12 +299,12 @@ button:focus-visible {
 }
 
 .empty-state h3 {
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
   font-size: 16px;
 }
 
 .empty-state p {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   font-size: 13px;
 }
 
@@ -332,14 +332,14 @@ button:focus-visible {
 }
 
 .pagination-button:disabled {
-  background: #e8eff4;
-  border-color: #dce7ee;
-  color: #8495a5;
+  background: light-dark(#e8eff4, var(--ml-dark-raised));
+  border-color: light-dark(#dce7ee, var(--ml-dark-border));
+  color: light-dark(#8495a5, var(--ml-dark-muted));
   opacity: 1;
 }
 
 .pagination-info {
-  color: #526d82;
+  color: light-dark(#526d82, var(--ml-dark-muted));
   font-size: 13px;
   white-space: nowrap;
 }
@@ -350,9 +350,9 @@ button:focus-visible {
 }
 
 .account-card .unavailable-action:disabled {
-  background: #e8f3fa;
-  border: 1px solid #d5e7f1;
-  color: #7896ad;
+  background: light-dark(#e8f3fa, var(--ml-dark-raised));
+  border: 1px solid light-dark(#d5e7f1, var(--ml-dark-border));
+  color: light-dark(#7896ad, var(--ml-dark-muted));
   border-radius: 10px;
   font-size: 12px;
   font-weight: 700;

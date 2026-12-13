@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #193052;
+  color: light-dark(#193052, var(--ml-dark-text));
 }
 
 .requests-page {
@@ -37,7 +37,7 @@ p {
 .help-text,
 .field small,
 .request-metadata dt {
-  color: #52657d;
+  color: light-dark(#52657d, var(--ml-dark-muted));
 }
 
 .preview-notice,
@@ -46,35 +46,35 @@ p {
 .error-message {
   margin-bottom: 24px;
   padding: 24px;
-  border: 1px solid #dbe5ef;
+  border: 1px solid light-dark(#dbe5ef, var(--ml-dark-border));
   border-radius: 16px;
   overflow-wrap: anywhere;
 }
 
 .preview-notice {
-  background: #eaf6fd;
-  border-color: #a8d9f5;
+  background: light-dark(#eaf6fd, var(--ml-dark-raised));
+  border-color: light-dark(#a8d9f5, var(--ml-dark-border));
 }
 
 .panel {
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .status-message {
-  background: #edf8f1;
-  border-color: #afd5bc;
-  color: #235638;
+  background: light-dark(#edf8f1, #21452e);
+  border-color: light-dark(#afd5bc, var(--ml-dark-border));
+  color: light-dark(#235638, #87e0bc);
 }
 
 .error-message {
-  background: #fff2f0;
-  border-color: #e8b7b1;
-  color: #a32118;
+  background: light-dark(#fff2f0, var(--ml-dark-background));
+  border-color: light-dark(#e8b7b1, var(--ml-dark-border));
+  color: light-dark(#a32118, #ffa9a8);
 }
 
 .confirmation-panel {
   border-color: #d4a15c;
-  background: #fffaf2;
+  background: light-dark(#fffaf2, var(--ml-dark-background));
 }
 
 .field {
@@ -101,10 +101,10 @@ select {
   width: 100%;
   min-height: 44px;
   padding: 12px;
-  border: 1px solid #b9cadc;
+  border: 1px solid light-dark(#b9cadc, var(--ml-dark-border));
   border-radius: 8px;
-  background: #fff;
-  color: #193052;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#193052, var(--ml-dark-text));
 }
 
 select[aria-invalid='true'] {
@@ -131,13 +131,13 @@ button {
 }
 
 .secondary-button {
-  border-color: #b9cadc;
-  background: #fff;
-  color: #193052;
+  border-color: light-dark(#b9cadc, var(--ml-dark-border));
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#193052, var(--ml-dark-text));
 }
 
 .secondary-button:hover:not(:disabled) {
-  background: #eef5fb;
+  background: light-dark(#eef5fb, var(--ml-dark-raised));
 }
 
 .danger-button {
@@ -189,7 +189,7 @@ select:focus-visible {
 }
 
 .section-heading > span {
-  color: #52657d;
+  color: light-dark(#52657d, var(--ml-dark-muted));
 }
 
 .request-list {
@@ -202,9 +202,9 @@ select:focus-visible {
 
 .request-card {
   padding: 20px;
-  border: 1px solid #dbe5ef;
+  border: 1px solid light-dark(#dbe5ef, var(--ml-dark-border));
   border-radius: 12px;
-  background: #f7f9fc;
+  background: light-dark(#f7f9fc, var(--ml-dark-background));
   overflow-wrap: anywhere;
 }
 
@@ -214,9 +214,9 @@ select:focus-visible {
 
 .status-badge {
   padding: 5px 10px;
-  border: 1px solid #c4d6e7;
+  border: 1px solid light-dark(#c4d6e7, var(--ml-dark-border));
   border-radius: 20px;
-  background: #eaf2fa;
+  background: light-dark(#eaf2fa, var(--ml-dark-raised));
   font-size: 0.85rem;
 }
 
@@ -261,10 +261,10 @@ select:focus-visible {
   min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #b9cadc;
+  border: 1px solid light-dark(#b9cadc, var(--ml-dark-border));
   border-radius: 8px;
-  background: #f7f9fc;
-  color: #193052;
+  background: light-dark(#f7f9fc, var(--ml-dark-background));
+  color: light-dark(#193052, var(--ml-dark-text));
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-variant-ligatures: none;
   font-size: 0.95rem;

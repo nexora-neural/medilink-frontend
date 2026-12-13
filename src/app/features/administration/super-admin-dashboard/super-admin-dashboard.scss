@@ -1,7 +1,7 @@
 
 :host {
   display: block;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
 }
 
 .heading {
@@ -15,7 +15,7 @@
 
 .eyebrow {
   margin-bottom: 9px;
-  color: #17688e;
+  color: light-dark(#17688e, var(--ml-dark-accent));
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 1px;
@@ -23,7 +23,7 @@
 
 h1 {
   margin: 0;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
   font-size: clamp(24px, 2.3vw, 31px);
   font-weight: 700;
   line-height: 1.2;
@@ -32,14 +32,14 @@ h1 {
 
 h2 {
   margin: 0;
-  color: #28485f;
+  color: light-dark(#28485f, var(--ml-dark-text));
   font-size: 19px;
   font-weight: 700;
 }
 
 p,
 small {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   line-height: 1.6;
 }
 
@@ -49,7 +49,7 @@ p {
 
 a {
   display: inline-block;
-  color: #125988;
+  color: light-dark(#125988, var(--ml-dark-accent));
   margin-top: 8px;
 }
 
@@ -57,10 +57,10 @@ a {
 button {
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid #bfd2df;
+  border: 1px solid light-dark(#bfd2df, var(--ml-dark-border));
   border-radius: 10px;
-  background: #ffffff;
-  color: #17688e;
+  background: light-dark(#ffffff, var(--ml-dark-surface));
+  color: light-dark(#17688e, var(--ml-dark-accent));
   font: inherit;
   cursor: pointer;
 }
@@ -112,8 +112,8 @@ button:focus-visible {
 .panel {
   min-width: 0;
   padding: 24px;
-  background: #ffffff;
-  border: 1px solid #e8eff4;
+  background: light-dark(#ffffff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 16px;
 }
 
@@ -123,17 +123,17 @@ button:focus-visible {
   align-items: center;
   gap: 12px;
   padding: 14px;
-  background: #f0f7fb;
+  background: light-dark(#f0f7fb, var(--ml-dark-background));
   border-radius: 12px;
   text-decoration: none;
 }
 
 .organization-row:hover {
-  background: #e4f1f9;
+  background: light-dark(#e4f1f9, var(--ml-dark-raised));
 }
 
 .organization-row strong {
-  color: #125988;
+  color: light-dark(#125988, var(--ml-dark-accent));
 }
 
 .grow {
@@ -151,19 +151,19 @@ button:focus-visible {
 .badge {
   padding: 7px 10px;
   border-radius: 30px;
-  background: #e4eff6;
-  color: #38566a;
+  background: light-dark(#e4eff6, var(--ml-dark-raised));
+  color: light-dark(#38566a, var(--ml-dark-accent));
   font-size: 0.75rem;
 }
 
 .record {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid #e8eff4;
+  border-top: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
 }
 
 .record strong {
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
 }
 
 .empty {
@@ -182,7 +182,7 @@ button:focus-visible {
 
 .panel-header h2 {
   margin: 0;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
 }
 
 .panel-header .panel-link {
@@ -190,7 +190,7 @@ button:focus-visible {
   align-items: center;
   margin: 0 0 0 auto;
   padding: 0;
-  color: #125988;
+  color: light-dark(#125988, var(--ml-dark-accent));
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -199,7 +199,7 @@ button:focus-visible {
 }
 
 .panel-header .panel-link:hover {
-  color: #2085b1;
+  color: light-dark(#2085b1, var(--ml-dark-accent));
   text-decoration: none;
 }
 

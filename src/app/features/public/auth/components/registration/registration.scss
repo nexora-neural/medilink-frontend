@@ -9,18 +9,18 @@
   gap: 12px;
   font-size: 12px;
   letter-spacing: 1px;
-  color: #7895a6;
+  color: light-dark(#7895a6, var(--ml-dark-muted));
   font-weight: 700;
 }
 .progress-label strong {
   font-size: 12px;
   letter-spacing: 0;
-  color: #24465b;
+  color: light-dark(#24465b, var(--ml-dark-text));
 }
 .progress-track {
   height: 5px;
   border-radius: 5px;
-  background: #e2edf3;
+  background: light-dark(#e2edf3, var(--ml-dark-raised));
   margin-top: 11px;
   overflow: hidden;
 }
@@ -49,14 +49,14 @@
   flex: 1;
 }
 .registration-review {
-  border: 1px solid #e1edf3;
+  border: 1px solid light-dark(#e1edf3, var(--ml-dark-border));
   border-radius: 11px;
   padding: 20px;
-  background: #fbfdfe;
+  background: light-dark(#fbfdfe, var(--ml-dark-surface));
 }
 .registration-review h3 {
   font-size: 15px;
-  color: #173d56;
+  color: light-dark(#173d56, var(--ml-dark-text));
   margin: 0 0 14px;
 }
 .registration-review > div {
@@ -64,20 +64,20 @@
   justify-content: space-between;
   gap: 20px;
   padding: 10px 0;
-  border-top: 1px solid #edf3f6;
+  border-top: 1px solid light-dark(#edf3f6, var(--ml-dark-border));
   font-size: 12px;
 }
 .registration-review > div span {
-  color: #8197a3;
+  color: light-dark(#8197a3, var(--ml-dark-muted));
 }
 .registration-review > div strong {
-  color: #294b5e;
+  color: light-dark(#294b5e, var(--ml-dark-text));
   text-align: right;
   overflow-wrap: anywhere;
 }
 .registration-hint {
   font-size: 12px;
-  color: #718c9b;
+  color: light-dark(#718c9b, var(--ml-dark-muted));
   line-height: 1.6;
   margin: 0;
 }
@@ -93,10 +93,10 @@
   flex: 0 0 104px;
   min-width: 0;
   padding: 0 10px;
-  border: 1px solid #dce7e4;
+  border: 1px solid light-dark(#dce7e4, var(--ml-dark-border));
   border-radius: 7px;
-  background: #fff;
-  color: #203c44;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#203c44, var(--ml-dark-text));
   font: inherit;
   font-size: 13px;
 }
@@ -121,15 +121,15 @@
 
 .registration-actions .subtle-button {
   padding: 14px 18px;
-  border: 1px solid #dceaf1;
+  border: 1px solid light-dark(#dceaf1, var(--ml-dark-border));
   border-radius: 8px;
-  background: #fff;
-  color: #2b6e92;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#2b6e92, var(--ml-dark-accent));
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
 }
 .registration-actions .subtle-button:hover {
-  background: #eef7fc;
-  border-color: #91cde8;
+  background: light-dark(#eef7fc, var(--ml-dark-background));
+  border-color: light-dark(#91cde8, var(--ml-dark-border));
 }

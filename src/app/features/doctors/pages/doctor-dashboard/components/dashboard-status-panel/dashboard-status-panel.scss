@@ -3,8 +3,8 @@
 }
 
 .status-panel {
-  background: white;
-  border: 1px solid #e6edf5;
+  background: light-dark(white, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e6edf5, var(--ml-dark-border));
   border-radius: 14px;
   padding: 40px 20px;
   text-align: center;
@@ -12,22 +12,22 @@
 
 .status-panel h2 {
   font-size: 20px;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
 }
 
 .status-panel p {
-  color: #8193a3;
+  color: light-dark(#8193a3, var(--ml-dark-muted));
 }
 
 .outline-button {
-  background: white;
-  color: #386f93;
-  border: 1px solid #d7e6f0;
+  background: light-dark(white, var(--ml-dark-surface));
+  color: light-dark(#386f93, var(--ml-dark-accent));
+  border: 1px solid light-dark(#d7e6f0, var(--ml-dark-border));
   border-radius: 6px;
   padding: 6px 10px;
   cursor: pointer;
 }
 
 .outline-button:hover {
-  background: #edf7fd;
+  background: light-dark(#edf7fd, var(--ml-dark-background));
 }

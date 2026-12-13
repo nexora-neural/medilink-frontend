@@ -2,7 +2,7 @@
 :host {
   display: block;
   width: 100%;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
 }
 
 * {
@@ -15,7 +15,7 @@
 
 h1 {
   margin: 0 0 10px;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
   font-size: clamp(24px, 2.3vw, 31px);
   font-weight: 700;
   line-height: 1.25;
@@ -24,7 +24,7 @@ h1 {
 
 .heading p {
   margin: 0;
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   font-size: 14px;
   line-height: 1.5;
 }
@@ -33,8 +33,8 @@ h1 {
 .list-panel {
   width: 100%;
   padding: 26px;
-  background: #ffffff;
-  border: 1px solid #e8eff4;
+  background: light-dark(#ffffff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 14px;
 }
 
@@ -58,7 +58,7 @@ h1 {
 }
 
 .search-form label {
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
   font-size: 13px;
   font-weight: 700;
 }
@@ -75,16 +75,16 @@ h1 {
   min-width: 0;
   height: 46px;
   padding: 10px 13px;
-  border: 1px solid #dce5ec;
+  border: 1px solid light-dark(#dce5ec, var(--ml-dark-border));
   border-radius: 9px;
-  background: #ffffff;
-  color: #17324d;
+  background: light-dark(#ffffff, var(--ml-dark-surface));
+  color: light-dark(#17324d, var(--ml-dark-text));
   font: inherit;
   font-size: 13px;
 }
 
 .search-row input::placeholder {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
 }
 
 .filter-field select {
@@ -110,14 +110,14 @@ h1 {
 
 .search-help {
   margin: 12px 0 0;
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   font-size: 12px;
   line-height: 1.5;
 }
 
 .results-count {
   margin-bottom: 14px;
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   font-size: 12px;
 }
 
@@ -130,8 +130,8 @@ h1 {
   margin-bottom: 10px;
   padding: 18px 15px;
   border-radius: 12px;
-  background: #f1f7fa;
-  color: #17324d;
+  background: light-dark(#f1f7fa, var(--ml-dark-background));
+  color: light-dark(#17324d, var(--ml-dark-text));
   text-decoration: none;
   transition: background-color 0.2s ease;
 }
@@ -141,7 +141,7 @@ h1 {
 }
 
 .organization-row:hover {
-  background: #e8f3fa;
+  background: light-dark(#e8f3fa, var(--ml-dark-raised));
 }
 
 .details {
@@ -154,21 +154,21 @@ h1 {
 }
 
 .details strong {
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
   font-size: 14px;
   font-weight: 700;
 }
 
 .details small {
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   font-size: 12px;
 }
 
 
 .status {
   padding: 7px 12px;
-  background: #edf3f9;
-  color: #4e6c8e;
+  background: light-dark(#edf3f9, var(--ml-dark-raised));
+  color: light-dark(#4e6c8e, var(--ml-dark-accent));
   border-radius: 19px;
   font-weight: 700;
   font-size: 0.75rem;
@@ -176,33 +176,33 @@ h1 {
 }
 
 .status.pending {
-  background: #fff4de;
-  color: #805a13;
+  background: light-dark(#fff4de, #453921);
+  color: light-dark(#805a13, #ffd08a);
 }
 
 .status.approved {
-  background: #e8f5ee;
-  color: #216747;
+  background: light-dark(#e8f5ee, #214532);
+  color: light-dark(#216747, #87e0bc);
 }
 
 .status.rejected {
-  background: #ffeded;
-  color: #a63838;
+  background: light-dark(#ffeded, var(--ml-dark-background));
+  color: light-dark(#a63838, #ffa9a8);
 }
 
 .status.suspended {
-  background: #f2ecff;
-  color: #7854a9;
+  background: light-dark(#f2ecff, var(--ml-dark-background));
+  color: light-dark(#7854a9, var(--ml-dark-accent));
 }
 
 .status.inactive {
-  background: #edf1f5;
-  color: #526d82;
+  background: light-dark(#edf1f5, var(--ml-dark-raised));
+  color: light-dark(#526d82, var(--ml-dark-muted));
 }
 
 .arrow {
   flex-shrink: 0;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
   font-weight: 700;
 }
 
@@ -241,15 +241,15 @@ h1 {
 }
 
 .pagination-info {
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
   font-size: 13px;
   font-weight: 600;
 }
 
 .pagination-button:disabled {
-  background: #e4edf3;
-  border-color: #dce5ec;
-  color: #647c8e;
+  background: light-dark(#e4edf3, var(--ml-dark-raised));
+  border-color: light-dark(#dce5ec, var(--ml-dark-border));
+  color: light-dark(#647c8e, var(--ml-dark-muted));
   cursor: not-allowed;
 }
 
@@ -262,11 +262,11 @@ h1 {
 .message {
   padding: 24px;
   text-align: center;
-  color: #647c8e;
+  color: light-dark(#647c8e, var(--ml-dark-muted));
 }
 
 .error {
-  color: #b33131;
+  color: light-dark(#b33131, #ffa9a8);
 }
 
 .retry {

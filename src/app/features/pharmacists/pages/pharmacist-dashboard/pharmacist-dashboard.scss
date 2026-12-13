@@ -1,7 +1,7 @@
 @use './styles/dashboard' as dashboard;
 :host {
   display: block;
-  color: #162e3a;
+  color: light-dark(#162e3a, var(--ml-dark-text));
   font-family: inherit;
   line-height: normal;
 }
@@ -12,7 +12,7 @@
 }
 .sample-notice {
   margin: 8px 0 0;
-  color: #526b7d;
+  color: light-dark(#526b7d, var(--ml-dark-muted));
   font-size: 0.75rem;
   line-height: 1.6;
 }
@@ -26,12 +26,12 @@
 }
 .preview-tools a {
   padding: 8px;
-  color: #1683b2;
+  color: light-dark(#1683b2, var(--ml-dark-accent));
   text-transform: capitalize;
 }
 .preview-tools [aria-current] {
   border-radius: 6px;
-  background: #e8f5fc;
+  background: light-dark(#e8f5fc, var(--ml-dark-raised));
 }
 p {
   overflow-wrap: anywhere;

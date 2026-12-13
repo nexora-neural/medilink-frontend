@@ -1,7 +1,7 @@
 .ml128-report-workspace {
   display: block;
   font-family: inherit;
-  color: #17334f;
+  color: light-dark(#17334f, var(--ml-dark-text));
   font-size: 16px;
   line-height: normal;
   // Shared workspace rules also affect the reference lab screens. Keep their
@@ -12,7 +12,7 @@
     margin: 0 0 6px;
   }
   .panel a:not(.button):not(.item) {
-    color: #1682b1;
+    color: light-dark(#1682b1, var(--ml-dark-accent));
     font-size: 12px;
     font-weight: 700;
   }
@@ -22,13 +22,13 @@
   .form-panel input:not([type='checkbox']):not([type='file']),
   .form-panel select,
   .form-panel textarea {
-    border: 1px solid #dce8ee;
+    border: 1px solid light-dark(#dce8ee, var(--ml-dark-border));
     border-radius: 8px;
-    background: #fff;
+    background: light-dark(#fff, var(--ml-dark-surface));
     padding: 12px;
     font: inherit;
     font-size: 13px;
-    color: #274a5e;
+    color: light-dark(#274a5e, var(--ml-dark-text));
   }
   .actions {
     align-items: center;
@@ -82,7 +82,7 @@
     font-size: 0.75rem;
     letter-spacing: 1.2px;
     font-weight: 800;
-    color: #1689ba;
+    color: light-dark(#1689ba, var(--ml-dark-accent));
     margin-bottom: 9px;
   }
   h1 {
@@ -97,7 +97,7 @@
   }
   p {
     font-size: 13px;
-    color: #8195a6;
+    color: light-dark(#8195a6, var(--ml-dark-muted));
     line-height: 1.6;
     margin: 8px 0 0;
   }
@@ -123,17 +123,17 @@
     background: #116b95;
   }
   .secondary {
-    background: white;
-    border: 1px solid #dbe9f1;
-    color: #317a9d;
+    background: light-dark(white, var(--ml-dark-surface));
+    border: 1px solid light-dark(#dbe9f1, var(--ml-dark-border));
+    color: light-dark(#317a9d, var(--ml-dark-accent));
   }
   .button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
   .panel {
-    background: white;
-    border: 1px solid #e7eef4;
+    background: light-dark(white, var(--ml-dark-surface));
+    border: 1px solid light-dark(#e7eef4, var(--ml-dark-border));
     border-radius: 16px;
     padding: 25px;
     min-width: 0;
@@ -142,7 +142,7 @@
   .section-title a,
   .link,
   .back {
-    color: #1683b2;
+    color: light-dark(#1683b2, var(--ml-dark-accent));
     font-size: 12px;
     font-weight: 750;
   }

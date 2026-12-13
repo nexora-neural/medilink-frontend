@@ -1,8 +1,8 @@
 :host {
-  --navy: #153653;
-  --ink: #183449;
-  --muted: #607d8c;
-  --border: #dbe8ee;
+  --navy: light-dark(#153653, var(--ml-dark-text));
+  --ink: light-dark(#183449, var(--ml-dark-text));
+  --muted: light-dark(#607d8c, var(--ml-dark-muted));
+  --border: light-dark(#dbe8ee, var(--ml-dark-border));
   display: block;
   color: var(--ink);
 }
@@ -17,7 +17,7 @@
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   padding: 16px;
 }
 .stat-card {
@@ -30,7 +30,7 @@
   min-width: 0;
 }
 .stat-card > span {
-  color: #1685a7;
+  color: light-dark(#1685a7, var(--ml-dark-accent));
   font-size: 22px;
 }
 .stat-card span:not(.material-symbols-outlined) {
@@ -82,7 +82,7 @@
 label {
   display: grid;
   gap: 6px;
-  color: #40596c;
+  color: light-dark(#40596c, var(--ml-dark-muted));
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -91,18 +91,18 @@ select {
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
-  border: 1px solid #a7c0cc;
+  border: 1px solid light-dark(#a7c0cc, var(--ml-dark-border));
   border-radius: 8px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   color: var(--ink);
   padding: 9px 11px;
   font: inherit;
 }
 button {
   min-height: 44px;
-  border: 1px solid var(--navy);
+  border: 1px solid light-dark(var(--navy), var(--ml-color-primary-action));
   border-radius: 8px;
-  background: var(--navy);
+  background: light-dark(var(--navy), var(--ml-color-primary-action));
   color: #fff;
   padding: 9px 14px;
   font: inherit;
@@ -115,15 +115,15 @@ button:disabled {
   cursor: not-allowed;
 }
 button.secondary {
-  border-color: #b9cbd5;
-  background: #fff;
+  border-color: light-dark(#b9cbd5, var(--ml-dark-border));
+  background: light-dark(#fff, var(--ml-dark-surface));
   color: var(--navy);
 }
 .text-button {
   justify-self: start;
   border: 0;
   background: none;
-  color: #126e91;
+  color: light-dark(#126e91, var(--ml-dark-accent));
   padding-inline: 4px;
   text-decoration: underline;
 }
@@ -143,11 +143,11 @@ table {
 th,
 td {
   padding: 12px 10px;
-  border-bottom: 1px solid #e5edf1;
+  border-bottom: 1px solid light-dark(#e5edf1, var(--ml-dark-border));
   vertical-align: middle;
 }
 thead th {
-  color: #526d80;
+  color: light-dark(#526d80, var(--ml-dark-muted));
   font-size: 0.8rem;
 }
 tbody th {
@@ -155,7 +155,7 @@ tbody th {
   font-size: 0.9rem;
 }
 tbody td {
-  color: #40596c;
+  color: light-dark(#40596c, var(--ml-dark-muted));
   font-size: 0.86rem;
 }
 tbody th span,
@@ -173,28 +173,28 @@ small {
   align-items: center;
   min-height: 28px;
   border-radius: 999px;
-  background: #eaf2f7;
-  color: #315c7c;
+  background: light-dark(#eaf2f7, var(--ml-dark-raised));
+  color: light-dark(#315c7c, var(--ml-dark-accent));
   padding: 4px 9px;
   font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
 }
 .status-badge.taken {
-  background: #e5f5eb;
-  color: #17643c;
+  background: light-dark(#e5f5eb, #21452e);
+  color: light-dark(#17643c, #87e0bc);
 }
 .status-badge.skipped {
-  background: #edf2f5;
-  color: #40596c;
+  background: light-dark(#edf2f5, var(--ml-dark-raised));
+  color: light-dark(#40596c, var(--ml-dark-muted));
 }
 .status-badge.cancelled {
-  background: #f1f2f4;
-  color: #596574;
+  background: light-dark(#f1f2f4, var(--ml-dark-raised));
+  color: light-dark(#596574, var(--ml-dark-muted));
 }
 .status-badge.awaiting {
-  background: #fff4df;
-  color: #755514;
+  background: light-dark(#fff4df, #453921);
+  color: light-dark(#755514, #ffd08a);
 }
 .mobile-list {
   display: none;
@@ -205,7 +205,7 @@ small {
   justify-content: flex-end;
   gap: 14px;
   margin-top: 16px;
-  color: #526d80;
+  color: light-dark(#526d80, var(--ml-dark-muted));
   font-size: 0.84rem;
 }
 .pagination label {
@@ -290,9 +290,9 @@ small {
   }
   .mobile-card {
     min-width: 0;
-    border: 1px solid #e1ebf0;
+    border: 1px solid light-dark(#e1ebf0, var(--ml-dark-border));
     border-radius: 10px;
-    background: #f8fafb;
+    background: light-dark(#f8fafb, var(--ml-dark-background));
     padding: 14px;
   }
   .card-top {

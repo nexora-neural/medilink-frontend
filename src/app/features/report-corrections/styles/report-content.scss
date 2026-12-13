@@ -5,16 +5,16 @@
     text-align: left;
     align-items: center;
     gap: 14px;
-    background: #f6f9fc;
+    background: light-dark(#f6f9fc, var(--ml-dark-background));
     border: 0;
     border-radius: 12px;
     margin: 9px 0;
     padding: 14px;
-    color: #1b3b54;
+    color: light-dark(#1b3b54, var(--ml-dark-text));
     cursor: pointer;
   }
   .patient-row:hover {
-    background: #eaf5fb;
+    background: light-dark(#eaf5fb, var(--ml-dark-raised));
   }
   .grow {
     flex: 1;
@@ -29,7 +29,7 @@
   .record small,
   .activity small {
     display: block;
-    color: #8da0af;
+    color: light-dark(#8da0af, var(--ml-dark-muted));
     font-size: 0.75rem;
     margin-top: 5px;
     line-height: 1.5;
@@ -37,20 +37,20 @@
   .badge {
     display: inline-flex;
     border-radius: 30px;
-    background: #eef5fa;
-    color: #56778d;
+    background: light-dark(#eef5fa, var(--ml-dark-raised));
+    color: light-dark(#56778d, var(--ml-dark-muted));
     font-size: 0.75rem;
     font-weight: 750;
     padding: 7px 10px;
     white-space: nowrap;
   }
   .badge.green {
-    background: #e6f7ef;
-    color: #25835b;
+    background: light-dark(#e6f7ef, #214534);
+    color: light-dark(#25835b, #87e0bc);
   }
   .badge.amber {
-    background: #fff4dc;
-    color: #a76e13;
+    background: light-dark(#fff4dc, #453a21);
+    color: light-dark(#a76e13, #ffd08a);
   }
 
   .report-group {
@@ -66,19 +66,19 @@
 
   .history-help {
     margin: 0;
-    color: #667c8d;
+    color: light-dark(#667c8d, var(--ml-dark-muted));
     font-size: 14px;
   }
 
   .patient-row.superseded {
-    background: #f6f8fa;
-    border-color: #dce4e9;
-    color: #536778;
+    background: light-dark(#f6f8fa, var(--ml-dark-background));
+    border-color: light-dark(#dce4e9, var(--ml-dark-border));
+    color: light-dark(#536778, var(--ml-dark-muted));
   }
 
   .badge.muted {
-    color: #536778;
-    background: #e9eef2;
+    color: light-dark(#536778, var(--ml-dark-muted));
+    background: light-dark(#e9eef2, var(--ml-dark-raised));
   }
   .icon {
     display: grid;
@@ -86,20 +86,20 @@
     width: 42px;
     height: 42px;
     border-radius: 11px;
-    background: #eaf6fc;
-    color: #2686b2;
+    background: light-dark(#eaf6fc, var(--ml-dark-raised));
+    color: light-dark(#2686b2, var(--ml-dark-accent));
   }
   .search,
   input,
   select,
   textarea {
-    border: 1px solid #dce8ef;
+    border: 1px solid light-dark(#dce8ef, var(--ml-dark-border));
     border-radius: 9px;
     padding: 12px;
-    color: #27495e;
+    color: light-dark(#27495e, var(--ml-dark-text));
     font: inherit;
     font-size: 13px;
-    background: white;
+    background: light-dark(white, var(--ml-dark-surface));
   }
   .empty {
     text-align: center;
@@ -115,12 +115,12 @@
     gap: 12px;
     justify-content: space-between;
     padding: 17px 0;
-    border-top: 1px solid #edf2f6;
+    border-top: 1px solid light-dark(#edf2f6, var(--ml-dark-border));
     font-size: 13px;
   }
   .record a {
     display: inline-block;
-    color: #1683b2;
+    color: light-dark(#1683b2, var(--ml-dark-accent));
     font-size: 0.75rem;
     margin-top: 8px;
   }
@@ -129,7 +129,7 @@
     gap: 8px;
     font-size: 12px;
     font-weight: 700;
-    color: #466279;
+    color: light-dark(#466279, var(--ml-dark-accent));
     margin-top: 16px;
   }
   .form-panel input,
@@ -152,12 +152,12 @@
     margin-top: 24px;
   }
   .error {
-    color: #b74f53;
+    color: light-dark(#b74f53, #ffa9a8);
     font-size: 12px;
   }
   .confirm {
-    border: 1px solid #f0d5ae;
-    background: #fffbf4;
+    border: 1px solid light-dark(#f0d5ae, var(--ml-dark-border));
+    background: light-dark(#fffbf4, var(--ml-dark-background));
     border-radius: 12px;
     padding: 18px;
     margin-top: 22px;
@@ -166,17 +166,17 @@
     margin-bottom: 15px;
   }
   .notice {
-    background: #e6f7ef;
-    color: #257a56;
+    background: light-dark(#e6f7ef, #214534);
+    color: light-dark(#257a56, #87e0bc);
     padding: 14px 18px;
     border-radius: 10px;
     margin-bottom: 18px;
     font-size: 13px;
   }
   .notice.notice-error {
-    background: #fff0f0 !important;
-    color: #a9393e !important;
-    border: 1px solid #f1c6c9;
+    background: light-dark(#fff0f0, var(--ml-dark-background)) !important;
+    color: light-dark(#a9393e, #ffa9a8) !important;
+    border: 1px solid light-dark(#f1c6c9, var(--ml-dark-border));
   }
   .notice button {
     float: right;

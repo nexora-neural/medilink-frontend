@@ -5,10 +5,10 @@
 
 .preferences-card {
   padding: 24px;
-  border: 1px solid #e1eaf0;
+  border: 1px solid light-dark(#e1eaf0, var(--ml-dark-border));
   border-radius: 16px;
-  background: #fff;
-  color: #12304a;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#12304a, var(--ml-dark-text));
 }
 
 h2 {
@@ -32,7 +32,7 @@ input[type='checkbox'] {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-  accent-color: #1383ad;
+  accent-color: light-dark(#1383ad, var(--ml-dark-accent));
 }
 
 button {
@@ -58,5 +58,5 @@ button:focus-visible {
 }
 
 [role='alert'] {
-  color: #b42318;
+  color: light-dark(#b42318, #ffa9a8);
 }

@@ -3,11 +3,11 @@
 }
 
 .history {
-  border: 1px solid #d9e8f3;
+  border: 1px solid light-dark(#d9e8f3, var(--ml-dark-border));
   border-radius: 12px;
   padding: 18px;
   margin-top: 16px;
-  background: #f8fbff;
+  background: light-dark(#f8fbff, var(--ml-dark-background));
 }
 
 .history-heading {
@@ -25,7 +25,7 @@ h3 {
 p, li {
   font-size: 12px;
   line-height: 1.8;
-  color: #60758d;
+  color: light-dark(#60758d, var(--ml-dark-muted));
 }
 
 ol {
@@ -38,12 +38,12 @@ li {
 }
 
 li strong {
-  color: #183153;
+  color: light-dark(#183153, var(--ml-dark-text));
 }
 
 button {
-  border: 1px solid #d6e3ef;
-  background: white;
+  border: 1px solid light-dark(#d6e3ef, var(--ml-dark-border));
+  background: light-dark(white, var(--ml-dark-surface));
   border-radius: 8px;
   min-height: 40px;
   padding: 7px 12px;

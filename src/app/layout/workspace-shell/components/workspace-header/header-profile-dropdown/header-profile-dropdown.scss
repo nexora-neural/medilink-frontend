@@ -5,8 +5,8 @@
   z-index: 30;
   width: 17rem;
   padding: 0.5rem;
-  background: #fff;
-  border: 1px solid #dbe6ef;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#dbe6ef, var(--ml-dark-border));
   border-radius: 0.85rem;
   box-shadow: 0 12px 28px rgba(18, 45, 80, 0.14);
 }
@@ -17,7 +17,7 @@
   gap: 0.7rem;
   padding: 0.45rem 0.55rem 0.75rem;
   margin-bottom: 0.35rem;
-  border-bottom: 1px solid #eef3f7;
+  border-bottom: 1px solid light-dark(#eef3f7, var(--ml-dark-border));
 }
 
 .profile-dropdown-header .avatar {
@@ -26,8 +26,8 @@
   height: 2.3rem;
   flex: 0 0 auto;
   place-items: center;
-  color: #287aa6;
-  background: #dfeff8;
+  color: light-dark(#287aa6, var(--ml-dark-accent));
+  background: light-dark(#dfeff8, var(--ml-dark-raised));
   border-radius: 50%;
   font-size: 0.75rem;
   font-weight: 750;
@@ -46,12 +46,12 @@
 }
 
 .profile-dropdown-header strong {
-  color: #173750;
+  color: light-dark(#173750, var(--ml-dark-text));
   font-size: 0.84rem;
 }
 
 .profile-dropdown-header small {
-  color: #6b8191;
+  color: light-dark(#6b8191, var(--ml-dark-muted));
   font-size: .75rem;
 }
 
@@ -62,7 +62,7 @@
 .switch-profile-heading {
   margin: 0 0 0.4rem;
   padding: 0 0.45rem;
-  color: #6b8191;
+  color: light-dark(#6b8191, var(--ml-dark-muted));
   font-size: .75rem;
   font-weight: 600;
 }
@@ -83,7 +83,7 @@
   border: 0;
   border-radius: 0.55rem;
   background: transparent;
-  color: #173750;
+  color: light-dark(#173750, var(--ml-dark-text));
   font-size: 0.82rem;
   font-weight: 550;
   text-align: left;
@@ -93,11 +93,11 @@
 
 .switch-profile-item:hover,
 .switch-profile-add:hover {
-  background: #f3f8fc;
+  background: light-dark(#f3f8fc, var(--ml-dark-background));
 }
 
 .switch-profile-item.active {
-  background: #eaf5fc;
+  background: light-dark(#eaf5fc, var(--ml-dark-raised));
 }
 
 .switch-profile-item.active::before {
@@ -122,13 +122,13 @@
 }
 
 .profile-item-avatar {
-  background: #eff5fa;
-  color: #5e7a8c;
+  background: light-dark(#eff5fa, var(--ml-dark-raised));
+  color: light-dark(#5e7a8c, var(--ml-dark-muted));
 }
 
 .switch-profile-item.active .profile-item-avatar {
-  background: #d6ecf9;
-  color: #137fac;
+  background: light-dark(#d6ecf9, var(--ml-dark-raised));
+  color: light-dark(#137fac, var(--ml-dark-accent));
 }
 
 .profile-item-avatar .material-symbols-outlined,
@@ -144,15 +144,15 @@
 .profile-active-badge {
   padding: 0.12rem 0.45rem;
   border-radius: 999px;
-  background: #d6ecf9;
-  color: #0e678c;
+  background: light-dark(#d6ecf9, var(--ml-dark-raised));
+  color: light-dark(#0e678c, var(--ml-dark-accent));
   font-size: .75rem;
   font-weight: 700;
 }
 
 .add-profile-icon {
-  background: #eff5fa;
-  color: #26465e;
+  background: light-dark(#eff5fa, var(--ml-dark-raised));
+  color: light-dark(#26465e, var(--ml-dark-text));
 }
 
 .switch-profile-add {
@@ -167,7 +167,7 @@
 }
 
 .organization-switch label {
-  color: #6b8191;
+  color: light-dark(#6b8191, var(--ml-dark-muted));
   font-size: .75rem;
   font-weight: 600;
 }
@@ -176,17 +176,17 @@
   width: 100%;
   min-height: 2.15rem;
   padding: 0.35rem 0.55rem;
-  border: 1px solid #d5e2ed;
+  border: 1px solid light-dark(#d5e2ed, var(--ml-dark-border));
   border-radius: 0.45rem;
-  background: #fff;
-  color: #173750;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#173750, var(--ml-dark-text));
   font-size: 0.78rem;
 }
 
 .profile-dropdown-divider {
   height: 1px;
   margin: 0.35rem 0;
-  background: #eef3f7;
+  background: light-dark(#eef3f7, var(--ml-dark-raised));
 }
 
 .profile-dropdown-item {
@@ -198,7 +198,7 @@
   border: 0;
   border-radius: 0.5rem;
   background: transparent;
-  color: #26465e;
+  color: light-dark(#26465e, var(--ml-dark-text));
   font-size: 0.82rem;
   font-weight: 550;
   text-align: left;
@@ -208,14 +208,14 @@
 
 .profile-dropdown-item .material-symbols-outlined {
   font-size: 1.1rem;
-  color: #5e7a8c;
+  color: light-dark(#5e7a8c, var(--ml-dark-muted));
 }
 
 .profile-dropdown-item:hover {
-  background: #f1f7fb;
+  background: light-dark(#f1f7fb, var(--ml-dark-background));
 }
 
 .profile-dropdown-item.danger,
 .profile-dropdown-item.danger .material-symbols-outlined {
-  color: #b42318;
+  color: light-dark(#b42318, #ffa9a8);
 }

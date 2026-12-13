@@ -5,10 +5,10 @@
   gap: 0.65rem;
   margin-bottom: 1rem;
   padding: 0.85rem 1rem;
-  border: 1px solid #e8b7b1;
+  border: 1px solid light-dark(#e8b7b1, var(--ml-dark-border));
   border-radius: 0.65rem;
-  background: #fff2f0;
-  color: #922222;
+  background: light-dark(#fff2f0, var(--ml-dark-background));
+  color: light-dark(#922222, #ffa9a8);
   font-size: 0.9rem;
   line-height: 1.5;
 }

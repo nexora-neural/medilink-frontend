@@ -12,9 +12,9 @@
   justify-content: center;
   gap: 0.4rem;
   padding: 0 0.8rem;
-  color: #42647c;
-  background: #fff;
-  border: 1px solid #d5e2eb;
+  color: light-dark(#42647c, var(--ml-dark-accent));
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#d5e2eb, var(--ml-dark-border));
   border-radius: 0.55rem;
   cursor: pointer;
   font: inherit;
@@ -24,9 +24,9 @@
 }
 
 .logout-button:hover:not(:disabled) {
-  color: #146f9c;
-  background: #f1f8fc;
-  border-color: #a9cde1;
+  color: light-dark(#146f9c, var(--ml-dark-accent));
+  background: light-dark(#f1f8fc, var(--ml-dark-background));
+  border-color: light-dark(#a9cde1, var(--ml-dark-border));
 }
 
 .logout-button:focus-visible {
@@ -50,9 +50,9 @@
   z-index: 20;
   max-width: min(18rem, calc(100vw - 2rem));
   padding: 0.55rem 0.7rem;
-  color: #8b2929;
-  background: #fff5f4;
-  border: 1px solid #f0c6c2;
+  color: light-dark(#8b2929, #ffa9a8);
+  background: light-dark(#fff5f4, var(--ml-dark-background));
+  border: 1px solid light-dark(#f0c6c2, var(--ml-dark-border));
   border-radius: 0.45rem;
   box-shadow: 0 4px 12px #15314a1b;
   font-size: 0.75rem;

@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #17334f;
+  color: light-dark(#17334f, var(--ml-dark-text));
   font-family: inherit;
 }
 
@@ -14,7 +14,7 @@
 
 h1 {
   margin: 9px 0;
-  color: #173750;
+  color: light-dark(#173750, var(--ml-dark-text));
   font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.9px;
@@ -22,7 +22,7 @@ h1 {
 
 .page-heading p {
   margin: 0;
-  color: #8499a8;
+  color: light-dark(#8499a8, var(--ml-dark-muted));
   font-size: 13px;
   line-height: 1.6;
 }
@@ -30,20 +30,20 @@ h1 {
 .panel {
   min-width: 0;
   padding: 23px;
-  border: 1px solid #e8eff4;
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 13px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .preview {
   margin: 0 0 16px;
-  color: #8499a8;
+  color: light-dark(#8499a8, var(--ml-dark-muted));
   font-size: 13px;
   line-height: 1.6;
 }
 
 .panel a {
-  color: #1682b1;
+  color: light-dark(#1682b1, var(--ml-dark-accent));
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
@@ -69,10 +69,10 @@ h1 {
 button {
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid #dbe9f1;
+  border: 1px solid light-dark(#dbe9f1, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
-  color: #317a9d;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#317a9d, var(--ml-dark-accent));
   font: inherit;
   cursor: pointer;
 }
@@ -86,7 +86,7 @@ input:focus-visible {
   outline-offset: 3px;
 }
 [role='alert'] {
-  color: #b74f53;
+  color: light-dark(#b74f53, #ffa9a8);
   overflow-wrap: anywhere;
 }
 form {
@@ -101,7 +101,7 @@ input {
   max-width: 100%;
   min-height: 44px;
   box-sizing: border-box;
-  border: 1px solid #dbe9f1;
+  border: 1px solid light-dark(#dbe9f1, var(--ml-dark-border));
   border-radius: 8px;
   padding: 8px;
   font: inherit;

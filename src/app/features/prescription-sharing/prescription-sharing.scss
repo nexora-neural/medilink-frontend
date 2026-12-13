@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-width: 0;
-  color: #26465e;
+  color: light-dark(#26465e, var(--ml-dark-text));
 }
 .sharing {
   width: 100%;
@@ -21,14 +21,14 @@ footer {
   margin-bottom: 1.5rem;
 }
 .eyebrow {
-  color: #1689ba;
+  color: light-dark(#1689ba, var(--ml-dark-accent));
   font-size: .75rem;
   font-weight: 750;
   letter-spacing: 0.09em;
 }
 h1 {
   margin: 0.45rem 0;
-  color: #173750;
+  color: light-dark(#173750, var(--ml-dark-text));
   font-size: clamp(1.6rem, 4vw, 2rem);
   letter-spacing: -0.04em;
 }
@@ -45,7 +45,7 @@ p {
 .subtitle,
 .hint,
 dt {
-  color: #526b7c;
+  color: light-dark(#526b7c, var(--ml-dark-muted));
   font-size: 0.84rem;
 }
 .subtitle {
@@ -57,8 +57,8 @@ dt {
 }
 .preview,
 .notice {
-  background: #edf8fc;
-  border: 1px solid #cce6f0;
+  background: light-dark(#edf8fc, var(--ml-dark-raised));
+  border: 1px solid light-dark(#cce6f0, var(--ml-dark-border));
   border-radius: 0.65rem;
   padding: 1rem;
   font-size: 0.84rem;
@@ -86,11 +86,11 @@ textarea {
   max-width: 100%;
   box-sizing: border-box;
   min-height: 2.75rem;
-  border: 1px solid #a2b8c7;
+  border: 1px solid light-dark(#a2b8c7, var(--ml-dark-border));
   border-radius: 0.5rem;
   padding: 0.7rem;
-  background: #fff;
-  color: #173750;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#173750, var(--ml-dark-text));
   font: inherit;
 }
 textarea {
@@ -106,9 +106,9 @@ a.button-link {
   font: inherit;
   font-size: 0.78rem;
   font-weight: 650;
-  background: #fff;
-  color: #26465e;
-  border: 1px solid #a2b8c7;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#26465e, var(--ml-dark-text));
+  border: 1px solid light-dark(#a2b8c7, var(--ml-dark-border));
   border-radius: 0.5rem;
   cursor: pointer;
 }
@@ -118,7 +118,7 @@ a.button-link {
   color: #fff;
 }
 .danger {
-  color: #a22626;
+  color: light-dark(#a22626, #ffa9a8);
   border-color: #ba7777;
 }
 button:disabled {
@@ -126,7 +126,7 @@ button:disabled {
   cursor: default;
 }
 a {
-  color: #13739b;
+  color: light-dark(#13739b, var(--ml-dark-accent));
 }
 :focus-visible {
   outline: 3px solid #147fa8;
@@ -142,19 +142,19 @@ dd {
 }
 .badge {
   display: inline-block;
-  background: #eef2f7;
+  background: light-dark(#eef2f7, var(--ml-dark-raised));
   border-radius: 1rem;
   padding: 0.35rem 0.7rem;
   font-size: 0.75rem;
 }
 .confirmed,
 .success {
-  color: #165d43;
-  background: #e7f5ef;
+  color: light-dark(#165d43, #87e0bc);
+  background: light-dark(#e7f5ef, #214536);
 }
 .error {
-  color: #922222;
-  background: #fff1ee;
+  color: light-dark(#922222, #ffa9a8);
+  background: light-dark(#fff1ee, var(--ml-dark-background));
 }
 .error,
 .success {
@@ -205,7 +205,7 @@ input[type='checkbox'] {
   display: block;
   flex: 1 1 auto;
   padding: 1rem;
-  background: #edf8fc;
+  background: light-dark(#edf8fc, var(--ml-dark-raised));
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-variant-ligatures: none;
   font-size: 1.5rem;
@@ -225,8 +225,8 @@ input[type='checkbox'] {
   margin: 1rem 0;
   border-radius: 0.75rem;
   border: 1px solid #d4a15c;
-  background: #fff8eb;
-  color: #5c3c09;
+  background: light-dark(#fff8eb, var(--ml-dark-background));
+  color: light-dark(#5c3c09, #ffd08a);
 }
 .claim-alert p {
   margin: 0.25rem 0 0;
@@ -263,7 +263,7 @@ h3 {
 }
 .prescription-medicines > li {
   padding: 0.75rem 0;
-  border-top: 1px solid #e8eff4;
+  border-top: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
 }
 h4 {
   overflow-wrap: anywhere;
@@ -292,26 +292,26 @@ a.button-link {
   display: inline-block;
   padding: 0.25rem 0.65rem;
   border-radius: 999px;
-  background: #eef2f7;
-  color: #34495e;
+  background: light-dark(#eef2f7, var(--ml-dark-raised));
+  color: light-dark(#34495e, var(--ml-dark-text));
   font-size: 0.75rem;
   font-weight: 650;
 }
 
 .verification-approved {
-  background: #e7f5ef;
-  color: #165d43;
+  background: light-dark(#e7f5ef, #214536);
+  color: light-dark(#165d43, #87e0bc);
 }
 
 .verification-pending {
-  background: #fff4db;
-  color: #795000;
+  background: light-dark(#fff4db, #453a21);
+  color: light-dark(#795000, #ffd08a);
 }
 
 .verification-rejected,
 .verification-suspended {
-  background: #fff1ee;
-  color: #922222;
+  background: light-dark(#fff1ee, var(--ml-dark-background));
+  color: light-dark(#922222, #ffa9a8);
 }
 
 @media (max-width: 700px) {
@@ -328,10 +328,10 @@ a.button-link {
 .pharmacist-share-list .access-closed-notice {
   margin: auto 0 0;
   padding: 0.85rem 1rem;
-  border: 1px solid #e2e8ee;
+  border: 1px solid light-dark(#e2e8ee, var(--ml-dark-border));
   border-radius: 0.6rem;
-  background: #f3f5f7;
-  color: #526577;
+  background: light-dark(#f3f5f7, var(--ml-dark-background));
+  color: light-dark(#526577, var(--ml-dark-muted));
   font-size: 0.85rem;
   line-height: 1.5;
 }
@@ -356,14 +356,14 @@ button.claim-status-refresh {
   width: 44px;
   min-height: 44px;
   padding: 0;
-  border: 1px solid #c9dce8;
+  border: 1px solid light-dark(#c9dce8, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
-  color: #167fac;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#167fac, var(--ml-dark-accent));
 }
 
 button.claim-status-refresh:hover:not(:disabled) {
-  background: #edf6fb;
+  background: light-dark(#edf6fb, var(--ml-dark-raised));
 }
 
 .claim-pagination {
@@ -374,13 +374,13 @@ button.claim-status-refresh:hover:not(:disabled) {
   gap: 1rem;
   margin-top: 1.25rem;
   padding: 1rem;
-  border: 1px solid #e2eaf0;
+  border: 1px solid light-dark(#e2eaf0, var(--ml-dark-border));
   border-radius: 0.75rem;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .claim-pagination-count {
-  color: #526b7c;
+  color: light-dark(#526b7c, var(--ml-dark-muted));
   font-size: 0.85rem;
 }
 
@@ -395,7 +395,7 @@ button.claim-status-refresh:hover:not(:disabled) {
 
 .claim-pagination-actions button:hover:not(:disabled) {
   border-color: #167fac;
-  background: #edf6fb;
+  background: light-dark(#edf6fb, var(--ml-dark-raised));
 }
 
 @media (max-width: 480px) {
@@ -432,17 +432,17 @@ button.claim-status-refresh:hover:not(:disabled) {
   height: 2.5rem;
   place-items: center;
   border-radius: 0.65rem;
-  background: #eaf5fc;
-  color: #137fac;
+  background: light-dark(#eaf5fc, var(--ml-dark-raised));
+  color: light-dark(#137fac, var(--ml-dark-accent));
   font-size: 1.25rem;
 }
 
 .claim-form-notice {
   padding: 0.8rem 1rem;
-  border: 1px solid #d8edf7;
+  border: 1px solid light-dark(#d8edf7, var(--ml-dark-border));
   border-radius: 0.6rem;
-  background: #eff8fc;
-  color: #375f75;
+  background: light-dark(#eff8fc, var(--ml-dark-background));
+  color: light-dark(#375f75, var(--ml-dark-accent));
   font-size: 0.9rem;
 }
 
@@ -459,16 +459,16 @@ button.claim-status-refresh:hover:not(:disabled) {
 
 .claim-status-description {
   margin: 0.35rem 0 0;
-  color: #526b7c;
+  color: light-dark(#526b7c, var(--ml-dark-muted));
   font-size: 0.85rem;
 }
 
 .claim-filters {
   margin: 0 0 1.25rem;
   padding: 1rem;
-  border: 1px solid #e1ebf1;
+  border: 1px solid light-dark(#e1ebf1, var(--ml-dark-border));
   border-radius: 0.75rem;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .claim-filters label {
@@ -487,7 +487,7 @@ button.claim-status-refresh:hover:not(:disabled) {
 }
 
 .pharmacist-share-list > .share:hover {
-  border-color: #bddbe9;
+  border-color: light-dark(#bddbe9, var(--ml-dark-border));
   box-shadow: 0 10px 26px rgb(30 78 105 / 10%);
 }
 
@@ -531,8 +531,8 @@ button.claim-status-refresh:hover:not(:disabled) {
   place-items: center;
   margin-bottom: 0.9rem;
   border-radius: 50%;
-  background: #eaf5fc;
-  color: #137fac;
+  background: light-dark(#eaf5fc, var(--ml-dark-raised));
+  color: light-dark(#137fac, var(--ml-dark-accent));
 }
 
 .claim-empty-icon .material-symbols-outlined {
@@ -541,21 +541,21 @@ button.claim-status-refresh:hover:not(:disabled) {
 
 .claim-empty-state h3 {
   margin: 0;
-  color: #173750;
+  color: light-dark(#173750, var(--ml-dark-text));
 }
 
 .claim-empty-state p {
   max-width: 26rem;
   margin: 0.55rem 0 0;
-  color: #526b7c;
+  color: light-dark(#526b7c, var(--ml-dark-muted));
 }
 
 .claim-empty-state button {
   margin-top: 1.1rem;
-  border-color: #bdd9e8;
-  color: #176f99;
+  border-color: light-dark(#bdd9e8, var(--ml-dark-border));
+  color: light-dark(#176f99, var(--ml-dark-accent));
 }
 
 .claim-empty-state button:hover:not(:disabled) {
-  background: #edf6fb;
+  background: light-dark(#edf6fb, var(--ml-dark-raised));
 }
