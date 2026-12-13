@@ -1,7 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UiState } from '../../../shared/components/ui-state/ui-state';
+import { ActiveRoleService } from '../../../core/context/active-role.service';
 import { AccountSupportApiService, SupportAccountStatus } from '../account-support-api.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -22,8 +23,12 @@ interface SupportAccount {
   templateUrl: './account-support.html',
   styleUrl: './account-support.scss',
 })
-export class AccountSupport {
+export class AccountSupport implements OnInit {
   private readonly api = inject(AccountSupportApiService);
+  private readonly roles = inject(ActiveRoleService);
+  readonly workspaceLabel = computed(() =>
+    this.roles.activeRole() === 'Super Admin' ? 'SUPER ADMIN WORKSPACE' : 'ADMIN WORKSPACE',
+  );
   readonly totalAccounts = signal(0);
   readonly currentPage = signal(1);
   readonly pageSize = 20;
@@ -49,7 +54,11 @@ export class AccountSupport {
 
   readonly filteredAccounts = computed(() => this.accounts());
 
-  async search(page = 1): Promise<void> {
+  ngOnInit(): void {
+    void this.search(1, false);
+  }
+
+  async search(page = 1, markAsSearched = true): Promise<void> {
     this.searchControl.markAsTouched();
 
     if (this.searchControl.invalid || this.loading() || this.saving()) return;
@@ -70,6 +79,7 @@ export class AccountSupport {
     try {
       const accounts = await this.loadAccounts();
       this.accounts.set(accounts);
+      if (markAsSearched) this.searched.set(true);
     } catch {
       this.searchError.set('Accounts could not be loaded. Please try again.');
     } finally {
@@ -81,7 +91,6 @@ export class AccountSupport {
     const result = await this.api.searchUsers(this.query(), this.currentPage());
 
     this.totalAccounts.set(result.total);
-    this.searched.set(true);
 
     return result.items.map((user) => ({
       id: user.id,

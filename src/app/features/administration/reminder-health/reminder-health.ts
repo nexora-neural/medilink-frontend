@@ -57,6 +57,9 @@ function validHealth(value: unknown): value is Health {
 export class ReminderHealth {
   private readonly auth = inject(AuthService);
   private readonly roles = inject(ActiveRoleService);
+  protected readonly workspaceLabel = computed(() =>
+    this.roles.activeRole() === 'Super Admin' ? 'SUPER ADMIN WORKSPACE' : 'ADMIN WORKSPACE',
+  );
   private readonly platform = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly identity = computed(() => {
