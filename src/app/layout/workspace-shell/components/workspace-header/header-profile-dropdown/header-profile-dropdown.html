@@ -51,8 +51,8 @@
         <label for="active-organization">{{ activeRole === 'Lab Staff' ? 'Active laboratory' : 'Active organization' }}</label>
         <select
           id="active-organization"
-          [value]="organizationContext.activeOrganizationId() ?? ''"
-          (change)="selectOrganization($event)"
+          [ngModel]="organizationContext.activeOrganizationId() ?? ''"
+          (ngModelChange)="selectOrganization($event)"
         >
           <option value="">Select an organization</option>
           @for (membership of organizationContext.availableMemberships(); track membership.id) {

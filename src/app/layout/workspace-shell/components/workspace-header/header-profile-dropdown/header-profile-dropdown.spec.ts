@@ -1,0 +1,62 @@
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MembershipResponse } from '../../../../../core/auth.service';
+import { ActiveOrganizationService } from '../../../../../core/context/active-organization.service';
+import { ActiveRoleService } from '../../../../../core/context/active-role.service';
+import { OrganizationsService } from '../../../../../features/administration/organizations/organizations.service';
+import { HeaderProfileDropdown } from './header-profile-dropdown';
+
+describe('HeaderProfileDropdown', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('shows a restored organization after its options load', async () => {
+    const membership: MembershipResponse = {
+      id: 'membership-1',
+      organization_id: 'laboratory-1',
+      user_id: 'account-1',
+      role: 'lab_staff',
+      status: 'approved',
+      verified_at: null,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [HeaderProfileDropdown],
+      providers: [
+        {
+          provide: OrganizationsService,
+          useValue: {
+            listPublicOrganizations: vi
+              .fn()
+              .mockResolvedValue([
+                { id: 'laboratory-1', name: 'Synthetic demo laboratory', type: 'laboratory' },
+              ]),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const roles = TestBed.inject(ActiveRoleService);
+    roles.setAccountRoles('account-1', ['lab_staff']);
+    const organizations = TestBed.inject(ActiveOrganizationService);
+    organizations.setAccountMemberships('account-1', [membership]);
+    organizations.selectOrganization('laboratory-1');
+
+    const fixture = TestBed.createComponent(HeaderProfileDropdown);
+    fixture.componentRef.setInput('activeRole', 'Lab Staff');
+    fixture.componentRef.setInput('roles', ['Lab Staff']);
+    fixture.componentRef.setInput('displayName', 'Synthetic Lab Staff');
+    fixture.componentRef.setInput('userInitials', 'SL');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('#active-organization');
+    expect(select.value).toBe('laboratory-1');
+    expect(select.options[select.selectedIndex].textContent?.trim()).toBe(
+      'Synthetic demo laboratory',
+    );
+  });
+});

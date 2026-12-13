@@ -36,6 +36,7 @@ describe('live report routes', () => {
     created_at: '',
   };
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([

@@ -339,6 +339,7 @@ describe('workspace routing', () => {
   });
 
   beforeEach(() => {
+    sessionStorage.clear();
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     TestBed.configureTestingModule({
       providers: [

@@ -8,6 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ActiveOrganizationService } from '../../../../../core/context/active-organization.service';
 import { ActiveRole } from '../../../../../core/context/active-role.service';
@@ -25,7 +26,7 @@ const PROFILE_ICON_BY_ROLE: Record<ActiveRole, string> = {
 @Component({
   selector: 'app-header-profile-dropdown',
   standalone: true,
-  imports: [RouterLink],
+  imports: [FormsModule, RouterLink],
   templateUrl: './header-profile-dropdown.html',
   styleUrl: './header-profile-dropdown.scss',
 })
@@ -77,8 +78,7 @@ export class HeaderProfileDropdown implements OnChanges {
     this.selectProfile.emit(profile);
   }
 
-  selectOrganization(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    this.organizationContext.selectOrganization(select.value);
+  selectOrganization(organizationId: string): void {
+    this.organizationContext.selectOrganization(organizationId);
   }
 }
