@@ -1,4 +1,4 @@
-@if (page === 'login' || page === 'forgot' || page === 'reset' || page === 'verify') {
+@if (page === 'login' || page === 'forgot' || page === 'verify') {
   <div class="form-box">
     <span class="eyebrow">{{
       page === 'login' ? 'WELCOME BACK' : page === 'verify' ? 'ONE MORE STEP' : 'ACCOUNT ACCESS'
@@ -9,9 +9,7 @@
           ? 'Welcome back'
           : page === 'forgot'
             ? 'Forgot your password?'
-            : page === 'reset'
-              ? 'Create a new password'
-              : 'Verify your contact'
+            : 'Verify your contact'
       }}
     </h2>
     <p>
@@ -20,9 +18,7 @@
           ? 'Log in to continue to your MediLink account.'
           : page === 'forgot'
             ? 'Enter your email and we’ll guide you through the next step.'
-            : page === 'reset'
-              ? 'Choose a strong password for your account.'
-              : 'Enter the verification code to continue.'
+            : 'Enter the verification code to continue.'
       }}
     </p>
     @if (message) {
@@ -30,7 +26,7 @@
         <span class="material-symbols-outlined">info</span><span>{{ message }}</span>
       </div>
     }
-    <form #f="ngForm" (ngSubmit)="submit(f)" novalidate>
+    <form #f="ngForm" (ngSubmit)="submit(f)" [attr.aria-busy]="busy" novalidate>
       @if (page === 'login' || page === 'forgot') {
         <label
           >Email address <span>*</span
@@ -47,7 +43,7 @@
           }
         </label>
       }
-      @if (page === 'login' || page === 'reset') {
+      @if (page === 'login') {
         <label
           >Password
           <span>*</span>
@@ -75,20 +71,8 @@
           }
         </label>
       }
-      @if (page === 'reset') {
-        <label
-          >Confirm password <span>*</span
-          ><input
-            [(ngModel)]="confirm"
-            name="confirm"
-            placeholder="Re-enter your password"
-            required
-            type="password"
-          />
-          @if (submitted && (!confirm || confirm !== password)) {
-            <small class="error">Passwords must match.</small>
-          }
-        </label>
+      @if (busy && page === 'forgot') {
+        <p aria-live="polite" role="status">Sending reset instructions…</p>
       }
       @if (page === 'verify') {
         <label
@@ -122,9 +106,7 @@
               ? 'Log in'
               : page === 'forgot'
                 ? 'Send reset link'
-                : page === 'reset'
-                  ? 'Reset password'
-                  : 'Verify contact'
+                : 'Verify contact'
         }}
         @if (!busy) {
           <span class="material-symbols-outlined">arrow_forward</span>

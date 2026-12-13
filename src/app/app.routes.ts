@@ -312,7 +312,6 @@ export const routes: Routes = [
         'register',
         'verify',
         'forgot',
-        'reset',
         'help',
         'session-expired',
       ].map((page) => ({
@@ -321,6 +320,11 @@ export const routes: Routes = [
         ...(page === 'login' ? { canActivate: [guestOnlyGuard] } : {}),
         data: { page },
       })),
+      {
+        path: 'reset',
+        pathMatch: 'full',
+        redirectTo: 'forgot',
+      },
       ...['about', 'contact', 'privacy', 'terms'].map((page) => ({
         path: page,
         component: PublicInformational,

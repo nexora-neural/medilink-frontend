@@ -12,6 +12,14 @@ import { AuthService } from './core/auth.service';
 import { OrganizationsService } from './features/administration/organizations/organizations.service';
 
 describe('workspace routing', () => {
+  it('redirects the obsolete app reset route to the Firebase reset request flow', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/reset');
+
+    expect(TestBed.inject(Router).url).toBe('/forgot');
+    expect(harness.routeNativeElement?.textContent).toContain('Forgot your password?');
+  });
+
   it.each([
     ['', 'app-report-list-page'],
     ['/LR-1', 'app-report-detail-page'],

@@ -6,6 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 export abstract class PublicPageState {
   page = 'home';
   role = 'Patient';
+  passwordResetComplete = false;
   roles = [
     { name: 'Patient', icon: 'person', description: 'Manage your medicines and health records.' },
     {
@@ -30,6 +31,7 @@ export abstract class PublicPageState {
       if (typeof window !== 'undefined') window.scrollTo(0, 0);
     });
     this.route.queryParams.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.passwordResetComplete = params['passwordReset'] === 'complete';
       this.role =
         params['role'] && this.roles.some((item) => item.name === params['role'])
           ? params['role']
