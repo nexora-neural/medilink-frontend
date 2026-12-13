@@ -19,11 +19,12 @@ import {
   ResolvedUploadRequest,
 } from '../../lab-upload-requests/services/lab-upload-request-api.service';
 import { ReportApi, ReportAttempt, SavedReport } from '../services/report-api.service';
+import { PageHeader } from '../../../shared/components/page-header/page-header';
 
 @Component({
   selector: 'app-reports-live',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [FormsModule, DatePipe, RouterLink, PageHeader],
   templateUrl: './reports-live.html',
   styleUrl: './reports-live.scss',
 })

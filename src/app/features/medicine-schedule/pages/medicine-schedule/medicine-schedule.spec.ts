@@ -135,6 +135,72 @@ describe('MedicineSchedule live confirmation workflow', () => {
     expect(root.querySelector('.occurrence-actions')).toBeNull();
   });
 
+  it('groups current reminder states and keeps ineligible prescription items visible', async () => {
+    const component = await createPage();
+    const active = entry();
+    const pausedItemId = '77777777-7777-4777-8777-777777777777';
+    const awaitingItemId = '88888888-8888-4888-8888-888888888888';
+    const draftItemId = '99999999-9999-4999-8999-999999999999';
+    const prnItemId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const paused = {
+      ...entry(),
+      item: { ...entry().item, id: pausedItemId },
+    };
+    const awaiting = {
+      ...entry(),
+      item: { ...entry().item, id: awaitingItemId },
+    };
+    const draft = {
+      ...entry(),
+      item: { ...entry().item, id: draftItemId },
+      prescription: { ...entry().prescription, status: 'draft', issued_at: null },
+    };
+    const prn = {
+      ...entry(),
+      item: { ...entry().item, id: prnItemId, is_prn: true },
+      requiredDailyTimes: null,
+    };
+    const activeSchedule = savedSchedule();
+    const pausedScheduleId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const pausedSchedule = {
+      ...savedSchedule(),
+      schedule: {
+        ...savedSchedule().schedule,
+        id: pausedScheduleId,
+        prescription_item_id: pausedItemId,
+        status: 'paused' as const,
+      },
+      times: savedSchedule().times.map((time) => ({ ...time, schedule_id: pausedScheduleId })),
+    };
+
+    component.prescriptionItems.set([active, paused, awaiting, draft, prn]);
+    component.schedules.set([activeSchedule, pausedSchedule]);
+    fixture.detectChanges();
+
+    expect(component.prescriptionGroups().map(({ key, items }) => [key, items.length])).toEqual([
+      ['active', 1],
+      ['paused', 1],
+      ['awaiting', 1],
+      ['other', 2],
+    ]);
+    expect(component.awaitingConfirmationCount()).toBe(1);
+    expect(component.statusClass('draft')).toBe('draft');
+    expect(component.statusClass('cancelled')).toBe('inactive');
+    expect(component.formatTimestamp('2026-11-20T10:00:00Z', 'Asia/Colombo')).toBe(
+      'Nov 20, 2026, 3:30 PM',
+    );
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.medicine-card')).toHaveLength(5);
+    expect(root.querySelector('.status-pill.paused')?.textContent?.trim()).toBe('paused');
+    expect(root.querySelector('.status-pill.draft')?.textContent?.trim()).toBe(
+      'draft prescription',
+    );
+    expect(root.textContent).toContain('Reminder status');
+    expect(root.textContent).toContain('Not set up');
+    expect(root.textContent).toContain('Unavailable');
+  });
+
   it('requires explicit confirmation and saves the selected time through the API', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-11-24T10:00:00Z'));
@@ -184,6 +250,27 @@ describe('MedicineSchedule live confirmation workflow', () => {
     expect(component.schedules()[0].schedule.previous_schedule_id).toBe(existing.schedule.id);
     expect(component.schedules()[0].schedule.id).toBe(replacement.schedule.id);
     expect(component.schedules()[1].schedule.status).toBe('cancelled');
+  });
+
+  it('does not offer or submit reminder time changes for an ineligible prescription', async () => {
+    const existing = savedSchedule();
+    const component = await createPage([existing]);
+    const draft = {
+      ...entry(),
+      prescription: { ...entry().prescription, status: 'draft', issued_at: null },
+    };
+    component.prescriptionItems.set([draft]);
+    fixture.detectChanges();
+
+    component.beginReplacement(draft, existing);
+    await component.replaceSchedule(draft, existing);
+
+    expect(component.isEditing(existing)).toBe(false);
+    expect(api.replace).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('not eligible for a reminder time change');
+    expect(fixture.nativeElement.textContent).toContain('Pause reminders');
+    expect(fixture.nativeElement.textContent).toContain('Stop reminders');
+    expect(fixture.nativeElement.textContent).not.toContain('Change reminder times');
   });
 
   it('pauses and resumes from server responses with a reason and current version', async () => {

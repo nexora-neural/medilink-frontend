@@ -32,7 +32,8 @@ describe('PatientActivityPage integration', () => {
     expect(page.activities()[0]).toMatchObject({
       actor: '',
       action: 'report.published',
-      scope: 'report · success',
+      scope: 'report',
+      outcome: 'success',
     });
     expect(page.page()).toBe(2);
     await page.load();

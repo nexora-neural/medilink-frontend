@@ -276,6 +276,13 @@ export class ProfessionalVerification implements OnInit {
   }
 
   viewDocuments(): void {
+    if (this.verificationForm.invalid) {
+      this.submitted = true;
+      this.verificationForm.markAllAsTouched();
+      this.showStatus = false;
+      this.showDocuments = false;
+      return;
+    }
     this.showStatus = false;
     this.showDocuments = true;
     setTimeout(() => this.documentsHeading?.nativeElement.focus());

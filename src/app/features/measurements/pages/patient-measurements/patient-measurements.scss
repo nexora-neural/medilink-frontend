@@ -11,7 +11,23 @@
 
 .measurements-page {
   width: 100%;
-  padding: 12px 0 40px;
+  padding: 0 0 40px;
+}
+
+.summary-card.info-card {
+  align-content: start;
+  padding: 24px;
+  border: 1px solid #e2ebf1;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.measurement-trends-link {
+  color: #137fac;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 // Page heading
@@ -34,7 +50,7 @@
 .eyebrow {
   margin: 0 0 10px;
   color: #438ebd;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1px;
 }
@@ -118,7 +134,7 @@
 
   small {
     color: #91a4bc;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -160,7 +176,7 @@
   p {
     margin: 0;
     color: #91a4bc;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 

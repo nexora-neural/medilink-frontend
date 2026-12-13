@@ -16,93 +16,86 @@
     />
   </a>
 
-  <p class="workspace-label">
-    {{ activeRole }} workspace
-  </p>
+  <div class="sidebar-scroll">
+    <nav
+      class="primary-navigation"
+      aria-label="Workspace"
+    >
+    @for (section of navigationSections; track section.title ?? $index) {
+      <div class="nav-section">
+        @if (section.title && section.collapsible) {
+          <button
+            type="button"
+            class="nav-section-toggle"
+            [attr.aria-expanded]="isSectionExpanded(section)"
+            (click)="toggleSection(section.title)"
+          >
+            <span>{{ section.title }}</span>
+            <span class="material-symbols-outlined chevron" aria-hidden="true">
+              {{ isSectionExpanded(section) ? 'expand_less' : 'expand_more' }}
+            </span>
+          </button>
+        } @else if (section.title) {
+          <p class="nav-section-heading">{{ section.title }}</p>
+        }
 
-  <nav
-    class="primary-navigation"
-    aria-label="Workspace"
-  >
-    @for (item of navigation; track item.path) {
-      @if (isCurrentPatientPrescriptions(item)) {
-        <a
-          [href]="item.path"
-          class="active"
-          aria-current="page"
-          (click)="refreshPatientPrescriptions($event, item)"
-        >
-          <span class="material-symbols-outlined" aria-hidden="true">
-            {{ item.icon }}
-          </span>
-          <span>{{ item.label }}</span>
-        </a>
-      } @else {
-        <a
-          [routerLink]="item.path"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{
-            exact: item.path === '/workspace' ||
-                   item.path === '/workspace/doctor/dashboard'
-          }"
-          (click)="closeMenu.emit()"
-        >
-          <span class="material-symbols-outlined" aria-hidden="true">
-            {{ item.icon }}
-          </span>
-          <span>{{ item.label }}</span>
-        </a>
-      }
+        <div class="nav-section-items" [hidden]="!isSectionExpanded(section)">
+          @for (item of section.items; track item.path) {
+            @if (isCurrentPatientPrescriptions(item)) {
+              <a
+                [href]="item.path"
+                class="active"
+                aria-current="page"
+                (click)="refreshPatientPrescriptions($event, item)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">
+                  {{ item.icon }}
+                </span>
+                <span>{{ item.label }}</span>
+              </a>
+            } @else {
+              <a
+                [routerLink]="item.path"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{
+                  exact: item.path === '/workspace' ||
+                         item.path === '/workspace/doctor/dashboard'
+                }"
+                (click)="closeMenu.emit()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">
+                  {{ item.icon }}
+                </span>
+                <span>{{ item.label }}</span>
+              </a>
+            }
+          }
+        </div>
+      </div>
     }
   </nav>
-
-  <div class="sidebar-footer">
-    <label for="active-role">Active role</label>
-
-    <select
-      id="active-role"
-      [value]="activeRole"
-      (change)="selectRole($event)"
-    >
-      @for (role of roles; track role) {
-        <option [value]="role" [selected]="role === activeRole">
-          {{ role }}
-        </option>
-      }
-    </select>
-
-    @if (organizationContext.availableMemberships().length > 0) {
-      <label for="active-organization">Active organization</label>
-
-      <select
-        id="active-organization"
-        [value]="organizationContext.activeOrganizationId() ?? ''"
-        (change)="selectOrganization($event)"
-      >
-        <option value="">Select an organization</option>
-
-        @for (
-          membership of organizationContext.availableMemberships();
-          track membership.id
-          ) {
-          <option [value]="membership.organization_id">
-            {{ membership.organization_id }}
-          </option>
-        }
-      </select>
-    }
-
-    <span class="demo-note">
-  Available roles and organizations come from your account.
-</span>
-    @if (logoutFailed) {
-      <p class="logout-error" role="alert">Unable to sign out. Please try again.</p>
-    }
-    <button class="sign-out-button" type="button" aria-label="Sign out" (click)="logout.emit()">
-      <span class="material-symbols-outlined" aria-hidden="true">logout</span>
-      <span>Sign out</span>
-    </button>
   </div>
+
+  @if (activeRole === 'Patient') {
+    <div class="sidebar-bottom" aria-label="Account links">
+      <a
+        routerLink="/workspace/patient/profile"
+        routerLinkActive="active"
+        (click)="closeMenu.emit()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">person</span>
+        <span>My profile</span>
+      </a>
+      <a
+        routerLink="/workspace/patient/settings"
+        routerLinkActive="active"
+        (click)="closeMenu.emit()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+        <span>Settings</span>
+      </a>
+    </div>
+  }
 </aside>
 
 @if (menuOpen) {

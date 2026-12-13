@@ -195,7 +195,7 @@ describe('PatientSettings', () => {
   it('keeps settings links and switches keyboard reachable', async () => {
     const fixture = await setup();
     const element = fixture.nativeElement as HTMLElement;
-    const anchor = element.querySelector<HTMLAnchorElement>('a[href="#settings-notifications"]')!;
+    const anchor = element.querySelector<HTMLAnchorElement>('a[href$="#settings-notifications"]')!;
     const toggle = element.querySelector<HTMLInputElement>('[role="switch"]')!;
 
     anchor.focus();

@@ -1,19 +1,15 @@
 <section class="trends" aria-labelledby="page-title">
-  <header class="page-heading">
-    <div>
-      <h1 id="page-title">Measurement trends</h1>
-      <p>Review values, units and dates over time.</p>
-    </div>
-
-    <a class="back-link" [routerLink]="doctor ? '/workspace/doctor/patients' : '/workspace/patient/measurements'">
+  <app-page-header eyebrow="Health records" title="Measurement trends" subtitle="Review values, units and dates over time." headingId="page-title">
+    <a class="back-link" page-header-action [routerLink]="doctor ? '/workspace/doctor/patients' : '/workspace/patient/measurements'">
       ← {{ doctor ? 'Back to patient queue' : 'Back to measurements' }}
     </a>
-  </header>
+    <button class="secondary" type="button" page-header-action (click)="refresh()">Refresh</button>
+  </app-page-header>
 
   <section class="panel" aria-labelledby="filter-title">
     <div class="panel-title">
       <h2 id="filter-title">Filter measurements</h2>
-      <p>Choose a measurement and an optional inclusive date range (UTC).</p>
+      <p>Choose a measurement and an optional inclusive date range in Asia/Colombo time.</p>
     </div>
 
     <div class="filters">
@@ -68,7 +64,7 @@
       </p>
     }
 
-    <button class="secondary" type="button" (click)="refresh()">Refresh measurements</button>
+
   </section>
 
   <section class="panel" aria-labelledby="chart-title">
@@ -112,7 +108,7 @@
       <p class="chart-help">
         Each chart has its own scale. Different units and blood pressure
         components are shown separately. Dots are recorded values; curves are visual guides,
-        not measured values between dates. Axis dates use UTC; exact recorded timestamps and values are listed below. No diagnosis is provided.
+        not measured values between dates. Times shown in your local timezone (Asia/Colombo). Exact recorded timestamps and values are listed below. No diagnosis is provided.
       </p>
 
       @for (chart of charts; track chart.label + chart.unit) {
@@ -166,7 +162,7 @@
           <tbody>
             @for (point of records; track $index) {
               <tr>
-                <td>{{ point.date }}</td>
+                <td>{{ formatTimestamp(point.date) }}</td>
                 <td>{{ point.component }}</td>
                 <td>{{ point.value }}</td>
                 <td>{{ point.unit }}</td>

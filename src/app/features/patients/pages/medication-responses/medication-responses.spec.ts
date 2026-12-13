@@ -1,9 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { DoseOccurrencesApiService } from '../../../dose-occurrences/services/dose-occurrences-api.service';
 import { MedicationResponses } from './medication-responses';
+import { MedicationHistory } from './medication-history';
 import {
   MedicationResponse,
   MedicationResponsesApiService,
@@ -26,7 +29,7 @@ const row = (): ResponseOccurrence => ({
   medicineName: 'Synthetic medicine',
   dosage: '1 tablet',
   instructions: '',
-  scheduledFor: '2020-01-01T08:00:00Z',
+  scheduledFor: `${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date())}T08:00:00+05:30`,
   status: 'unreported',
   snoozedUntil: null,
   createdAt: '2020-01-01T00:00:00Z',
@@ -47,6 +50,7 @@ describe('ML-206 medication responses', () => {
     await TestBed.configureTestingModule({
       imports: [MedicationResponses],
       providers: [
+        provideRouter([]),
         { provide: MedicationResponsesApiService, useValue: api },
         {
           provide: DoseOccurrencesApiService,
@@ -54,6 +58,7 @@ describe('ML-206 medication responses', () => {
         },
       ],
     }).compileComponents();
+    await TestBed.inject(Router).navigateByUrl('/');
   });
 
   async function setup() {
@@ -84,7 +89,7 @@ describe('ML-206 medication responses', () => {
       'patient-1',
       'dose-1',
       null,
-      { response: 'taken', reported_taken_at: new Date('2020-01-01T08:00').toISOString() },
+      { response: 'taken', reported_taken_at: new Date('2020-01-01T08:00:00+05:30').toISOString() },
       expect.any(String),
     );
     expect(component.current?.recorded_at).toBe(original.recorded_at);
@@ -124,6 +129,8 @@ describe('ML-206 medication responses', () => {
       patientId: 'patient-1',
       occurrences: [{ ...row(), status: 'skipped', versions: [] }],
     });
+    component.back();
+    await TestBed.inject(Router).navigateByUrl('/');
     await component.load();
     expect(component.occurrences[0].versions).toEqual([]);
     expect(component.reportedCount).toBe(1);
@@ -195,7 +202,7 @@ describe('ML-206 medication responses', () => {
     api.load.mockResolvedValueOnce({ patientId: 'patient-1', occurrences: [] });
     await component.load();
     fixture.detectChanges();
-    expect(root.textContent).toContain('No medications scheduled');
+    expect(root.textContent).toContain('No doses scheduled today');
   });
 
   it('retains the exact reported timestamp when correcting only the reason', async () => {
@@ -251,5 +258,75 @@ describe('ML-206 medication responses', () => {
     } finally {
       root.remove();
     }
+  });
+
+  it('opens a deep-linkable detail drawer without losing history filters or browser state', async () => {
+    const { component, fixture, root } = await setup();
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/?tab=history');
+    component.historyRange = 'all';
+    fixture.detectChanges();
+    const historyList = fixture.debugElement.query(By.directive(MedicationHistory))
+      .componentInstance as MedicationHistory;
+    historyList.search = 'keep this search';
+    fixture.detectChanges(false);
+
+    await component.history(component.occurrences[0]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(router.url).toContain('responseId=dose-1');
+    expect(root.querySelector('[role="dialog"]')?.getAttribute('aria-labelledby')).toBe(
+      'response-drawer-title',
+    );
+    expect(root.querySelector('.page')?.hasAttribute('inert')).toBe(true);
+    expect(root.querySelector('app-medication-history')).not.toBeNull();
+    expect((root.querySelector('.search-control input') as HTMLInputElement).value).toBe(
+      'keep this search',
+    );
+
+    await router.navigateByUrl('/?tab=history');
+    fixture.detectChanges();
+
+    expect(root.querySelector('[role="dialog"]')).toBeNull();
+    expect(root.querySelector('.page')?.hasAttribute('inert')).toBe(false);
+    expect((root.querySelector('.search-control input') as HTMLInputElement).value).toBe(
+      'keep this search',
+    );
+    expect(component.activeTab).toBe('history');
+  });
+
+  it('separates recorded-response completion from taken doses and supports Today filters', async () => {
+    const { component, root, fixture } = await setup();
+    const taken = { ...row(), status: 'taken' as const, versions: [original] };
+    const skipped = {
+      ...row(),
+      id: 'dose-2',
+      status: 'skipped' as const,
+      versions: [
+        { ...original, id: 'log-skip', dose_occurrence_id: 'dose-2', response: 'skipped' as const },
+      ],
+    };
+    component.occurrences = [taken, skipped];
+    fixture.detectChanges();
+
+    expect(component.todayEligibleCount).toBe(2);
+    expect(component.reportedCount).toBe(2);
+    expect(component.reportedTakenCount).toBe(1);
+    expect(component.reportedSkippedCount).toBe(1);
+    expect(component.todayCompletionPercentage).toBe(100);
+
+    component.todayFilter = 'taken';
+    expect(component.filteredTodayOccurrences.map((item) => item.id)).toEqual(['dose-1']);
+    component.todayFilter = 'all';
+    component.todaySearch = 'missing medicine';
+    expect(component.filteredTodayOccurrences).toEqual([]);
+
+    api.load.mockResolvedValue({ patientId: 'patient-1', occurrences: [] });
+    await component.load();
+    fixture.detectChanges();
+    expect(component.todayEligibleCount).toBe(0);
+    expect(component.todayCompletionPercentage).toBe(0);
+    expect(root.textContent).toContain('No doses scheduled today');
   });
 });

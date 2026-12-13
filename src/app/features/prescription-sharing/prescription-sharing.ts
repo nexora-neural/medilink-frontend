@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../core/context/active-role.service';
+import { PageHeader } from '../../shared/components/page-header/page-header';
 import {
   canShare,
   currentStatus,
@@ -26,7 +27,7 @@ import { PrescriptionSharingApiService } from './prescription-sharing-api.servic
 
 @Component({
   selector: 'app-prescription-sharing',
-  imports: [A11yModule, DatePipe, RouterLink],
+  imports: [A11yModule, DatePipe, RouterLink, PageHeader],
   providers: [{ provide: PRESCRIPTION_SHARING, useClass: PrescriptionSharingApiService }],
   templateUrl: './prescription-sharing.html',
   styleUrl: './prescription-sharing.scss',
@@ -64,6 +65,17 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
     shareId: string;
     prescription: SharedPrescription;
   } | null>(null);
+  readonly claimedShares = computed(() =>
+    this.data().shares.filter((s) => this.status(s) === 'claimed'),
+  );
+  readonly shareablePrescriptions = computed(() => this.data().prescriptions.filter(canShare));
+  readonly canCreateShare = computed(
+    () =>
+      !this.busy() &&
+      !this.modal() &&
+      this.shareablePrescriptions().some((item) => item.id === this.prescriptionId()),
+  );
+  readonly copiedCode = signal(false);
   readonly canShare = canShare;
   readonly visibleShares = computed(() =>
     this.data().shares.filter((s) => this.filter() === 'all' || this.status(s) === this.filter()),
@@ -71,8 +83,11 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   private epoch = 0;
   private destroyed = false;
   private timer?: ReturnType<typeof setInterval>;
+  private copyResetTimer?: ReturnType<typeof setTimeout>;
   private accessCheck: object | null = null;
   private nextAccessCheck = 0;
+  private polling = false;
+  private nextSharePoll = 0;
   private focusTarget = signal('');
   private returnFocus: HTMLElement | null = null;
   private session = '';
@@ -110,6 +125,18 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
       if (this.displayedPrescription() && Date.now() >= this.nextAccessCheck) {
         void this.refreshOpenPrescription();
       }
+      if (
+        this.audience === 'Patient' &&
+        this.authorized() &&
+        this.state() === 'ready' &&
+        !this.busy() &&
+        !this.polling &&
+        !this.modal() &&
+        Date.now() >= this.nextSharePoll &&
+        this.data().shares.some((s) => ['created', 'claimed'].includes(this.status(s)))
+      ) {
+        void this.pollShares();
+      }
       const selected = this.selected();
       if (this.modal() === 'code' && selected && this.status(selected) === 'expired') {
         this.code.set('');
@@ -121,6 +148,12 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   status(share: PrescriptionShare) {
     return currentStatus(share, this.now());
   }
+  verificationLabel(value?: string | null): string {
+    const label = value?.trim();
+    return label
+      ? label.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
+      : 'Not provided';
+  }
   value(event: Event): string {
     return (event.target as HTMLInputElement).value;
   }
@@ -131,6 +164,10 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
     this.epoch++;
     this.accessCheck = null;
     this.nextAccessCheck = 0;
+    this.polling = false;
+    this.nextSharePoll = 0;
+    clearTimeout(this.copyResetTimer);
+    this.copiedCode.set(false);
     this.port.clearSession?.();
     this.displayedPrescription.set(null);
     this.data.set({ prescriptions: [], shares: [], pharmacies: [] });
@@ -159,6 +196,11 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
       const data = await this.port.load();
       if (!this.valid(stamp)) return;
       this.data.set(data);
+      this.nextSharePoll = Date.now() + 6000;
+      const requestedId = this.route.snapshot.queryParamMap?.get('prescriptionId');
+      if (requestedId && data.prescriptions.some((p) => p.id === requestedId)) {
+        this.prescriptionId.set(requestedId);
+      }
       this.state.set('ready');
     } catch (error) {
       if (this.valid(stamp)) {
@@ -221,6 +263,33 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
       }
     } finally {
       if (this.accessCheck === ticket) this.accessCheck = null;
+    }
+  }
+  private async pollShares(): Promise<void> {
+    if (this.polling || this.busy() || !this.authorized() || this.audience !== 'Patient') return;
+    const stamp = this.epoch;
+    this.polling = true;
+    this.nextSharePoll = Date.now() + 6000;
+    try {
+      const data = await this.port.load();
+      if (!this.valid(stamp) || this.state() !== 'ready') return;
+      this.data.set(data);
+    } catch {
+      // Keep current view during background polling; explicit Reload surfaces persistent errors.
+    } finally {
+      this.polling = false;
+    }
+  }
+  async copyCode(): Promise<void> {
+    const code = this.code();
+    if (!code) return;
+    try {
+      await navigator.clipboard?.writeText(code);
+      this.copiedCode.set(true);
+      clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = setTimeout(() => this.copiedCode.set(false), 2000);
+    } catch {
+      // Clipboard API unavailable in this browser context.
     }
   }
   private valid(stamp: number): boolean {
@@ -386,6 +455,8 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
     if (this.busy()) return;
     this.modal.set(null);
     this.code.set('');
+    clearTimeout(this.copyResetTimer);
+    this.copiedCode.set(false);
     this.selected.set(null);
     this.reason.set('');
     this.acknowledged.set(false);
@@ -394,6 +465,7 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     clearInterval(this.timer);
+    clearTimeout(this.copyResetTimer);
     this.reset();
   }
 }

@@ -27,34 +27,17 @@
     </div>
     @if (role !== 'Patient') {
       <div class="notice">
-        <span class="material-symbols-outlined">info</span>Professional accounts require
+        <span class="material-symbols-outlined" aria-hidden="true">info</span>Professional accounts require
         verification before access.
       </div>
     }
     @if (message) {
       <div class="success" role="status">
-        <span class="material-symbols-outlined">info</span><span>{{ message }}</span>
+        <span class="material-symbols-outlined" aria-hidden="true">info</span><span>{{ message }}</span>
       </div>
     }
     <form [formGroup]="registrationForm" (ngSubmit)="registrationNext()" novalidate>
       @if (registerStep === 1) {
-        @if (role === 'Patient') {
-          <label>Date of birth <span>*</span>
-            <input name="dateOfBirth" type="date" formControlName="dateOfBirth" [max]="maxBirthDate" required />
-            @if ((registerSubmitted || registrationForm.controls.dateOfBirth.touched) && registrationForm.controls.dateOfBirth.invalid) {
-              <small class="error">Enter a valid date of birth that is not in the future.</small>
-            }
-          </label>
-          <label>Sex <span>*</span>
-            <select name="sex" formControlName="sex" required>
-              <option value="">Select</option><option value="female">Female</option>
-              <option value="male">Male</option>
-            </select>
-            @if (registerSubmitted && !registrationForm.controls.sex.value) {
-              <small class="error">Select your sex.</small>
-            }
-          </label>
-        }
         <label
           >Full name <span>*</span
           ><input
@@ -112,6 +95,23 @@
           @if (checking.phone) { <small>Checking mobile number…</small> }
           @if (availabilityMessage.phone) { <small class="error" role="status">{{ availabilityMessage.phone }}</small> }
         </label>
+        @if (role === 'Patient') {
+          <label>Date of birth <span>*</span>
+            <input name="dateOfBirth" type="date" formControlName="dateOfBirth" [max]="maxBirthDate" required />
+            @if ((registerSubmitted || registrationForm.controls.dateOfBirth.touched) && registrationForm.controls.dateOfBirth.invalid) {
+              <small class="error">Enter a valid date of birth that is not in the future.</small>
+            }
+          </label>
+          <label>Gender <span>*</span>
+            <select name="sex" formControlName="sex" required>
+              <option value="">Select</option><option value="female">Female</option>
+              <option value="male">Male</option>
+            </select>
+            @if (registerSubmitted && !registrationForm.controls.sex.value) {
+              <small class="error">Select your gender.</small>
+            }
+          </label>
+        }
       }
       @if (role !== 'Patient' && registerStep === 2) {
         <label
@@ -138,7 +138,7 @@
           }
         </label>
         <div class="notice">
-          <span class="material-symbols-outlined">description</span>Supporting documents are
+          <span class="material-symbols-outlined" aria-hidden="true">description</span>Supporting documents are
           required for professional verification.
         </div>
       }
@@ -160,12 +160,15 @@
               (click)="showPassword = !showPassword"
               [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
             >
-              <span class="material-symbols-outlined">{{
+              <span class="material-symbols-outlined" aria-hidden="true">{{
                 showPassword ? 'visibility_off' : 'visibility'
               }}</span>
             </button>
           </div>
-          @if (registerSubmitted && registrationForm.controls.password.invalid) {
+          @if (
+            (registerSubmitted || registrationForm.controls.password.dirty) &&
+            registrationForm.controls.password.invalid
+          ) {
             <small class="error">Use at least 8 characters.</small>
           }</label
         ><label
@@ -179,7 +182,7 @@
             placeholder="Re-enter your password"
           />
           @if (
-            registerSubmitted &&
+            (registerSubmitted || registrationForm.controls.registerConfirm.dirty) &&
             (registrationForm.controls.registerConfirm.invalid ||
               registrationForm.controls.registerConfirm.value !==
                 registrationForm.controls.password.value)
@@ -203,6 +206,21 @@
           <div>
             <span>Mobile</span><strong>{{ countryDialCode }}{{ registrationForm.controls.phone.value }}</strong>
           </div>
+          @if (role === 'Patient') {
+            <div>
+              <span>Date of birth</span><strong>{{ registrationForm.controls.dateOfBirth.value }}</strong>
+            </div>
+            <div>
+              <span>Gender</span
+              ><strong>{{
+                registrationForm.controls.sex.value === 'female'
+                  ? 'Female'
+                  : registrationForm.controls.sex.value === 'male'
+                    ? 'Male'
+                    : 'Not provided'
+              }}</strong>
+            </div>
+          }
           @if (role !== 'Patient') {
             <div>
               <span>Registration number</span
@@ -222,11 +240,11 @@
       }
       <div class="registration-actions">
         <button class="subtle-button" type="button" (click)="registrationBack()">
-          <span class="material-symbols-outlined">arrow_back</span> Back
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Back
         </button>
         <button class="btn" type="submit" [disabled]="busy">
           {{ registerStep === registerSteps ? (recoverExisting ? 'Finish account setup' : 'Create account') : 'Continue' }}
-          <span class="material-symbols-outlined">arrow_forward</span>
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
         </button>
       </div>
     </form>

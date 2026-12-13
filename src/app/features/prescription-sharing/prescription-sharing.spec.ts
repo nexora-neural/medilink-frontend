@@ -298,4 +298,29 @@ describe('prescription sharing screens', () => {
     expect(page.code()).toBe('');
     vi.restoreAllMocks();
   });
+  it('shows a confirmation alert banner when a pharmacy claims a share', async () => {
+    await create();
+    const data = await store.load();
+    vi.spyOn(store, 'load').mockResolvedValueOnce({
+      ...data,
+      shares: data.shares.filter((share) => share.status === 'claimed'),
+    });
+    await page.load();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(text()).toContain('Pharmacy is waiting for your confirmation');
+  });
+  it('copies the active share code to the clipboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    await create();
+    page.prescriptionId.set('demo-doctor-order');
+    await page.create();
+    await page.copyCode();
+    expect(writeText).toHaveBeenCalledWith(page.code());
+    expect(page.copiedCode()).toBe(true);
+  });
 });

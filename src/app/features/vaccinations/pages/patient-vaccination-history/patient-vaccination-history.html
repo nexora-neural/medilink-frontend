@@ -1,19 +1,11 @@
 ﻿
-<div class="vaccination-page">
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">PATIENT HEALTH RECORD</p>
-      <h1>Vaccination History</h1>
-      <p class="subtitle">
-        View your vaccination records and previous corrections.
-      </p>
-    </div>
-
-    <div class="record-count" aria-label="Total vaccination records">
-      <span class="count">{{ total() }}</span>
-      <span class="count-label">Records</span>
-    </div>
-  </header>
+<section class="vaccination-page" aria-labelledby="vaccination-title">
+  <app-page-header
+    eyebrow="Patient health record"
+    title="Vaccination History"
+    subtitle="View your vaccination records and previous corrections."
+    headingId="vaccination-title"
+  />
 
   @if (pageState() === 'loading') {
     <app-ui-state
@@ -194,4 +186,4 @@
       </div>
     </section>
   }
-</div>
+</section>

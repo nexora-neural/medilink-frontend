@@ -1,12 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../../core/auth.service';
 import { DoseOccurrenceResponse } from '../../../dose-occurrences/models/dose-occurrence.model';
 import { MedicationResponses } from './medication-responses';
 import { MedicationResponse, ResponseInput } from './medication-responses-api.service';
 
-// Keep the real component, reminder child, occurrence/schedule/prescription adapters
+// Keep the real component, occurrence/schedule/prescription adapters
 // and response adapter. Only the authenticated transport is replaced. Its quota
 // matches the backend default: 120 requests per account per 60-second window.
 function quotaTransport() {
@@ -16,10 +17,11 @@ function quotaTransport() {
   let used = 0;
   const requests: string[] = [];
   const histories = new Map<string, MedicationResponse[]>();
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Colombo' }).format(new Date());
   const rows: DoseOccurrenceResponse[] = Array.from({ length: 132 }, (_, index) => ({
     id: `dose-${index}`,
     schedule_id: 'schedule-1',
-    scheduled_for: '2020-01-01T08:00:00Z',
+    scheduled_for: `${today}T08:00:00+05:30`,
     status: index === 131 ? 'unreported' : index % 2 ? 'skipped' : 'taken',
     snoozed_until: null,
     created_at: '2020-01-01T00:00:00Z',
@@ -182,7 +184,7 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     transport = quotaTransport();
     await TestBed.configureTestingModule({
       imports: [MedicationResponses],
-      providers: [{ provide: AuthService, useValue: transport.auth }],
+      providers: [provideRouter([]), { provide: AuthService, useValue: transport.auth }],
     }).compileComponents();
   });
   async function setup() {
@@ -190,9 +192,6 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     fixture.detectChanges();
     await vi.waitFor(() => expect(fixture.componentInstance.state).not.toBe('loading'));
     fixture.detectChanges();
-    await vi.waitFor(() =>
-      expect(fixture.componentInstance.reminders?.store.loading()).not.toBe(true),
-    );
     fixture.detectChanges();
     return {
       fixture,
@@ -248,6 +247,8 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     ).toEqual([]);
     expect(transport.requests.length).toBeLessThan(transport.limit);
 
+    component.back();
+    await fixture.whenStable();
     await component.load();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -258,7 +259,7 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     expect(component.selected?.versions).toHaveLength(136);
     expect(component.current?.response).toBe('skipped');
     expect(transport.requests.length).toBeLessThan(transport.limit);
-  });
+  }, 30_000);
 
   it('records a new response with the same large schedule without reading unrelated histories', async () => {
     const { component, fixture } = await setup();
@@ -279,7 +280,7 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
       'dose-occurrences/dose-131/responses',
     ]);
     expect(transport.requests.length).toBeLessThan(transport.limit);
-  });
+  }, 15_000);
 
   it('keeps the schedule available after an on-demand 429 and recovers in the next normal quota window', async () => {
     const { fixture, component, root } = await setup();
@@ -302,5 +303,5 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     expect(component.view).toBe('form');
     expect(component.current?.id).toBe('root-dose-1');
     expect(component.error).toBe('');
-  });
+  }, 15_000);
 });

@@ -1,14 +1,9 @@
 <section class="notifications-page" aria-labelledby="notifications-title">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">YOUR UPDATES</p>
-      <h1 id="notifications-title">Notifications</h1>
-      <p>Your in-app reminders, records and account updates.</p>
-    </div>
-    <div class="heading-actions">
+  <app-page-header eyebrow="Your updates" title="Notifications" subtitle="Your in-app reminders, records and account updates." headingId="notifications-title">
       @if (state() !== 'expired' && state() !== 'denied') {
         <button
           class="secondary-button"
+          page-header-action
           type="button"
           (click)="refresh()"
           [disabled]="refreshing()"
@@ -18,8 +13,7 @@
           {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
         </button>
       }
-    </div>
-  </header>
+  </app-page-header>
 
   <aside class="preview-note" role="note">
     This list shows notifications saved for your account.

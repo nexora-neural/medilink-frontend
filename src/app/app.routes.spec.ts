@@ -237,7 +237,14 @@ describe('workspace routing', () => {
     TestBed.inject(ActiveRoleService).setAccountRoles('routing-lab-user', ['lab_staff']);
 
     const harness = await RouterTestingHarness.create();
+    vi.mocked(TestBed.inject(AuthService).getAuthorized).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+    } as never);
     await harness.navigateByUrl('/workspace/lab-staff/reports');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
 
     expect(TestBed.inject(Router).url).toBe('/workspace/lab-staff/reports');
     expect(harness.routeNativeElement?.querySelector('app-report-list-page')).not.toBeNull();
@@ -441,6 +448,12 @@ describe('workspace routing', () => {
     });
 
     const harness = await RouterTestingHarness.create('/workspace');
+    const profileTrigger =
+      harness.routeNativeElement?.querySelector<HTMLButtonElement>('.user-summary-trigger');
+    expect(profileTrigger).not.toBeNull();
+    profileTrigger!.click();
+    harness.fixture.detectChanges();
+
     const logoutButton = harness.routeNativeElement?.querySelector<HTMLButtonElement>(
       'button[aria-label="Sign out"]',
     );
@@ -492,9 +505,10 @@ describe('workspace routing', () => {
   });
 
   it('opens an allowed role page and redirects a different role', async () => {
+    const dashboardSubtitle = 'Here’s your care overview for today.';
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/workspace');
-    expect(harness.routeNativeElement?.textContent).toContain('Your care overview');
+    expect(harness.routeNativeElement?.textContent).toContain(dashboardSubtitle);
     await harness.fixture.whenStable();
     expect(harness.routeNativeElement?.textContent).toContain(
       'Dashboard information is unavailable',
@@ -502,7 +516,7 @@ describe('workspace routing', () => {
 
     await harness.navigateByUrl('/workspace/patient/medications');
     expect(harness.routeNativeElement?.textContent).toContain('Medications');
-    expect(harness.routeNativeElement?.textContent).not.toContain('Your care overview');
+    expect(harness.routeNativeElement?.textContent).not.toContain(dashboardSubtitle);
 
     for (const [path, heading] of [
       ['/workspace/patient/prescriptions', 'Prescriptions'],
@@ -516,7 +530,7 @@ describe('workspace routing', () => {
     ]) {
       await harness.navigateByUrl(path);
       expect(harness.routeNativeElement?.textContent).toContain(heading);
-      expect(harness.routeNativeElement?.textContent).not.toContain('Your care overview');
+      expect(harness.routeNativeElement?.textContent).not.toContain(dashboardSubtitle);
     }
 
     TestBed.inject(ActiveRoleService).setAccountRoles('demo-doctor', ['doctor']);
