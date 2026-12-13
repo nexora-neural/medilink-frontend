@@ -6,7 +6,11 @@
     (closeMenu)="closeMenu()"
   />
 
-  <div class="main-shell" [class.doctor-dashboard-main]="activeRole() === 'Doctor'">
+  <div
+    class="main-shell"
+    [class.doctor-dashboard-main]="activeRole() === 'Doctor'"
+    [class.pharmacist-workspace]="activeRole() === 'Pharmacist'"
+  >
     <app-workspace-header
       [activeRole]="activeRole()"
       [roles]="roles()"

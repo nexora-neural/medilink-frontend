@@ -1,4 +1,4 @@
-﻿:host {
+:host {
   display: block;
   color: #1b3b54;
 }
@@ -193,4 +193,11 @@ textarea {
 
 a.button-link {
   text-decoration: none;
+}
+
+/* Pharmacist page alignment */
+:host-context(.pharmacist-workspace) .dispensing {
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
