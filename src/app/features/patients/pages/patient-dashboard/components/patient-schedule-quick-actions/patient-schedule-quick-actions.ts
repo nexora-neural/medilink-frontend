@@ -1,12 +1,11 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { AppButton } from '../../../../../../shared/components/button/button';
 import { AppBadge } from '../../../../../../shared/components/badge/badge';
 
 @Component({
   selector: 'app-patient-schedule-quick-actions',
   standalone: true,
-  imports: [RouterLink, AppButton, AppBadge],
+  imports: [AppButton, AppBadge],
   template: `
     <div class="schedule-actions">
       @if (status === 'taken') {
@@ -56,39 +55,28 @@ import { AppBadge } from '../../../../../../shared/components/badge/badge';
           Skip
         </app-button>
       }
-      <a
-        class="round-action"
-        routerLink="/workspace/patient/medications"
-        [attr.aria-label]="'Open schedule for ' + medicineName + ' at ' + scheduledTime"
-      >
-        <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
-      </a>
     </div>
   `,
   styles: `
+    :host {
+      display: block;
+      min-width: 0;
+    }
     .schedule-actions {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 5px;
       flex-shrink: 0;
     }
     app-button.dose-quick-btn {
       flex-shrink: 0;
     }
-    .round-action:focus-visible {
-      outline: 3px solid #38a6d1;
-      outline-offset: 2px;
-    }
-    .round-action {
-      display: grid;
-      place-items: center;
-      flex: 0 0 44px;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: #f1f7fa;
-      color: #257fa7;
-      text-decoration: none;
+    @media (max-width: 680px) {
+      :host,
+      .schedule-actions {
+        width: 100%;
+      }
     }
   `,
 })

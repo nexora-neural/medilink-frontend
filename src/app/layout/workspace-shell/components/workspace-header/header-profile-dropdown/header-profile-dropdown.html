@@ -80,15 +80,17 @@
       <span class="material-symbols-outlined" aria-hidden="true">person</span>
       <span>My profile</span>
     </a>
-    <a
-      class="profile-dropdown-item"
-      role="menuitem"
-      [routerLink]="notificationsPath"
-      (click)="closeMenu.emit()"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-      <span>Notifications</span>
-    </a>
+    @if (hasNotificationsLink) {
+      <a
+        class="profile-dropdown-item"
+        role="menuitem"
+        [routerLink]="notificationsPath"
+        (click)="closeMenu.emit()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+        <span>Notifications</span>
+      </a>
+    }
     <a
       class="profile-dropdown-item"
       role="menuitem"
@@ -97,34 +99,6 @@
     >
       <span class="material-symbols-outlined" aria-hidden="true">settings</span>
       <span>Settings</span>
-    </a>
-  } @else if (activeRole === 'Doctor') {
-    <div class="profile-dropdown-divider" role="separator"></div>
-    <a
-      class="profile-dropdown-item"
-      role="menuitem"
-      routerLink="/workspace/doctor/notifications"
-      (click)="closeMenu.emit()"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-      <span>Notifications</span>
-    </a>
-    <a class="profile-dropdown-item" role="menuitem" [routerLink]="accountPath('profile')" (click)="closeMenu.emit()">
-      <span class="material-symbols-outlined" aria-hidden="true">person</span><span>My profile</span>
-    </a>
-    <a class="profile-dropdown-item" role="menuitem" [routerLink]="accountPath('settings')" (click)="closeMenu.emit()">
-      <span class="material-symbols-outlined" aria-hidden="true">settings</span><span>Settings</span>
-    </a>
-  } @else if (activeRole === 'Pharmacist' || activeRole === 'Lab Staff') {
-    <div class="profile-dropdown-divider" role="separator"></div>
-    <a class="profile-dropdown-item" role="menuitem" [routerLink]="notificationsPath" (click)="closeMenu.emit()">
-      <span class="material-symbols-outlined" aria-hidden="true">notifications</span><span>Notifications</span>
-    </a>
-    <a class="profile-dropdown-item" role="menuitem" [routerLink]="accountPath('profile')" (click)="closeMenu.emit()">
-      <span class="material-symbols-outlined" aria-hidden="true">person</span><span>My profile</span>
-    </a>
-    <a class="profile-dropdown-item" role="menuitem" [routerLink]="accountPath('settings')" (click)="closeMenu.emit()">
-      <span class="material-symbols-outlined" aria-hidden="true">settings</span><span>Settings</span>
     </a>
   }
 

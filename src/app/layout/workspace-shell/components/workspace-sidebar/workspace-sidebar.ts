@@ -99,7 +99,6 @@ export class WorkspaceSidebar {
   }
 
   accountPath(page: 'profile' | 'settings'): string {
-    const prefix = this.activeRole === 'Patient' ? 'patient' : this.activeRole === 'Lab Staff' ? 'lab-staff' : this.activeRole.toLowerCase();
-    return `/workspace/${prefix}/${page}`;
+    return `/workspace/${page}`;
   }
 }

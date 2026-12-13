@@ -12,6 +12,28 @@ describe('HeaderProfileDropdown', () => {
     sessionStorage.clear();
   });
 
+  it('shows shared profile and settings links for Admin without patient notifications', async () => {
+    await TestBed.configureTestingModule({
+      imports: [HeaderProfileDropdown],
+      providers: [provideRouter([])],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(HeaderProfileDropdown);
+    fixture.componentRef.setInput('activeRole', 'Admin');
+    fixture.componentRef.setInput('roles', ['Admin']);
+    fixture.componentRef.setInput('displayName', 'Demo Admin');
+    fixture.componentRef.setInput('userInitials', 'DA');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('a[href="/workspace/profile"]')?.textContent).toContain(
+      'My profile',
+    );
+    expect(fixture.nativeElement.querySelector('a[href="/workspace/settings"]')?.textContent).toContain(
+      'Settings',
+    );
+    expect(fixture.nativeElement.querySelector('a[href*="notifications"]')).toBeNull();
+  });
+
   it('shows a restored organization after its options load', async () => {
     const membership: MembershipResponse = {
       id: 'membership-1',

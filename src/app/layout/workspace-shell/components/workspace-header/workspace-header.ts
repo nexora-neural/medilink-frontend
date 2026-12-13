@@ -272,12 +272,21 @@ export class WorkspaceHeader {
     switch (url) {
       case '/workspace':
         return 'Overview';
+      case '/workspace/profile':
       case '/workspace/patient/profile':
+      case '/workspace/pharmacist/profile':
+      case '/workspace/lab-staff/profile':
         return 'My profile';
-      case '/workspace/patient/notifications':
-        return 'Notifications';
+      case '/workspace/settings':
       case '/workspace/patient/settings':
+      case '/workspace/pharmacist/settings':
+      case '/workspace/lab-staff/settings':
         return 'Settings';
+      case '/workspace/patient/notifications':
+      case '/workspace/doctor/notifications':
+      case '/workspace/pharmacist/notifications':
+      case '/workspace/lab-staff/notifications':
+        return 'Notifications';
       case '/workspace/patient/medications':
         return 'Medications';
       case '/workspace/patient/medication-summary':
@@ -352,6 +361,12 @@ export class WorkspaceHeader {
     const url = this.router.url.split(/[?#]/)[0];
 
     switch (url) {
+      case '/workspace/profile':
+      case '/workspace/doctor/profile':
+        return 'My profile';
+      case '/workspace/settings':
+      case '/workspace/doctor/settings':
+        return 'Settings';
       case '/workspace/doctor/dashboard':
         return 'Overview';
       case '/workspace/doctor/medicines':

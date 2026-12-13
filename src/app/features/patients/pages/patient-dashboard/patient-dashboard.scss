@@ -50,14 +50,15 @@ h2 {
   display: grid;
   grid-template-columns: minmax(190px, 0.9fr) minmax(270px, 1.1fr) minmax(240px, 1fr);
   gap: 14px;
-  align-items: stretch;
+  align-items: start;
 }
 .dashboard-columns > * {
   min-width: 0;
 }
 .dash-stack {
   display: grid;
-  grid-template-rows: 1fr 1fr;
+  grid-template-rows: auto auto;
+  align-content: start;
   gap: 14px;
 }
 .dose-summary,
@@ -248,12 +249,25 @@ h2 {
   font-size: 12px;
   color: #94a6b3;
 }
+.schedule-list {
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f1f5f9;
+}
 .schedule-row {
   display: flex;
   align-items: center;
   gap: 9px;
   padding: 11px 0;
   border-bottom: 1px solid #eef3f6;
+  cursor: pointer;
+}
+.schedule-row:focus-visible {
+  outline: 2px solid #168bbd;
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 .schedule-time {
   font-size: 12px;
@@ -278,7 +292,9 @@ h2 {
 .schedule-info strong {
   font-size: 12px;
   color: #274a61;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .schedule-info small {
   font-size: 12px;
@@ -366,7 +382,9 @@ h2 {
   .schedule-row > app-patient-schedule-quick-actions {
     grid-column: 3;
     grid-row: 2;
-    justify-self: start;
+    justify-self: stretch;
+    width: 100%;
+    min-width: 0;
   }
   .quick-actions-card {
     grid-column: auto;
@@ -423,11 +441,10 @@ h2 {
   flex-direction: column;
 }
 .quick-actions-grid {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
+  gap: 12px;
   margin: 14px 0 0;
 }
 .quick-action-btn {
@@ -448,11 +465,38 @@ h2 {
     background-color 0.15s ease,
     border-color 0.15s ease;
 }
+
+/* app-button renders its own button element; give it the same card treatment as the links. */
+:host ::ng-deep app-button.quick-action-btn .ml-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 62px;
+  padding: 12px 14px;
+  gap: 12px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font: inherit;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+:host ::ng-deep app-button.quick-action-btn {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+:host ::ng-deep app-button.quick-action-btn .ml-btn:hover:not(:disabled),
 .quick-action-btn:hover {
   background: #f8fafc;
   border-color: #cbd5e1;
 }
-.quick-action-btn:active {
+:host ::ng-deep app-button.quick-action-btn .ml-btn:active {
   background: #eef6fb;
 }
 .quick-action-btn .material-symbols-outlined {
@@ -487,7 +531,8 @@ h2 {
   color: #64748b;
 }
 @media (prefers-reduced-motion: reduce) {
-  .quick-action-btn {
+  .quick-action-btn,
+  :host ::ng-deep app-button.quick-action-btn .ml-btn {
     transition: none;
   }
 }

@@ -79,7 +79,7 @@
   </nav>
   </div>
 
-  @if (activeRole !== 'Admin' && activeRole !== 'Super Admin') {
+  @if (activeRole !== 'Super Admin') {
     <div class="sidebar-bottom" aria-label="Account links">
       <a
         [routerLink]="accountPath('profile')"

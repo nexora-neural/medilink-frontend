@@ -75,6 +75,10 @@ export class HeaderProfileDropdown implements OnChanges {
   }
 
   get hasAccountLinks(): boolean {
+    return this.activeRole !== 'Super Admin';
+  }
+
+  get hasNotificationsLink(): boolean {
     return this.activeRole !== 'Admin' && this.activeRole !== 'Super Admin';
   }
 
@@ -91,8 +95,7 @@ export class HeaderProfileDropdown implements OnChanges {
   }
 
   accountPath(page: 'profile' | 'settings'): string {
-    const prefix = this.activeRole === 'Lab Staff' ? 'lab-staff' : this.activeRole.toLowerCase();
-    return `/workspace/${prefix}/${page}`;
+    return `/workspace/${page}`;
   }
 
   get notificationsPath(): string {

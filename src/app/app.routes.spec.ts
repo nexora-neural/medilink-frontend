@@ -280,6 +280,37 @@ describe('workspace routing', () => {
     }
   });
 
+  it.each([
+    ['Patient', 'patient'],
+    ['Doctor', 'doctor'],
+    ['Pharmacist', 'pharmacist'],
+    ['Lab Staff', 'lab_staff'],
+    ['Admin', 'admin'],
+  ] as const)('opens shared profile and settings for %s', async (role, roleCode) => {
+    TestBed.inject(ActiveRoleService).setAccountRoles(`shared-account-${roleCode}`, [roleCode]);
+    const harness = await RouterTestingHarness.create();
+
+    for (const [path, heading] of [
+      ['/workspace/profile', 'My profile'],
+      ['/workspace/settings', 'Settings'],
+    ]) {
+      await harness.navigateByUrl(path);
+      await harness.fixture.whenStable();
+      harness.detectChanges();
+      expect(TestBed.inject(Router).url).toBe(path);
+      expect(harness.routeNativeElement?.querySelector('.account-page h1')?.textContent).toContain(
+        heading,
+      );
+    }
+
+    expect(serverRoutes.find((route) => route.path === 'workspace/profile')?.renderMode).toBe(
+      RenderMode.Client,
+    );
+    expect(serverRoutes.find((route) => route.path === 'workspace/settings')?.renderMode).toBe(
+      RenderMode.Client,
+    );
+  });
+
   it('renders admin application review routes on the client', () => {
     for (const path of ['workspace/admin/applications', 'workspace/admin/applications/:id']) {
       expect(serverRoutes.find((route) => route.path === path)?.renderMode).toBe(RenderMode.Client);

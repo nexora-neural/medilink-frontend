@@ -175,27 +175,45 @@
             </div>
           </app-card>
         }
-        @if (dashboard.medicines.length === 0) {
-          <p class="dash-empty" role="status">No medicines are scheduled for today.</p>
-        }
-        @for (medicine of dashboard.medicines; track medicine.id) {
-          <div class="schedule-row">
-            <div class="schedule-time">{{ medicine.time }}</div>
-            <div class="schedule-line" aria-hidden="true"></div>
-            <div class="schedule-info">
-              <strong>{{ medicine.name }}</strong
-              ><small>{{ medicine.dose }}</small>
+        <div
+          class="schedule-list"
+          role="region"
+          aria-label="Today's medication schedule"
+          tabindex="0"
+        >
+          @if (dashboard.medicines.length === 0) {
+            <p class="dash-empty" role="status">No medicines are scheduled for today.</p>
+          }
+          @for (medicine of dashboard.medicines; track medicine.id) {
+            <div
+              class="schedule-row"
+              role="link"
+              tabindex="0"
+              [attr.aria-label]="
+                'Open medication schedule for ' + medicine.name + ' at ' + medicine.time
+              "
+              (click)="openMedications()"
+              (keydown.enter)="openMedications()"
+            >
+              <div class="schedule-time">{{ medicine.time }}</div>
+              <div class="schedule-line" aria-hidden="true"></div>
+              <div class="schedule-info">
+                <strong [title]="medicine.name">{{ medicine.name }}</strong
+                ><small>{{ medicine.dose }}</small>
+              </div>
+              <app-patient-schedule-quick-actions
+                (click)="$event.stopPropagation()"
+                (keydown)="$event.stopPropagation()"
+                [status]="medicine.status"
+                [medicineName]="medicine.name"
+                [scheduledTime]="medicine.time"
+                [eligible]="canRespond(medicine)"
+                [busy]="recordingDoseId() === medicine.id"
+                (record)="recordDose(medicine.id, $event)"
+              />
             </div>
-            <app-patient-schedule-quick-actions
-              [status]="medicine.status"
-              [medicineName]="medicine.name"
-              [scheduledTime]="medicine.time"
-              [eligible]="canRespond(medicine)"
-              [busy]="recordingDoseId() === medicine.id"
-              (record)="recordDose(medicine.id, $event)"
-            />
-          </div>
-        }
+          }
+        </div>
       </app-card>
       <app-card class="dash-card quick-actions-card" aria-labelledby="quick-actions-heading" [padding]="'default'">
         <div class="dash-card-title">
@@ -206,7 +224,13 @@
         </div>
         <p class="dash-muted">Common tasks in one tap</p>
         <div class="quick-actions-grid">
-          <app-button type="button" class="quick-action-btn" (clicked)="openQrModal()" [variant]="'secondary'">
+          <app-button
+            type="button"
+            class="quick-action-btn"
+            (clicked)="openQrModal()"
+            [variant]="'outline'"
+            [fullWidth]="true"
+          >
             <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
             <span>
               <strong>Scan Doctor QR</strong>

@@ -208,13 +208,13 @@ describe('WorkspaceHeader', () => {
     expect(dropdown.querySelector('.profile-dropdown-header')?.textContent).toContain(
       'patient@medilink.lk',
     );
-    expect(dropdown.querySelector('a[href="/workspace/patient/profile"]')?.textContent).toContain(
+    expect(dropdown.querySelector('a[href="/workspace/profile"]')?.textContent).toContain(
       'My profile',
     );
     expect(
       dropdown.querySelector('a[href="/workspace/patient/notifications"]')?.textContent,
     ).toContain('Notifications');
-    expect(dropdown.querySelector('a[href="/workspace/patient/settings"]')?.textContent).toContain(
+    expect(dropdown.querySelector('a[href="/workspace/settings"]')?.textContent).toContain(
       'Settings',
     );
     expect(dropdown.querySelector('button.danger')?.textContent).toContain('Sign out');

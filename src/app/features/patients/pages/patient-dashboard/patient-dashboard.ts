@@ -11,7 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { NgIf } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import { PatientDashboardApiService } from './patient-dashboard-api.service';
@@ -62,6 +62,7 @@ const TIMELINE_CARD_WIDTH = 250;
   styleUrls: ['./patient-dashboard.scss', './patient-dashboard-timeline.scss'],
 })
 export class PatientDashboard implements OnDestroy {
+  private readonly router = inject(Router);
   private readonly api = inject(PatientDashboardApiService);
   private readonly pendingTasks = inject(PendingTasks);
   @ViewChild('timelineScroll') private timelineScrollRef?: ElementRef<HTMLElement>;
@@ -223,6 +224,10 @@ export class PatientDashboard implements OnDestroy {
 
   openQrModal(): void {
     this.qrModalOpen.set(true);
+  }
+
+  openMedications(): void {
+    void this.router.navigateByUrl('/workspace/patient/medications');
   }
 
   closeQrModal(): void {

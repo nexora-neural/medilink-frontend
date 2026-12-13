@@ -357,6 +357,20 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       {
+        path: 'profile',
+        component: WorkspaceAccountPage,
+        canActivate: [roleGuard],
+        title: 'My profile | MediLink',
+        data: { allowedRoles: ['Patient', 'Doctor', 'Pharmacist', 'Lab Staff', 'Admin'] },
+      },
+      {
+        path: 'settings',
+        component: WorkspaceAccountPage,
+        canActivate: [roleGuard],
+        title: 'Settings | MediLink',
+        data: { allowedRoles: ['Patient', 'Doctor', 'Pharmacist', 'Lab Staff', 'Admin'] },
+      },
+      {
         path: '',
         component: WorkspacePage,
         canActivate: [workspaceHomeGuard],
