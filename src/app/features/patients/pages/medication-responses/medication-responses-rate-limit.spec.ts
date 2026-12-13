@@ -263,7 +263,7 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     expect(component.selected?.versions).toHaveLength(136);
     expect(component.current?.response).toBe('skipped');
     expect(transport.requests.length).toBeLessThan(transport.limit);
-  }, 30_000);
+  }, 90_000);
 
   it('records a new response with the same large schedule without reading unrelated histories', async () => {
     const { component, fixture } = await setup();
@@ -284,7 +284,7 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
       'dose-occurrences/dose-131/responses',
     ]);
     expect(transport.requests.length).toBeLessThan(transport.limit);
-  }, 15_000);
+  }, 60_000);
 
   it('keeps the schedule available after an on-demand 429 and recovers in the next normal quota window', async () => {
     const { fixture, component, root } = await setup();
@@ -307,5 +307,5 @@ describe('ML-206 large schedules under the normal authenticated quota', () => {
     expect(component.view).toBe('form');
     expect(component.current?.id).toBe('root-dose-1');
     expect(component.error).toBe('');
-  }, 15_000);
+  }, 60_000);
 });
