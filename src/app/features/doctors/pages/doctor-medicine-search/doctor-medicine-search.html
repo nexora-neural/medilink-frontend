@@ -197,7 +197,7 @@
     }
 
     @if (state() === 'ready' && total() > pageSize()) {
-      <nav aria-label="Medicine search result pages">
+      <nav class="workspace-pagination" aria-label="Medicine search result pages">
         <button
           class="primary-button"
           type="button"
@@ -207,7 +207,7 @@
           Previous
         </button>
 
-        <span>Page {{ page() }} · {{ total() }} results</span>
+        <span class="workspace-page-count" role="status">Page {{ page() }} · {{ total() }} results</span>
 
         <button
           class="primary-button"

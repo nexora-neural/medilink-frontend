@@ -89,6 +89,37 @@ describe('WorkspaceHeader', () => {
     expect(viewAll?.textContent).toContain('View all notifications');
   });
 
+  it('shows the signed-in doctor profile name and matching initials', async () => {
+    await TestBed.configureTestingModule({
+      imports: [WorkspaceHeader],
+      providers: [
+        provideRouter([]),
+        { provide: PatientNotificationStore, useValue: { unreadCount: signal(0) } },
+        {
+          provide: AuthService,
+          useValue: {
+            getOwnProfile: vi.fn().mockResolvedValue({
+              user: { id: 'doctor-b', display_name: 'Dr. Sam Silva' },
+              roles: ['doctor'],
+            }),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    TestBed.inject(ActiveRoleService).setAccountRoles('doctor-b', ['doctor']);
+    const fixture = TestBed.createComponent(WorkspaceHeader);
+    fixture.componentRef.setInput('activeRole', 'Doctor');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.doctor-account-name strong').textContent.trim(),
+      ).toBe('Dr. Sam Silva');
+      expect(fixture.nativeElement.querySelector('.avatar').textContent.trim()).toBe('SS');
+    });
+  });
+
   it('renders its content and controls', async () => {
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const data = {

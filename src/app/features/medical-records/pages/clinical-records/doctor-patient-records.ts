@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
@@ -25,6 +25,7 @@ type State =
   styleUrl: './clinical-records.scss',
 })
 export class DoctorPatientRecords {
+  readonly embedded = input(false);
   private readonly route = inject(ActivatedRoute);
   private readonly roles = inject(ActiveRoleService);
   private readonly api = inject(ClinicalRecordApiService);

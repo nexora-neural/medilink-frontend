@@ -46,6 +46,7 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
           @if (patientId() && consultationId()) {
             <div class="actions">
               <a
+                class="primary-button"
                 routerLink="/workspace/doctor/prescriptions/new/edit"
                 [queryParams]="{
                   patientId: patientId(),
@@ -112,15 +113,15 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
             }
           </div>
 
-          <div class="actions">
+          <nav class="actions workspace-pagination" aria-label="Prescription pages">
             <button type="button" [disabled]="page() <= 1" (click)="changePage(-1)">
               Previous
             </button>
-            <span>Page {{ page() }}</span>
+            <span class="workspace-page-count" role="status">Page {{ page() }}</span>
             <button type="button" [disabled]="page() * pageSize >= total()" (click)="changePage(1)">
               Next
             </button>
-          </div>
+          </nav>
         </section>
       }
     </section>

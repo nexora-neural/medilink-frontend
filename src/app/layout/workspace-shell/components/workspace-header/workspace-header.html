@@ -109,7 +109,7 @@
       >
         <span class="avatar" aria-hidden="true">{{ userInitials }}</span>
 
-        <span>
+        <span [class.doctor-account-name]="isDoctorWorkspace">
           <strong>{{ displayName }}</strong>
           <small>{{ activeRole === 'Doctor' ? 'Doctor account' : activeRole }}</small>
         </span>

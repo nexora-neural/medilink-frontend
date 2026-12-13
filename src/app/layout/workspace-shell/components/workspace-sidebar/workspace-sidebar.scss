@@ -245,6 +245,7 @@
   color: #647d99;
   font-size: 14px;
   font-weight: 500;
+  line-height: 1.35;
   text-decoration: none;
   transition:
     background 0.2s ease,
@@ -269,6 +270,34 @@
   background: #e8f4fc;
   color: #087eaf;
   font-weight: 600;
+}
+
+/* Footer */
+.doctor-dashboard-sidebar .sidebar-footer {
+  margin-top: auto;
+  padding: 20px 10px 0;
+  border-top: 1px solid var(--doctor-border);
+}
+
+.doctor-dashboard-sidebar .sidebar-footer label {
+  color: #72869d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.doctor-dashboard-sidebar .sidebar-footer select {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #dfe8f1;
+  border-radius: 8px;
+  color: #23415e;
+  background: #ffffff;
+}
+
+.doctor-dashboard-sidebar .demo-note {
+  color: #9aabbc;
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 /* Tablet */

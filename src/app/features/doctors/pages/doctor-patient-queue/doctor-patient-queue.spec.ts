@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { ConsultationWorkspace } from '../consultation-workspace/consultation-workspace';
 import { BehaviorSubject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DoctorPatientQueue } from './doctor-patient-queue';
@@ -7,6 +9,7 @@ import { DoctorPatientQueueApi } from './doctor-patient-queue-api.service';
 
 describe('DoctorPatientQueue', () => {
   const queryParamMap = new BehaviorSubject(convertToParamMap({}));
+  const dialog = { open: vi.fn() };
   const api = { list: vi.fn(), start: vi.fn(), end: vi.fn(), listConsultations: vi.fn() };
   beforeEach(async () => {
     vi.resetAllMocks();
@@ -37,7 +40,9 @@ describe('DoctorPatientQueue', () => {
         { provide: ActivatedRoute, useValue: { queryParamMap: queryParamMap.asObservable() } },
         { provide: DoctorPatientQueueApi, useValue: api },
       ],
-    }).compileComponents();
+    })
+      .overrideProvider(MatDialog, { useValue: dialog })
+      .compileComponents();
   });
   it('loads only server queue entries and displays granted permissions', async () => {
     const f = TestBed.createComponent(DoctorPatientQueue);
@@ -46,11 +51,79 @@ describe('DoctorPatientQueue', () => {
     f.detectChanges();
     expect(api.list).toHaveBeenCalledOnce();
     expect(f.nativeElement.textContent).toContain('Synthetic Patient');
+    expect(f.nativeElement.querySelector('.patient-details').textContent).not.toContain('p1');
+    expect(f.nativeElement.querySelector('.consultation-history')).toBeNull();
     expect(f.nativeElement.textContent).toContain('Granted');
     expect(f.nativeElement.textContent).not.toContain('View prescriptions');
     expect(f.nativeElement.textContent).not.toContain('View measurement trends');
     expect(f.nativeElement.textContent).not.toContain('Nadeesha Perera');
   });
+  it('prioritizes active consultations and filters by the clickable counts', async () => {
+    const original = await api.list();
+    api.list.mockResolvedValueOnce({
+      ...original,
+      items: [
+        { ...original.items[0], allow_consultation: false },
+        ...['completed', 'active'].map((id) => ({
+          ...original.items[0],
+          grant_id: id,
+          patient: { patient_user_id: id, display_name: id, date_of_birth: null },
+        })),
+      ],
+      total: 3,
+    });
+    api.listConsultations.mockImplementation(async (patientId: string) => ({
+      items:
+        patientId === 'p1'
+          ? []
+          : [
+              {
+                id: patientId,
+                grant_id: patientId,
+                ended_at: patientId === 'active' ? null : '2099-01-01',
+              },
+            ],
+      page: 1,
+      page_size: 100,
+      total: patientId === 'p1' ? 0 : 1,
+    }));
+    const f = TestBed.createComponent(DoctorPatientQueue);
+    f.detectChanges();
+    await vi.waitFor(() => expect(f.componentInstance.loading()).toBe(false));
+    f.detectChanges();
+    const patientIds = () =>
+      Array.from(
+        (f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('article.patient-item'),
+        (element) => element.dataset['patientId'],
+      );
+    expect(patientIds()).toEqual(['active', 'p1', 'completed']);
+    expect(f.componentInstance.queueCounts()).toEqual({
+      all: 3,
+      'in-consultation': 1,
+      waiting: 1,
+      completed: 1,
+    });
+
+    const counts = (f.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+      '.queue-stat',
+    );
+    const results = f.nativeElement.querySelector('#patient-queue-results') as HTMLElement;
+    const firstPanel = results.querySelector('.queue-results-panel');
+    results.scrollTop = 80;
+    counts[2].click();
+    f.detectChanges();
+    expect(patientIds()).toEqual(['p1']);
+    expect(f.nativeElement.querySelector('#patient-queue-results')).toBe(results);
+    expect(results.scrollTop).toBe(0);
+    expect(results.querySelector('.queue-results-panel')).not.toBe(firstPanel);
+    expect(counts[0].getAttribute('aria-pressed')).toBe('false');
+    expect(counts[2].getAttribute('aria-pressed')).toBe('true');
+    expect(f.nativeElement.textContent).toContain('Consultation permission is still needed.');
+    expect(
+      f.nativeElement.querySelector('button[aria-label^="Start consultation with"]').disabled,
+    ).toBe(true);
+  });
+
   it('combines multiple grants for one patient and starts with a consultable grant', async () => {
     api.list.mockResolvedValue({
       items: [
@@ -88,26 +161,39 @@ describe('DoctorPatientQueue', () => {
     f.detectChanges();
     expect(f.componentInstance.patients()).toHaveLength(1);
     expect(f.nativeElement.querySelectorAll('article.patient-item')).toHaveLength(1);
-    expect(f.componentInstance.patients()[0].consultationContext).toBe(
-      'reports, prescriptions, measurements_vaccinations, history_allergies',
-    );
-    const link: HTMLAnchorElement = f.nativeElement.querySelector(
-      'a[href^="/workspace/doctor/prescriptions"]',
-    );
-    expect(link.textContent).toContain('View prescriptions');
-    expect(
-      f.nativeElement.querySelector('a[href="/workspace/doctor/patients/p1/measurement-trends"]')
-        ?.textContent,
-    ).toContain('View measurement trends');
-    expect(link.getAttribute('href')).toBe('/workspace/doctor/prescriptions?patientId=p1');
-
+    expect(f.componentInstance.patients()[0].sharedRecordLabels).toEqual([
+      'Laboratory reports',
+      'Prescriptions',
+      'Measurements and vaccinations',
+      'Medical history and allergies',
+    ]);
+    expect(f.nativeElement.querySelector('.patient-actions a')).toBeNull();
     await f.componentInstance.startConsultation('p1');
-    f.detectChanges();
     expect(api.start).toHaveBeenCalledWith('consult-grant');
-    expect(link.getAttribute('href')).toBe(
-      '/workspace/doctor/prescriptions?patientId=p1&consultationId=consultation-1',
+    expect(dialog.open).toHaveBeenCalledExactlyOnceWith(
+      ConsultationWorkspace,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          patientId: 'p1',
+          consultationId: 'consultation-1',
+          hasMeasurementAccess: true,
+          hasPrescriptionAccess: true,
+        }),
+      }),
     );
   });
+  it('stays on the queue when the consultation fails to start', async () => {
+    api.start.mockRejectedValueOnce({ status: 403 });
+    const f = TestBed.createComponent(DoctorPatientQueue);
+    f.detectChanges();
+    await vi.waitFor(() => expect(f.componentInstance.loading()).toBe(false));
+
+    await f.componentInstance.startConsultation('p1');
+
+    expect(dialog.open).not.toHaveBeenCalled();
+    expect(f.componentInstance.patients()[0].status).toBe('waiting');
+  });
+
   it('starts and ends consultation only after server confirmation', async () => {
     api.start.mockResolvedValue({ id: 'c1', ended_at: null });
     api.end.mockResolvedValue({ id: 'c1', ended_at: '2099-01-01' });
@@ -116,9 +202,51 @@ describe('DoctorPatientQueue', () => {
     await vi.waitFor(() => expect(f.componentInstance.loading()).toBe(false));
     await f.componentInstance.startConsultation('p1');
     expect(api.start).toHaveBeenCalledWith('g1');
+    expect(dialog.open).toHaveBeenCalledExactlyOnceWith(
+      ConsultationWorkspace,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          patientId: 'p1',
+          consultationId: 'c1',
+          initialSection: 'vaccinations',
+        }),
+      }),
+    );
     expect(f.componentInstance.patients()[0].status).toBe('in-consultation');
-    await f.componentInstance.endConsultation('p1');
+    f.detectChanges();
+    f.componentInstance.updateSearch('Synthetic');
+    f.componentInstance.updateFilter('in-consultation');
+    f.detectChanges();
+    const reopen = f.nativeElement.querySelector('button[aria-label^="Open consultation for"]');
+    reopen.click();
+    expect(dialog.open).toHaveBeenCalledTimes(2);
+    expect(dialog.open.mock.lastCall?.[1].data.initialSection).toBe('patient-records');
+    expect(f.componentInstance.searchTerm()).toBe('Synthetic');
+    expect(f.componentInstance.selectedFilter()).toBe('in-consultation');
+    expect(api.start).toHaveBeenCalledTimes(1);
+    expect(api.end).not.toHaveBeenCalled();
+    const endButton = f.nativeElement.querySelector('button[aria-label^="End consultation with"]');
+    endButton.click();
+    f.detectChanges();
+    expect(api.end).not.toHaveBeenCalled();
+    f.nativeElement.querySelector('.confirmation-actions .secondary-button').click();
+    f.detectChanges();
+    expect(api.end).not.toHaveBeenCalled();
+    expect(f.componentInstance.patients()[0].status).toBe('in-consultation');
+
+    endButton.click();
+    f.detectChanges();
+    f.nativeElement.querySelector('.confirmation-actions .primary-button').click();
+    await vi.waitFor(() => expect(f.componentInstance.patients()[0].status).toBe('completed'));
     expect(api.end).toHaveBeenCalledWith('c1');
+    f.componentInstance.updateFilter('completed');
+    f.detectChanges();
+    f.nativeElement.querySelector('.patient-actions button').click();
+    expect(dialog.open.mock.lastCall?.[1].data).toMatchObject({
+      consultationId: null,
+      initialSection: 'history',
+      history: [{ id: 'c1', ended_at: '2099-01-01' }],
+    });
     expect(f.componentInstance.patients()[0].status).toBe('completed');
   });
   it('reconstructs an active consultation after reload from the server history', async () => {
@@ -180,7 +308,7 @@ describe('DoctorPatientQueue', () => {
     f.detectChanges();
     expect(f.componentInstance.patients()[0].status).toBe('unknown');
     expect(f.nativeElement.textContent).toContain('Consultation status is unavailable');
-    expect(f.nativeElement.textContent).not.toContain('Start consultation');
+    expect(f.nativeElement.querySelector('[aria-label^="Start consultation with"]')).toBeNull();
     await f.componentInstance.startConsultation('p1');
     expect(api.start).not.toHaveBeenCalled();
     await f.componentInstance.refreshPatientHistory('p1');
