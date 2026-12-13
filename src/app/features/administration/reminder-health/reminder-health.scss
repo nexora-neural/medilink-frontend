@@ -39,21 +39,20 @@ button:disabled {
 }
 
 .health .refresh-button {
-  min-height: 44px;
-  padding: 10px 22px;
-  border: 1px solid #122d50;
-  border-radius: 8px;
-  background: #122d50;
-  color: #ffffff;
-  font-size: 14px;
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--ml-color-border);
+  border-radius: var(--ml-radius-sm);
+  background: var(--ml-color-surface);
+  color: var(--ml-color-text);
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
 
 .health .refresh-button:hover:not(:disabled) {
-  background: #125988;
-  border-color: #125988;
+  background: var(--ml-color-background);
 }
 
 .health .refresh-button:disabled {

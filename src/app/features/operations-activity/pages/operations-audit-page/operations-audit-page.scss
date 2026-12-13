@@ -309,28 +309,40 @@ input {
     outline: none;
   }
 
-  /* Refresh and Filter buttons */
+  /* Keep refresh secondary while filters remain primary. */
 
   .refresh-button,
   .filter-button {
     flex-shrink: 0;
     min-width: 90px;
-    min-height: 44px;
-    padding: 10px 18px;
-    background: #122d50;
-    border: 1px solid #122d50;
-    border-radius: 10px;
-    color: #fff;
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+    border-radius: var(--ml-radius-sm);
     font: inherit;
-    font-size: 13px;
+    font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
   }
 
-  .refresh-button:hover:not(:disabled),
+  .refresh-button {
+    border: 1px solid var(--ml-color-border);
+    background: var(--ml-color-surface);
+    color: var(--ml-color-text);
+  }
+
+  .filter-button {
+    border: 1px solid var(--ml-color-primary-action);
+    background: var(--ml-color-primary-action);
+    color: var(--ml-color-on-primary);
+  }
+
+  .refresh-button:hover:not(:disabled) {
+    background: var(--ml-color-background);
+  }
+
   .filter-button:hover:not(:disabled) {
-    background: #125988;
-    border-color: #125988;
+    background: var(--ml-color-primary-action-hover);
+    border-color: var(--ml-color-primary-action-hover);
   }
 
   .refresh-button:disabled,

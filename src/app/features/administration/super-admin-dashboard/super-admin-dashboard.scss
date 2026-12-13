@@ -67,15 +67,18 @@ button {
 
 
 button.refresh-button {
-  background: #122d50;
-  border-color: #122d50;
-  color: #ffffff;
-  border-radius: 10px;
+  min-height: 2.75rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--ml-color-border);
+  border-radius: var(--ml-radius-sm);
+  background: var(--ml-color-surface);
+  color: var(--ml-color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 button.refresh-button:hover:not(:disabled) {
-  background: #125988;
-  border-color: #125988;
+  background: var(--ml-color-background);
 }
 
 button:disabled {
