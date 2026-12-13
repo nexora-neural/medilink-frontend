@@ -22,9 +22,9 @@ describe('Public authentication control flow', () => {
     });
   });
 
-  it('shows the appropriate fields for login, reset and verification', async () => {
+  it('shows the appropriate fields for login, forgot-password and verification', async () => {
     const fixture = TestBed.createComponent(AccessFormComponent);
-    fixture.componentInstance.page = 'login';
+    fixture.componentRef.setInput('page', 'login');
     fixture.detectChanges();
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
@@ -32,13 +32,14 @@ describe('Public authentication control flow', () => {
     expect(element.querySelector('input[name="password"]')).not.toBeNull();
     expect(element.querySelector('input[name="code"]')).toBeNull();
 
-    fixture.componentInstance.page = 'reset';
+    fixture.componentRef.setInput('page', 'forgot');
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(element.querySelector('input[name="email"]')).toBeNull();
-    expect(element.querySelector('input[name="confirm"]')).not.toBeNull();
+    expect(element.querySelector('input[name="email"]')).not.toBeNull();
+    expect(element.querySelector('input[name="password"]')).toBeNull();
+    expect(element.querySelector('input[name="confirm"]')).toBeNull();
 
-    fixture.componentInstance.page = 'verify';
+    fixture.componentRef.setInput('page', 'verify');
     fixture.detectChanges();
     await fixture.whenStable();
     expect(element.querySelector('input[name="code"]')).not.toBeNull();
@@ -215,28 +216,5 @@ describe('Public authentication control flow', () => {
         workplace: 'Clinic',
       }),
     );
-  });
-
-  it('does not submit a reset form when passwords do not match', async () => {
-    const fixture = TestBed.createComponent(AccessFormComponent);
-    fixture.componentInstance.page = 'reset';
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const element = fixture.nativeElement as HTMLElement;
-    for (const [name, value] of [
-      ['password', 'password1'],
-      ['confirm', 'different'],
-    ]) {
-      const input = element.querySelector(`input[name="${name}"]`) as HTMLInputElement;
-      input.value = value;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    await fixture.whenStable();
-    (element.querySelector('form') as HTMLFormElement).dispatchEvent(
-      new Event('submit', { bubbles: true, cancelable: true }),
-    );
-    fixture.detectChanges();
-    expect(fixture.componentInstance.busy).toBe(false);
-    expect(element.textContent).toContain('Passwords must match.');
   });
 });

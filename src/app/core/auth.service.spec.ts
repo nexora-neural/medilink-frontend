@@ -18,6 +18,7 @@ const firebaseMocks = vi.hoisted(() => {
     createUserWithEmailAndPassword: vi.fn(),
     signInWithEmailAndPassword: vi.fn(),
     signOut: vi.fn(),
+    sendPasswordResetEmail: vi.fn(),
   };
 });
 
@@ -35,6 +36,7 @@ vi.mock('firebase/auth', () => ({
   createUserWithEmailAndPassword: firebaseMocks.createUserWithEmailAndPassword,
   signInWithEmailAndPassword: firebaseMocks.signInWithEmailAndPassword,
   signOut: firebaseMocks.signOut,
+  sendPasswordResetEmail: firebaseMocks.sendPasswordResetEmail,
 }));
 
 import { AuthService } from './auth.service';
@@ -84,6 +86,7 @@ describe('AuthService onboarding recovery', () => {
         },
         apiBaseUrl: 'http://localhost:8000/api/v1',
       },
+      location: { origin: 'http://localhost:4201' },
     });
   });
 
@@ -99,6 +102,23 @@ describe('AuthService onboarding recovery', () => {
 
     return http.expectOne('http://localhost:8000/api/v1/me/onboard');
   }
+
+  it('requests a Firebase-hosted reset and returns to the current app origin', async () => {
+    firebaseMocks.sendPasswordResetEmail.mockResolvedValue(undefined);
+    await service.requestPasswordReset(' person@example.com ');
+
+    expect(firebaseMocks.sendPasswordResetEmail).toHaveBeenCalledWith(
+      expect.anything(),
+      'person@example.com',
+      { url: 'http://localhost:4201/login?passwordReset=complete' },
+    );
+  });
+
+  it('keeps Firebase account-enumeration errors indistinguishable', async () => {
+    firebaseMocks.sendPasswordResetEmail.mockRejectedValue({ code: 'auth/user-not-found' });
+
+    await expect(service.requestPasswordReset('unknown@example.com')).resolves.toBeUndefined();
+  });
 
   it.each(['patient-2', 'doctor-2'])(
     'clears the active workspace when Firebase reports a different account %s',

@@ -29,8 +29,12 @@
       @if (page === 'register') {
         <app-registration [page]="page" [role]="role"></app-registration>
       }
-      @if (page === 'login' || page === 'forgot' || page === 'reset' || page === 'verify') {
-        <app-access-form [page]="page" [role]="role"></app-access-form>
+      @if (page === 'login' || page === 'forgot' || page === 'verify') {
+        <app-access-form
+          [page]="page"
+          [role]="role"
+          [passwordResetComplete]="page === 'login' && passwordResetComplete"
+        ></app-access-form>
       }
       @if (page === 'help' || page === 'session-expired' || page === 'access-denied') {
         <app-auth-help [page]="page" [role]="role"></app-auth-help>

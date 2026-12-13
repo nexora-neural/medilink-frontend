@@ -22,6 +22,7 @@ import { TimeoutError } from 'rxjs';
 export class AccessFormComponent implements OnChanges {
   @Input() page = '';
   @Input() role = 'Patient';
+  @Input() passwordResetComplete = false;
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly changeDetector = inject(ChangeDetectorRef);
@@ -34,17 +35,22 @@ export class AccessFormComponent implements OnChanges {
   confirm = '';
   code = '';
   message = '';
-
   ngOnChanges(changes: SimpleChanges): void {
-    if (!changes['page']) return;
-    this.submitted = false;
-    this.message = '';
+    if (changes['page']) {
+      this.submitted = false;
+      this.message = '';
+    }
+    if ((changes['passwordResetComplete'] || changes['page']) && this.page === 'login') {
+      this.message = this.passwordResetComplete
+        ? 'Password reset complete. Sign in with your new password.'
+        : '';
+    }
   }
 
   async submit(form: NgForm) {
+    if (this.busy) return;
     this.submitted = true;
     if (!form.valid) return;
-    if (this.page === 'reset' && this.password !== this.confirm) return;
     if (this.page === 'login') {
       this.busy = true;
       this.message = '';
@@ -67,16 +73,26 @@ export class AccessFormComponent implements OnChanges {
       }
       return;
     }
+    if (this.page === 'forgot') {
+      this.busy = true;
+      this.message = '';
+      try {
+        await this.auth.requestPasswordReset(this.email);
+        this.message =
+          'If an account exists for this email, password reset instructions will be sent.';
+      } catch (error) {
+        this.message = this.passwordResetErrorMessage(error);
+      } finally {
+        this.busy = false;
+        this.changeDetector.markForCheck();
+      }
+      return;
+    }
     this.busy = true;
     setTimeout(() => {
       this.busy = false;
       if (this.page === 'register') {
         this.router.navigate(['/verify'], { queryParams: { role: this.role } });
-      } else if (this.page === 'forgot') {
-        this.message = 'Password reset is currently unavailable. No email has been sent.';
-      } else if (this.page === 'reset') {
-        this.message =
-          'Password reset is currently unavailable. Your password has not been changed.';
       } else if (this.page === 'verify') {
         if (this.role !== 'Patient') {
           this.router.navigate(['/verification-documents'], { queryParams: { role: this.role } });
@@ -87,5 +103,25 @@ export class AccessFormComponent implements OnChanges {
         this.message = 'Sign-in is currently unavailable.';
       }
     }, 600);
+  }
+
+  private authErrorCode(error: unknown): string | undefined {
+    return typeof error === 'object' && error !== null && 'code' in error
+      ? String(error.code)
+      : undefined;
+  }
+
+  private passwordResetErrorMessage(error: unknown): string {
+    switch (this.authErrorCode(error)) {
+      case 'auth/network-request-failed':
+        return 'Could not reach the password reset service. Check your connection and try again.';
+      case 'auth/too-many-requests':
+        return 'Too many reset attempts. Wait a while, then try again.';
+      case 'auth/operation-not-allowed':
+      case 'auth/configuration-not-found':
+        return 'Password reset is currently unavailable. Please try again later.';
+      default:
+        return 'Unable to request a password reset. Please try again later.';
+    }
   }
 }

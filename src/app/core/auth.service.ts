@@ -12,6 +12,7 @@ import {
   setPersistence,
   signInWithEmailAndPassword,
   signOut,
+  sendPasswordResetEmail,
 } from 'firebase/auth';
 import { firstValueFrom, timeout } from 'rxjs';
 import { ActiveRoleService } from './context/active-role.service';
@@ -147,6 +148,25 @@ export class AuthService {
     }
 
     return { auth, config };
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    const { auth } = await this.firebase();
+    try {
+      await sendPasswordResetEmail(auth, email.trim(), {
+        url: new URL('/login?passwordReset=complete', window.location.origin).toString(),
+      });
+    } catch (error) {
+      // Older Firebase configurations may report missing accounts explicitly.
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 'auth/user-not-found'
+      )
+        return;
+      throw error;
+    }
   }
 
   private handleAuthStateChanged(auth: Auth, user: Auth['currentUser']): void {
