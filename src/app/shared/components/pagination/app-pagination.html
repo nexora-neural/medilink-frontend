@@ -1,0 +1,82 @@
+<nav class="pagination-bar" [attr.aria-label]="ariaLabel">
+  <div class="page-meta">
+    <label class="page-jump">
+      <span>Page</span>
+      <input
+        type="number"
+        min="1"
+        [max]="totalPages"
+        [(ngModel)]="draftPage"
+        aria-label="Go to page"
+        (keydown.enter)="goToDraftPage()"
+        (blur)="goToDraftPage()"
+      />
+      <span>of <span aria-live="polite">{{ totalPages }}</span></span>
+    </label>
+    <app-select
+      class="page-size-select"
+      label="Rows per page"
+      layout="inline"
+      [options]="pageSizeSelectOptions"
+      [value]="pageSize.toString()"
+      (valueChange)="setPageSize($event)"
+    />
+  </div>
+
+  <div class="page-controls">
+    <button
+      type="button"
+      class="page-control"
+      aria-label="First page"
+      [disabled]="currentPage <= 1"
+      (click)="setPage(1)"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">keyboard_double_arrow_left</span>
+    </button>
+    <button
+      type="button"
+      class="page-control"
+      aria-label="Previous page"
+      [disabled]="currentPage <= 1"
+      (click)="setPage(currentPage - 1)"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+    </button>
+
+    @for (item of pageItems; track $index) {
+      @if (item === 'ellipsis') {
+        <span class="page-ellipsis" aria-hidden="true">…</span>
+      } @else {
+        <button
+          type="button"
+          class="page-number"
+          [class.current]="item === currentPage"
+          [attr.aria-current]="item === currentPage ? 'page' : null"
+          [attr.aria-label]="'Page ' + item"
+          (click)="setPage(item)"
+        >
+          {{ item }}
+        </button>
+      }
+    }
+
+    <button
+      type="button"
+      class="page-control"
+      aria-label="Next page"
+      [disabled]="currentPage >= totalPages"
+      (click)="setPage(currentPage + 1)"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+    </button>
+    <button
+      type="button"
+      class="page-control"
+      aria-label="Last page"
+      [disabled]="currentPage >= totalPages"
+      (click)="setPage(totalPages)"
+    >
+      <span class="material-symbols-outlined" aria-hidden="true">keyboard_double_arrow_right</span>
+    </button>
+  </div>
+</nav>

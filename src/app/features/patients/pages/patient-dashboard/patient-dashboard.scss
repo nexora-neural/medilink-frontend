@@ -406,20 +406,52 @@ h2 {
 }
 
 .up-next-card {
-  margin: 10px 0;
-  padding: 10px;
-  border-radius: 9px;
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  position: fixed;
+  z-index: 50;
+  top: calc(4.625rem + env(safe-area-inset-top) + 0.75rem);
+  right: clamp(12px, 2vw, 32px);
+  box-sizing: border-box;
+  width: min(352px, calc(100vw - 24px));
+  margin: 0;
+  padding: 14px !important;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f0f9ff, #ffffff);
+  border: 1px solid #b8e2f7;
   display: grid;
-  gap: 6px;
+  gap: 12px;
+  box-shadow: 0 12px 30px rgba(23, 50, 77, 0.18);
 }
-.up-next-card > div {
+.up-next-card .up-next-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+}
+.up-next-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 12px;
+}
+.up-next-body > div:first-child {
+  min-width: 0;
+}
+.up-next-heading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   gap: 8px;
-  flex-wrap: wrap;
+}
+.up-next-heading > .material-symbols-outlined {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #dff2fc;
+  color: #087fa3;
+  font-size: 18px;
 }
 .up-next-body strong,
 .up-next-body small {
@@ -430,11 +462,51 @@ h2 {
 .up-next-body strong {
   font-size: 13px;
   color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .up-next-pill {
   font-size: 12px;
   font-weight: 700;
   color: #0369a1;
+  letter-spacing: 0.06em;
+}
+.up-next-time {
+  color: #52677b;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+:host ::ng-deep app-button.up-next-close .ml-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #537187;
+}
+:host ::ng-deep app-button.up-next-close .ml-btn:hover:not(:disabled) {
+  background: #dff2fc;
+  color: #075985;
+}
+:host ::ng-deep app-button.up-next-close .material-symbols-outlined {
+  font-size: 18px;
+}
+app-button.up-next-close:focus-visible {
+  outline: 2px solid #168bbd;
+  outline-offset: 2px;
+  border-radius: 9px;
+}
+@media (max-width: 680px) {
+  .up-next-card {
+    right: 12px;
+    width: min(352px, calc(100vw - 24px));
+  }
 }
 .quick-actions-card {
   display: flex;
@@ -484,6 +556,12 @@ h2 {
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease;
+}
+:host ::ng-deep app-button.quick-action-btn .ml-btn > span:nth-child(2) {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  text-align: left;
 }
 :host ::ng-deep app-button.quick-action-btn {
   min-width: 0;

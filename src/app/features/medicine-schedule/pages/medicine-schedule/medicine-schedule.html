@@ -8,6 +8,35 @@
     />
   }
 
+  @if (pageState() === 'ready') {
+    <section class="summary-grid" aria-label="Schedule summary">
+      <app-card class="summary-card" [padding]="'compact'">
+        <span class="summary-icon material-symbols-outlined" aria-hidden="true">medication</span>
+        <div class="summary-copy">
+          <span>Prescription items</span>
+          <strong>{{ prescriptionItems().length }}</strong>
+          <small>Loaded from your account</small>
+        </div>
+      </app-card>
+      <app-card class="summary-card" [padding]="'compact'">
+        <span class="summary-icon material-symbols-outlined" aria-hidden="true">event_repeat</span>
+        <div class="summary-copy">
+          <span>Saved schedules</span>
+          <strong>{{ activeScheduleCount() }}</strong>
+          <small>Active or paused schedules</small>
+        </div>
+      </app-card>
+      <app-card class="summary-card" [padding]="'compact'">
+        <span class="summary-icon material-symbols-outlined" aria-hidden="true">pending_actions</span>
+        <div class="summary-copy">
+          <span>Awaiting confirmation</span>
+          <strong>{{ awaitingConfirmationCount() }}</strong>
+          <small>Eligible fixed-time prescriptions</small>
+        </div>
+      </app-card>
+    </section>
+  }
+
   <div class="information-notice" role="note">
     <span class="material-symbols-outlined" aria-hidden="true">info</span>
     <p>
@@ -22,26 +51,6 @@
       <p>Times are interpreted in {{ timezone }}.</p>
     </div>
   </app-card>
-
-  @if (pageState() === 'ready') {
-    <section class="summary-grid" aria-label="Schedule summary">
-      <app-card class="summary-card" [padding]="'compact'">
-        <span>Prescription items</span>
-        <strong>{{ prescriptionItems().length }}</strong>
-        <small>Loaded from your account</small>
-      </app-card>
-      <app-card class="summary-card" [padding]="'compact'">
-        <span>Saved schedules</span>
-        <strong>{{ activeScheduleCount() }}</strong>
-        <small>Active or paused schedules</small>
-      </app-card>
-      <app-card class="summary-card" [padding]="'compact'">
-        <span>Awaiting confirmation</span>
-        <strong>{{ awaitingConfirmationCount() }}</strong>
-        <small>Eligible fixed-time prescriptions</small>
-      </app-card>
-    </section>
-  }
 
   @if (message()) {
     <p class="success-message" role="status">{{ message() }}</p>
@@ -89,8 +98,62 @@
         </app-button>
       </div>
 
+      <div class="schedule-tools">
+        <label class="schedule-search">
+          <span>Search prescription items</span>
+          <div class="schedule-search-control">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <input
+              type="search"
+              [value]="searchQuery()"
+              placeholder="Search medication, dose or instructions"
+              autocomplete="off"
+              (input)="setSearchQuery($any($event.target).value)"
+            />
+            @if (searchQuery()) {
+              <button
+                type="button"
+                class="clear-schedule-search"
+                aria-label="Clear prescription search"
+                (click)="setSearchQuery('')"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            }
+          </div>
+        </label>
+        <app-select
+          label="Reminder status"
+          [options]="reminderFilterOptions"
+          [value]="reminderFilter()"
+          (valueChange)="setReminderFilter($event)"
+        />
+        <app-select
+          label="Prescription status"
+          [options]="prescriptionFilterOptions"
+          [value]="prescriptionFilter()"
+          (valueChange)="setPrescriptionFilter($event)"
+        />
+        @if (hasActiveFilters()) {
+          <button type="button" class="clear-filter-action" (click)="clearFilters()">
+            Clear filters
+          </button>
+        } @else {
+          <span class="clear-filter-inactive" aria-disabled="true">Clear filters</span>
+        }
+      </div>
+
+      @if (filteredPrescriptionGroups().length === 0) {
+        <div class="schedule-search-empty" role="status">
+          <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
+          <div>
+            <h3>No matching prescription items</h3>
+            <p>Try another search term or change your filters.</p>
+          </div>
+        </div>
+      } @else {
       <div class="schedule-groups">
-        @for (group of prescriptionGroups(); track group.key) {
+        @for (group of paginatedPrescriptionGroups(); track group.key) {
           <section class="schedule-group" [attr.aria-labelledby]="group.key + '-group-heading'">
             <div class="group-heading">
               <div>
@@ -98,7 +161,8 @@
                 <p>{{ group.description }}</p>
               </div>
               <span class="group-count">
-                {{ group.items.length }} {{ group.items.length === 1 ? 'item' : 'items' }}
+                {{ group.totalItems }}
+                {{ group.totalItems === 1 ? 'item' : 'items' }}
               </span>
             </div>
 
@@ -174,23 +238,23 @@
                     </app-card>
 
                     @if (!isEditing(schedule)) {
-                      <div class="medicine-actions">
-                        <app-button type="button" class="danger-button" variant="danger" [disabled]="savingKeys().includes(key)" (clicked)="beginStatusChange(schedule, 'cancelled')">
+                      <div class="medicine-actions reminder-actions">
+                        <app-button type="button" class="danger-button" variant="danger" [compact]="true" [fullWidth]="true" [disabled]="savingKeys().includes(key)" (clicked)="beginStatusChange(schedule, 'cancelled')">
                           Stop reminders
                         </app-button>
                         @if (schedule.schedule.status === 'active') {
-                          <app-button type="button" variant="secondary" [disabled]="savingKeys().includes(key)" (clicked)="beginStatusChange(schedule, 'paused')">
+                          <app-button type="button" variant="secondary" [compact]="true" [fullWidth]="true" [disabled]="savingKeys().includes(key)" (clicked)="beginStatusChange(schedule, 'paused')">
                             Pause reminders
                           </app-button>
                         } @else if (
                           schedule.schedule.status === 'paused' && canStartSchedule(entry)
                         ) {
-                          <app-button type="button" variant="secondary" [disabled]="savingKeys().includes(key)" (clicked)="beginStatusChange(schedule, 'active')">
+                          <app-button type="button" variant="secondary" [compact]="true" [fullWidth]="true" [disabled]="savingKeys().includes(key)" (clicked)="beginStatusChange(schedule, 'active')">
                             Resume reminders
                           </app-button>
                         }
                         @if (schedule.schedule.status === 'active' && canStartSchedule(entry)) {
-                          <app-button type="button" variant="outline" [disabled]="savingKeys().includes(key)" (clicked)="beginReplacement(entry, schedule)">
+                          <app-button type="button" variant="outline" [compact]="true" [fullWidth]="true" [disabled]="savingKeys().includes(key)" (clicked)="beginReplacement(entry, schedule)">
                             Change reminder times
                           </app-button>
                         }
@@ -448,6 +512,19 @@
           </section>
         }
       </div>
+      @if (totalFilteredItems() > pageSize()) {
+        <app-pagination
+          class="schedule-pagination"
+          ariaLabel="Prescription schedule pages"
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="pageSizeOptions"
+          (pageChange)="setPage($event)"
+          (pageSizeChange)="setPageSize($event)"
+        />
+      }
+      }
     </section>
   }
 </section>

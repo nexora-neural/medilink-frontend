@@ -24,7 +24,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
       [attr.data-action]="dataAction() || null"
       [attr.data-occurrence]="dataOccurrence() || null"
       [id]="buttonId()"
-      [class]="'ml-btn ml-btn-' + variant() + (fullWidth() ? ' ml-btn-full' : '')"
+      [class]="'ml-btn ml-btn-' + variant() + (fullWidth() ? ' ml-btn-full' : '') + (compact() ? ' ml-btn-compact' : '')"
       (mousedown)="onMouseDown($event)"
       (click)="onClick($event)"
     >
@@ -64,6 +64,13 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
     }
     .ml-btn-full {
       width: 100%;
+    }
+    .ml-btn-compact {
+      min-height: 36px;
+      gap: 6px;
+      padding: 8px 9px;
+      font-size: 13px;
+      white-space: nowrap;
     }
     .ml-btn-primary {
       background: var(--ml-color-primary-action, #122d50);
@@ -106,6 +113,7 @@ export class AppButton {
   readonly disabled = input(false);
   readonly loading = input(false);
   readonly fullWidth = input(false);
+  readonly compact = input(false);
   readonly ariaLabel = input('');
   readonly ariaDescribedBy = input<string | null>('');
   readonly ariaPressed = input<boolean | 'true' | 'false' | null>(null);

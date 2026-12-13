@@ -61,29 +61,22 @@ h3 {
 .medication-tabs {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+  width: fit-content;
+  max-width: 100%;
   margin: 0 0 18px;
-  border-bottom: 1px solid var(--border);
+  border: 1px solid #e0eaf0;
+  border-radius: 13px;
+  background: #edf3f7;
+  padding: 5px;
 }
-.medication-tabs button {
-  min-height: 44px;
+.medication-tabs app-button {
   flex: 0 0 auto;
-  border: 0;
-  border-radius: 8px 8px 0 0;
-  background: transparent;
-  color: #3f596f;
-  padding: 10px 16px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+  border-radius: 9px;
 }
-.medication-tabs button.active {
-  color: var(--navy);
-  box-shadow: inset 0 -3px var(--navy);
-}
-.medication-tabs button:hover:not(:disabled) {
-  background: #eef6fa;
-  color: var(--navy);
+.medication-tabs app-button.active {
+  box-shadow: 0 2px 5px rgb(21 54 83 / 16%);
 }
 .stats {
   display: grid;
@@ -104,8 +97,46 @@ h3 {
 .stat-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 72px;
+  gap: 14px;
+  min-height: 76px;
+  border-radius: 15px !important;
+  box-shadow: 0 3px 12px rgb(24 52 73 / 5%);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgb(24 52 73 / 9%);
+}
+.stat-card:nth-child(1) {
+  border-color: #cfe2f2;
+  background: linear-gradient(120deg, #f2f8fd, #fff 72%);
+}
+.stat-card:nth-child(2) {
+  border-color: #cce8df;
+  background: linear-gradient(120deg, #f0faf6, #fff 72%);
+}
+.stat-card:nth-child(3) {
+  border-color: #f0dfbd;
+  background: linear-gradient(120deg, #fff9ed, #fff 72%);
+}
+.stat-card .stat-icon {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: #e3f0fa;
+  color: #286187;
+  font-size: 22px;
+}
+.stat-card:nth-child(2) .stat-icon {
+  background: #ddf2e8;
+  color: #24734f;
+}
+.stat-card:nth-child(3) .stat-icon {
+  background: #fff0d4;
+  color: #9a6c14;
 }
 .stat-card > div {
   min-width: 0;
@@ -153,23 +184,22 @@ h3 {
   font-size: 0.86rem;
   line-height: 1.5;
 }
-.response-progress progress {
+.response-progress .progress-track {
   display: block;
   width: 100%;
   height: 10px;
   margin: 12px 0 8px;
-  border: 0;
-  border-radius: 99px;
-  accent-color: var(--cyan);
-}
-.response-progress progress::-webkit-progress-bar {
   border-radius: 99px;
   background: #e6eef2;
+  overflow: hidden;
 }
-.response-progress progress::-webkit-progress-value,
-.response-progress progress::-moz-progress-bar {
+.response-progress .progress-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
   border-radius: 99px;
   background: var(--cyan);
+  transition: width 240ms ease;
 }
 .progress-note {
   margin: 0;
@@ -190,7 +220,7 @@ h3 {
 }
 .list-tools {
   display: grid;
-  grid-template-columns: minmax(220px, 1.5fr) minmax(170px, 0.8fr) auto;
+  grid-template-columns: minmax(220px, 1.5fr) minmax(170px, 0.8fr);
   align-items: end;
   gap: 12px;
   margin-bottom: 16px;
@@ -225,12 +255,6 @@ textarea {
 textarea {
   resize: vertical;
 }
-.result-count {
-  align-self: center;
-  color: var(--muted);
-  font-size: 0.82rem;
-  white-space: nowrap;
-}
 .dose-timeline {
   position: relative;
   display: grid;
@@ -241,6 +265,7 @@ textarea {
 }
 .timeline-row {
   position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 84px 20px minmax(0, 1fr);
   align-items: stretch;
@@ -266,7 +291,9 @@ textarea {
   white-space: nowrap;
 }
 .timeline-marker {
-  z-index: 1;
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
   display: grid;
   width: 20px;
   height: 20px;
@@ -274,8 +301,15 @@ textarea {
   place-items: center;
   border: 2px solid #93b9cb;
   border-radius: 50%;
-  background: #fff;
+  background-color: #fff;
   color: #315c7c;
+  box-shadow: 0 0 0 2px #fff;
+}
+.timeline-marker > .material-symbols-outlined {
+  position: relative;
+  z-index: 1;
+  border-radius: 50%;
+  background-color: inherit;
 }
 .dose-card,
 .card,
@@ -529,15 +563,19 @@ dd {
     grid-template-columns: minmax(0, 1fr) minmax(130px, 0.8fr);
     gap: 10px;
   }
-  .list-tools .result-count {
-    grid-column: 1 / -1;
-  }
   .cards {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 480px) {
+  .medication-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .medication-tabs app-button {
+    flex: 1 1 auto;
+  }
   .section-heading {
     flex-direction: column;
     gap: 10px;

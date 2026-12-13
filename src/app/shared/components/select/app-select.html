@@ -1,0 +1,44 @@
+<span class="select-label" [id]="id + '-label'">{{ label }}</span>
+<button
+  class="select-trigger"
+  type="button"
+  role="combobox"
+  aria-haspopup="listbox"
+  [attr.aria-labelledby]="id + '-label'"
+  [attr.aria-valuetext]="selectedLabel"
+  [attr.aria-expanded]="isOpen"
+  [attr.aria-controls]="isOpen ? id + '-listbox' : null"
+  [attr.aria-activedescendant]="activeOptionId"
+  (click)="toggle()"
+  (keydown)="onKeydown($event)"
+>
+  <span class="selected-value">{{ selectedLabel }}</span>
+  <span class="material-symbols-outlined chevron" aria-hidden="true">
+    {{ isOpen ? 'keyboard_arrow_up' : 'keyboard_arrow_down' }}
+  </span>
+</button>
+
+@if (isOpen) {
+  <ul class="option-list" [id]="id + '-listbox'" role="listbox" [attr.aria-label]="label">
+    @for (option of options; track option.value; let index = $index) {
+      <li role="presentation">
+        <button
+          class="option"
+          type="button"
+          role="option"
+          [id]="optionId(index)"
+          [attr.aria-selected]="option.value === value"
+          [class.active]="index === activeIndex"
+          (mousedown)="onOptionMouseDown($event)"
+          (mouseenter)="activeIndex = index"
+          (click)="select(option)"
+        >
+          <span class="option-label">{{ option.label }}</span>
+          @if (option.value === value) {
+            <span class="material-symbols-outlined selected-icon" aria-hidden="true">check</span>
+          }
+        </button>
+      </li>
+    }
+  </ul>
+}

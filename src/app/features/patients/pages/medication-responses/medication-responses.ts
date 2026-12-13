@@ -1,6 +1,7 @@
 import { AppBadge } from '../../../../shared/components/badge/badge';
 import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
+import { AppSelect, type SelectOption } from '../../../../shared/components/select/app-select';
 import { A11yModule } from '@angular/cdk/a11y';
 import {
   ChangeDetectorRef,
@@ -37,10 +38,22 @@ import {
   orderResponses,
 } from './medication-responses-api.service';
 
+type TodayFilter = 'all' | 'awaiting' | 'taken' | 'skipped' | 'upcoming';
+
 @Component({
   selector: 'app-medication-responses',
   standalone: true,
-  imports: [A11yModule, FormsModule, MedicineSchedule, MedicationHistory, PageHeader, AppButton, AppCard, AppBadge],
+  imports: [
+    A11yModule,
+    FormsModule,
+    MedicineSchedule,
+    MedicationHistory,
+    PageHeader,
+    AppButton,
+    AppCard,
+    AppBadge,
+    AppSelect,
+  ],
   templateUrl: './medication-responses.html',
   styleUrls: ['./medication-responses.scss', './medication-response-detail.scss'],
 })
@@ -52,6 +65,7 @@ export class MedicationResponses implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
   @ViewChild('historyTab') historyTab?: ElementRef<HTMLButtonElement>;
+  @ViewChild('todaySearchInput') todaySearchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('scheduleHeading') scheduleHeading?: ElementRef<HTMLElement>;
   @ViewChild('viewHeading') viewHeading?: ElementRef<HTMLElement>;
   @ViewChildren('scheduleAction', { read: ElementRef })
@@ -62,13 +76,22 @@ export class MedicationResponses implements OnInit {
   private routeResponseId: string | null = null;
   private openerElement: HTMLElement | null = null;
   private pendingFocus: 'view' | 'schedule' | 'schedule-heading' | null = null;
+  private clearRestoredSearchFocus = false;
+  private initialLoad = true;
   private scheduleOrigin: 'response' | 'history' = 'response';
   state: 'loading' | 'ready' | 'empty' | 'error' = 'loading';
   view: 'schedule' | 'form' | 'history' = 'schedule';
   activeTab: 'today' | 'history' | 'active-schedules' = 'today';
   historyRange: '30days' | 'all' = '30days';
   todaySearch = '';
-  todayFilter: 'all' | 'awaiting' | 'taken' | 'skipped' | 'upcoming' = 'all';
+  todayFilter: TodayFilter = 'all';
+  readonly todayFilterOptions: readonly SelectOption[] = [
+    { value: 'all', label: 'All doses' },
+    { value: 'awaiting', label: 'Awaiting response' },
+    { value: 'taken', label: 'Taken' },
+    { value: 'skipped', label: 'Skipped' },
+    { value: 'upcoming', label: 'Upcoming' },
+  ];
   selectedSnoozeId: string | null = null;
   snoozeBusyId: string | null = null;
   snoozeMessage = '';
@@ -145,6 +168,14 @@ export class MedicationResponses implements OnInit {
         this.openerElement = null;
       }
     }
+
+    if (this.clearRestoredSearchFocus) {
+      this.clearRestoredSearchFocus = false;
+      const searchInput = this.todaySearchInput?.nativeElement;
+      if (searchInput && searchInput.ownerDocument.activeElement === searchInput) {
+        searchInput.blur();
+      }
+    }
   }
 
   get isDetailOpen(): boolean {
@@ -168,6 +199,12 @@ export class MedicationResponses implements OnInit {
 
   get reportedCount(): number {
     return this.todayOccurrences.filter((item) => this.hasResponse(item)).length;
+  }
+
+  setTodayFilter(value: string): void {
+    if (this.todayFilterOptions.some((option) => option.value === value)) {
+      this.todayFilter = value as TodayFilter;
+    }
   }
 
   get todayOccurrences(): ResponseOccurrence[] {
@@ -376,7 +413,7 @@ export class MedicationResponses implements OnInit {
     }
   }
 
-  async load(): Promise<void> {
+  async load(focusHeading = false): Promise<void> {
     if (this.saving || this.opening) return;
     const generation = ++this.generation;
     this.clear();
@@ -388,7 +425,11 @@ export class MedicationResponses implements OnInit {
       this.patientId = snapshot.patientId;
       this.occurrences = snapshot.occurrences;
       this.state = this.occurrences.length ? 'ready' : 'empty';
-      this.pendingFocus = 'schedule-heading';
+      if (focusHeading) this.pendingFocus = 'schedule-heading';
+      if (this.initialLoad) {
+        this.initialLoad = false;
+        this.clearRestoredSearchFocus = !focusHeading;
+      }
       if (this.routeResponseId) void this.openFromRoute(this.routeResponseId);
     } catch (cause) {
       if (generation !== this.generation) return;
@@ -400,7 +441,7 @@ export class MedicationResponses implements OnInit {
   }
 
   retry(): void {
-    void this.load();
+    void this.load(true);
   }
 
   canRespond(item: ResponseOccurrence): boolean {

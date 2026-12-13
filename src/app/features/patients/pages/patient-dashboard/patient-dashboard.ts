@@ -76,6 +76,7 @@ export class PatientDashboard implements OnDestroy {
   readonly recordingDoseId = signal<string | null>(null);
   readonly doseError = signal<string | null>(null);
   readonly qrModalOpen = signal(false);
+  readonly dismissedNextDoseId = signal<string | null>(null);
   readonly timelineViewportWidth = signal(700);
 
   constructor() {
@@ -228,6 +229,10 @@ export class PatientDashboard implements OnDestroy {
 
   openMedications(): void {
     void this.router.navigateByUrl('/workspace/patient/medications');
+  }
+
+  dismissNextDose(occurrenceId: string): void {
+    this.dismissedNextDoseId.set(occurrenceId);
   }
 
   closeQrModal(): void {

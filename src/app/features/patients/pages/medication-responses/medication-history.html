@@ -1,23 +1,22 @@
 <section class="stats" aria-label="Medication history summary">
   <app-card class="stat-card" [padding]="'default'">
-    <span class="material-symbols-outlined" aria-hidden="true">history</span>
+    <span class="material-symbols-outlined stat-icon" aria-hidden="true">history</span>
     <div>
       <span>Historical doses</span><strong>{{ rows.length }}</strong>
     </div>
   </app-card>
   <app-card class="stat-card" [padding]="'default'">
-    <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+    <span class="material-symbols-outlined stat-icon" aria-hidden="true">task_alt</span>
     <div>
       <span>Responses recorded</span><strong>{{ reportedCount }}</strong>
     </div>
   </app-card>
-  <label class="stat-card range-card">
-    <span>History range</span>
-    <select [ngModel]="range" (ngModelChange)="rangeChange.emit($event)">
-      <option value="30days">Last 30 days</option>
-      <option value="all">All available history</option>
-    </select>
-  </label>
+  <app-card class="stat-card" [padding]="'default'">
+    <span class="material-symbols-outlined stat-icon" aria-hidden="true">pending_actions</span>
+    <div>
+      <span>No response</span><strong>{{ noResponseCount }}</strong>
+    </div>
+  </app-card>
 </section>
 
 <app-card class="panel" aria-labelledby="history-heading" [padding]="'default'">
@@ -39,27 +38,30 @@
         autocomplete="off"
       />
     </label>
-    <label>
-      Status
-      <select [(ngModel)]="status" (ngModelChange)="filtersChanged()">
-        <option value="all">All statuses</option>
-        <option value="taken">Taken</option>
-        <option value="skipped">Skipped</option>
-        <option value="awaiting">No response</option>
-        <option value="cancelled">Cancelled</option>
-      </select>
-    </label>
-    <label>
-      Sort by
-      <select [(ngModel)]="sort" (ngModelChange)="filtersChanged()">
-        <option value="newest">Newest first</option>
-        <option value="oldest">Oldest first</option>
-      </select>
-    </label>
+    <app-select
+      label="History range"
+      [options]="rangeOptions"
+      [value]="range"
+      (valueChange)="setRange($event)"
+    />
+    <app-select
+      label="Status"
+      [options]="statusOptions"
+      [value]="status"
+      (valueChange)="setStatus($event)"
+    />
+    <app-select
+      label="Sort by"
+      [options]="sortOptions"
+      [value]="sort"
+      (valueChange)="setSort($event)"
+    />
     @if (hasActiveFilters) {
-      <app-button type="button" class="text-button" (clicked)="resetFilters()" [variant]="'secondary'">
-        Reset search and filters
-      </app-button>
+      <button type="button" class="clear-filter-action" (click)="resetFilters()">
+        Clear filters
+      </button>
+    } @else {
+      <span class="clear-filter-inactive" aria-disabled="true">Clear filters</span>
     }
   </div>
 
@@ -75,7 +77,6 @@
     <div class="empty-state compact-empty">
       <h3>No records match these filters</h3>
       <p>Change your search or status filter to see more records.</p>
-      <app-button type="button" class="secondary" (clicked)="resetFilters()" [variant]="'secondary'">Reset filters</app-button>
     </div>
   } @else {
     <p class="result-count">
@@ -153,29 +154,15 @@
         </app-card>
       }
     </div>
-    <nav class="pagination" aria-label="Medication history pages">
-      <label>
-        Rows per page
-        <select [ngModel]="pageSize" (ngModelChange)="setPageSize($event)">
-          <option [ngValue]="10">10</option>
-          <option [ngValue]="20">20</option>
-          <option [ngValue]="50">50</option>
-        </select>
-      </label>
-      <span>Page {{ page }} of {{ totalPages }}</span>
-      <div class="pagination-actions">
-        <app-button type="button" class="secondary" [disabled]="page <= 1" (clicked)="setPage(page - 1)" [variant]="'secondary'">
-          Previous
-        </app-button>
-        <app-button
-          type="button"
-          class="secondary"
-          [disabled]="page >= totalPages"
-          (clicked)="setPage(page + 1)"
-         [variant]="'secondary'">
-          Next
-        </app-button>
-      </div>
-    </nav>
+    <app-pagination
+      class="history-pagination"
+      ariaLabel="Medication history pages"
+      [currentPage]="page"
+      [totalPages]="totalPages"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="pageSizeOptions"
+      (pageChange)="setPage($event)"
+      (pageSizeChange)="setPageSize($event)"
+    />
   }
 </app-card>

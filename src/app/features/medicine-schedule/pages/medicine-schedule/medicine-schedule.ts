@@ -15,9 +15,13 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 import { AppButton } from '../../../../shared/components/button/button';
 import { AppBadge, BadgeVariant } from '../../../../shared/components/badge/badge';
 import { AppCard } from '../../../../shared/components/card/card';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { AppSelect, type SelectOption } from '../../../../shared/components/select/app-select';
 
 type PageState = 'loading' | 'ready' | 'error' | 'denied';
 type SchedulableStatus = 'active' | 'paused' | 'cancelled';
+type ReminderFilter = 'all' | 'active' | 'paused' | 'awaiting' | 'other';
+type PrescriptionFilter = 'all' | 'active' | 'draft' | 'completed' | 'ended';
 type PendingStatusAction = {
   schedule: MedicationScheduleDetail;
   status: SchedulableStatus;
@@ -28,12 +32,13 @@ interface ScheduleGroup {
   title: string;
   description: string;
   items: SchedulePrescriptionItem[];
+  totalItems: number;
 }
 
 @Component({
   selector: 'app-medicine-schedule',
   standalone: true,
-  imports: [UiState, PageHeader, AppButton, AppBadge, AppCard],
+  imports: [UiState, PageHeader, AppButton, AppBadge, AppCard, AppSelect, AppPagination],
   templateUrl: './medicine-schedule.html',
   styleUrl: './medicine-schedule.scss',
 })
@@ -50,6 +55,26 @@ export class MedicineSchedule {
   readonly editingScheduleIds = signal<string[]>([]);
   readonly pendingStatusAction = signal<PendingStatusAction | null>(null);
   readonly statusReason = signal('');
+  readonly searchQuery = signal('');
+  readonly reminderFilter = signal<ReminderFilter>('all');
+  readonly prescriptionFilter = signal<PrescriptionFilter>('all');
+  readonly page = signal(1);
+  readonly pageSize = signal(6);
+  readonly pageSizeOptions: readonly number[] = [6, 12, 24];
+  readonly reminderFilterOptions: readonly SelectOption[] = [
+    { value: 'all', label: 'All reminder statuses' },
+    { value: 'active', label: 'Active reminders' },
+    { value: 'paused', label: 'Paused reminders' },
+    { value: 'awaiting', label: 'Awaiting confirmation' },
+    { value: 'other', label: 'Other items' },
+  ];
+  readonly prescriptionFilterOptions: readonly SelectOption[] = [
+    { value: 'all', label: 'All prescription statuses' },
+    { value: 'active', label: 'Active' },
+    { value: 'draft', label: 'Draft' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'ended', label: 'Ended' },
+  ];
   readonly savingKeys = signal<string[]>([]);
   readonly timezone = MEDICATION_SCHEDULE_TIMEZONE;
   readonly message = signal('');
@@ -73,24 +98,28 @@ export class MedicineSchedule {
         title: 'Active reminders',
         description: 'Reminder delivery is on for these prescriptions.',
         items: [],
+        totalItems: 0,
       },
       {
         key: 'paused',
         title: 'Paused reminders',
         description: 'Saved reminder times are kept while delivery is paused.',
         items: [],
+        totalItems: 0,
       },
       {
         key: 'awaiting',
         title: 'Awaiting confirmation',
         description: 'Eligible prescriptions that can have a daily reminder schedule set up.',
         items: [],
+        totalItems: 0,
       },
       {
         key: 'other',
         title: 'Other prescription items',
         description: 'Draft, as-needed, unsupported, or ended items remain available for review.',
         items: [],
+        totalItems: 0,
       },
     ];
 
@@ -110,11 +139,120 @@ export class MedicineSchedule {
     return groups.filter((group) => group.items.length > 0);
   });
 
+  readonly filteredPrescriptionGroups = computed(() => {
+    const query = this.searchQuery().trim().toLocaleLowerCase();
+    const groups = this.prescriptionGroups();
+
+    return groups
+      .filter((group) => this.reminderFilter() === 'all' || group.key === this.reminderFilter())
+      .map((group) => {
+        const groupMatches = `${group.title} ${group.description}`
+          .toLocaleLowerCase()
+          .includes(query);
+        const items = group.items.filter(({ item, prescription }) => {
+          const matchesSearch =
+            !query ||
+            groupMatches ||
+            [
+              item.medicine_name_snapshot,
+              item.dose_text,
+              item.route ?? '',
+              item.frequency,
+              item.instructions ?? '',
+              prescription.status,
+            ].some((value) => value.toLocaleLowerCase().includes(query));
+          return matchesSearch && this.matchesPrescriptionFilter(prescription.status);
+        });
+        return { ...group, items, totalItems: items.length };
+      })
+      .filter((group) => group.items.length > 0);
+  });
+
+  readonly totalFilteredItems = computed(() =>
+    this.filteredPrescriptionGroups().reduce((total, group) => total + group.items.length, 0),
+  );
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.totalFilteredItems() / this.pageSize())),
+  );
+  readonly currentPage = computed(() => Math.min(this.page(), this.totalPages()));
+  readonly paginatedPrescriptionGroups = computed(() => {
+    const groups = this.filteredPrescriptionGroups();
+    let skip = (this.currentPage() - 1) * this.pageSize();
+    let remaining = this.pageSize();
+
+    return groups
+      .map((group) => {
+        const start = Math.min(skip, group.items.length);
+        skip = Math.max(0, skip - group.items.length);
+        const items = group.items.slice(start, start + remaining);
+        remaining -= items.length;
+        return { ...group, items };
+      })
+      .filter((group) => group.items.length > 0);
+  });
+  readonly hasActiveFilters = computed(
+    () =>
+      !!this.searchQuery().trim() ||
+      this.reminderFilter() !== 'all' ||
+      this.prescriptionFilter() !== 'all',
+  );
+
   constructor() {
     void this.load();
   }
 
+  setSearchQuery(value: string): void {
+    this.searchQuery.set(value);
+    this.page.set(1);
+  }
+
+  setReminderFilter(value: string): void {
+    if (this.reminderFilterOptions.some((option) => option.value === value)) {
+      this.reminderFilter.set(value as ReminderFilter);
+      this.page.set(1);
+    }
+  }
+
+  setPrescriptionFilter(value: string): void {
+    if (this.prescriptionFilterOptions.some((option) => option.value === value)) {
+      this.prescriptionFilter.set(value as PrescriptionFilter);
+      this.page.set(1);
+    }
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.reminderFilter.set('all');
+    this.prescriptionFilter.set('all');
+    this.page.set(1);
+  }
+
+  setPage(page: number): void {
+    this.page.set(Math.min(Math.max(Math.trunc(page), 1), this.totalPages()));
+  }
+
+  setPageSize(value: number): void {
+    if (this.pageSizeOptions.includes(value)) {
+      this.pageSize.set(value);
+      this.page.set(1);
+    }
+  }
+
+  private matchesPrescriptionFilter(status: string): boolean {
+    switch (this.prescriptionFilter()) {
+      case 'all':
+        return true;
+      case 'active':
+      case 'draft':
+      case 'completed':
+        return status === this.prescriptionFilter();
+      case 'ended':
+        return ['cancelled', 'discontinued', 'superseded'].includes(status);
+    }
+  }
+
   async load(): Promise<PageState> {
+    this.page.set(1);
     this.pageState.set('loading');
     this.patientId.set('');
     this.prescriptionItems.set([]);

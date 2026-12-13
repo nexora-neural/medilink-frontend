@@ -4,12 +4,7 @@
     [title]="greetingPrefix + (data()?.name ? ', ' + data()?.name : '')"
     [subtitle]="data() ? doseHeadline : 'Here’s your care overview for today.'"
     headingId="dashboard-heading"
-  >
-    <a class="primary-link" page-header-action routerLink="/workspace/patient/prescriptions">
-      <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      Add prescription
-    </a>
-  </app-page-header>
+  />
   @if (state() === 'loading') {
     <app-ui-state
       kind="loading"
@@ -39,6 +34,44 @@
       (action)="refresh()"
     />
   } @else if (data(); as dashboard) {
+    @if (nextDose; as next) {
+      @if (dismissedNextDoseId() !== next.id) {
+        <app-card class="up-next-card" aria-label="Up next medication" [padding]="'default'">
+          <div class="up-next-header">
+            <div class="up-next-heading">
+              <span class="material-symbols-outlined" aria-hidden="true"
+                >notifications_active</span
+              >
+              <span class="up-next-pill">UP NEXT</span>
+              <span class="up-next-time">{{ next.time }}</span>
+            </div>
+            <app-button
+              class="up-next-close"
+              type="button"
+              variant="outline"
+              [ariaLabel]="'Dismiss next dose notification for ' + next.name"
+              (clicked)="dismissNextDose(next.id)"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </app-button>
+          </div>
+          <div class="up-next-body">
+            <div>
+              <strong>{{ next.name }}</strong>
+              <small>{{ next.dose }}</small>
+            </div>
+            <app-patient-schedule-quick-actions
+              [status]="next.status"
+              [medicineName]="next.name"
+              [scheduledTime]="next.time"
+              [eligible]="canRespond(next)"
+              [busy]="recordingDoseId() === next.id"
+              (record)="recordDose(next.id, $event)"
+            />
+          </div>
+        </app-card>
+      }
+    }
     @if (showOnboardingChecklist) {
       <app-patient-onboarding-checklist (dismiss)="dismissOnboarding()" />
     }
@@ -153,27 +186,6 @@
         </div>
         @if (doseError(); as err) {
           <p class="dose-inline-error" role="alert">{{ err }}</p>
-        }
-        @if (nextDose; as next) {
-          <app-card class="up-next-card" aria-label="Up next medication" [padding]="'default'">
-            <div class="up-next-header">
-              <span class="up-next-pill">UP NEXT · {{ next.time }}</span>
-            </div>
-            <div class="up-next-body">
-              <div>
-                <strong>{{ next.name }}</strong>
-                <small>{{ next.dose }}</small>
-              </div>
-              <app-patient-schedule-quick-actions
-                [status]="next.status"
-                [medicineName]="next.name"
-                [scheduledTime]="next.time"
-                [eligible]="canRespond(next)"
-                [busy]="recordingDoseId() === next.id"
-                (record)="recordDose(next.id, $event)"
-              />
-            </div>
-          </app-card>
         }
         <div
           class="schedule-list"

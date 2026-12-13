@@ -10,7 +10,7 @@
         type="button"
         page-header-action
         [disabled]="saving || opening || state === 'loading'"
-        (clicked)="load()"
+        (clicked)="load(true)"
        [variant]="'outline'">
         <span class="material-symbols-outlined" aria-hidden="true">refresh</span>Refresh
       </app-button>
@@ -51,7 +51,7 @@
         [class.active]="activeTab === 'today'"
         [attr.aria-current]="activeTab === 'today' ? 'page' : null"
         (clicked)="selectTab('today')"
-       [variant]="'primary'">
+       [variant]="activeTab === 'today' ? 'primary' : 'outline'">
         Today
       </app-button>
       <app-button
@@ -60,7 +60,7 @@
         [class.active]="activeTab === 'history'"
         [attr.aria-current]="activeTab === 'history' ? 'page' : null"
         (clicked)="selectTab('history')"
-       [variant]="'primary'">
+       [variant]="activeTab === 'history' ? 'primary' : 'outline'">
         History
       </app-button>
       <app-button
@@ -68,7 +68,7 @@
         [class.active]="activeTab === 'active-schedules'"
         [attr.aria-current]="activeTab === 'active-schedules' ? 'page' : null"
         (clicked)="selectTab('active-schedules')"
-       [variant]="'primary'">
+       [variant]="activeTab === 'active-schedules' ? 'primary' : 'outline'">
         Active Schedules
       </app-button>
     </nav>
@@ -109,11 +109,16 @@
           </div>
           <strong>{{ todayCompletionPercentage }}%</strong>
         </div>
-        <progress
-          max="100"
-          [value]="todayCompletionPercentage"
+        <div
+          class="progress-track"
+          role="progressbar"
           aria-label="Daily response completion"
-        ></progress>
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="todayCompletionPercentage"
+        >
+          <span class="progress-fill" [style.width.%]="todayCompletionPercentage"></span>
+        </div>
         <p class="progress-note">
           {{ reportedTakenCount }} reported taken · {{ reportedSkippedCount }} reported skipped.
           Responses are patient-reported and do not confirm ingestion.
@@ -135,6 +140,7 @@
           <label class="search-control"
             >Search medications
             <input
+              #todaySearchInput
               type="search"
               name="todaySearch"
               [(ngModel)]="todaySearch"
@@ -142,19 +148,12 @@
               autocomplete="off"
             />
           </label>
-          <label
-            >Status
-            <select name="todayFilter" [(ngModel)]="todayFilter">
-              <option value="all">All doses</option>
-              <option value="awaiting">Awaiting response</option>
-              <option value="taken">Taken</option>
-              <option value="skipped">Skipped</option>
-              <option value="upcoming">Upcoming</option>
-            </select>
-          </label>
-          <span class="result-count"
-            >{{ filteredTodayOccurrences.length }} of {{ todayOccurrences.length }} doses</span
-          >
+          <app-select
+            label="Status"
+            [options]="todayFilterOptions"
+            [value]="todayFilter"
+            (valueChange)="setTodayFilter($event)"
+          />
         </div>
 
         @if (!todayOccurrences.length) {

@@ -1,15 +1,20 @@
 import { AppBadge } from '../../../../shared/components/badge/badge';
 import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { AppSelect, type SelectOption } from '../../../../shared/components/select/app-select';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PATIENT_TIME_ZONE } from '../../../../shared/utils/patient-time';
 import { ResponseOccurrence } from './medication-responses-api.service';
 
+type HistoryStatus = 'all' | 'taken' | 'skipped' | 'awaiting' | 'cancelled';
+type HistorySort = 'newest' | 'oldest';
+
 @Component({
   selector: 'app-medication-history',
   standalone: true,
-  imports: [FormsModule, AppButton, AppCard, AppBadge],
+  imports: [FormsModule, AppButton, AppCard, AppBadge, AppSelect, AppPagination],
   templateUrl: './medication-history.html',
   styleUrl: './medication-history.scss',
 })
@@ -21,9 +26,26 @@ export class MedicationHistory implements OnChanges {
   @Output() rangeChange = new EventEmitter<'30days' | 'all'>();
   @Output() openResponse = new EventEmitter<ResponseOccurrence>();
 
+  readonly rangeOptions: readonly SelectOption[] = [
+    { value: '30days', label: 'Last 30 days' },
+    { value: 'all', label: 'All available history' },
+  ];
+  readonly statusOptions: readonly SelectOption[] = [
+    { value: 'all', label: 'All statuses' },
+    { value: 'taken', label: 'Taken' },
+    { value: 'skipped', label: 'Skipped' },
+    { value: 'awaiting', label: 'No response' },
+    { value: 'cancelled', label: 'Cancelled' },
+  ];
+  readonly sortOptions: readonly SelectOption[] = [
+    { value: 'newest', label: 'Newest first' },
+    { value: 'oldest', label: 'Oldest first' },
+  ];
+  readonly pageSizeOptions: readonly number[] = [10, 20, 50];
+
   search = '';
-  status: 'all' | 'taken' | 'skipped' | 'awaiting' | 'cancelled' = 'all';
-  sort: 'newest' | 'oldest' = 'newest';
+  status: HistoryStatus = 'all';
+  sort: HistorySort = 'newest';
   pageSize = 20;
   page = 1;
   private rowsKey = '';
@@ -36,6 +58,24 @@ export class MedicationHistory implements OnChanges {
       this.page = 1;
     }
     this.rowsKey = rowsKey;
+  }
+
+  setRange(value: string): void {
+    if (value === '30days' || value === 'all') this.rangeChange.emit(value);
+  }
+
+  setStatus(value: string): void {
+    if (this.statusOptions.some((option) => option.value === value)) {
+      this.status = value as HistoryStatus;
+      this.filtersChanged();
+    }
+  }
+
+  setSort(value: string): void {
+    if (this.sortOptions.some((option) => option.value === value)) {
+      this.sort = value as HistorySort;
+      this.filtersChanged();
+    }
   }
 
   get filteredRows(): ResponseOccurrence[] {
@@ -75,8 +115,17 @@ export class MedicationHistory implements OnChanges {
     return Math.min(this.page * this.pageSize, this.filteredRows.length);
   }
 
+  get noResponseCount(): number {
+    return this.rows.filter((item) => item.status !== 'cancelled' && !this.hasResponse(item)).length;
+  }
+
   get hasActiveFilters(): boolean {
-    return !!this.search.trim() || this.status !== 'all' || this.sort !== 'newest';
+    return (
+      !!this.search.trim() ||
+      this.status !== 'all' ||
+      this.sort !== 'newest' ||
+      this.range !== '30days'
+    );
   }
 
   hasResponse(item: ResponseOccurrence): boolean {
@@ -119,5 +168,6 @@ export class MedicationHistory implements OnChanges {
     this.status = 'all';
     this.sort = 'newest';
     this.page = 1;
+    this.rangeChange.emit('30days');
   }
 }
