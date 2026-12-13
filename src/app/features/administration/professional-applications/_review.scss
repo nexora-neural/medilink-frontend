@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #173454;
+  color: light-dark(#173454, var(--ml-dark-text));
   line-height: 1.5;
 }
 
@@ -16,13 +16,13 @@
 
   p {
     margin: 0.25rem 0;
-    color: #526982;
+    color: light-dark(#526982, var(--ml-dark-muted));
   }
 }
 
 .workspace-label {
   margin: 0;
-  color: #087ca4;
+  color: light-dark(#087ca4, var(--ml-dark-accent));
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -30,7 +30,7 @@
 }
 
 .heading .workspace-label {
-  color: #087ca4;
+  color: light-dark(#087ca4, var(--ml-dark-accent));
 }
 
 .preview {
@@ -40,9 +40,9 @@
 .panel {
   min-width: 0;
   padding: clamp(1rem, 2.5vw, 1.75rem);
-  border: 1px solid #e4ecf3;
+  border: 1px solid light-dark(#e4ecf3, var(--ml-dark-border));
   border-radius: 1rem;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .badge {
@@ -50,26 +50,26 @@
   justify-self: start;
   padding: 0.3rem 0.65rem;
   border-radius: 1rem;
-  background: #edf3f9;
-  color: #385775;
+  background: light-dark(#edf3f9, var(--ml-dark-raised));
+  color: light-dark(#385775, var(--ml-dark-accent));
   font-size: 0.8125rem;
   font-weight: 700;
 }
 
 .badge[data-status='Pending'],
 .badge[data-status='Information requested'] {
-  background: #fff4de;
-  color: #755117;
+  background: light-dark(#fff4de, #453921);
+  color: light-dark(#755117, #ffd08a);
 }
 
 .badge[data-status='Rejected'] {
-  background: #ffeded;
-  color: #963135;
+  background: light-dark(#ffeded, var(--ml-dark-background));
+  color: light-dark(#963135, #ffa9a8);
 }
 
 .badge[data-status='Approved'] {
-  background: #e5f5ea;
-  color: #24643f;
+  background: light-dark(#e5f5ea, #21452c);
+  color: light-dark(#24643f, #87e0bc);
 }
 
 :where(a, button, input, select, summary, textarea):focus-visible {
@@ -90,7 +90,7 @@ label {
   padding: 0.65rem 0.8rem;
   border: 1px solid #839ab2;
   border-radius: 0.5rem;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   color: inherit;
   font: inherit;
 }

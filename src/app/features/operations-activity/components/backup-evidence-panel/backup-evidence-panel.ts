@@ -43,7 +43,7 @@ import { BackupEvidence } from '../../operations-activity.models';
       justify-content: space-between;
       gap: 12px;
       padding: 17px 0;
-      border-top: 1px solid #edf2f6;
+      border-top: 1px solid light-dark(#edf2f6, var(--ml-dark-border));
     }
     strong {
       font-size: 13px;
@@ -52,13 +52,13 @@ import { BackupEvidence } from '../../operations-activity.models';
     small {
       display: block;
       margin-top: 5px;
-      color: #8da0af;
+      color: light-dark(#8da0af, var(--ml-dark-muted));
       font-size: 11px;
       line-height: 1.5;
     }
     .empty {
       padding: 25px;
-      color: #8195a6;
+      color: light-dark(#8195a6, var(--ml-dark-muted));
       font-size: 13px;
       text-align: center;
     }

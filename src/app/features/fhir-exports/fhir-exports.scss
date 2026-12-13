@@ -8,7 +8,7 @@
   max-width: 72rem;
   margin: 0 auto;
   padding: 1.5rem;
-  color: #19324f;
+  color: light-dark(#19324f, var(--ml-dark-text));
 }
 
 .page-heading,
@@ -37,13 +37,13 @@
 .section-heading p,
 .prescription-heading p {
   margin: 0.4rem 0 0;
-  color: #59718b;
+  color: light-dark(#59718b, var(--ml-dark-muted));
   line-height: 1.5;
 }
 
 .eyebrow {
   margin: 0 0 0.35rem;
-  color: #147eaa;
+  color: light-dark(#147eaa, var(--ml-dark-accent));
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -54,8 +54,8 @@
 .prescription-heading > span {
   padding: 0.35rem 0.7rem;
   border-radius: 999px;
-  background: #e7f4fb;
-  color: #147eaa;
+  background: light-dark(#e7f4fb, var(--ml-dark-raised));
+  color: light-dark(#147eaa, var(--ml-dark-accent));
   font-size: 0.85rem;
   font-weight: 700;
   white-space: nowrap;
@@ -63,9 +63,9 @@
 
 .panel,
 .prescription-card {
-  border: 1px solid #d9e6f1;
+  border: 1px solid light-dark(#d9e6f1, var(--ml-dark-border));
   border-radius: 1rem;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   padding: 1.25rem;
 }
 
@@ -82,7 +82,7 @@ input {
   width: 100%;
   box-sizing: border-box;
   padding: 0.75rem 0.85rem;
-  border: 1px solid #bfd1e0;
+  border: 1px solid light-dark(#bfd1e0, var(--ml-dark-border));
   border-radius: 0.6rem;
   color: inherit;
   font: inherit;
@@ -90,7 +90,7 @@ input {
 
 input:focus-visible,
 button:focus-visible {
-  outline: 3px solid #8ecde9;
+  outline: 3px solid light-dark(#8ecde9, var(--ml-dark-border));
   outline-offset: 2px;
 }
 
@@ -107,9 +107,9 @@ button {
 }
 
 button.secondary {
-  border-color: #cbdbe8;
-  background: #fff;
-  color: #19324f;
+  border-color: light-dark(#cbdbe8, var(--ml-dark-border));
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#19324f, var(--ml-dark-text));
 }
 
 button:disabled {
@@ -124,12 +124,12 @@ button:disabled {
 
 .status-message {
   margin: 0;
-  color: #31506c;
+  color: light-dark(#31506c, var(--ml-dark-accent));
   line-height: 1.5;
 }
 
 .status-message.error {
-  color: #9d2b23;
+  color: light-dark(#9d2b23, #ffa9a8);
 }
 
 .prescription-card {
@@ -149,7 +149,7 @@ button:disabled {
 .item-row {
   align-items: flex-start;
   padding-top: 0.85rem;
-  border-top: 1px solid #edf2f6;
+  border-top: 1px solid light-dark(#edf2f6, var(--ml-dark-border));
 }
 
 .item-details {
@@ -160,7 +160,7 @@ button:disabled {
 
 .item-details span,
 .item-details small {
-  color: #59718b;
+  color: light-dark(#59718b, var(--ml-dark-muted));
   overflow-wrap: anywhere;
 }
 
@@ -169,10 +169,10 @@ button:disabled {
   max-height: 24rem;
   margin: 0;
   padding: 1rem;
-  border: 1px solid #e1eaf1;
+  border: 1px solid light-dark(#e1eaf1, var(--ml-dark-border));
   border-radius: 0.65rem;
-  background: #f6f9fc;
-  color: #19324f;
+  background: light-dark(#f6f9fc, var(--ml-dark-background));
+  color: light-dark(#19324f, var(--ml-dark-text));
   font-size: 0.8rem;
   line-height: 1.45;
   white-space: pre-wrap;
@@ -181,7 +181,7 @@ button:disabled {
 
 .privacy-note {
   margin: 0;
-  color: #59718b;
+  color: light-dark(#59718b, var(--ml-dark-muted));
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -221,7 +221,7 @@ button:disabled {
 
   .role-badge,
   .prescription-heading > span {
-    background: var(--doctor-tint, #e7f3fb);
+    background: var(--doctor-tint, light-dark(#e7f3fb, var(--ml-dark-raised)));
     color: var(--doctor-accent, #125988);
   }
 
@@ -232,7 +232,7 @@ button:disabled {
     padding: 0.85rem;
     border: 1px solid var(--doctor-border, #dce8f1);
     border-radius: 0.65rem;
-    background: var(--doctor-tint, #e7f3fb);
+    background: var(--doctor-tint, light-dark(#e7f3fb, var(--ml-dark-raised)));
     color: var(--doctor-accent, #125988);
     font-size: 0.82rem;
     line-height: 1.5;

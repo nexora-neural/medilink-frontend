@@ -9,7 +9,7 @@
   margin-top: 38px;
 }
 .audience-grid article {
-  background: #f3f7f9;
+  background: light-dark(#f3f7f9, var(--ml-dark-background));
   border-radius: 12px;
   padding: 24px;
   min-height: 230px;
@@ -17,8 +17,8 @@
   flex-direction: column;
 }
 .audience-grid article > span {
-  color: #198fc1;
-  background: #e0f3fc;
+  color: light-dark(#198fc1, var(--ml-dark-accent));
+  background: light-dark(#e0f3fc, var(--ml-dark-raised));
   width: 43px;
   height: 43px;
   display: grid;
@@ -26,19 +26,19 @@
   border-radius: 11px;
 }
 .audience-grid h3 {
-  color: #163b57;
+  color: light-dark(#163b57, var(--ml-dark-text));
   font-size: 17px;
   margin: 20px 0 7px;
 }
 .audience-grid p {
-  color: #718997;
+  color: light-dark(#718997, var(--ml-dark-muted));
   font-size: 12px;
   line-height: 1.7;
   margin: 0;
 }
 .audience-grid small {
   font-size: 12px;
-  color: #1780aa;
+  color: light-dark(#1780aa, var(--ml-dark-accent));
   letter-spacing: 1px;
   font-weight: 700;
   margin-top: auto;

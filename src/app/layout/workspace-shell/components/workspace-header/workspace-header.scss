@@ -12,9 +12,9 @@
   justify-content: space-between;
   gap: 1.2rem;
   padding: 0 2.4rem;
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--ml-color-header);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid #e8eff5;
+  border-bottom: 1px solid light-dark(#e8eff5, var(--ml-dark-border));
   box-shadow: 0 1px 2px rgba(18, 45, 80, 0.04);
 }
 
@@ -22,7 +22,7 @@
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  color: #889aa8;
+  color: light-dark(#889aa8, var(--ml-dark-muted));
   font-size: 0.82rem;
   text-transform: capitalize;
 }
@@ -33,12 +33,12 @@
 }
 
 .breadcrumb-home:hover {
-  color: #1684b4;
+  color: light-dark(#1684b4, var(--ml-dark-accent));
   text-decoration: underline;
 }
 
 .breadcrumb strong {
-  color: #5c7486;
+  color: light-dark(#5c7486, var(--ml-dark-muted));
   font-weight: 600;
 }
 
@@ -49,20 +49,20 @@
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 1.1rem;
+  gap: 0.625rem;
 }
 
 .role-chip {
   padding: 0.4rem 0.7rem;
-  color: #287aa6;
-  background: #eaf5fc;
+  color: light-dark(#287aa6, var(--ml-dark-accent));
+  background: light-dark(#eaf5fc, var(--ml-dark-raised));
   border-radius: 999px;
   font-size: .75rem;
   font-weight: 700;
 }
 
 .notification-icon {
-  color: #5e7a8c;
+  color: light-dark(#5e7a8c, var(--ml-dark-muted));
   font-size: 1.3rem;
 }
 
@@ -75,7 +75,7 @@
   text-decoration: none;
 }
 
-.notification-link:hover { background: #f1f7fb; }
+.notification-link:hover { background: light-dark(#f1f7fb, var(--ml-dark-raised)); }
 
 .notifications-menu {
   position: relative;
@@ -101,8 +101,8 @@
   top: calc(100% + 0.5rem);
   z-index: 30;
   width: min(22rem, calc(100vw - 2rem));
-  background: #fff;
-  border: 1px solid #dbe6ef;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#dbe6ef, var(--ml-dark-border));
   border-radius: 0.85rem;
   box-shadow: 0 12px 28px rgba(18, 45, 80, 0.14);
   overflow: hidden;
@@ -114,19 +114,19 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #eef3f7;
+  border-bottom: 1px solid light-dark(#eef3f7, var(--ml-dark-border));
 }
 
 .notifications-popover-header strong {
-  color: #173750;
+  color: light-dark(#173750, var(--ml-dark-text));
   font-size: 0.86rem;
 }
 
 .popover-unread-badge {
   padding: 0.15rem 0.5rem;
   border-radius: 999px;
-  background: #fdecec;
-  color: #b42318;
+  background: light-dark(#fdecec, #452121);
+  color: light-dark(#b42318, #ffa9a8);
   font-size: .75rem;
   font-weight: 700;
 }
@@ -145,18 +145,18 @@
   gap: 0.2rem;
   padding: 0.7rem 1rem;
   border: 0;
-  border-bottom: 1px solid #f1f5f9;
-  background: #fff;
+  border-bottom: 1px solid light-dark(#f1f5f9, var(--ml-dark-border));
+  background: light-dark(#fff, var(--ml-dark-surface));
   text-align: left;
   cursor: pointer;
 }
 
 .notifications-popover-item.unread {
-  background: #f2f9fd;
+  background: light-dark(#f2f9fd, var(--ml-dark-background));
 }
 
 .notifications-popover-item:hover {
-  background: #edf6fb;
+  background: light-dark(#edf6fb, var(--ml-dark-raised));
 }
 
 .item-top {
@@ -167,18 +167,18 @@
 }
 
 .item-top strong {
-  color: #173750;
+  color: light-dark(#173750, var(--ml-dark-text));
   font-size: 0.8rem;
 }
 
 .item-top small {
-  color: #7c91a1;
+  color: light-dark(#7c91a1, var(--ml-dark-muted));
   font-size: .75rem;
   white-space: nowrap;
 }
 
 .item-body {
-  color: #556f82;
+  color: light-dark(#556f82, var(--ml-dark-muted));
   font-size: 0.75rem;
   line-height: 1.4;
   display: -webkit-box;
@@ -191,19 +191,19 @@
   margin: 0;
   padding: 1.25rem 1rem;
   text-align: center;
-  color: #6b8191;
+  color: light-dark(#6b8191, var(--ml-dark-muted));
   font-size: 0.8rem;
 }
 
 .notifications-popover-footer {
   justify-content: center;
   border-bottom: 0;
-  border-top: 1px solid #eef3f7;
-  background: #f9fbfd;
+  border-top: 1px solid light-dark(#eef3f7, var(--ml-dark-border));
+  background: light-dark(#f9fbfd, var(--ml-dark-background));
 }
 
 .notifications-view-all {
-  color: #126f97;
+  color: light-dark(#126f97, var(--ml-dark-accent));
   font-size: 0.8rem;
   font-weight: 650;
   text-decoration: none;
@@ -222,7 +222,7 @@
   height: 1rem;
   place-items: center;
   padding: 0 0.2rem;
-  border: 2px solid #fff;
+  border: 2px solid light-dark(#fff, var(--ml-dark-border));
   border-radius: 999px;
   background: #d84a45;
   color: #fff;
@@ -233,8 +233,8 @@
 }
 
 .patient-notifications-link:hover {
-  color: #1684b4;
-  background: #edf7fc;
+  color: light-dark(#1684b4, var(--ml-dark-accent));
+  background: light-dark(#edf7fc, var(--ml-dark-raised));
 }
 
 .user-summary {
@@ -246,7 +246,7 @@
 .header-divider {
   width: 1px;
   height: 1.75rem;
-  background: #e8eff5;
+  background: light-dark(#e8eff5, var(--ml-dark-raised));
 }
 
 .profile-menu {
@@ -266,7 +266,7 @@
 }
 
 .user-summary-trigger:hover {
-  background: #f4f8fb;
+  background: light-dark(#f4f8fb, var(--ml-dark-background));
 }
 
 .user-summary-trigger strong,
@@ -275,18 +275,18 @@
 }
 
 .user-summary-trigger strong {
-  color: #26465e;
+  color: light-dark(#26465e, var(--ml-dark-text));
   font-size: 0.78rem;
 }
 
 .user-summary-trigger small {
   margin-top: 0.1rem;
-  color: #7b93a5;
+  color: light-dark(#7b93a5, var(--ml-dark-muted));
   font-size: .75rem;
 }
 
 .profile-chevron {
-  color: #6b8191;
+  color: light-dark(#6b8191, var(--ml-dark-muted));
   font-size: 1.1rem;
 }
 
@@ -296,13 +296,13 @@
 }
 
 .user-summary strong {
-  color: #26465e;
+  color: light-dark(#26465e, var(--ml-dark-text));
   font-size: 0.75rem;
 }
 
 .user-summary small {
   margin-top: 0.15rem;
-  color: #91a4b0;
+  color: light-dark(#91a4b0, var(--ml-dark-muted));
   font-size: .75rem;
 }
 
@@ -312,8 +312,8 @@
   height: 2.4rem;
   flex: 0 0 auto;
   place-items: center;
-  color: #287aa6;
-  background: #dfeff8;
+  color: light-dark(#287aa6, var(--ml-dark-accent));
+  background: light-dark(#dfeff8, var(--ml-dark-raised));
   border-radius: 50%;
   font-size: 0.75rem;
   font-weight: 750;
@@ -339,7 +339,7 @@
     width: 2.5rem;
     height: 2.5rem;
     place-items: center;
-    color: #5e7a8c;
+    color: light-dark(#5e7a8c, var(--ml-dark-muted));
     background: transparent;
     border: 0;
   }
@@ -382,10 +382,6 @@
   .topbar-actions .user-summary-trigger > span:not(.avatar),
   .topbar-actions .profile-chevron,
   .header-divider {
-    display: none;
-  }
-
-  .topbar-actions > .notification-icon {
     display: none;
   }
 

@@ -1,14 +1,14 @@
 .mock-disclaimer {
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   border-radius: 10px;
   padding: 17px;
   font-size: 12px;
   line-height: 1.7;
-  color: #648195;
+  color: light-dark(#648195, var(--ml-dark-muted));
   margin: 25px 0;
 }
 .mock-disclaimer strong {
-  color: #244f69;
+  color: light-dark(#244f69, var(--ml-dark-text));
 }
 .contact-intro > a,
 .public-text-link {
@@ -17,7 +17,7 @@
   gap: 7px;
   font-size: 13px;
   font-weight: 700;
-  color: #147eae;
+  color: light-dark(#147eae, var(--ml-dark-accent));
 }
 .contact-intro > a span,
 .public-text-link span {
@@ -26,17 +26,17 @@
 .contact-card form > p,
 .contact-success > p {
   font-size: 12px;
-  color: #8196a4;
+  color: light-dark(#8196a4, var(--ml-dark-muted));
 }
 .contact-card input,
 .contact-card textarea {
   width: 100%;
-  border: 1px solid #dce8ee;
+  border: 1px solid light-dark(#dce8ee, var(--ml-dark-border));
   border-radius: 8px;
   padding: 13px;
   font: inherit;
-  color: #25485c;
-  background: white;
+  color: light-dark(#25485c, var(--ml-dark-text));
+  background: light-dark(white, var(--ml-dark-surface));
 }
 .contact-success {
   text-align: center;
@@ -44,7 +44,7 @@
 }
 .contact-success > span {
   font-size: 40px;
-  color: #158fba;
+  color: light-dark(#158fba, var(--ml-dark-accent));
 }
 .contact-success h2 {
   margin-top: 15px;
@@ -58,10 +58,10 @@
 }
 .legal-layout aside {
   align-self: start;
-  background: #eef7fc;
+  background: light-dark(#eef7fc, var(--ml-dark-background));
   border-radius: 13px;
   padding: 24px;
-  color: #226080;
+  color: light-dark(#226080, var(--ml-dark-accent));
 }
 .legal-layout aside span,
 .legal-layout aside strong {
@@ -69,7 +69,7 @@
 }
 .legal-layout aside span {
   margin-bottom: 14px;
-  color: #168bc0;
+  color: light-dark(#168bc0, var(--ml-dark-accent));
 }
 .legal-layout aside strong {
   font-size: 14px;
@@ -79,26 +79,26 @@
   font-size: 12px;
 }
 .legal-layout article {
-  border: 1px solid #e5eef2;
+  border: 1px solid light-dark(#e5eef2, var(--ml-dark-border));
   border-radius: 15px;
   padding: 35px;
 }
 .legal-layout h2 {
-  color: #193e58;
+  color: light-dark(#193e58, var(--ml-dark-text));
   font-size: 25px;
 }
 .legal-layout h3 {
-  color: #294f66;
+  color: light-dark(#294f66, var(--ml-dark-text));
   font-size: 16px;
   margin-top: 30px;
 }
 .legal-notice {
-  background: #eaf6fc;
+  background: light-dark(#eaf6fc, var(--ml-dark-raised));
   display: flex;
   gap: 12px;
   border-radius: 9px;
   padding: 15px;
-  color: #1887ba;
+  color: light-dark(#1887ba, var(--ml-dark-accent));
 }
 .legal-notice span {
   font-size: 20px;

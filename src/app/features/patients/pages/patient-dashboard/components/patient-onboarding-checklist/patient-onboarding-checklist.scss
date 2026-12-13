@@ -6,10 +6,10 @@
   width: 320px;
   max-width: calc(100vw - 32px);
   overflow: hidden;
-  border: 1px solid #e2edf5;
+  border: 1px solid light-dark(#e2edf5, var(--ml-dark-border));
   border-radius: 16px;
   background:
-    radial-gradient(circle at 92% 6%, rgb(191 226 254 / 65%) 0%, rgb(255 255 255 / 0%) 55%), #ffffff;
+    radial-gradient(circle at 92% 6%, rgb(191 226 254 / 65%) 0%, rgb(255 255 255 / 0%) 55%), light-dark(#ffffff, var(--ml-dark-surface));
   box-shadow: 0 18px 42px rgb(15 35 52 / 15%);
 }
 
@@ -19,14 +19,14 @@
 
 .onboarding-header h2 {
   margin: 0 0 4px;
-  color: #153147;
+  color: light-dark(#153147, var(--ml-dark-text));
   font-size: 15px;
   font-weight: 700;
 }
 
 .onboarding-subtitle {
   margin: 0 0 10px;
-  color: #6d8292;
+  color: light-dark(#6d8292, var(--ml-dark-muted));
   font-size: 12px;
 }
 
@@ -34,8 +34,8 @@
   display: inline-block;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #f1f5f8;
-  color: #4f6678;
+  background: light-dark(#f1f5f8, var(--ml-dark-raised));
+  color: light-dark(#4f6678, var(--ml-dark-muted));
   font-size: 12px;
   font-weight: 600;
 }
@@ -54,7 +54,7 @@
   gap: 10px;
   padding: 8px;
   border-radius: 8px;
-  color: #1f3c52;
+  color: light-dark(#1f3c52, var(--ml-dark-text));
   font-size: 12.5px;
   font-weight: 500;
   text-decoration: none;
@@ -62,7 +62,7 @@
 }
 
 .onboarding-step:hover {
-  background: #f3f8fc;
+  background: light-dark(#f3f8fc, var(--ml-dark-background));
 }
 
 .step-circle {
@@ -79,13 +79,13 @@
 }
 
 .step-icon {
-  color: #7c91a1;
+  color: light-dark(#7c91a1, var(--ml-dark-muted));
   font-size: 16px;
 }
 
 .onboarding-footer {
   padding: 10px 18px 14px;
-  border-top: 1px solid #edf2f6;
+  border-top: 1px solid light-dark(#edf2f6, var(--ml-dark-border));
 }
 
 .onboarding-dismiss {
@@ -96,7 +96,7 @@
   padding: 4px 2px;
   border: 0;
   background: transparent;
-  color: #6d8292;
+  color: light-dark(#6d8292, var(--ml-dark-muted));
   font-size: 12px;
   font-weight: 500;
   text-align: left;
@@ -104,15 +104,15 @@
 }
 
 .onboarding-dismiss:hover {
-  color: #153147;
+  color: light-dark(#153147, var(--ml-dark-text));
 }
 
 .dismiss-box {
   width: 15px;
   height: 15px;
-  border: 1.5px solid #cbd6df;
+  border: 1.5px solid light-dark(#cbd6df, var(--ml-dark-border));
   border-radius: 4px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .onboarding-dismiss:hover .dismiss-box {

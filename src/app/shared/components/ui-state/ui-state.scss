@@ -5,27 +5,27 @@
   justify-items: center;
   padding: 1.5rem;
   text-align: center;
-  background: #f8fbfd;
-  border: 1px dashed #d8e7ef;
+  background: light-dark(#f8fbfd, var(--ml-dark-background));
+  border: 1px dashed light-dark(#d8e7ef, var(--ml-dark-border));
   border-radius: 0.75rem;
 }
 .state-icon {
-  color: #1689ba;
+  color: light-dark(#1689ba, var(--ml-dark-accent));
   font-size: 2rem;
 }
 .ui-state.error .state-icon,
 .ui-state.error h3 {
-  color: #aa3537;
+  color: light-dark(#aa3537, #ffa9a8);
 }
 .ui-state h3 {
   margin: 0.8rem 0 0;
-  color: #26465e;
+  color: light-dark(#26465e, var(--ml-dark-text));
   font-size: 0.95rem;
 }
 .ui-state p {
   max-width: 27rem;
   margin: 0.55rem 0 0;
-  color: #8499a8;
+  color: light-dark(#8499a8, var(--ml-dark-muted));
   font-size: 0.78rem;
   line-height: 1.55;
 }
@@ -33,9 +33,9 @@
   min-height: 2.4rem;
   margin-top: 1rem;
   padding: 0.5rem 0.8rem;
-  color: #137fac;
-  background: #fff;
-  border: 1px solid #dceaf2;
+  color: light-dark(#137fac, var(--ml-dark-accent));
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#dceaf2, var(--ml-dark-border));
   border-radius: 0.45rem;
   font-size: 0.75rem;
   font-weight: 700;

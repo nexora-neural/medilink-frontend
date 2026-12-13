@@ -7,7 +7,7 @@
   max-width: 1100px;
   margin: auto;
   padding: 24px;
-  color: #18333b;
+  color: light-dark(#18333b, var(--ml-dark-text));
 }
 
 .page-header,
@@ -30,7 +30,7 @@
 
 .page-header p {
   margin: 0;
-  color: #647889;
+  color: light-dark(#647889, var(--ml-dark-muted));
 }
 
 .section-heading {
@@ -45,7 +45,7 @@
 
 .section-heading p {
   margin: 0;
-  color: #718494;
+  color: light-dark(#718494, var(--ml-dark-muted));
   font-size: 0.88rem;
 }
 
@@ -77,14 +77,14 @@
 }
 
 .secondary-button {
-  color: #173750;
-  background: #fff;
-  border-color: #d7e1e8;
+  color: light-dark(#173750, var(--ml-dark-text));
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border-color: light-dark(#d7e1e8, var(--ml-dark-border));
 }
 
 .secondary-button:hover:not(:disabled) {
-  background: #f2f7fa;
-  border-color: #aebfcb;
+  background: light-dark(#f2f7fa, var(--ml-dark-background));
+  border-color: light-dark(#aebfcb, var(--ml-dark-border));
 }
 
 button:focus-visible {
@@ -100,8 +100,8 @@ button:disabled {
 .upload-panel,
 .report-card,
 .state-panel {
-  background: #fff;
-  border: 1px solid #e0e8ee;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e0e8ee, var(--ml-dark-border));
   border-radius: 14px;
   box-shadow: 0 4px 18px rgba(23, 55, 80, 0.05);
 }
@@ -135,7 +135,7 @@ input,
 textarea {
   font: inherit;
   padding: 10px;
-  border: 1px solid #a9bec3;
+  border: 1px solid light-dark(#a9bec3, var(--ml-dark-border));
   border-radius: 8px;
   max-width: 100%;
   min-width: 0;
@@ -168,7 +168,7 @@ textarea {
   height: 18px;
   margin: 0;
   padding: 0;
-  accent-color: #1689ba;
+  accent-color: light-dark(#1689ba, var(--ml-dark-accent));
 }
 
 .form-actions {
@@ -198,8 +198,8 @@ textarea {
   width: 48px;
   height: 48px;
   place-items: center;
-  color: #c83d46;
-  background: #fff0f0;
+  color: light-dark(#c83d46, #ffa9a8);
+  background: light-dark(#fff0f0, var(--ml-dark-background));
   border-radius: 10px;
   font-size: 0.75rem;
   font-weight: 800;
@@ -211,13 +211,13 @@ textarea {
 
 .report-details h3 {
   margin: 0 0 8px;
-  color: #173750;
+  color: light-dark(#173750, var(--ml-dark-text));
   font-size: 1.05rem;
 }
 
 .report-details p {
   margin: 5px 0;
-  color: #647889;
+  color: light-dark(#647889, var(--ml-dark-muted));
   font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
@@ -239,7 +239,7 @@ textarea {
 
 .report-status p {
   margin: 0;
-  color: #8292a0;
+  color: light-dark(#8292a0, var(--ml-dark-muted));
   font-size: 0.78rem;
 }
 
@@ -253,26 +253,26 @@ textarea {
 }
 
 .status-active {
-  color: #176344;
-  background: #e7f6ed;
+  color: light-dark(#176344, #87e0bc);
+  background: light-dark(#e7f6ed, #21452f);
 }
 
 .status-superseded {
-  color: #92620b;
-  background: #fff5d9;
+  color: light-dark(#92620b, #ffd08a);
+  background: light-dark(#fff5d9, #453c21);
 }
 
 .status-withdrawn {
-  color: #a52d37;
-  background: #fff0f0;
+  color: light-dark(#a52d37, #ffa9a8);
+  background: light-dark(#fff0f0, var(--ml-dark-background));
 }
 
 .form-error {
   margin: 16px 0;
   padding: 12px;
-  color: #b42332;
-  background: #fff2f2;
-  border: 1px solid #f2c5c8;
+  color: light-dark(#b42332, #ffa9a8);
+  background: light-dark(#fff2f2, var(--ml-dark-background));
+  border: 1px solid light-dark(#f2c5c8, var(--ml-dark-border));
   border-radius: 8px;
   font-size: 0.82rem;
 }
@@ -280,9 +280,9 @@ textarea {
 .feedback-message {
   margin: 0 0 20px;
   padding: 13px 16px;
-  color: #176344;
-  background: #edf8f2;
-  border: 1px solid #c7e8d5;
+  color: light-dark(#176344, #87e0bc);
+  background: light-dark(#edf8f2, #214531);
+  border: 1px solid light-dark(#c7e8d5, var(--ml-dark-border));
   border-radius: 9px;
   font-size: 0.9rem;
 }
@@ -290,9 +290,9 @@ textarea {
 .detail-notice {
   margin: 20px 0 0;
   padding: 12px 14px;
-  color: #647889;
-  background: #f2f7fa;
-  border: 1px solid #dce8ef;
+  color: light-dark(#647889, var(--ml-dark-muted));
+  background: light-dark(#f2f7fa, var(--ml-dark-background));
+  border: 1px solid light-dark(#dce8ef, var(--ml-dark-border));
   border-radius: 8px;
   font-size: 0.82rem;
   line-height: 1.6;
@@ -312,7 +312,7 @@ textarea {
 }
 
 .pagination span {
-  color: #647889;
+  color: light-dark(#647889, var(--ml-dark-muted));
   font-size: 0.85rem;
 }
 
@@ -340,7 +340,7 @@ textarea {
   background: transparent;
   box-shadow: none;
   outline: none;
-  accent-color: #1689ba;
+  accent-color: light-dark(#1689ba, var(--ml-dark-accent));
   cursor: pointer;
 }
 
@@ -390,14 +390,14 @@ textarea {
 
 .patient-confirmation {
   padding: 1rem;
-  border: 1px solid #cce5f1;
+  border: 1px solid light-dark(#cce5f1, var(--ml-dark-border));
   border-radius: 0.75rem;
-  background: #f3fafe;
+  background: light-dark(#f3fafe, var(--ml-dark-background));
 }
 
 .patient-confirmation h3 { margin: 0 0 0.75rem; font-size: 1rem; }
 .patient-confirmation dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.75rem; margin: 0 0 1rem; }
-.patient-confirmation dt { color: #647889; font-size: 0.8rem; }
+.patient-confirmation dt { color: light-dark(#647889, var(--ml-dark-muted)); font-size: 0.8rem; }
 .patient-confirmation dd { margin: 0.25rem 0 0; overflow-wrap: anywhere; font-weight: 600; }
 
 .lab-step-heading {
@@ -412,36 +412,36 @@ textarea {
   flex: 0 0 2rem;
   height: 2rem;
   border-radius: 50%;
-  color: #137fac;
-  background: #eaf5fc;
+  color: light-dark(#137fac, var(--ml-dark-accent));
+  background: light-dark(#eaf5fc, var(--ml-dark-raised));
   font-weight: 700;
 }
 
 .lab-step-heading h3 {
   margin: 0;
-  color: #173750;
+  color: light-dark(#173750, var(--ml-dark-text));
   font-size: 1rem;
 }
 
 .lab-step-heading p {
   margin: 0.25rem 0 0;
-  color: #647889;
+  color: light-dark(#647889, var(--ml-dark-muted));
   font-size: 0.85rem;
 }
 
 .lab-report-heading {
   margin: 1.5rem 0 1rem;
   padding-top: 1.5rem;
-  border-top: 1px solid #e0e8ee;
+  border-top: 1px solid light-dark(#e0e8ee, var(--ml-dark-border));
 }
 
 .active-laboratory {
   padding: 0.75rem 1rem;
   margin: 0 0 1.25rem;
-  border: 1px solid #cce5f1;
+  border: 1px solid light-dark(#cce5f1, var(--ml-dark-border));
   border-radius: 0.5rem;
-  background: #f3fafe;
-  color: #26465e;
+  background: light-dark(#f3fafe, var(--ml-dark-background));
+  color: light-dark(#26465e, var(--ml-dark-text));
   overflow-wrap: anywhere;
 }
 

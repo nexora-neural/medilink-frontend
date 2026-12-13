@@ -3,8 +3,8 @@
 }
 
 .measurement-form {
-  background: white;
-  border: 1px solid #e3ebf3;
+  background: light-dark(white, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e3ebf3, var(--ml-dark-border));
   border-radius: 14px;
   padding: 24px;
   margin-bottom: 18px;
@@ -12,13 +12,13 @@
 
 h2 {
   font-size: 19px;
-  color: #183153;
+  color: light-dark(#183153, var(--ml-dark-text));
   margin: 0 0 7px;
 }
 
 p {
   font-size: 12px;
-  color: #7e92a9;
+  color: light-dark(#7e92a9, var(--ml-dark-muted));
   margin: 0 0 18px;
 }
 
@@ -30,7 +30,7 @@ p {
 
 label {
   font-size: 12px;
-  color: #344a66;
+  color: light-dark(#344a66, var(--ml-dark-accent));
   font-weight: 600;
   display: flex;
   flex-direction: column;
@@ -43,23 +43,23 @@ label {
 
 input, select, textarea {
   width: 100%;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid #cfdde9;
+  border: 1px solid light-dark(#cfdde9, var(--ml-dark-border));
   border-radius: 8px;
   font: inherit;
-  color: #183153;
+  color: light-dark(#183153, var(--ml-dark-text));
 }
 
 input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid #8bc5e8;
+  outline: 3px solid light-dark(#8bc5e8, var(--ml-dark-border));
   outline-offset: 2px;
 }
 
 .form-error {
   margin-top: 15px;
-  color: #a12d36;
+  color: light-dark(#a12d36, #ffa9a8);
   font-weight: 600;
 }
 
@@ -76,7 +76,7 @@ button {
   padding: 10px 17px;
   cursor: pointer;
   font-weight: 700;
-  border: 1px solid #d8e4ed;
+  border: 1px solid light-dark(#d8e4ed, var(--ml-dark-border));
 }
 
 .primary {
@@ -86,8 +86,8 @@ button {
 }
 
 .secondary {
-  background: white;
-  color: #183153;
+  background: light-dark(white, var(--ml-dark-surface));
+  color: light-dark(#183153, var(--ml-dark-text));
 }
 
 @media (max-width: 600px) {

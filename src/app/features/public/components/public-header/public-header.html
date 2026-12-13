@@ -3,6 +3,8 @@
     <img class="brand-logo" src="/medilink-logo-horizontal.svg" alt="MediLink" />
   </a>
 
+  <app-theme-toggle />
+
   <button
     class="menu-toggle"
     type="button"
@@ -37,7 +39,7 @@
       </div>
       </div>
     } @else if (authenticated()) {
-      <a class="btn btn-small" [routerLink]="dashboardRoute()" (click)="menuOpen = false">
+      <a class="btn btn-small dashboard-link" [routerLink]="dashboardRoute()" (click)="menuOpen = false">
         Dashboard <span class="material-symbols-outlined">dashboard</span>
       </a>
     } @else if (authCheckComplete()) {

@@ -10,10 +10,10 @@
 button {
   margin-top: 18px;
   padding: 12px 17px;
-  border: 1px solid #dbe9f1;
+  border: 1px solid light-dark(#dbe9f1, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
-  color: #317a9d;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#317a9d, var(--ml-dark-accent));
   font: inherit;
   font-size: 12px;
   font-weight: 750;

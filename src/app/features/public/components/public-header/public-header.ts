@@ -8,10 +8,12 @@ import {
   workspaceRouteByRole,
 } from '../../../../core/context/active-role.service';
 
+import { ThemeToggle } from '../../../../shared/components/theme-toggle/theme-toggle';
+
 @Component({
   selector: 'app-public-header',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, ThemeToggle],
   templateUrl: './public-header.html',
   styleUrl: './public-header.scss',
 })

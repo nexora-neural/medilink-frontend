@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #162e3a;
+  color: light-dark(#162e3a, var(--ml-dark-text));
   font-family: inherit;
 }
 .lab-dashboard {
@@ -15,7 +15,7 @@
 }
 .eyebrow {
   margin-bottom: 9px;
-  color: #1689ba;
+  color: light-dark(#1689ba, var(--ml-dark-accent));
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 1.2px;
@@ -32,7 +32,7 @@ h2 {
 }
 p {
   margin: 8px 0 0;
-  color: #526b7d;
+  color: light-dark(#526b7d, var(--ml-dark-muted));
   font-size: 13px;
   line-height: 1.6;
 }
@@ -58,9 +58,9 @@ p {
   background: #116b95;
 }
 .secondary {
-  background: #fff;
-  border: 1px solid #dbe9f1;
-  color: #317a9d;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#dbe9f1, var(--ml-dark-border));
+  color: light-dark(#317a9d, var(--ml-dark-accent));
 }
 .dashboard-grid {
   display: grid;
@@ -70,15 +70,15 @@ p {
 }
 .state-panel {
   padding: 25px;
-  border: 1px solid #e7eef4;
+  border: 1px solid light-dark(#e7eef4, var(--ml-dark-border));
   border-radius: 16px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 .state-panel .button {
   margin-top: 18px;
 }
 .error-panel {
-  border-color: #f1c6c9;
+  border-color: light-dark(#f1c6c9, var(--ml-dark-border));
 }
 .preview-tools {
   display: flex;
@@ -90,7 +90,7 @@ p {
 }
 .preview-tools a {
   padding: 8px;
-  color: #1683b2;
+  color: light-dark(#1683b2, var(--ml-dark-accent));
 }
 a:focus-visible {
   outline: 3px solid #5d98e8;
@@ -119,10 +119,10 @@ a:focus-visible {
 .demo-notice {
   margin-bottom: 24px;
   padding: 14px 16px;
-  border: 1px solid #c9deeb;
+  border: 1px solid light-dark(#c9deeb, var(--ml-dark-border));
   border-radius: 10px;
-  background: #eff8fc;
-  color: #39596f;
+  background: light-dark(#eff8fc, var(--ml-dark-background));
+  color: light-dark(#39596f, var(--ml-dark-accent));
   font-size: 13px;
   line-height: 1.6;
 }

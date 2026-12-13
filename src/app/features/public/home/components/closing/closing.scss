@@ -21,12 +21,12 @@
   color: #8edcff;
 }
 .closing .hero-secondary {
-  color: #163f5d;
+  color: light-dark(#163f5d, var(--ml-dark-text));
   border: 0;
 }
 .closing .hero-secondary:hover {
-  color: #163f5d !important;
-  background: white;
+  color: light-dark(#163f5d, var(--ml-dark-text)) !important;
+  background: light-dark(white, var(--ml-dark-surface));
 }
 @media (max-width: 600px) {
   .closing {

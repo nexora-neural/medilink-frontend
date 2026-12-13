@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
 }
 .patient-dashboard {
   width: 100%;
@@ -14,7 +14,7 @@
 }
 h2 {
   font-size: 13px;
-  color: #28485f;
+  color: light-dark(#28485f, var(--ml-dark-text));
   margin: 0;
   font-weight: 700;
 }
@@ -64,8 +64,8 @@ h2 {
 .dose-summary,
 .dash-card {
   min-width: 0;
-  background: #fff;
-  border: 1px solid #e8eff4;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e8eff4, var(--ml-dark-border));
   border-radius: 12px;
   padding: 16px;
 }
@@ -124,7 +124,7 @@ h2 {
 .dose-progress span {
   display: block;
   height: 100%;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   border-radius: 8px;
 }
 .dose-summary > p {
@@ -139,12 +139,12 @@ h2 {
 }
 .dash-card-title > div > span {
   font-size: 17px;
-  color: #819aaa;
+  color: light-dark(#819aaa, var(--ml-dark-muted));
 }
 .dash-card-title > a {
   font-size: 12px;
   font-weight: 700;
-  color: #2085b1;
+  color: light-dark(#2085b1, var(--ml-dark-accent));
   text-decoration: none;
 }
 .activity-card {
@@ -181,7 +181,7 @@ h2 {
   display: flex;
   align-items: end;
   justify-content: center;
-  background: #f3f6f8;
+  background: light-dark(#f3f6f8, var(--ml-dark-background));
   border-radius: 20px;
   overflow: hidden;
 }
@@ -194,14 +194,14 @@ h2 {
 .week-bar-track i.week-bar-no-schedule {
   width: 100%;
   height: 100%;
-  background: #e7edf1;
+  background: light-dark(#e7edf1, var(--ml-dark-raised));
 }
 .week-bar-track i.week-bar-no-reports {
   position: absolute;
   bottom: 0;
   width: 100%;
   height: 3px;
-  background: #bfced8;
+  background: light-dark(#bfced8, var(--ml-dark-raised));
 }
 .week-bar-tooltip {
   position: absolute;
@@ -227,7 +227,7 @@ h2 {
 }
 .week-bars small {
   font-size: 12px;
-  color: #8ea2b0;
+  color: light-dark(#8ea2b0, var(--ml-dark-muted));
 }
 .schedule-date {
   display: flex;
@@ -235,14 +235,14 @@ h2 {
   gap: 8px;
   margin: 15px 0 7px;
   padding: 9px;
-  background: #f3f8fb;
+  background: light-dark(#f3f8fb, var(--ml-dark-background));
   border-radius: 7px;
   font-size: 12px;
-  color: #5f7e90;
+  color: light-dark(#5f7e90, var(--ml-dark-muted));
 }
 .schedule-date span:first-child {
   font-size: 16px;
-  color: #168bbd;
+  color: light-dark(#168bbd, var(--ml-dark-accent));
 }
 .schedule-date span:last-child {
   margin-left: auto;
@@ -261,7 +261,7 @@ h2 {
   align-items: center;
   gap: 9px;
   padding: 11px 0;
-  border-bottom: 1px solid #eef3f6;
+  border-bottom: 1px solid light-dark(#eef3f6, var(--ml-dark-border));
   cursor: pointer;
 }
 .schedule-row:focus-visible {
@@ -271,13 +271,13 @@ h2 {
 }
 .schedule-time {
   font-size: 12px;
-  color: #6e899a;
+  color: light-dark(#6e899a, var(--ml-dark-muted));
   white-space: nowrap;
 }
 .schedule-line {
   height: 38px;
   width: 2px;
-  background: #a1d8ee;
+  background: light-dark(#a1d8ee, var(--ml-dark-raised));
   border-radius: 2px;
 }
 .schedule-info {
@@ -291,14 +291,14 @@ h2 {
 }
 .schedule-info strong {
   font-size: 12px;
-  color: #274a61;
+  color: light-dark(#274a61, var(--ml-dark-text));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .schedule-info small {
   font-size: 12px;
-  color: #8299a9;
+  color: light-dark(#8299a9, var(--ml-dark-muted));
   margin-top: 3px;
 }
 .dash-footnote {
@@ -306,14 +306,14 @@ h2 {
   align-items: center;
   gap: 6px;
   margin-top: 13px;
-  color: #899daa;
+  color: light-dark(#899daa, var(--ml-dark-muted));
   font-size: 12px;
 }
 .dash-empty {
   margin: 0;
   padding: 18px 0;
   text-align: center;
-  color: #8397a5;
+  color: light-dark(#8397a5, var(--ml-dark-muted));
   font-size: 12px;
 }
 @media (max-width: 1100px) {
@@ -400,8 +400,8 @@ h2 {
   margin: 8px 0 4px;
   padding: 8px 10px;
   border-radius: 6px;
-  background: #fef2f2;
-  color: #b91c1c;
+  background: light-dark(#fef2f2, var(--ml-dark-background));
+  color: light-dark(#b91c1c, #ffa9a8);
   font-size: 12px;
 }
 
@@ -409,8 +409,8 @@ h2 {
   margin: 10px 0;
   padding: 10px;
   border-radius: 9px;
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  background: light-dark(#f0f9ff, var(--ml-dark-background));
+  border: 1px solid light-dark(#bae6fd, var(--ml-dark-border));
   display: grid;
   gap: 6px;
 }
@@ -425,16 +425,16 @@ h2 {
 .up-next-body small {
   display: block;
   font-size: 12px;
-  color: #475569;
+  color: light-dark(#475569, var(--ml-dark-muted));
 }
 .up-next-body strong {
   font-size: 13px;
-  color: #0f172a;
+  color: light-dark(#0f172a, var(--ml-dark-text));
 }
 .up-next-pill {
   font-size: 12px;
   font-weight: 700;
-  color: #0369a1;
+  color: light-dark(#0369a1, var(--ml-dark-accent));
 }
 .quick-actions-card {
   display: flex;
@@ -456,9 +456,9 @@ h2 {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #0f172a;
+  border: 1px solid light-dark(#e2e8f0, var(--ml-dark-border));
+  background: light-dark(#ffffff, var(--ml-dark-surface));
+  color: light-dark(#0f172a, var(--ml-dark-text));
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -477,9 +477,9 @@ h2 {
   padding: 12px 14px;
   gap: 12px;
   border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #0f172a;
+  border: 1px solid light-dark(#e2e8f0, var(--ml-dark-border));
+  background: light-dark(#ffffff, var(--ml-dark-surface));
+  color: light-dark(#0f172a, var(--ml-dark-text));
   font: inherit;
   transition:
     background-color 0.15s ease,
@@ -493,11 +493,11 @@ h2 {
 }
 :host ::ng-deep app-button.quick-action-btn .ml-btn:hover:not(:disabled),
 .quick-action-btn:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: light-dark(#f8fafc, var(--ml-dark-background));
+  border-color: light-dark(#cbd5e1, var(--ml-dark-border));
 }
 :host ::ng-deep app-button.quick-action-btn .ml-btn:active {
-  background: #eef6fb;
+  background: light-dark(#eef6fb, var(--ml-dark-raised));
 }
 .quick-action-btn .material-symbols-outlined {
   width: 34px;
@@ -506,9 +506,9 @@ h2 {
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: #eef6fb;
+  background: light-dark(#eef6fb, var(--ml-dark-raised));
   font-size: 19px;
-  color: #0284c7;
+  color: light-dark(#0284c7, var(--ml-dark-accent));
   flex-shrink: 0;
 }
 .quick-action-btn .quick-action-arrow {
@@ -528,7 +528,7 @@ h2 {
   font-size: 12px;
 }
 .quick-action-btn small {
-  color: #64748b;
+  color: light-dark(#64748b, var(--ml-dark-muted));
 }
 @media (prefers-reduced-motion: reduce) {
   .quick-action-btn,

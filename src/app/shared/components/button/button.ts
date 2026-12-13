@@ -74,20 +74,20 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
       background: #0f2440;
     }
     .ml-btn-secondary {
-      background: #f1f5f9;
-      border-color: #e2e8f0;
-      color: #0f172a;
+      background: light-dark(#f1f5f9, var(--ml-dark-background));
+      border-color: light-dark(#e2e8f0, var(--ml-dark-border));
+      color: light-dark(#0f172a, var(--ml-dark-text));
     }
     .ml-btn-secondary:hover:not(:disabled) {
-      background: #e2e8f0;
+      background: light-dark(#e2e8f0, var(--ml-dark-raised));
     }
     .ml-btn-outline {
-      background: #ffffff;
-      border-color: #cbd5e1;
-      color: #0f172a;
+      background: light-dark(#ffffff, var(--ml-dark-surface));
+      border-color: light-dark(#cbd5e1, var(--ml-dark-border));
+      color: light-dark(#0f172a, var(--ml-dark-text));
     }
     .ml-btn-outline:hover:not(:disabled) {
-      background: #f8fafc;
+      background: light-dark(#f8fafc, var(--ml-dark-background));
       border-color: #94a3b8;
     }
     .ml-btn-danger {

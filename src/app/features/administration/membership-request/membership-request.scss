@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #183153;
+  color: light-dark(#183153, var(--ml-dark-text));
 }
 
 * {
@@ -12,10 +12,10 @@
   align-items: center;
   min-height: 44px;
   padding: 0.65rem 1rem;
-  border: 1px solid #d7e7ef;
+  border: 1px solid light-dark(#d7e7ef, var(--ml-dark-border));
   border-radius: 0.5rem;
-  background: #fff;
-  color: #28779b;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#28779b, var(--ml-dark-accent));
   margin-bottom: 22px;
   text-decoration: none;
   font-size: 14px;
@@ -23,12 +23,12 @@
 }
 
 .back:hover {
-  background: #eff8fc;
-  border-color: #a9d5e8;
+  background: light-dark(#eff8fc, var(--ml-dark-background));
+  border-color: light-dark(#a9d5e8, var(--ml-dark-border));
 }
 
 .back:focus-visible {
-  outline: 3px solid #72b8eb;
+  outline: 3px solid light-dark(#72b8eb, var(--ml-dark-border));
   outline-offset: 2px;
 }
 
@@ -49,8 +49,8 @@ h1 {
 .panel {
   border-radius: 17px;
   padding: 32px;
-  background: #fff;
-  border: 1px solid #e4ecf3;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e4ecf3, var(--ml-dark-border));
   max-width: 900px;
 }
 
@@ -72,16 +72,16 @@ label {
 }
 
 label span {
-  color: #c73b3b;
+  color: light-dark(#c73b3b, #ffa9a8);
 }
 
 input, select, textarea {
   width: 100%;
-  border: 1px solid #d8e2ed;
+  border: 1px solid light-dark(#d8e2ed, var(--ml-dark-border));
   border-radius: 9px;
   padding: 13px 14px;
-  background: #fff;
-  color: #183153;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#183153, var(--ml-dark-text));
   font: inherit;
   font-size: 14px;
 }
@@ -91,7 +91,7 @@ textarea {
 }
 
 input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
-  outline: 3px solid #72b8eb;
+  outline: 3px solid light-dark(#72b8eb, var(--ml-dark-border));
   outline-offset: 2px;
 }
 
@@ -121,17 +121,17 @@ button {
 }
 
 .actions a {
-  color: #67809c;
+  color: light-dark(#67809c, var(--ml-dark-muted));
   text-decoration: none;
 }
 
 .error {
-  color: #b63c3c;
+  color: light-dark(#b63c3c, #ffa9a8);
   font-size: 14px;
 }
 
 .success {
-  color: #207748;
+  color: light-dark(#207748, #87e0bc);
   font-size: 14px;
 }
 

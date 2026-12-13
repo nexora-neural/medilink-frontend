@@ -5,10 +5,10 @@
 
 .document-download {
   padding: 16px;
-  border: 1px solid #dce6ee;
+  border: 1px solid light-dark(#dce6ee, var(--ml-dark-border));
   border-radius: 12px;
-  background: #fff;
-  color: #173454;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#173454, var(--ml-dark-text));
 }
 
 .document-row {
@@ -18,7 +18,7 @@
 
   > .material-symbols-outlined {
     flex-shrink: 0;
-    color: #087fa3;
+    color: light-dark(#087fa3, var(--ml-dark-accent));
   }
 }
 
@@ -33,7 +33,7 @@
   }
 
   span {
-    color: #52677b;
+    color: light-dark(#52677b, var(--ml-dark-muted));
     font-size: 0.85rem;
   }
 }
@@ -52,7 +52,7 @@ app-button {
 
 .empty-state,
 .status {
-  color: #52677b;
+  color: light-dark(#52677b, var(--ml-dark-muted));
 }
 
 .status:not(:empty),
@@ -61,7 +61,7 @@ app-button {
 }
 
 .error {
-  color: #b42318;
+  color: light-dark(#b42318, #ffa9a8);
 }
 
 @media (max-width: 480px) {

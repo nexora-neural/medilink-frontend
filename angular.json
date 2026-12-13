@@ -36,7 +36,6 @@
               }
             ],
             "styles": [
-              "node_modules/@angular/material/prebuilt-themes/azure-blue.css",
               "node_modules/@fontsource/material-symbols-outlined/latin-400.css",
               "src/styles.scss"
             ],
@@ -55,12 +54,12 @@
                 {
                   "type": "initial",
                   "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumError": "1.05MB"
                 },
                 {
                   "type": "anyComponentStyle",
                   "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumError": "11kB"
                 }
               ],
               "outputHashing": "all"

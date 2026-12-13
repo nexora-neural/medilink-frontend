@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #17324d;
+  color: light-dark(#17324d, var(--ml-dark-text));
 }
 
 .doctor-dashboard {
@@ -18,7 +18,7 @@
 
 .eyebrow {
   margin: 0 0 12px;
-  color: #4587ae;
+  color: light-dark(#4587ae, var(--ml-dark-accent));
   font-weight: 800;
   letter-spacing: 1.2px;
   font-size: 0.75rem;
@@ -63,8 +63,8 @@ h1 {
   flex-wrap: wrap;
   gap: 14px;
   align-items: center;
-  background: white;
-  border: 1px solid #e6eef5;
+  background: light-dark(white, var(--ml-dark-surface));
+  border: 1px solid light-dark(#e6eef5, var(--ml-dark-border));
   border-radius: 12px;
   padding: 16px;
   margin-bottom: 20px;
@@ -82,7 +82,7 @@ h1 {
 
 .qr-preview p {
   font-size: 12px;
-  color: #7890a1;
+  color: light-dark(#7890a1, var(--ml-dark-muted));
 }
 
 .dashboard-actions {
@@ -93,16 +93,16 @@ h1 {
 }
 
 .outline-button {
-  background: white;
-  color: #386f93;
-  border: 1px solid #d7e6f0;
+  background: light-dark(white, var(--ml-dark-surface));
+  color: light-dark(#386f93, var(--ml-dark-accent));
+  border: 1px solid light-dark(#d7e6f0, var(--ml-dark-border));
   border-radius: 6px;
   padding: 10px;
   cursor: pointer;
 }
 
 .outline-button:hover {
-  background: #edf7fd;
+  background: light-dark(#edf7fd, var(--ml-dark-background));
 }
 
 .dashboard-grid {

@@ -11,7 +11,7 @@
 }
 .footer-brand-col .footer-logo {
   display: inline-flex;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
   border-radius: 10px;
   padding: 6px;
 }

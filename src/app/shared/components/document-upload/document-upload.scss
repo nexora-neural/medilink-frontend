@@ -6,7 +6,7 @@
 .document-upload {
   display: grid;
   gap: 12px;
-  color: #173454;
+  color: light-dark(#173454, var(--ml-dark-text));
 }
 
 .upload-label {
@@ -16,7 +16,7 @@
 .hint,
 .selection-status {
   margin: 0;
-  color: #52677b;
+  color: light-dark(#52677b, var(--ml-dark-muted));
   line-height: 1.6;
   font-size: 0.9rem;
 }
@@ -28,7 +28,7 @@
   padding: 12px;
   border: 1px dashed #8daec4;
   border-radius: 10px;
-  background: #f5fbfe;
+  background: light-dark(#f5fbfe, var(--ml-dark-background));
   color: inherit;
   font: inherit;
 
@@ -62,12 +62,12 @@
   align-items: center;
   gap: 12px;
   padding: 14px;
-  border: 1px solid #dce6ee;
+  border: 1px solid light-dark(#dce6ee, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 
   > .material-symbols-outlined {
-    color: #087fa3;
+    color: light-dark(#087fa3, var(--ml-dark-accent));
   }
 }
 
@@ -82,7 +82,7 @@
   }
 
   span {
-    color: #52677b;
+    color: light-dark(#52677b, var(--ml-dark-muted));
     font-size: 0.85rem;
   }
 }
@@ -107,7 +107,7 @@
 
 .error {
   margin: 0;
-  color: #b42318;
+  color: light-dark(#b42318, #ffa9a8);
   line-height: 1.6;
 }
 

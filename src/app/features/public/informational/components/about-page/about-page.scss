@@ -22,23 +22,23 @@
 }
 .public-values article {
   padding: 28px;
-  border: 1px solid #e4eef3;
+  border: 1px solid light-dark(#e4eef3, var(--ml-dark-border));
   border-radius: 13px;
 }
 .public-values article > span {
-  color: #148cc1;
-  background: #e7f6fd;
+  color: light-dark(#148cc1, var(--ml-dark-accent));
+  background: light-dark(#e7f6fd, var(--ml-dark-raised));
   padding: 10px;
   border-radius: 10px;
 }
 .public-values h3 {
-  color: #23465d;
+  color: light-dark(#23465d, var(--ml-dark-text));
   font-size: 16px;
 }
 .public-values p {
   font-size: 13px;
   line-height: 1.7;
-  color: #78909e;
+  color: light-dark(#78909e, var(--ml-dark-muted));
 }
 
 @media (max-width: 750px) {

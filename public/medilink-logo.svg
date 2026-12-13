@@ -1,5 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
-<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="2623" viewBox="285 160 430 470" role="img" aria-label="MediLink logo"><g id="symbol" transform="translate(304.4 180) scale(1.2)">
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="2623" viewBox="285 160 430 470" role="img" aria-label="MediLink logo">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      [fill="#122D50"], [fill="#122d50"] { fill: #edf4ff; }
+    }
+  </style>
+<g id="symbol" transform="translate(304.4 180) scale(1.2)">
 
 <path fill="#122D50" d="M58 0H220L280 60V95L258 107V69H237Q218 69 218 49V22H58Q40 22 40 40V188Q40 206 58 206H142Q146 218 157 228H58Q18 228 18 188V40Q18 0 58 0Z" />
 <path fill="#122D50" d="M230 9V47Q230 57 240 57H278Z" />

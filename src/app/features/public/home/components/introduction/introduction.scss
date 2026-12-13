@@ -25,7 +25,7 @@
 .intro-copy h3 {
   font-size: 25px;
   letter-spacing: -0.7px;
-  color: #153957;
+  color: light-dark(#153957, var(--ml-dark-text));
 }
 .intro-copy ul {
   list-style: none;
@@ -38,12 +38,12 @@
   align-items: center;
   font-size: 13px;
   font-weight: 600;
-  color: #31556c;
+  color: light-dark(#31556c, var(--ml-dark-accent));
   margin: 13px 0;
 }
 .intro-copy li span {
   font-size: 19px;
-  color: #108cca;
+  color: light-dark(#108cca, var(--ml-dark-accent));
 }
 @media (max-width: 850px) {
   .intro-grid {
@@ -81,18 +81,18 @@
 }
 .intro-identity > .material-symbols-outlined {
   font-size: 24px;
-  background: #e6f5fd;
-  color: #168ac5;
+  background: light-dark(#e6f5fd, var(--ml-dark-raised));
+  color: light-dark(#168ac5, var(--ml-dark-accent));
   border-radius: 50%;
   padding: 10px;
 }
 .intro-identity strong {
   font-size: 12px;
-  color: #234a63;
+  color: light-dark(#234a63, var(--ml-dark-text));
 }
 .intro-identity small {
   font-size: 12px;
-  color: #8297a4;
+  color: light-dark(#8297a4, var(--ml-dark-muted));
   margin-top: 5px;
 }
 .intro-grid {

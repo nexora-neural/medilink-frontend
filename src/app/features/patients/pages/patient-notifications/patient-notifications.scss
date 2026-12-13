@@ -1,6 +1,6 @@
 :host {
   display: block;
-  color: #17334f;
+  color: light-dark(#17334f, var(--ml-dark-text));
 }
 
 .notifications-page {
@@ -19,7 +19,7 @@
 
 .eyebrow {
   margin: 0 0 0.55rem;
-  color: #2488b2;
+  color: light-dark(#2488b2, var(--ml-dark-accent));
   font-size: .75rem;
   font-weight: 750;
   letter-spacing: 0.09em;
@@ -34,13 +34,13 @@ p {
 
 h1 {
   margin-bottom: 0.35rem;
-  color: #173657;
+  color: light-dark(#173657, var(--ml-dark-text));
   font-size: clamp(1.6rem, 3vw, 2rem);
 }
 
 .page-heading > div > p:last-child {
   margin: 0;
-  color: #698195;
+  color: light-dark(#698195, var(--ml-dark-muted));
   font-size: 0.9rem;
 }
 
@@ -59,10 +59,10 @@ h1 {
   justify-content: center;
   gap: 0.4rem;
   padding: 0.6rem 0.85rem;
-  border: 1px solid #d7e6ee;
+  border: 1px solid light-dark(#d7e6ee, var(--ml-dark-border));
   border-radius: 0.5rem;
-  background: #fff;
-  color: #207ba4;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#207ba4, var(--ml-dark-accent));
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
@@ -79,19 +79,19 @@ h1 {
 
 .preview-note {
   padding: 0.8rem 1rem;
-  border: 1px solid #cfe5f0;
+  border: 1px solid light-dark(#cfe5f0, var(--ml-dark-border));
   border-radius: 0.55rem;
-  background: #f0f8fc;
-  color: #466b80;
+  background: light-dark(#f0f8fc, var(--ml-dark-background));
+  color: light-dark(#466b80, var(--ml-dark-accent));
   font-size: 0.78rem;
   line-height: 1.5;
 }
 
 .notification-card {
   overflow: hidden;
-  border: 1px solid #e2ebf1;
+  border: 1px solid light-dark(#e2ebf1, var(--ml-dark-border));
   border-radius: 0.8rem;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .card-heading {
@@ -101,19 +101,19 @@ h1 {
   justify-content: space-between;
   gap: 1rem;
   padding: 1.2rem 1.4rem;
-  border-bottom: 1px solid #edf2f6;
+  border-bottom: 1px solid light-dark(#edf2f6, var(--ml-dark-border));
 }
 
 .card-heading h2 {
   margin-bottom: 0.35rem;
-  color: #27485e;
+  color: light-dark(#27485e, var(--ml-dark-text));
   font-size: 0.98rem;
 }
 
 .card-heading p,
 .notification-total {
   margin: 0;
-  color: #91a5b2;
+  color: light-dark(#91a5b2, var(--ml-dark-muted));
   font-size: 0.76rem;
 }
 
@@ -124,7 +124,7 @@ h1 {
 }
 
 .notification-list li + li {
-  border-top: 1px solid #edf2f6;
+  border-top: 1px solid light-dark(#edf2f6, var(--ml-dark-border));
 }
 
 .notification-row {
@@ -136,7 +136,7 @@ h1 {
 }
 
 .notification-row.unread {
-  background: #f8fcfe;
+  background: light-dark(#f8fcfe, var(--ml-dark-background));
 }
 
 .notification-icon {
@@ -145,8 +145,8 @@ h1 {
   height: 2.6rem;
   place-items: center;
   border-radius: 50%;
-  background: #eaf6fc;
-  color: #2489b7;
+  background: light-dark(#eaf6fc, var(--ml-dark-raised));
+  color: light-dark(#2489b7, var(--ml-dark-accent));
   font-size: 1.25rem;
 }
 
@@ -156,7 +156,7 @@ h1 {
   align-items: center;
   gap: 0.45rem;
   margin: 0 0 0.25rem;
-  color: #27485e;
+  color: light-dark(#27485e, var(--ml-dark-text));
   font-size: 0.88rem;
 }
 
@@ -166,33 +166,33 @@ h1 {
 }
 
 .notification-copy h3 a:hover {
-  color: #147da8;
+  color: light-dark(#147da8, var(--ml-dark-accent));
   text-decoration: underline;
 }
 
 .notification-copy p {
   margin: 0 0 0.35rem;
-  color: #698195;
+  color: light-dark(#698195, var(--ml-dark-muted));
   font-size: 0.8rem;
   line-height: 1.5;
 }
 
 .notification-copy time {
-  color: #91a5b2;
+  color: light-dark(#91a5b2, var(--ml-dark-muted));
   font-size: .75rem;
 }
 
 .new-badge {
   padding: 0.2rem 0.45rem;
   border-radius: 999px;
-  background: #eaf7fc;
-  color: #1689b6;
+  background: light-dark(#eaf7fc, var(--ml-dark-raised));
+  color: light-dark(#1689b6, var(--ml-dark-accent));
   font-size: .75rem;
   font-weight: 700;
 }
 
 .read-label {
-  color: #8499a8;
+  color: light-dark(#8499a8, var(--ml-dark-muted));
   font-size: .75rem;
 }
 
@@ -205,8 +205,8 @@ h1 {
   margin: 0;
   padding: 0.75rem 0.9rem;
   border-radius: 0.45rem;
-  background: #fff2f0;
-  color: #a33e32;
+  background: light-dark(#fff2f0, var(--ml-dark-background));
+  color: light-dark(#a33e32, #ffa9a8);
   font-size: 0.8rem;
 }
 
@@ -222,7 +222,7 @@ h1 {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid #80bce0;
+  outline: 3px solid light-dark(#80bce0, var(--ml-dark-border));
   outline-offset: 3px;
 }
 

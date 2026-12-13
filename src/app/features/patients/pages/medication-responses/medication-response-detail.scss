@@ -13,10 +13,10 @@
   width: min(620px, 100vw);
   height: 100dvh;
   flex-direction: column;
-  border-left: 1px solid #dbe8ee;
-  background: #f8fbfc;
+  border-left: 1px solid light-dark(#dbe8ee, var(--ml-dark-border));
+  background: light-dark(#f8fbfc, var(--ml-dark-background));
   box-shadow: -12px 0 36px rgb(13 32 49 / 16%);
-  color: #183449;
+  color: light-dark(#183449, var(--ml-dark-text));
 }
 
 .drawer-header {
@@ -25,8 +25,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 18px;
-  border-bottom: 1px solid #dbe8ee;
-  background: #fff;
+  border-bottom: 1px solid light-dark(#dbe8ee, var(--ml-dark-border));
+  background: light-dark(#fff, var(--ml-dark-surface));
   padding: 22px 24px 18px;
 }
 
@@ -44,13 +44,13 @@
 
 .drawer-header p {
   margin: 0;
-  color: #607d8c;
+  color: light-dark(#607d8c, var(--ml-dark-muted));
   line-height: 1.45;
 }
 
 .drawer-header .drawer-eyebrow {
   margin-bottom: 5px;
-  color: #1685a7;
+  color: light-dark(#1685a7, var(--ml-dark-accent));
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -83,9 +83,9 @@
 .selected-dose,
 .activity-section,
 .correction-panel {
-  border: 1px solid #dbe8ee;
+  border: 1px solid light-dark(#dbe8ee, var(--ml-dark-border));
   border-radius: 12px;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .selected-medication {
@@ -102,8 +102,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 10px;
-  background: #eaf3fa;
-  color: #153653;
+  background: light-dark(#eaf3fa, var(--ml-dark-raised));
+  color: light-dark(#153653, var(--ml-dark-text));
   font-size: 23px;
 }
 
@@ -113,7 +113,7 @@
 
 .selected-medication h3 {
   margin: 3px 0;
-  color: #153653;
+  color: light-dark(#153653, var(--ml-dark-text));
   font-size: 1.05rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -121,12 +121,12 @@
 
 .selected-medication p {
   margin: 0;
-  color: #607d8c;
+  color: light-dark(#607d8c, var(--ml-dark-muted));
 }
 
 .summary-label,
 .event-kind {
-  color: #607d8c;
+  color: light-dark(#607d8c, var(--ml-dark-muted));
   font-size: 0.78rem;
   font-weight: 600;
 }
@@ -136,7 +136,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
-  border-top: 1px solid #e5edf1;
+  border-top: 1px solid light-dark(#e5edf1, var(--ml-dark-border));
   padding-top: 14px;
 }
 
@@ -168,7 +168,7 @@
 .activity-heading h3,
 .correction-panel h3 {
   margin: 0 0 4px;
-  color: #153653;
+  color: light-dark(#153653, var(--ml-dark-text));
   font-size: 1.05rem;
 }
 
@@ -200,7 +200,7 @@
   bottom: -14px;
   left: 8px;
   width: 2px;
-  background: #dbe8ee;
+  background: light-dark(#dbe8ee, var(--ml-dark-raised));
   content: '';
 }
 
@@ -211,7 +211,7 @@
   margin-top: 16px;
   border: 3px solid #8293a2;
   border-radius: 50%;
-  background: #fff;
+  background: light-dark(#fff, var(--ml-dark-surface));
 }
 
 .event-marker.taken {
@@ -232,7 +232,7 @@
 
 .history-item h4 {
   margin: 3px 0 0;
-  color: #183449;
+  color: light-dark(#183449, var(--ml-dark-text));
   font-size: 1rem;
   text-transform: capitalize;
 }
@@ -243,18 +243,18 @@
 
 .history-item .correction-reason {
   grid-column: 1 / -1;
-  border-top: 1px solid #e5edf1;
+  border-top: 1px solid light-dark(#e5edf1, var(--ml-dark-border));
   padding-top: 10px;
 }
 
 .current-event .history-item {
-  border-color: #9acbbb;
-  background: #f6fbf8;
+  border-color: light-dark(#9acbbb, var(--ml-dark-border));
+  background: light-dark(#f6fbf8, var(--ml-dark-background));
 }
 
 .current-badge {
-  background: #e5f5eb;
-  color: #17643c;
+  background: light-dark(#e5f5eb, #21452e);
+  color: light-dark(#17643c, #87e0bc);
 }
 
 .correction-panel > p {
@@ -284,9 +284,9 @@
 .drawer-disclaimer {
   flex: 0 0 auto;
   margin: 0;
-  border-top: 1px solid #dbe8ee;
-  background: #fff;
-  color: #607d8c;
+  border-top: 1px solid light-dark(#dbe8ee, var(--ml-dark-border));
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#607d8c, var(--ml-dark-muted));
   padding: 12px 24px;
   font-size: 0.8rem;
   line-height: 1.45;

@@ -14,7 +14,7 @@ h2 {
   justify-content: space-between;
   gap: 12px;
   padding: 17px 0;
-  border-top: 1px solid #edf2f6;
+  border-top: 1px solid light-dark(#edf2f6, var(--ml-dark-border));
 }
 
 .record > div {
@@ -29,7 +29,7 @@ strong {
 small {
   display: block;
   margin-top: 5px;
-  color: #8da0af;
+  color: light-dark(#8da0af, var(--ml-dark-muted));
   font-size: 12px;
   line-height: 1.5;
 }
@@ -37,10 +37,10 @@ small {
 button {
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid #dbe9f1;
+  border: 1px solid light-dark(#dbe9f1, var(--ml-dark-border));
   border-radius: 10px;
-  background: #fff;
-  color: #317a9d;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#317a9d, var(--ml-dark-accent));
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -54,15 +54,15 @@ button:disabled {
 .confirm {
   margin-top: 22px;
   padding: 18px;
-  border: 1px solid #f0d5ae;
+  border: 1px solid light-dark(#f0d5ae, var(--ml-dark-border));
   border-radius: 12px;
-  background: #fffbf4;
+  background: light-dark(#fffbf4, var(--ml-dark-background));
 }
 
 label {
   display: block;
   margin-bottom: 8px;
-  color: #466279;
+  color: light-dark(#466279, var(--ml-dark-accent));
   font-size: 12px;
   font-weight: 700;
 }
@@ -72,10 +72,10 @@ textarea {
   width: 100%;
   min-height: 90px;
   padding: 12px;
-  border: 1px solid #dce8ef;
+  border: 1px solid light-dark(#dce8ef, var(--ml-dark-border));
   border-radius: 9px;
-  background: #fff;
-  color: #27495e;
+  background: light-dark(#fff, var(--ml-dark-surface));
+  color: light-dark(#27495e, var(--ml-dark-text));
   font: inherit;
   font-size: 13px;
   resize: vertical;
@@ -95,19 +95,19 @@ textarea {
 }
 
 .hint {
-  color: #8195a6;
+  color: light-dark(#8195a6, var(--ml-dark-muted));
 }
 
 .error {
-  color: #b74f53;
+  color: light-dark(#b74f53, #ffa9a8);
 }
 
 .tip {
   margin: 18px 0;
   padding: 14px;
   border-radius: 10px;
-  background: #eff8fc;
-  color: #648598;
+  background: light-dark(#eff8fc, var(--ml-dark-background));
+  color: light-dark(#648598, var(--ml-dark-muted));
   font-size: 12px;
   line-height: 1.6;
 }

@@ -11,7 +11,7 @@
 }
 
 .activity-meta time {
-  color: #718596;
+  color: light-dark(#718596, var(--ml-dark-muted));
   font-size: 0.8125rem;
   line-height: 1.4;
 }
@@ -21,7 +21,7 @@
   align-items: center;
   gap: 13px;
   padding: 16px 0;
-  border-top: 1px solid #edf2f6;
+  border-top: 1px solid light-dark(#edf2f6, var(--ml-dark-border));
 }
 
 .item-icon {
@@ -31,8 +31,8 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: #eaf6fc;
-  color: #1987ba;
+  background: light-dark(#eaf6fc, var(--ml-dark-raised));
+  color: light-dark(#1987ba, var(--ml-dark-accent));
   font-size: 21px;
 }
 
@@ -46,14 +46,14 @@ strong, small {
 }
 
 strong {
-  color: #26465e;
+  color: light-dark(#26465e, var(--ml-dark-text));
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 
 small {
   margin-top: 5px;
-  color: #91a2af;
+  color: light-dark(#91a2af, var(--ml-dark-muted));
   font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;

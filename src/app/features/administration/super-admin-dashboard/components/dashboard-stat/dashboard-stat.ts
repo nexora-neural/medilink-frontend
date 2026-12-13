@@ -19,13 +19,13 @@ import { Component, input } from '@angular/core';
       padding: 22px;
       display: flex;
       flex-direction: column;
-      background: white;
-      border: 1px solid #e7eef4;
+      background: light-dark(white, var(--ml-dark-surface));
+      border: 1px solid light-dark(#e7eef4, var(--ml-dark-border));
       border-radius: 16px;
     }
     .stat span {
       font-size: 12px;
-      color: #71879a;
+      color: light-dark(#71879a, var(--ml-dark-muted));
       font-weight: 650;
     }
     .stat strong {
@@ -36,7 +36,7 @@ import { Component, input } from '@angular/core';
     .stat strong.verified {
       font-size: 18px;
       letter-spacing: 0;
-      color: #2b936e;
+      color: light-dark(#2b936e, #87e0bc);
     }
     .stat small {
       font-size: 11px;

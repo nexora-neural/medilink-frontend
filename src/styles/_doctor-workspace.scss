@@ -1,13 +1,13 @@
 // The role scope also covers shared routes such as FHIR exports and verification.
 :where(.doctor-workspace, .consultation-dialog) {
-  --doctor-ink: #122d50;
-  --doctor-muted: #4d6577;
-  --doctor-accent: #125988;
-  --doctor-focus: #237fac;
-  --doctor-background: #f4f8fb;
-  --doctor-surface: #fff;
-  --doctor-tint: #e7f3fb;
-  --doctor-border: #dce8f1;
+  --doctor-ink: light-dark(#122d50, var(--ml-dark-text));
+  --doctor-muted: light-dark(#4d6577, var(--ml-dark-muted));
+  --doctor-accent: light-dark(#125988, var(--ml-dark-accent));
+  --doctor-focus: light-dark(#237fac, var(--ml-dark-accent));
+  --doctor-background: light-dark(#f4f8fb, var(--ml-dark-background));
+  --doctor-surface: light-dark(#fff, var(--ml-dark-surface));
+  --doctor-tint: light-dark(#e7f3fb, var(--ml-dark-raised));
+  --doctor-border: light-dark(#dce8f1, var(--ml-dark-border));
   --doctor-gradient: linear-gradient(135deg, #2aa2d5, #125988);
 
   --ml-color-text: var(--doctor-ink);
@@ -157,11 +157,11 @@ main.doctor-workspace-content {
   ):not(.danger, .danger-button) {
     border-color: transparent;
     border-radius: 0.625rem;
-    background-color: var(--doctor-ink);
+    background-color: light-dark(var(--doctor-ink), var(--ml-color-primary-action));
     color: #fff;
 
     &:hover:not(:disabled, [aria-disabled='true']) {
-      background-color: var(--doctor-accent);
+      background-color: light-dark(var(--doctor-accent), var(--ml-color-primary-action));
     }
   }
 
@@ -344,8 +344,8 @@ app-doctor-patient-queue {
     padding: clamp(0.75rem, 2vw, 1.3rem);
     border: 1px solid var(--care-border);
     border-radius: 1rem;
-    background: #fff;
-    color: #36586f;
+    background: light-dark(#fff, var(--ml-dark-surface));
+    color: light-dark(#36586f, var(--ml-dark-accent));
     font: inherit;
     font-size: 0.8rem;
     font-weight: 650;
@@ -411,7 +411,7 @@ app-doctor-patient-queue {
       }
 
       .queue-stat-progress > span {
-        background: #fff;
+        background: light-dark(#fff, var(--ml-dark-surface));
       }
     }
   }
@@ -427,7 +427,7 @@ app-doctor-patient-queue {
       display: block;
       height: 100%;
       border-radius: inherit;
-      background: var(--care-accent);
+      background: light-dark(var(--care-accent), var(--ml-color-primary-action));
     }
   }
 
