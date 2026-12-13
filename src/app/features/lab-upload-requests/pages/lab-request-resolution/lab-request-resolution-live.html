@@ -1,6 +1,6 @@
 <section class="requests-page" aria-labelledby="live-resolution-title">
   <header class="page-heading">
-    <h1 id="live-resolution-title">Resolve a lab upload request</h1>
+    <h1 id="live-resolution-title">Find a lab upload request</h1>
     <p>Enter the upload request token provided by the patient.</p>
   </header>
 
@@ -48,7 +48,7 @@
 
         <div class="button-row form-actions">
           <button class="primary-button" type="submit" [disabled]="loading()">
-            {{ loading() ? 'Checking request…' : 'Resolve request' }}
+            {{ loading() ? 'Checking request…' : 'Find request' }}
           </button>
 
           <button class="secondary-button" type="button" (click)="clear()">Clear</button>

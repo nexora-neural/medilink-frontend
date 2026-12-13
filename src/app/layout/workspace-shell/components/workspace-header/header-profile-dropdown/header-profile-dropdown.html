@@ -48,7 +48,7 @@
 
     @if (organizationContext.availableMemberships().length > 0) {
       <div class="organization-switch">
-        <label for="active-organization">Active organization</label>
+        <label for="active-organization">{{ activeRole === 'Lab Staff' ? 'Active laboratory' : 'Active organization' }}</label>
         <select
           id="active-organization"
           [value]="organizationContext.activeOrganizationId() ?? ''"
@@ -57,7 +57,11 @@
           <option value="">Select an organization</option>
           @for (membership of organizationContext.availableMemberships(); track membership.id) {
             <option [value]="membership.organization_id">
-              {{ membership.organization_id }}
+              {{
+                activeRole === 'Lab Staff'
+                  ? organizationNames()[membership.organization_id] || 'Organization name unavailable'
+                  : membership.organization_id
+              }}
             </option>
           }
         </select>

@@ -1,7 +1,8 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { Component, EventEmitter, Injector, Input, OnChanges, Output, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ActiveOrganizationService } from '../../../../../core/context/active-organization.service';
 import { ActiveRole } from '../../../../../core/context/active-role.service';
+import { OrganizationsService } from '../../../../../features/administration/organizations/organizations.service';
 
 const PROFILE_ICON_BY_ROLE: Record<ActiveRole, string> = {
   Patient: 'person',
@@ -19,8 +20,11 @@ const PROFILE_ICON_BY_ROLE: Record<ActiveRole, string> = {
   templateUrl: './header-profile-dropdown.html',
   styleUrl: './header-profile-dropdown.scss',
 })
-export class HeaderProfileDropdown {
+export class HeaderProfileDropdown implements OnChanges {
   readonly organizationContext = inject(ActiveOrganizationService);
+  private readonly injector = inject(Injector);
+  readonly organizationNames = signal<Record<string, string>>({});
+  private namesRequested = false;
 
   @Input({ required: true }) activeRole!: ActiveRole;
   @Input() roles: ActiveRole[] = [];
@@ -31,6 +35,24 @@ export class HeaderProfileDropdown {
   @Output() selectProfile = new EventEmitter<ActiveRole>();
   @Output() closeMenu = new EventEmitter<void>();
   @Output() signOut = new EventEmitter<void>();
+
+  ngOnChanges(): void {
+    if (this.activeRole === 'Lab Staff' && !this.namesRequested) {
+      this.namesRequested = true;
+      void this.injector
+        .get(OrganizationsService)
+        .listPublicOrganizations()
+        .then(
+          (organizations) =>
+            this.organizationNames.set(
+              Object.fromEntries(organizations.map((organization) => [organization.id, organization.name])),
+            ),
+          () => {
+            this.namesRequested = false;
+          },
+        );
+    }
+  }
 
   get effectiveRoles(): ActiveRole[] {
     return this.roles.length > 0 ? this.roles : [this.activeRole];
