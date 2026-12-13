@@ -372,6 +372,7 @@ export const routes: Routes = [
             (m) => m.DoctorDashboard,
           ),
         canActivate: [roleGuard],
+        title: 'Doctor overview | MediLink',
         data: {
           allowedRoles: ['Doctor'],
         },
@@ -453,6 +454,7 @@ export const routes: Routes = [
             (module) => module.DoctorQrPage,
           ),
         canActivate: [roleGuard],
+        title: 'Doctor overview | MediLink',
         data: {
           allowedRoles: ['Doctor'],
         },
@@ -603,6 +605,7 @@ export const routes: Routes = [
             (m) => m.AccountSupport,
           ),
         canActivate: [roleGuard],
+        title: 'Account support | MediLink',
         data: {
           allowedRoles: ['Admin', 'Super Admin'],
         },
@@ -779,6 +782,7 @@ export const routes: Routes = [
       },
       {
         path: 'organizations',
+        title: 'Organizations and memberships | MediLink',
         loadComponent: () =>
           import('./features/administration/organizations/organizations').then(
             (m) => m.Organizations,

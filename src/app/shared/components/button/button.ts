@@ -1,0 +1,102 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
+
+@Component({
+  selector: 'app-button',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <button
+      [type]="type()"
+      [disabled]="disabled() || loading()"
+      [attr.aria-busy]="loading() || null"
+      [class]="'ml-btn ml-btn-' + variant() + (fullWidth() ? ' ml-btn-full' : '')"
+      (click)="onClick($event)"
+    >
+      <ng-content />
+    </button>
+  `,
+  styles: `
+    :host {
+      display: inline-block;
+    }
+    .ml-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        opacity 0.15s ease;
+    }
+    .ml-btn:focus-visible {
+      outline: 2px solid #0284c7;
+      outline-offset: 2px;
+    }
+    .ml-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .ml-btn-full {
+      width: 100%;
+    }
+    .ml-btn-primary {
+      background: var(--ml-color-primary-action, #122d50);
+      border-color: var(--ml-color-primary-action, #122d50);
+      color: #ffffff;
+    }
+    .ml-btn-primary:hover:not(:disabled) {
+      background: #0f2440;
+    }
+    .ml-btn-secondary {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #0f172a;
+    }
+    .ml-btn-secondary:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+    .ml-btn-outline {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    .ml-btn-outline:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+    .ml-btn-danger {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+    .ml-btn-danger:hover:not(:disabled) {
+      background: #b91c1c;
+    }
+  `,
+})
+export class AppButton {
+  readonly variant = input<ButtonVariant>('primary');
+  readonly type = input<'button' | 'submit' | 'reset'>('button');
+  readonly disabled = input(false);
+  readonly loading = input(false);
+  readonly fullWidth = input(false);
+  readonly clicked = output<MouseEvent>();
+
+  onClick(event: MouseEvent): void {
+    if (!this.disabled() && !this.loading()) {
+      this.clicked.emit(event);
+    }
+  }
+}

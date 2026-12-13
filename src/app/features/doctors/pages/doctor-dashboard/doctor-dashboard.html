@@ -14,7 +14,7 @@
           [attr.aria-busy]="state() === 'loading'"
           (click)="state() !== 'loading' && refresh()"
         >
-          {{ state() === 'loading' ? 'Loading dashboard...' : 'Refresh dashboard' }}
+          {{ state() === 'loading' ? 'Refreshing...' : 'Refresh' }}
         </button>
         @if (state() === 'ready' || state() === 'empty') {
           <a class="qr-button" routerLink="/workspace/doctor/qr">

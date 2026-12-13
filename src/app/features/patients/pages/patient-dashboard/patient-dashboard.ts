@@ -71,6 +71,7 @@ export class PatientDashboard implements OnDestroy {
   readonly recordingDoseId = signal<string | null>(null);
   readonly doseError = signal<string | null>(null);
   readonly qrModalOpen = signal(false);
+  readonly timelineViewportWidth = signal(700);
 
   constructor() {
     void this.refresh();
@@ -280,6 +281,9 @@ export class PatientDashboard implements OnDestroy {
   private centerTimelineOnNow(): void {
     const el = this.timelineScrollRef?.nativeElement;
     if (!el) return;
+    if (el.clientWidth > 0 && el.clientWidth !== this.timelineViewportWidth()) {
+      this.timelineViewportWidth.set(el.clientWidth);
+    }
     const maxScroll = el.scrollWidth - el.clientWidth;
     if (maxScroll <= 0) return;
     const markerPosition = (el.scrollWidth * this.nowTimelinePosition) / 100;
@@ -383,7 +387,7 @@ export class PatientDashboard implements OnDestroy {
   }
 
   get timelineCanvasWidth(): number {
-    return Math.max(1400, (this.timelineScrollRef?.nativeElement.clientWidth ?? 700) * 2);
+    return Math.max(1400, this.timelineViewportWidth() * 2);
   }
 
   get timelineCanvasHeight(): number {

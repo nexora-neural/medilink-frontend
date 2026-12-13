@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UiState } from '../../../shared/components/ui-state/ui-state';
 import {
   ProfessionalApplication,
@@ -25,7 +25,11 @@ import {
 })
 export class ProfessionalApplications implements OnInit {
   private readonly service = inject(ProfessionalApplicationsService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  readonly workspaceLabel = computed(() =>
+    this.router.url.startsWith('/super-admin') ? 'SUPER ADMIN WORKSPACE' : 'ADMIN WORKSPACE',
+  );
   private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
 
   private readonly applications = signal<readonly ProfessionalApplication[]>([]);
