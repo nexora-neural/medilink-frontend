@@ -40,15 +40,14 @@
           ><select
             id="share-prescription"
             required
-            [value]="prescriptionId()"
             (change)="prescriptionId.set(value($event))"
             [disabled]="busy() || !!modal()"
             [attr.aria-invalid]="!prescriptionId()"
             aria-describedby="share-prescription-help"
           >
-            <option value="">Choose a prescription</option>
+            <option value="" [selected]="!prescriptionId()">Choose a prescription</option>
             @for (prescription of data().prescriptions; track prescription.id) {
-              <option [value]="prescription.id" [disabled]="!canShare(prescription)">
+              <option [value]="prescription.id" [selected]="prescription.id === prescriptionId()" [disabled]="!canShare(prescription)">
                 {{ prescription.label }}
               </option>
             }

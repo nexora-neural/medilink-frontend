@@ -9,7 +9,7 @@ describe('prescription sharing screens', () => {
   let fixture: ComponentFixture<PrescriptionSharing>;
   let page: PrescriptionSharing;
   let store: PrescriptionSharingPreviewStore;
-  async function create(audience: 'Patient' | 'Pharmacist' = 'Patient') {
+  async function create(audience: 'Patient' | 'Pharmacist' = 'Patient', requestedId = '') {
     store = new PrescriptionSharingPreviewStore();
     if (audience === 'Pharmacist') {
       const data = await store.load();
@@ -21,7 +21,12 @@ describe('prescription sharing screens', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { data: { audience: audience.toLowerCase() } } },
+          useValue: {
+            snapshot: {
+              data: { audience: audience.toLowerCase() },
+              queryParamMap: { get: () => requestedId || null },
+            },
+          },
         },
       ],
     });
@@ -49,6 +54,20 @@ describe('prescription sharing screens', () => {
     );
     expect(fixture.nativeElement.querySelector('option[value="demo-draft"]').disabled).toBe(true);
   });
+  it.each(['demo-doctor-order', 'demo-patient-order', 'missing-order'])(
+    'shows the eligible shortcut selection for %s',
+    async (requestedId) => {
+      await create('Patient', requestedId);
+      const select = fixture.nativeElement.querySelector(
+        '#share-prescription',
+      ) as HTMLSelectElement;
+      const button = fixture.nativeElement.querySelector('.primary') as HTMLButtonElement;
+      const expected = requestedId === 'demo-doctor-order' ? requestedId : '';
+      expect(select.value).toBe(expected);
+      expect(page.prescriptionId()).toBe(expected);
+      expect(button.disabled).toBe(!expected);
+    },
+  );
   it('validates selection before creating', async () => {
     await create();
     const spy = vi.spyOn(store, 'create');
