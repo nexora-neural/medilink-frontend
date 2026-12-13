@@ -85,9 +85,7 @@ export class ReportsLive {
         .get(OrganizationsService)
         .listPublicOrganizations()
         .then((items) =>
-          this.laboratoryNames.set(
-            Object.fromEntries(items.map((item) => [item.id, item.name])),
-          ),
+          this.laboratoryNames.set(Object.fromEntries(items.map((item) => [item.id, item.name]))),
         )
         .catch(() => this.laboratoryNames.set({}))
         .finally(() => this.laboratoryNamesLoading.set(false));

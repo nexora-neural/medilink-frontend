@@ -1,4 +1,13 @@
-import { Component, EventEmitter, Injector, Input, OnChanges, Output, inject, signal } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Injector,
+  Input,
+  OnChanges,
+  Output,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ActiveOrganizationService } from '../../../../../core/context/active-organization.service';
 import { ActiveRole } from '../../../../../core/context/active-role.service';
@@ -45,7 +54,9 @@ export class HeaderProfileDropdown implements OnChanges {
         .then(
           (organizations) =>
             this.organizationNames.set(
-              Object.fromEntries(organizations.map((organization) => [organization.id, organization.name])),
+              Object.fromEntries(
+                organizations.map((organization) => [organization.id, organization.name]),
+              ),
             ),
           () => {
             this.namesRequested = false;
