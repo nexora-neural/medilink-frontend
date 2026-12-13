@@ -1,6 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UiState } from '../../../shared/components/ui-state/ui-state';
 import { ActiveRoleService } from '../../../core/context/active-role.service';
 import { AccountSupportApiService, SupportAccountStatus } from '../account-support-api.service';
@@ -25,25 +26,34 @@ interface SupportAccount {
 })
 export class AccountSupport implements OnInit {
   private readonly api = inject(AccountSupportApiService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly roles = inject(ActiveRoleService);
+
   readonly workspaceLabel = computed(() =>
     this.roles.activeRole() === 'Super Admin' ? 'SUPER ADMIN WORKSPACE' : 'ADMIN WORKSPACE',
   );
+
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private requestVersion = 0;
+  private destroyed = false;
+
   readonly totalAccounts = signal(0);
   readonly currentPage = signal(1);
   readonly pageSize = 20;
   readonly searched = signal(false);
+  readonly inputQuery = signal('');
+
   readonly searchControl = new FormControl('', {
     nonNullable: true,
     validators: [Validators.maxLength(100)],
   });
+
   readonly reasonControl = new FormControl('', {
     nonNullable: true,
     validators: [Validators.required, Validators.maxLength(1000)],
   });
 
   readonly accounts = signal<SupportAccount[]>([]);
-
   readonly query = signal('');
   readonly loading = signal(false);
   readonly searchError = signal('');
@@ -55,42 +65,109 @@ export class AccountSupport implements OnInit {
   readonly filteredAccounts = computed(() => this.accounts());
 
   ngOnInit(): void {
-    void this.search(1, false);
+    this.searchControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
+      clearTimeout(this.timer);
+
+      if (this.saving() || this.pendingAccount()) {
+        return;
+      }
+
+      const searchValue = value.trim();
+
+      this.inputQuery.set(searchValue);
+
+      this.requestVersion++;
+      this.loading.set(false);
+      this.searchError.set('');
+      this.currentPage.set(1);
+
+      if (this.searchControl.invalid) {
+        this.accounts.set([]);
+        this.totalAccounts.set(0);
+        this.searched.set(false);
+        return;
+      }
+
+      if (searchValue.length < 3) {
+        this.query.set('');
+
+        void this.search();
+
+        return;
+      }
+
+      this.accounts.set([]);
+      this.totalAccounts.set(0);
+      this.searched.set(false);
+
+      this.timer = setTimeout(() => {
+        void this.search();
+      }, 300);
+    });
+
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(this.timer);
+      this.destroyed = true;
+      this.requestVersion++;
+    });
+
+    void this.search();
   }
 
-  async search(page = 1, markAsSearched = true): Promise<void> {
+  async search(page = 1): Promise<void> {
     this.searchControl.markAsTouched();
 
-    if (this.searchControl.invalid || this.loading() || this.saving()) return;
+    if (this.searchControl.invalid || this.saving() || this.pendingAccount() || this.destroyed) {
+      return;
+    }
+
+    clearTimeout(this.timer);
+
+    const searchValue = this.searchControl.value.trim();
+
+    if (page === 1) {
+      this.inputQuery.set(searchValue);
+
+      this.query.set(searchValue.length >= 3 ? searchValue : '');
+    }
+
+    const version = ++this.requestVersion;
 
     this.loading.set(true);
     this.searchError.set('');
     this.message.set('');
-    this.pendingAccount.set(null);
     this.accounts.set([]);
     this.totalAccounts.set(0);
-
     this.currentPage.set(page);
 
-    if (page === 1) {
-      this.query.set(this.searchControl.value.trim());
-    }
-
     try {
-      const accounts = await this.loadAccounts();
+      const accounts = await this.loadAccounts(version);
+
+      if (version !== this.requestVersion || this.destroyed) {
+        return;
+      }
+
       this.accounts.set(accounts);
-      if (markAsSearched) this.searched.set(true);
     } catch {
-      this.searchError.set('Accounts could not be loaded. Please try again.');
+      if (version === this.requestVersion && !this.destroyed) {
+        this.searchError.set('Accounts could not be loaded. Please try again.');
+      }
     } finally {
-      this.loading.set(false);
+      if (version === this.requestVersion && !this.destroyed) {
+        this.loading.set(false);
+      }
     }
   }
 
-  protected async loadAccounts(): Promise<SupportAccount[]> {
+  protected async loadAccounts(version = this.requestVersion): Promise<SupportAccount[]> {
     const result = await this.api.searchUsers(this.query(), this.currentPage());
 
+    if (version !== this.requestVersion || this.destroyed) {
+      return [];
+    }
+
     this.totalAccounts.set(result.total);
+    this.searched.set(true);
 
     return result.items.map((user) => ({
       id: user.id,
@@ -100,12 +177,15 @@ export class AccountSupport implements OnInit {
       status: user.status,
     }));
   }
+
   statusAction(status: AccountStatus): 'suspended' | 'active' | null {
     switch (status) {
       case 'active':
         return 'suspended';
+
       case 'suspended':
         return 'active';
+
       default:
         return null;
     }
@@ -120,6 +200,8 @@ export class AccountSupport implements OnInit {
     ) {
       return;
     }
+
+    clearTimeout(this.timer);
 
     this.reasonControl.reset('');
     this.actionError.set('');
@@ -145,7 +227,9 @@ export class AccountSupport implements OnInit {
     const reason = this.reasonControl.value.trim();
 
     if (this.reasonControl.invalid || !reason) {
-      this.reasonControl.setErrors({ invalidReason: true });
+      this.reasonControl.setErrors({
+        invalidReason: true,
+      });
       return;
     }
 
@@ -169,6 +253,7 @@ export class AccountSupport implements OnInit {
 
     try {
       const updated = await this.api.updateStatus(account.id, status, reason);
+
       if (!updated || updated.id !== account.id || updated.status !== status) {
         this.actionError.set(
           'The result could not be confirmed. Cancel and search again to check the account status before retrying.',
@@ -191,10 +276,12 @@ export class AccountSupport implements OnInit {
 
       this.pendingAccount.set(null);
       this.reasonControl.reset('');
+
       this.message.set(`Account status saved: ${updated.display_name} is now ${updated.status}.`);
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse) {
         const response = error.error;
+
         const backendMessage =
           response && typeof response.message === 'string' ? response.message : '';
 
@@ -202,25 +289,31 @@ export class AccountSupport implements OnInit {
           case 401:
             this.actionError.set('Your session has expired. Sign in again.');
             break;
+
           case 403:
             this.actionError.set(
               backendMessage || 'You do not have permission to change this account.',
             );
             break;
+
           case 404:
             this.actionError.set('This account is no longer available. Cancel and search again.');
             break;
+
           case 409:
             this.actionError.set(
               backendMessage || 'The account has changed. Cancel and search again.',
             );
             break;
+
           case 422:
             this.actionError.set('Check the reason and try again.');
             break;
+
           case 429:
             this.actionError.set('Too many requests. Wait a moment before trying again.');
             break;
+
           default:
             this.actionError.set(
               'The result could not be confirmed. Cancel and search again to check the account status before retrying.',
