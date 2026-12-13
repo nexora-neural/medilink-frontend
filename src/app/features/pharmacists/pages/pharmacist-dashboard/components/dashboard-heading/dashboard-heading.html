@@ -7,8 +7,37 @@
     <p>Your pharmacy workspace at a glance.</p>
   </div>
   @if (!blocked()) {
-    <a class="button primary" routerLink="/workspace/pharmacist/prescription-shares">
-      + Claim prescription
-    </a>
+    <div class="heading-actions">
+      <a class="button primary" routerLink="/workspace/pharmacist/prescription-shares">
+        + Claim prescription
+      </a>
+
+      <button
+        type="button"
+        class="refresh-button"
+        aria-label="Refresh dashboard"
+        title="Refresh dashboard"
+        [disabled]="loading()"
+        (click)="refreshRequested.emit()"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 11a8 8 0 0 0-14.5-4.5L3 9" />
+          <path d="M3 4v5h5" />
+          <path d="M4 13a8 8 0 0 0 14.5 4.5L21 15" />
+          <path d="M21 20v-5h-5" />
+        </svg>
+      </button>
+    </div>
   }
 </header>
