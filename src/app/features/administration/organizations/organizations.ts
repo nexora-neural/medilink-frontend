@@ -1,11 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Organization, OrganizationStatus, OrganizationsService } from './organizations.service';
+import { AppButton } from '../../../shared/components/button/button';
 
 @Component({
   selector: 'app-admin-organizations',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AppButton],
   templateUrl: './organizations.html',
   styleUrl: './organizations.scss',
 })

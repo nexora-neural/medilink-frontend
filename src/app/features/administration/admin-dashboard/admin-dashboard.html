@@ -6,7 +6,10 @@
         <h1 id="admin-dashboard-title">Admin dashboard</h1>
         <p>Delegated review and operational information.</p>
       </div>
-      <button class="refresh-button" type="button" (click)="load()" [disabled]="state() === 'loading'">Refresh</button>
+      <app-button variant="outline" [disabled]="state() === 'loading'" (clicked)="load()">
+        <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+        Refresh
+      </app-button>
     </div>
   </header>
 
@@ -17,7 +20,7 @@
   } @else if (state() === 'expired') {
     <div class="dashboard-state" role="alert"><h2>Session expired</h2><p>Sign in again to view the dashboard.</p><a routerLink="/login">Go to sign in</a></div>
   } @else if (state() === 'error') {
-    <div class="dashboard-state" role="alert"><h2>Dashboard unavailable</h2><p>Administrative information could not be loaded.</p><button class="primary-button" type="button" (click)="load()">Try again</button></div>
+    <div class="dashboard-state" role="alert"><h2>Dashboard unavailable</h2><p>Administrative information could not be loaded.</p><app-button variant="primary" (clicked)="load()">Try again</app-button></div>
   } @else {
     <div class="dashboard-grid">
       <section class="dashboard-card review-card" aria-labelledby="pending-reviews-title">

@@ -91,10 +91,10 @@
           </section>
         }
       </div>
-    } @else {
-      <span class="material-symbols-outlined notification-icon" aria-hidden="true"
-        >notifications</span
-      >
+    } @else if (activeRole === 'Doctor' || activeRole === 'Pharmacist' || activeRole === 'Lab Staff') {
+      <a class="notification-icon notification-link" [routerLink]="notificationsPath" aria-label="Notifications" title="Notifications">
+        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+      </a>
     }
 
     <span class="header-divider" aria-hidden="true"></span>

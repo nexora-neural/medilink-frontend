@@ -7,15 +7,15 @@
     </div>
     @if (hasLoaded() && (state() === 'ready' || state() === 'empty' || state() === 'loading')) {
       <div class="dashboard-actions">
-        <button
-          type="button"
-          class="outline-button refresh-button"
-          [attr.aria-disabled]="state() === 'loading'"
-          [attr.aria-busy]="state() === 'loading'"
-          (click)="state() !== 'loading' && refresh()"
+        <app-button
+          class="refresh-button"
+          variant="outline"
+          [loading]="state() === 'loading'"
+          (clicked)="refresh()"
         >
+          <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
           {{ state() === 'loading' ? 'Refreshing...' : 'Refresh' }}
-        </button>
+        </app-button>
         @if (state() === 'ready' || state() === 'empty') {
           <a class="qr-button" routerLink="/workspace/doctor/qr">
             <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> My QR code

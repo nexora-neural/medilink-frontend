@@ -47,7 +47,7 @@ export class HeaderProfileDropdown implements OnChanges {
   @Output() signOut = new EventEmitter<void>();
 
   ngOnChanges(): void {
-    if (this.activeRole === 'Lab Staff' && !this.namesRequested) {
+    if (this.activeRole !== 'Patient' && this.activeRole !== 'Admin' && this.activeRole !== 'Super Admin' && !this.namesRequested) {
       this.namesRequested = true;
       void this.injector
         .get(OrganizationsService)
@@ -64,10 +64,18 @@ export class HeaderProfileDropdown implements OnChanges {
           },
         );
     }
+    const memberships = this.organizationContext.availableMemberships();
+    if (memberships.length === 1 && !this.organizationContext.activeOrganizationId()) {
+      this.organizationContext.selectOrganization(memberships[0].organization_id);
+    }
   }
 
   get effectiveRoles(): ActiveRole[] {
     return this.roles.length > 0 ? this.roles : [this.activeRole];
+  }
+
+  get hasAccountLinks(): boolean {
+    return this.activeRole !== 'Admin' && this.activeRole !== 'Super Admin';
   }
 
   profileIcon(profile: ActiveRole): string {
@@ -80,5 +88,18 @@ export class HeaderProfileDropdown implements OnChanges {
 
   selectOrganization(organizationId: string): void {
     this.organizationContext.selectOrganization(organizationId);
+  }
+
+  accountPath(page: 'profile' | 'settings'): string {
+    const prefix = this.activeRole === 'Lab Staff' ? 'lab-staff' : this.activeRole.toLowerCase();
+    return `/workspace/${prefix}/${page}`;
+  }
+
+  get notificationsPath(): string {
+    return this.activeRole === 'Patient'
+      ? '/workspace/patient/notifications'
+      : this.activeRole === 'Lab Staff'
+        ? '/workspace/lab-staff/notifications'
+        : `/workspace/${this.activeRole.toLowerCase()}/notifications`;
   }
 }

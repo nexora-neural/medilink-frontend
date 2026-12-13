@@ -103,6 +103,15 @@ export class WorkspaceHeader {
     }
   }
 
+  get notificationsPath(): string {
+    switch (this.activeRole) {
+      case 'Doctor': return '/workspace/doctor/notifications';
+      case 'Pharmacist': return '/workspace/pharmacist/notifications';
+      case 'Lab Staff': return '/workspace/lab-staff/notifications';
+      default: return '/workspace/patient/notifications';
+    }
+  }
+
   get patientUnreadCount(): number {
     return this.activeRole === 'Patient' ? (this.notificationStore.unreadCount() ?? 0) : 0;
   }

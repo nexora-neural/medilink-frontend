@@ -13,6 +13,7 @@ import { DashboardSummaryCards } from './components/dashboard-summary-cards/dash
 import { PatientQueue } from './components/patient-queue/patient-queue';
 import { RecentActivityPanel } from './components/recent-activity-panel/recent-activity-panel';
 import { DashboardStatusPanel } from './components/dashboard-status-panel/dashboard-status-panel';
+import { AppButton } from '../../../../shared/components/button/button';
 
 const emptySummary: DoctorDashboardSummary = {
   patientsWithAccess: 0,
@@ -31,6 +32,7 @@ type Result = { status: DashboardStatus; data?: DoctorDashboardData; message?: s
     PatientQueue,
     RecentActivityPanel,
     DashboardStatusPanel,
+    AppButton,
   ],
   templateUrl: './doctor-dashboard.html',
   styleUrl: './doctor-dashboard.scss',

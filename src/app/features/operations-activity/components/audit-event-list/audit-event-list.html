@@ -4,6 +4,10 @@
       <strong>{{ item.event }}</strong>
       <small>{{ item.actor }} · {{ item.date }} · {{ item.reason }}</small>
     </div>
-    <span class="badge">{{ item.outcome || 'Activity' }}</span>
+    <app-badge
+      [variant]="item.outcome === 'success' ? 'success' : item.outcome === 'failure' ? 'danger' : 'neutral'"
+      [icon]="item.outcome === 'success' ? 'check_circle' : ''"
+      [label]="item.outcome || 'Activity'"
+    />
   </div>
 }

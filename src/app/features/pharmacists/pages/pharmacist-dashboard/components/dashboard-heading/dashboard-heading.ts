@@ -1,10 +1,11 @@
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AppButton } from '../../../../../../shared/components/button/button';
 
 @Component({
   selector: 'app-pharmacist-dashboard-heading',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AppButton],
   templateUrl: './dashboard-heading.html',
   styleUrl: './dashboard-heading.scss',
 })

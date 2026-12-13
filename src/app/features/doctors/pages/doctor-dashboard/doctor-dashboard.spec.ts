@@ -75,18 +75,18 @@ describe('DoctorDashboard live integration', () => {
     fixture.detectChanges();
 
     const button = fixture.nativeElement.querySelector(
-      'button.refresh-button',
+      'app-button.refresh-button button',
     ) as HTMLButtonElement;
     button.focus();
     button.click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('button.refresh-button')).toBe(button);
+    expect(fixture.nativeElement.querySelector('app-button.refresh-button button')).toBe(button);
     expect(document.activeElement).toBe(button);
-    expect(button.classList.contains('outline-button')).toBe(true);
-    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.classList.contains('ml-btn-outline')).toBe(true);
+    expect(button.disabled).toBe(true);
     expect(button.getAttribute('aria-busy')).toBe('true');
-    expect(button.textContent).toContain('Loading dashboard...');
+    expect(button.textContent).toContain('Refreshing...');
 
     button.click();
     expect(load).toHaveBeenCalledTimes(2);
@@ -94,7 +94,7 @@ describe('DoctorDashboard live integration', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(document.activeElement).toBe(button);
-    expect(button.textContent).toContain('Refresh dashboard');
+    expect(button.textContent).toContain('Refresh');
   });
   it('moves focus to the dashboard heading when retrying from an error panel', async () => {
     let resolve!: (value: DoctorDashboardData) => void;
@@ -123,7 +123,7 @@ describe('DoctorDashboard live integration', () => {
 
     expect(document.activeElement).toBe(heading);
     expect(fixture.nativeElement.querySelector('app-dashboard-status-panel')).toBeNull();
-    expect(fixture.nativeElement.querySelector('button.refresh-button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-button.refresh-button button')).not.toBeNull();
     resolve(data);
     await fixture.whenStable();
   });

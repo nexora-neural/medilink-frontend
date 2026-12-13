@@ -27,13 +27,9 @@
       <div class="message error" role="alert">
         <p>{{ error() }}</p>
 
-        <button
-          type="button"
-          class="retry"
-          (click)="loadOrganizations()"
-        >
+        <app-button class="retry" variant="primary" (clicked)="loadOrganizations()">
           Try again
-        </button>
+        </app-button>
       </div>
     } @else {
       <form
