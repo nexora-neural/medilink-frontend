@@ -1,5 +1,5 @@
 
-<section class="information-card">
+<app-card class="information-card" [padding]="'default'">
   <header class="card-heading">
     <span
       class="card-heading-icon material-symbols-outlined"
@@ -92,26 +92,26 @@
       }
 
       <div class="card-footer">
-        <button
+        <app-button
           class="secondary-btn"
           type="button"
           [disabled]="saving()"
-          (click)="cancel()"
-        >
+          (clicked)="cancel()"
+         [variant]="'secondary'">
           Cancel
-        </button>
+        </app-button>
 
-        <button
+        <app-button
           class="primary-btn"
           type="submit"
           [disabled]="saving()"
-        >
+         [variant]="'primary'">
           {{ saving() ? 'Saving...' : 'Save changes' }}
 
           <span class="material-symbols-outlined" aria-hidden="true">
     arrow_forward
   </span>
-        </button>
+        </app-button>
       </div>
 
       <p class="session-note">
@@ -119,4 +119,4 @@
       </p>
     </form>
   }
-</section>
+</app-card>

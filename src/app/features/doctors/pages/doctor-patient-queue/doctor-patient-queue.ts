@@ -51,10 +51,14 @@ interface QueuePatient {
   grantIds: string[];
   consultationId: string | null;
 }
+import { AppButton } from '../../../../shared/components/button/button';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
 @Component({
   selector: 'app-doctor-patient-queue',
   standalone: true,
-  imports: [MatDialogModule, RouterLink],
+  imports: [MatDialogModule, RouterLink, AppButton, PageHeader, AppCard, AppBadge],
   templateUrl: './doctor-patient-queue.html',
   styleUrl: './doctor-patient-queue.scss',
 })

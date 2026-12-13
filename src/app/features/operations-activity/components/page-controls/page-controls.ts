@@ -1,19 +1,22 @@
 import { Component, input, output } from '@angular/core';
+import { AppButton } from '../../../../shared/components/button/button';
 @Component({
   selector: 'app-activity-page-controls',
   standalone: true,
+  imports: [AppButton],
   template: `<nav [attr.aria-label]="label()">
-    <button type="button" [disabled]="busy() || page() <= 1" (click)="changePage.emit(page() - 1)">
+    <app-button type="button" variant="outline" [disabled]="busy() || page() <= 1" (clicked)="changePage.emit(page() - 1)">
       Previous
-    </button>
+    </app-button>
     <span>Page {{ page() }} · {{ total() }} results</span>
-    <button
+    <app-button
       type="button"
+      variant="primary"
       [disabled]="busy() || page() * 20 >= total()"
-      (click)="changePage.emit(page() + 1)"
+      (clicked)="changePage.emit(page() + 1)"
     >
       Next
-    </button>
+    </app-button>
   </nav>`,
   styles: `
     nav {
@@ -23,23 +26,6 @@ import { Component, input, output } from '@angular/core';
       gap: 12px;
       margin-top: 16px;
       font-size: 12px;
-    }
-    button {
-      min-height: 44px;
-      padding: 8px 14px;
-      border: 1px solid #dbe9f1;
-      border-radius: 8px;
-      background: white;
-      color: #317a9d;
-      cursor: pointer;
-    }
-    button:disabled {
-      opacity: 0.5;
-      cursor: default;
-    }
-    button:focus-visible {
-      outline: 3px solid #167fac;
-      outline-offset: 3px;
     }
   `,
 })

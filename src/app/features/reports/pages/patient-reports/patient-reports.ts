@@ -1,3 +1,7 @@
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,7 +19,7 @@ type UploadState = 'idle' | 'uploading' | 'failed' | 'complete';
 @Component({
   selector: 'app-patient-reports',
   standalone: true,
-  imports: [DatePipe, DocumentUpload, UiState],
+  imports: [DatePipe, DocumentUpload, UiState, AppButton, AppCard, PageHeader, AppBadge],
   providers: [LabReportStore],
   templateUrl: './patient-reports.html',
   styleUrl: './patient-reports.scss',

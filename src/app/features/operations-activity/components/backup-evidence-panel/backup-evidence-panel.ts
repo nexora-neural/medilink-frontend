@@ -1,8 +1,10 @@
 import { Component, input } from '@angular/core';
+import { AppBadge, BadgeVariant } from '../../../../shared/components/badge/badge';
 import { BackupEvidence } from '../../operations-activity.models';
 @Component({
   selector: 'app-backup-evidence-panel',
   standalone: true,
+  imports: [AppBadge],
   template: `
     <h2>Backup evidence</h2>
     @for (item of evidence(); track item.id) {
@@ -16,7 +18,11 @@ import { BackupEvidence } from '../../operations-activity.models';
             <small>{{ item.errorCode }}</small>
           }
         </div>
-        <span class="badge">{{ item.status }}</span>
+        <app-badge
+          [variant]="statusVariant(item.status)"
+          [icon]="statusIcon(item.status)"
+          [label]="statusLabel(item.status)"
+        />
       </div>
     } @empty {
       <p class="empty">No backup evidence available.</p>
@@ -50,14 +56,6 @@ import { BackupEvidence } from '../../operations-activity.models';
       font-size: 11px;
       line-height: 1.5;
     }
-    .badge {
-      padding: 7px 10px;
-      border-radius: 30px;
-      background: #eef5fa;
-      color: #56778d;
-      font-size: 10px;
-      font-weight: 750;
-    }
     .empty {
       padding: 25px;
       color: #8195a6;
@@ -74,4 +72,19 @@ import { BackupEvidence } from '../../operations-activity.models';
 })
 export class BackupEvidencePanel {
   readonly evidence = input.required<readonly BackupEvidence[]>();
+
+  statusLabel(status: string): string {
+    return status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+
+  statusVariant(status: string): BadgeVariant {
+    if (status === 'succeeded' || status === 'Succeeded') return 'success';
+    if (status === 'failed' || status === 'Failed') return 'danger';
+    if (status === 'running' || status === 'Running') return 'warning';
+    return 'neutral';
+  }
+
+  statusIcon(status: string): string {
+    return this.statusVariant(status) === 'success' ? 'check_circle' : '';
+  }
 }

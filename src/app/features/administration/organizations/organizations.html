@@ -3,16 +3,7 @@
   class="organizations-page"
   aria-labelledby="organizations-title"
 >
-  <div class="heading">
-    <p class="eyebrow">SUPER ADMIN WORKSPACE</p>
-    <h1 id="organizations-title">
-      Organizations and memberships
-    </h1>
-
-    <p>
-      Review organization registrations and current status.
-    </p>
-  </div>
+  <app-page-header eyebrow="Super Admin workspace" title="Organizations and memberships" subtitle="Review organization registrations and current status." headingId="organizations-title" />
 
   <section
     class="list-panel"
@@ -53,7 +44,7 @@
                 aria-describedby="organization-search-help"
               />
 
-              <button
+              <app-button
                 class="search-button"
                 type="submit"
                 [disabled]="
@@ -62,7 +53,7 @@
                 "
               >
                 Search
-              </button>
+              </app-button>
             </div>
           </div>
 
@@ -185,29 +176,29 @@
       role="group"
       aria-label="Organization pagination"
     >
-      <button
+      <app-button
         class="pagination-button previous-button"
         type="button"
         [disabled]="currentPage() <= 1"
-        (click)="previousPage()"
-      >
+        (clicked)="previousPage()"
+       [variant]="'outline'">
         <span aria-hidden="true">‹</span>
         Previous
-      </button>
+      </app-button>
 
       <span class="pagination-info" aria-live="polite">
         Page {{ currentPage() }} of {{ totalPages() }}
       </span>
 
-      <button
+      <app-button
         class="pagination-button next-button"
         type="button"
         [disabled]="currentPage() >= totalPages()"
-        (click)="nextPage()"
-      >
+        (clicked)="nextPage()"
+       [variant]="'outline'">
         Next
         <span aria-hidden="true">›</span>
-      </button>
+      </app-button>
     </div>
   }
 </section>

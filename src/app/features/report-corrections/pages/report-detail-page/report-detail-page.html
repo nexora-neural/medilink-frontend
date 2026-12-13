@@ -1,7 +1,8 @@
 <app-page-header eyebrow="Report details" [title]="s.selected?.type || 'Report details'" subtitle="Review this report and its version history.">
-  <button class="secondary-button" type="button" page-header-action (click)="s.reload()" [disabled]="s.loading || s.pending || s.dirty">
+  <app-button type="button" page-header-action (clicked)="s.reload()" [disabled]="s.loading || s.pending || s.dirty" variant="outline">
+    <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
     Refresh
-  </button>
+  </app-button>
 </app-page-header>
 <a class="back" [routerLink]="s.base">← Uploaded reports</a>
 @if (s.loading) {
@@ -24,7 +25,7 @@
 }
 
 @if (s.selected && !s.loadError) {
-  <section class="panel">
+  <app-card class="panel" [padding]="'default'">
     <h2>Version history</h2>
     @for (version of s.history; track version.id) {
       <p>
@@ -35,23 +36,23 @@
       </p>
     }
     <nav class="actions" aria-label="Version history pages">
-      <button
+      <app-button
         class="button secondary"
         type="button"
-        (click)="s.loadHistory(s.historyPage - 1)"
+        (clicked)="s.loadHistory(s.historyPage - 1)"
         [disabled]="s.loading || s.pending || s.historyPage <= 1"
-      >
+       [variant]="'secondary'">
         Previous
-      </button>
+      </app-button>
       <span>Page {{ s.historyPage }} | {{ s.historyTotal }} versions</span>
-      <button
+      <app-button
         class="button secondary"
         type="button"
-        (click)="s.loadHistory(s.historyPage + 1)"
+        (clicked)="s.loadHistory(s.historyPage + 1)"
         [disabled]="s.loading || s.pending || s.historyPage * 20 >= s.historyTotal"
-      >
+       [variant]="'secondary'">
         Next
-      </button>
+      </app-button>
     </nav>
-  </section>
+  </app-card>
 }

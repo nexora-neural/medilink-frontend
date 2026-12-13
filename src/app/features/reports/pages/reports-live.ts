@@ -1,3 +1,6 @@
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppButton } from '../../../shared/components/button/button';
+import { AppCard } from '../../../shared/components/card/card';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -26,7 +29,7 @@ import { OrganizationsService } from '../../administration/organizations/organiz
 @Component({
   selector: 'app-reports-live',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink, PageHeader],
+  imports: [FormsModule, DatePipe, RouterLink, PageHeader, AppButton, AppCard, AppBadge],
   templateUrl: './reports-live.html',
   styleUrl: './reports-live.scss',
 })

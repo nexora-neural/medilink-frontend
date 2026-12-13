@@ -8,17 +8,19 @@
         <span>Document</span>
       </div>
 
-      <button
+      <app-button
         type="button"
         [disabled]="loading() || disabled()"
-        [attr.aria-label]="(error() ? 'Retry download of ' : 'Download ') + item.name"
-        (click)="requestDownload()"
+        [ariaLabel]="(error() ? 'Retry download of ' : 'Download ') + item.name"
+        (clicked)="requestDownload()"
+        variant="outline"
+        [fullWidth]="true"
       >
         <span class="material-symbols-outlined" aria-hidden="true">
           {{ loading() ? 'hourglass_top' : 'download' }}
         </span>
         {{ loading() ? 'Preparing...' : error() ? 'Try again' : 'Download' }}
-      </button>
+      </app-button>
     </div>
   } @else {
     <p class="empty-state">No document available to download.</p>

@@ -23,11 +23,14 @@ import {
 import { createPrescriptionItemForm } from './prescription-live-form';
 import { dailyDoseCount } from '../../../../shared/utils/daily-dose-frequency';
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-prescription-live-editor',
   standalone: true,
   styleUrls: ['../prescription-list/prescription-list.scss', './prescription-editor.scss'],
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AppButton, AppCard, PageHeader],
   templateUrl: './prescription-live-editor.html',
 })
 export class PrescriptionLiveEditor {

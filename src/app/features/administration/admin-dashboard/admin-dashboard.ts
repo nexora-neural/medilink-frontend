@@ -8,9 +8,11 @@ import { AdminDashboardData, AdminDashboardService } from './admin-dashboard.ser
 
 type DashboardState = 'loading' | 'ready' | 'forbidden' | 'expired' | 'error';
 
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../shared/components/card/card';
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [RouterLink, DatePipe, AppButton],
+  imports: [RouterLink, DatePipe, AppButton, PageHeader, AppCard],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.scss',
 })

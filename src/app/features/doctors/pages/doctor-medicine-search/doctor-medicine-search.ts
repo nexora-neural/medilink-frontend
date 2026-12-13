@@ -7,9 +7,13 @@ import {
 
 type MedicineState = 'ready' | 'loading' | 'empty' | 'denied' | 'error';
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../../shared/components/card/card';
 @Component({
   selector: 'app-doctor-medicine-search',
   standalone: true,
+  imports: [AppButton, PageHeader, AppCard],
   templateUrl: './doctor-medicine-search.html',
   styleUrl: './doctor-medicine-search.scss',
 })

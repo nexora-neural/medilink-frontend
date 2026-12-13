@@ -28,33 +28,33 @@
           }
         </p>
       </div>
-      <button type="button" class="qr-modal-close" aria-label="Close modal" (click)="close()">
+      <app-button type="button" class="qr-modal-close" ariaLabel="Close modal" (clicked)="close()" [variant]="'secondary'">
         <span class="material-symbols-outlined" aria-hidden="true">close</span>
-      </button>
+      </app-button>
     </div>
 
     @if (!resolvedDoctor() && !grantSuccess()) {
       <div class="mode-tabs" role="tablist" aria-label="Doctor identification method">
-        <button
+        <app-button
           type="button"
-          role="tab"
-          [attr.aria-selected]="inputMode() === 'scan'"
+          buttonRole="tab"
+          [ariaSelected]="inputMode() === 'scan'"
           [class.active]="inputMode() === 'scan'"
-          (click)="switchMode('scan')"
-        >
+          (clicked)="switchMode('scan')"
+         [variant]="'primary'">
           <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
           Scan QR code
-        </button>
-        <button
+        </app-button>
+        <app-button
           type="button"
-          role="tab"
-          [attr.aria-selected]="inputMode() === 'manual'"
+          buttonRole="tab"
+          [ariaSelected]="inputMode() === 'manual'"
           [class.active]="inputMode() === 'manual'"
-          (click)="switchMode('manual')"
-        >
+          (clicked)="switchMode('manual')"
+         [variant]="'primary'">
           <span class="material-symbols-outlined" aria-hidden="true">keyboard</span>
           Enter code
-        </button>
+        </app-button>
       </div>
     }
 
@@ -89,13 +89,13 @@
             <p>{{ cameraMessage() }}</p>
             <div class="fallback-actions">
               @if (cameraStatus() === 'error') {
-                <button type="button" class="secondary-btn" (click)="startCamera()">
+                <app-button type="button" class="secondary-btn" (clicked)="startCamera()" [variant]="'secondary'">
                   Retry camera
-                </button>
+                </app-button>
               }
-              <button type="button" class="primary-btn" (click)="switchMode('manual')">
+              <app-button type="button" class="primary-btn" (clicked)="switchMode('manual')" [variant]="'primary'">
                 Enter code manually
-              </button>
+              </app-button>
             </div>
           </div>
         }
@@ -122,13 +122,13 @@
             }
           </p>
         }
-        <button
+        <app-button
           type="submit"
           class="primary-btn full-width"
           [disabled]="reviewStatus() === 'loading'"
-        >
+         [variant]="'primary'">
           {{ reviewStatus() === 'loading' ? 'Verifying…' : 'Verify doctor' }}
-        </button>
+        </app-button>
       </form>
     }
 
@@ -141,7 +141,7 @@
 
     @if (resolvedDoctor(); as doctor) {
       @if (!grantSuccess()) {
-        <div class="doctor-summary-card">
+        <app-card class="doctor-summary-card" [padding]="'default'">
           <div>
             <strong>{{ doctor.display_name }}</strong>
             <small>{{ doctor.organization_name || 'MediLink Doctor' }}</small>
@@ -153,9 +153,9 @@
             >
               {{ doctor.verification_status }}
             </span>
-            <button type="button" class="link-btn" (click)="changeDoctor()">Change</button>
+            <app-button type="button" class="link-btn" (clicked)="changeDoctor()" [variant]="'secondary'">Change</app-button>
           </div>
-        </div>
+        </app-card>
 
         @if (doctor.verification_status !== 'approved') {
           <p class="inline-error" role="alert">
@@ -165,9 +165,9 @@
           <form class="permissions-form" [formGroup]="grantForm" (ngSubmit)="submitGrant()">
             <div class="section-row">
               <span class="section-label">Records to share</span>
-              <button type="button" class="link-btn" (click)="toggleAllCategories()">
+              <app-button type="button" class="link-btn" (clicked)="toggleAllCategories()" [variant]="'secondary'">
                 {{ allCategoriesSelected ? 'Clear all' : 'Select all' }}
-              </button>
+              </app-button>
             </div>
             <div class="checkbox-list">
               @for (cat of grantCategories; track cat.code) {
@@ -213,10 +213,10 @@
             }
 
             <div class="qr-modal-footer">
-              <button type="button" class="secondary-btn" (click)="close()">Cancel</button>
-              <button type="submit" class="primary-btn" [disabled]="grantInProgress()">
+              <app-button type="button" class="secondary-btn" (clicked)="close()" [variant]="'secondary'">Cancel</app-button>
+              <app-button type="submit" class="primary-btn" [disabled]="grantInProgress()" [variant]="'primary'">
                 {{ grantInProgress() ? 'Saving…' : 'Grant access' }}
-              </button>
+              </app-button>
             </div>
           </form>
         }
@@ -236,7 +236,7 @@
           <a class="secondary-btn" routerLink="/workspace/patient/access" (click)="close()">
             Manage active grants
           </a>
-          <button type="button" class="primary-btn" (click)="close()">Done</button>
+          <app-button type="button" class="primary-btn" (clicked)="close()" [variant]="'primary'">Done</app-button>
         </div>
       }
     } @else {
@@ -244,7 +244,7 @@
         <a class="link-btn" routerLink="/workspace/patient/access" (click)="close()">
           Open full Doctor access page
         </a>
-        <button type="button" class="secondary-btn" (click)="close()">Cancel</button>
+        <app-button type="button" class="secondary-btn" (clicked)="close()" [variant]="'secondary'">Cancel</app-button>
       </div>
     }
   </div>

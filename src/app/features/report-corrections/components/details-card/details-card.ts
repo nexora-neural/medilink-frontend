@@ -1,3 +1,6 @@
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LabReport } from '../../models/report-correction.models';
@@ -5,7 +8,7 @@ import { ReportVersionLink } from '../version-link/version-link';
 @Component({
   selector: 'app-report-details-card',
   standalone: true,
-  imports: [RouterLink, ReportVersionLink],
+  imports: [RouterLink, ReportVersionLink, AppButton, AppCard, AppBadge],
   templateUrl: './details-card.html',
 })
 export class ReportDetailsCard {

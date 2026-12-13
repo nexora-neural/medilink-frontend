@@ -16,30 +16,30 @@
     </p>
   </div>
 
-  <section class="date-panel" aria-label="Schedule timezone">
+  <app-card class="date-panel" aria-label="Schedule timezone" [padding]="'compact'">
     <div>
       <h2>Your daily schedules</h2>
       <p>Times are interpreted in {{ timezone }}.</p>
     </div>
-  </section>
+  </app-card>
 
   @if (pageState() === 'ready') {
     <section class="summary-grid" aria-label="Schedule summary">
-      <article class="summary-card">
+      <app-card class="summary-card" [padding]="'compact'">
         <span>Prescription items</span>
         <strong>{{ prescriptionItems().length }}</strong>
         <small>Loaded from your account</small>
-      </article>
-      <article class="summary-card">
+      </app-card>
+      <app-card class="summary-card" [padding]="'compact'">
         <span>Saved schedules</span>
         <strong>{{ activeScheduleCount() }}</strong>
         <small>Active or paused schedules</small>
-      </article>
-      <article class="summary-card">
+      </app-card>
+      <app-card class="summary-card" [padding]="'compact'">
         <span>Awaiting confirmation</span>
         <strong>{{ awaitingConfirmationCount() }}</strong>
         <small>Eligible fixed-time prescriptions</small>
-      </article>
+      </app-card>
     </section>
   }
 
@@ -84,9 +84,9 @@
           <h2 id="medicines-heading">Prescription items</h2>
           <p>Clinical directions are displayed as issued and cannot be changed here.</p>
         </div>
-        <button type="button" class="secondary-button" (click)="retry()">
-          Reload prescriptions and schedules
-        </button>
+        <app-button type="button" variant="outline" (clicked)="retry()">
+          <span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh
+        </app-button>
       </div>
 
       <div class="schedule-groups">
@@ -107,7 +107,7 @@
                 @let item = entry.item;
                 @let schedule = currentSchedule(item.id);
                 @let key = selectionKey(item.id, schedule);
-                <article class="medicine-card">
+                <app-card class="medicine-card" [padding]="'default'">
                   <div class="medicine-header">
                     <div class="medicine-title">
                       <span class="medicine-icon material-symbols-outlined" aria-hidden="true">
@@ -118,12 +118,11 @@
                         <p>{{ item.dose_text }}{{ item.route ? ' · ' + item.route : '' }}</p>
                       </div>
                     </div>
-                    <span
-                      [class]="'status-pill ' + statusClass(entry.prescription.status)"
-                      [attr.aria-label]="'Prescription status: ' + entry.prescription.status"
-                    >
-                      {{ entry.prescription.status }} prescription
-                    </span>
+                    <app-badge
+                      [variant]="statusVariant(entry.prescription.status)"
+                      [icon]="statusIcon(entry.prescription.status)"
+                      [label]="statusLabel(entry.prescription.status, 'prescription')"
+                    />
                   </div>
 
                   <dl class="medicine-details">
@@ -147,7 +146,7 @@
                   </dl>
 
                   @if (schedule) {
-                    <section class="saved-schedule" aria-label="Saved reminder schedule">
+                      <app-card class="saved-schedule" aria-label="Saved reminder schedule" [padding]="'compact'" variant="muted">
                       <div>
                         <h4>Saved reminder times</h4>
                         <p>{{ formatTimes(schedule) }} · {{ schedule.schedule.timezone }}</p>
@@ -167,54 +166,33 @@
                           </p>
                         </details>
                       </div>
-                      <span
-                        [class]="'status-pill ' + statusClass(schedule.schedule.status)"
-                        [attr.aria-label]="'Reminder status: ' + schedule.schedule.status"
-                      >
-                        {{ schedule.schedule.status }}
-                      </span>
-                    </section>
+                      <app-badge
+                        [variant]="statusVariant(schedule.schedule.status)"
+                        [icon]="statusIcon(schedule.schedule.status)"
+                        [label]="statusLabel(schedule.schedule.status)"
+                      />
+                    </app-card>
 
                     @if (!isEditing(schedule)) {
                       <div class="medicine-actions">
-                        <button
-                          type="button"
-                          class="secondary-button danger-button"
-                          [disabled]="savingKeys().includes(key)"
-                          (click)="beginStatusChange(schedule, 'cancelled')"
-                        >
+                        <app-button type="button" class="danger-button" variant="danger" [disabled]="savingKeys().includes(key)" (clicked)="beginStatusChange(schedule, 'cancelled')">
                           Stop reminders
-                        </button>
+                        </app-button>
                         @if (schedule.schedule.status === 'active') {
-                          <button
-                            type="button"
-                            class="secondary-button"
-                            [disabled]="savingKeys().includes(key)"
-                            (click)="beginStatusChange(schedule, 'paused')"
-                          >
+                          <app-button type="button" variant="secondary" [disabled]="savingKeys().includes(key)" (clicked)="beginStatusChange(schedule, 'paused')">
                             Pause reminders
-                          </button>
+                          </app-button>
                         } @else if (
                           schedule.schedule.status === 'paused' && canStartSchedule(entry)
                         ) {
-                          <button
-                            type="button"
-                            class="secondary-button"
-                            [disabled]="savingKeys().includes(key)"
-                            (click)="beginStatusChange(schedule, 'active')"
-                          >
+                          <app-button type="button" variant="secondary" [disabled]="savingKeys().includes(key)" (clicked)="beginStatusChange(schedule, 'active')">
                             Resume reminders
-                          </button>
+                          </app-button>
                         }
                         @if (schedule.schedule.status === 'active' && canStartSchedule(entry)) {
-                          <button
-                            type="button"
-                            class="secondary-button"
-                            [disabled]="savingKeys().includes(key)"
-                            (click)="beginReplacement(entry, schedule)"
-                          >
+                          <app-button type="button" variant="outline" [disabled]="savingKeys().includes(key)" (clicked)="beginReplacement(entry, schedule)">
                             Change reminder times
-                          </button>
+                          </app-button>
                         }
                       </div>
                     }
@@ -238,10 +216,11 @@
                     }
 
                     @if (pendingStatusAction()?.schedule?.schedule?.id === schedule.schedule.id) {
-                      <section
+                      <app-card
                         class="confirmation-panel"
                         role="group"
                         aria-label="Review schedule status change"
+                        [padding]="'compact'"
                       >
                         <h4>
                           {{
@@ -272,31 +251,29 @@
                           ></textarea>
                         </label>
                         <div class="medicine-actions">
-                          <button
-                            type="button"
-                            class="secondary-button"
-                            (click)="cancelStatusChange()"
-                          >
+                          <app-button type="button" (clicked)="cancelStatusChange()" variant="secondary">
                             Keep current status
-                          </button>
-                          <button
+                          </app-button>
+                          <app-button
                             type="button"
                             class="primary-button"
                             [disabled]="!canConfirmStatusChange(schedule)"
-                            (click)="confirmStatusChange(schedule)"
+                            [loading]="savingKeys().includes(key)"
+                            (clicked)="confirmStatusChange(schedule)"
+                            variant="primary"
                           >
                             @if (savingKeys().includes(key)) {
                               Saving...
                             } @else {
                               Confirm status change
                             }
-                          </button>
+                          </app-button>
                         </div>
-                      </section>
+                      </app-card>
                     }
 
                     @if (isEditing(schedule)) {
-                      <div class="confirmation-panel">
+                      <app-card class="confirmation-panel" [padding]="'compact'">
                         <h4>Choose replacement reminder times</h4>
                         <p>
                           These times will replace the reminder schedule after you confirm them.
@@ -326,49 +303,38 @@
                           </span>
                         </label>
                         <div class="medicine-actions">
-                          <button
-                            type="button"
-                            class="secondary-button"
-                            (click)="cancelReplacement(schedule.schedule.id)"
-                          >
+                          <app-button type="button" (clicked)="cancelReplacement(schedule.schedule.id)" variant="secondary">
                             Keep current times
-                          </button>
-                          <button
+                          </app-button>
+                          <app-button
                             type="button"
                             class="primary-button"
                             [disabled]="!canSubmit(entry, key)"
-                            (click)="replaceSchedule(entry, schedule)"
+                            [loading]="savingKeys().includes(key)"
+                            (clicked)="replaceSchedule(entry, schedule)"
+                            variant="primary"
                           >
                             @if (savingKeys().includes(key)) {
                               Saving...
                             } @else {
                               Confirm replacement
                             }
-                          </button>
+                          </app-button>
                         </div>
-                      </div>
+                      </app-card>
                     }
                   } @else {
                     <div class="reminder-status-row">
                       <span>Reminder status</span>
-                      <span
-                        class="status-pill"
-                        [class.not-set]="canStartSchedule(entry)"
-                        [class.unavailable]="!canStartSchedule(entry)"
-                        [attr.aria-label]="
-                          'Reminder status: ' +
-                          (canStartSchedule(entry) ? 'not set up' : 'unavailable')
-                        "
-                      >
-                        {{ canStartSchedule(entry) ? 'Not set up' : 'Unavailable' }}
-                      </span>
+                      <app-badge [variant]="canStartSchedule(entry) ? 'warning' : 'neutral'" [label]="canStartSchedule(entry) ? 'Not Set Up' : 'Unavailable'" />
                     </div>
                   }
 
                   @if (!schedule && canStartSchedule(entry)) {
-                    <section
+                    <app-card
                       class="confirmation-panel"
                       aria-label="Confirm daily reminder schedule"
+                      [padding]="'compact'"
                     >
                       <h4>Confirm daily reminder times</h4>
                       @if (item.suggested_reminder_times?.length) {
@@ -398,13 +364,9 @@
                               entry.requiredDailyTimes === null &&
                               (selectedTimes()[key]?.length ?? 1) > 1
                             ) {
-                              <button
-                                type="button"
-                                class="secondary-button remove-time-btn"
-                                (click)="removeCustomTime(key, slot)"
-                              >
+                              <app-button type="button" class="remove-time-btn" variant="secondary" (clicked)="removeCustomTime(key, slot)">
                                 Remove
-                              </button>
+                              </app-button>
                             }
                           </div>
                         }
@@ -412,13 +374,9 @@
                       @if (
                         entry.requiredDailyTimes === null && (selectedTimes()[key]?.length ?? 1) < 6
                       ) {
-                        <button
-                          type="button"
-                          class="secondary-button add-time-btn"
-                          (click)="addCustomTime(key)"
-                        >
+                        <app-button type="button" class="add-time-btn" variant="secondary" (clicked)="addCustomTime(key)">
                           + Add reminder time
-                        </button>
+                        </app-button>
                       }
                       <label class="confirm-check">
                         <input
@@ -431,19 +389,21 @@
                           prescribed dose, frequency or instructions.
                         </span>
                       </label>
-                      <button
+                      <app-button
                         type="button"
                         class="primary-button"
                         [disabled]="!canSubmit(entry, key)"
-                        (click)="confirmNewSchedule(entry)"
+                        [loading]="savingKeys().includes(key)"
+                        (clicked)="confirmNewSchedule(entry)"
+                        variant="primary"
                       >
                         @if (savingKeys().includes(key)) {
                           Saving...
                         } @else {
                           Confirm reminder schedule
                         }
-                      </button>
-                    </section>
+                      </app-button>
+                    </app-card>
                   } @else if (!schedule && entry.prescription.status === 'active' && item.is_prn) {
                     <p class="unavailable-note">
                       Fixed-time reminders are not available for as-needed (PRN) directions.
@@ -470,7 +430,7 @@
                       <summary>Previous reminder schedules</summary>
                       @for (previous of scheduleHistory(item.id); track previous.schedule.id) {
                         <p>
-                          {{ formatTimes(previous) }} · {{ previous.schedule.status }} ·
+                          {{ formatTimes(previous) }} · {{ statusLabel(previous.schedule.status) }} ·
                           {{
                             formatTimestamp(
                               previous.schedule.confirmed_at,
@@ -482,7 +442,7 @@
                       }
                     </details>
                   }
-                </article>
+                </app-card>
               }
             </div>
           </section>

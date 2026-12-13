@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { DatePipe, isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -30,7 +32,7 @@ type GrantStatus = 'active' | 'expired' | 'revoked';
 @Component({
   selector: 'app-patient-doctor-access',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, PageHeader],
+  imports: [DatePipe, ReactiveFormsModule, PageHeader, AppButton, AppCard],
   templateUrl: './patient-doctor-access.html',
   styleUrl: './patient-doctor-access.scss',
 })

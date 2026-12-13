@@ -1,4 +1,5 @@
-﻿import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { AppCard } from '../../../../shared/components/card/card';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 
 import { AuthService } from '../../../../core/auth.service';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
@@ -12,7 +13,7 @@ type PageState = 'ready' | 'loading' | 'empty' | 'error';
 @Component({
   selector: 'app-patient-vaccination-history',
   standalone: true,
-  imports: [UiState, PageHeader],
+  imports: [UiState, PageHeader, AppCard],
   templateUrl: './patient-vaccination-history.html',
   styleUrl: './patient-vaccination-history.scss',
 })

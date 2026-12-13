@@ -204,7 +204,7 @@ describe('doctor prescription PDF export workflow', () => {
     expect(text()).toContain('Current version');
     expect(text()).not.toContain('Synthetic preview only');
     expect(
-      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.disabled,
+      harness.routeNativeElement!.querySelector<HTMLButtonElement>('app-button.download-button button')!.disabled,
     ).toBe(false);
   });
 
@@ -222,7 +222,7 @@ describe('doctor prescription PDF export workflow', () => {
       downloadedFilename = this.download;
     });
 
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.click();
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('app-button.download-button button')!.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
     await new Promise<void>((resolve) => window.setTimeout(resolve, 0));
@@ -244,7 +244,7 @@ describe('doctor prescription PDF export workflow', () => {
     await harness.navigateByUrl(`${base}/synthetic-prescription-01/export`, PrescriptionPdfExport);
     await harness.fixture.whenStable();
     harness.detectChanges();
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.click();
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('app-button.download-button button')!.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
 
@@ -279,7 +279,7 @@ describe('doctor prescription PDF export workflow', () => {
     harness.detectChanges();
     expect(text()).toContain('Unable to load this prescription');
 
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.state-panel button')!.click();
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.state-panel app-button button')!.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(text()).toContain('Synthetic medicine one');
@@ -292,14 +292,14 @@ describe('doctor prescription PDF export workflow', () => {
     api.downloadPdf.mockRejectedValueOnce(httpError(503));
     const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:unexpected');
 
-    harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.click();
+    harness.routeNativeElement!.querySelector<HTMLButtonElement>('app-button.download-button button')!.click();
     await harness.fixture.whenStable();
     harness.detectChanges();
 
     expect(text()).toContain('The PDF service is unavailable. No PDF was downloaded.');
     expect(createObjectUrl).not.toHaveBeenCalled();
     expect(
-      harness.routeNativeElement!.querySelector<HTMLButtonElement>('.download-button')!.disabled,
+      harness.routeNativeElement!.querySelector<HTMLButtonElement>('app-button.download-button button')!.disabled,
     ).toBe(false);
   });
 

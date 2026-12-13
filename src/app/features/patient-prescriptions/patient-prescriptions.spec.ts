@@ -555,7 +555,7 @@ describe('Patient-added prescriptions', () => {
     harness.detectChanges();
 
     const addButton = harness.routeNativeElement!.querySelector(
-      '.page-heading button',
+      'app-page-header app-button button',
     ) as HTMLButtonElement;
     addButton.click();
     harness.detectChanges();
@@ -572,7 +572,7 @@ describe('Patient-added prescriptions', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
     const addAgain = harness.routeNativeElement!.querySelector(
-      '.page-heading button',
+      'app-page-header app-button button',
     ) as HTMLButtonElement;
     addAgain.click();
     harness.detectChanges();
@@ -756,7 +756,7 @@ describe('Patient-added prescriptions', () => {
     expect(page.message()).toContain('Saved for personal use.');
 
     const backButton = fixture.nativeElement.querySelector(
-      'article footer button',
+      'app-card footer app-button button',
     ) as HTMLButtonElement;
     expect(backButton).not.toBeNull();
     backButton.click();
@@ -829,9 +829,9 @@ describe('Patient-added prescriptions', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
-    (root.querySelector('.page-heading button') as HTMLButtonElement).click();
+    (root.querySelector('app-page-header app-button button') as HTMLButtonElement).click();
     fixture.detectChanges();
-    (root.querySelector('.choice:last-child') as HTMLButtonElement).click();
+    (root.querySelector('app-button.choice:last-child button') as HTMLButtonElement).click();
     fixture.detectChanges();
     for (const [id, value] of Object.entries({
       'prescribed-on': '2026-01-01',

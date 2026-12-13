@@ -1,12 +1,12 @@
 <section class="access-page">
   <app-page-header eyebrow="Privacy and access" title="Doctor access" subtitle="Scan a doctor's QR code or enter the reference manually to review their identity.">
-    <button class="secondary-button" type="button" page-header-action (click)="loadGrants()" [disabled]="grantsView() === 'loading'">
-      Refresh
-    </button>
+    <app-button type="button" page-header-action (clicked)="loadGrants()" [disabled]="grantsView() === 'loading'" variant="outline">
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh
+    </app-button>
   </app-page-header>
 
   <section class="access-grid">
-    <article class="scanner-card">
+    <app-card class="scanner-card" [padding]="'default'">
       <div class="section-heading">
         <h2>Scan doctor QR code</h2>
         <p>Use your device camera to scan the doctor's QR code.</p>
@@ -73,38 +73,38 @@
           cameraStatus() === 'error' ||
           cameraStatus() === 'unsupported'
         ) {
-          <button
+          <app-button
             type="button"
             class="primary-button"
-            (click)="startCamera()"
+            (clicked)="startCamera()"
             [disabled]="cameraStartInProgress()"
-          >
+           [variant]="'primary'">
             <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
             Scan Doctor QR
-          </button>
+          </app-button>
         }
 
         @if (cameraStatus() === 'requesting') {
-          <button type="button" class="primary-button" disabled>Requesting camera...</button>
+          <app-button type="button" class="primary-button" [disabled]="true" [variant]="'primary'">Requesting camera...</app-button>
 
-          <button type="button" class="secondary-button" (click)="stopCamera()">Cancel</button>
+          <app-button type="button" class="secondary-button" (clicked)="stopCamera()" [variant]="'secondary'">Cancel</app-button>
         }
 
         @if (cameraStatus() === 'scanning') {
-          <button type="button" class="secondary-button" (click)="stopCamera()">
+          <app-button type="button" class="secondary-button" (clicked)="stopCamera()" [variant]="'secondary'">
             Stop scanning
-          </button>
+          </app-button>
         }
 
         @if (cameraStatus() === 'found') {
-          <button type="button" class="secondary-button" (click)="clearCode()">
+          <app-button type="button" class="secondary-button" (clicked)="clearCode()" [variant]="'secondary'">
             Clear captured code
-          </button>
+          </app-button>
         }
       </div>
-    </article>
+    </app-card>
 
-    <article class="manual-card">
+    <app-card class="manual-card" [padding]="'default'">
       <div class="section-heading">
         <h2>Enter doctor reference</h2>
         <p>You can enter the reference manually if scanning is unavailable.</p>
@@ -138,14 +138,14 @@
           </p>
         }
 
-        <button type="submit" class="primary-button" [disabled]="reviewStatus() === 'loading'">
+        <app-button type="submit" class="primary-button" [disabled]="reviewStatus() === 'loading'" [variant]="'primary'">
           {{ reviewStatus() === 'loading' ? 'Reviewing…' : 'Review reference' }}
-        </button>
+        </app-button>
       </form>
-    </article>
+    </app-card>
   </section>
 
-  <section class="review-card" aria-labelledby="review-heading">
+  <app-card class="review-card" aria-labelledby="review-heading" [padding]="'default'">
     <div class="section-heading">
       <h2 id="review-heading">Doctor identity review</h2>
       <p>Review the identity information before any access decision.</p>
@@ -217,18 +217,18 @@
     }
 
     @if (reviewStatus() !== 'empty') {
-      <button type="button" class="secondary-button" (click)="clearCode()">
+      <app-button type="button" class="secondary-button" (clicked)="clearCode()" [variant]="'secondary'">
         Clear and start again
-      </button>
+      </app-button>
     }
 
     <p class="verification-notice">
       Identity is resolved by the server using the current doctor record. Reviewing a QR does not
       grant access; access grants are handled separately.
     </p>
-  </section>
+  </app-card>
 
-  <section class="review-card grant-card" aria-labelledby="grant-heading">
+  <app-card class="review-card grant-card" aria-labelledby="grant-heading" [padding]="'default'">
     <div class="section-heading">
       <h2 id="grant-heading">Choose doctor access</h2>
       <p>Choose what this verified doctor may access and confirm before granting permission.</p>
@@ -316,7 +316,7 @@
         </p>
       }
 
-      <button type="submit" class="primary-button">Review access choices</button>
+      <app-button type="submit" class="primary-button" [variant]="'primary'">Review access choices</app-button>
     </form>
     @if (grantSummary(); as summary) {
       <section class="grant-summary" aria-labelledby="grant-summary-heading">
@@ -350,18 +350,18 @@
           <p class="error-message" role="alert">{{ grantCreateError() }}</p>
         }
 
-        <button
+        <app-button
           type="button"
           class="primary-button"
-          (click)="createGrant()"
+          (clicked)="createGrant()"
           [disabled]="grantInProgress()"
-        >
+         [variant]="'primary'">
           {{ grantInProgress() ? 'Saving access…' : 'Confirm and grant access' }}
-        </button>
+        </app-button>
       </section>
     }
-  </section>
-  <section class="review-card grants-list" aria-labelledby="grants-heading">
+  </app-card>
+  <app-card class="review-card grants-list" aria-labelledby="grants-heading" [padding]="'default'">
     <div class="section-heading">
       <h2 id="grants-heading">Doctor access grants</h2>
       @if (grantSuccess()) {
@@ -380,9 +380,9 @@
 
       @if (grantsView() === 'error') {
         <p class="error-message" role="alert">{{ grantsError() }}</p>
-        <button type="button" class="secondary-button" (click)="loadGrants()">
+        <app-button type="button" class="secondary-button" (clicked)="loadGrants()" [variant]="'secondary'">
           Retry loading grants
-        </button>
+        </app-button>
       }
 
       @if (grantsView() === 'ready') {
@@ -438,29 +438,29 @@
                   }
 
                   <div class="camera-actions">
-                    <button
+                    <app-button
                       type="button"
                       class="primary-button"
-                      (click)="confirmRevoke(grant.id)"
+                      (clicked)="confirmRevoke(grant.id)"
                       [disabled]="revokeInProgress()"
-                    >
+                     [variant]="'primary'">
                       Confirm revoke
-                    </button>
+                    </app-button>
 
-                    <button type="button" class="secondary-button" (click)="cancelRevoke()">
+                    <app-button type="button" class="secondary-button" (clicked)="cancelRevoke()" [variant]="'secondary'">
                       Cancel
-                    </button>
+                    </app-button>
                   </div>
                 </div>
               } @else {
-                <button
+                <app-button
                   type="button"
                   class="secondary-button"
-                  [attr.aria-label]="'Revoke access for ' + grantDoctor(item)"
-                  (click)="requestRevoke(grant.id)"
-                >
+                  [ariaLabel]="'Revoke access for ' + grantDoctor(item)"
+                  (clicked)="requestRevoke(grant.id)"
+                 [variant]="'secondary'">
                   Revoke access
-                </button>
+                </app-button>
               }
             </article>
           }
@@ -504,5 +504,5 @@
         </details>
       }
     </div>
-  </section>
+  </app-card>
 </section>

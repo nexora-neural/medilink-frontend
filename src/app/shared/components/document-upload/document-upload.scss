@@ -87,22 +87,6 @@
   }
 }
 
-button {
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid #b9cbd8;
-  border-radius: 8px;
-  background: #fff;
-  color: #173454;
-  font: inherit;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: #edf6fb;
-  }
-}
-
-button:disabled,
 .file-input:disabled {
   opacity: 0.65;
   cursor: not-allowed;
@@ -112,10 +96,13 @@ button:disabled,
   cursor: not-allowed;
 }
 
-button:focus-visible,
 .file-input:focus-visible {
   outline: 3px solid #173454;
   outline-offset: 3px;
+}
+
+.file-row app-button {
+  flex: 0 0 auto;
 }
 
 .error {
@@ -129,7 +116,7 @@ button:focus-visible,
     flex-wrap: wrap;
   }
 
-  .file-row button {
+  .file-row app-button {
     width: 100%;
   }
 }

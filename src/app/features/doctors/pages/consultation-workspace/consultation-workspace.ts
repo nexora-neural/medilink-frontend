@@ -30,9 +30,10 @@ interface WorkspaceSection {
   inputs?: Record<string, unknown>;
 }
 
+import { AppButton } from '../../../../shared/components/button/button';
 @Component({
   selector: 'app-consultation-workspace',
-  imports: [DatePipe, NgComponentOutlet],
+  imports: [DatePipe, NgComponentOutlet, AppButton],
   templateUrl: './consultation-workspace.html',
   styleUrl: './consultation-workspace.scss',
 })

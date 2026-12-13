@@ -41,7 +41,7 @@
     </aside>
 
     <div class="settings-content">
-      <section id="settings-account" class="settings-card" aria-labelledby="account-title">
+      <app-card id="settings-account" class="settings-card" aria-labelledby="account-title" [padding]="'default'">
         <div class="settings-card-header">
           <span class="settings-card-icon material-symbols-outlined" aria-hidden="true"
             >person</span
@@ -61,13 +61,13 @@
             <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
           </a>
         </div>
-      </section>
+      </app-card>
 
-      <section
+      <app-card
         id="settings-notifications"
         class="settings-card"
         aria-labelledby="notifications-preferences-title"
-      >
+       [padding]="'default'">
         <div class="settings-card-header">
           <span class="settings-card-icon material-symbols-outlined" aria-hidden="true"
             >notifications</span
@@ -159,22 +159,22 @@
               Saved to your patient profile
             </span>
             <div>
-              <button
+              <app-button
                 class="cancel-button"
                 type="button"
                 [disabled]="!dirty() || saving()"
-                (click)="discard()"
-              >
+                (clicked)="discard()"
+               [variant]="'secondary'">
                 Discard
-              </button>
-              <button
+              </app-button>
+              <app-button
                 class="save-button"
                 type="button"
                 [disabled]="!dirty() || saving()"
-                (click)="save()"
-              >
+                (clicked)="save()"
+               [variant]="'primary'">
                 {{ saving() ? 'Saving…' : error() ? 'Retry save' : 'Save changes' }}
-              </button>
+              </app-button>
             </div>
           </div>
           @if (message()) {
@@ -186,9 +186,9 @@
             and they do not enable push delivery while the browser is closed or on another device.
           </p>
         }
-      </section>
+      </app-card>
 
-      <section id="settings-security" class="settings-card" aria-labelledby="security-title">
+      <app-card id="settings-security" class="settings-card" aria-labelledby="security-title" [padding]="'default'">
         <div class="settings-card-header">
           <span class="settings-card-icon material-symbols-outlined" aria-hidden="true">lock</span>
           <div>
@@ -206,9 +206,9 @@
             <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
           </a>
         </div>
-      </section>
+      </app-card>
 
-      <section id="settings-privacy" class="settings-card" aria-labelledby="privacy-title">
+      <app-card id="settings-privacy" class="settings-card" aria-labelledby="privacy-title" [padding]="'default'">
         <div class="settings-card-header">
           <span class="settings-card-icon material-symbols-outlined" aria-hidden="true"
             >shield_person</span
@@ -238,9 +238,9 @@
             <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
           </a>
         </div>
-      </section>
+      </app-card>
 
-      <section id="settings-help" class="settings-card" aria-labelledby="help-title">
+      <app-card id="settings-help" class="settings-card" aria-labelledby="help-title" [padding]="'default'">
         <div class="settings-card-header">
           <span class="settings-card-icon material-symbols-outlined" aria-hidden="true"
             >support_agent</span
@@ -260,7 +260,7 @@
             <span class="material-symbols-outlined" aria-hidden="true">arrow_outward</span>
           </a>
         </div>
-      </section>
+      </app-card>
     </div>
   </div>
 </section>

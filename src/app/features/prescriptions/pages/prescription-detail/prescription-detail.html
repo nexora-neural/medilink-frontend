@@ -2,13 +2,9 @@
   <app-prescription-live-detail />
 } @else {
   <section class="prescription-page" aria-labelledby="detail-heading">
-    <header>
-      <p class="eyebrow">Doctor workspace</p>
-      <h1 id="detail-heading">Prescription details</h1>
-      <a routerLink="/workspace/doctor/prescriptions" [queryParams]="{ preview: 'ready' }">
-        Back to prescriptions
-      </a>
-    </header>
+    <app-page-header eyebrow="Doctor workspace" title="Prescription details" headingId="detail-heading">
+      <a page-header-action routerLink="/workspace/doctor/prescriptions" [queryParams]="{ preview: 'ready' }">Back to prescriptions</a>
+    </app-page-header>
 
     <aside class="preview-notice" aria-label="Sample preview information">
       <strong>Sample preview only.</strong>
@@ -25,28 +21,30 @@
     }
 
     @if (!permitted() || pageState() === 'denied') {
-      <section class="panel">
+      <app-card class="panel" [padding]="'default'">
         <h2>Access unavailable</h2>
         <p>Select an available Doctor role to view this workspace.</p>
-      </section>
+      </app-card>
     } @else if (pageState() === 'loading') {
-      <section class="panel" role="status">
+      <app-card class="panel" role="status" [padding]="'default'">
         <h2>Loading prescription</h2>
         <p>Please wait while the details load.</p>
-      </section>
+      </app-card>
     } @else if (pageState() === 'error') {
-      <section class="panel" role="alert">
+      <app-card class="panel" role="alert" [padding]="'default'">
         <h2>Unable to load prescription</h2>
         <p>Try loading the sample details again.</p>
-        <button type="button" (click)="retry()">Try again</button>
-      </section>
+        <app-button type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
+      </app-card>
     } @else if (prescription(); as prescription) {
-      <section class="panel" aria-labelledby="patient-heading">
+      <app-card class="panel" aria-labelledby="patient-heading" [padding]="'default'">
         <div class="card-heading">
           <h2 id="patient-heading">{{ prescription.patientName }}</h2>
-          <span class="badge">
-            {{ prescription.status }}
-          </span>
+          <app-badge
+            [variant]="prescription.status === 'completed' ? 'success' : prescription.status === 'cancelled' || prescription.status === 'discontinued' ? 'danger' : prescription.status === 'active' ? 'info' : 'neutral'"
+            [icon]="prescription.status === 'completed' ? 'check_circle' : ''"
+            [label]="prescription.status"
+          />
         </div>
 
         <dl>
@@ -104,9 +102,9 @@
             Read-only sample. Editing is available only for the owner doctor's doctor-source drafts.
           </p>
         }
-      </section>
+      </app-card>
 
-      <section class="panel" aria-labelledby="lifecycle-heading">
+      <app-card class="panel" aria-labelledby="lifecycle-heading" [padding]="'default'">
         <h2 id="lifecycle-heading">Prescription actions</h2>
 
         @if (actionMessage()) {
@@ -146,7 +144,7 @@
               {{ actionError() }}
             </p>
 
-            <button type="submit">Confirm sample action</button>
+            <app-button type="submit" [variant]="'primary'">Confirm sample action</app-button>
           </form>
         } @else {
           <p>
@@ -154,8 +152,8 @@
             active doctor-source prescriptions.
           </p>
         }
-      </section>
-      <section class="panel" aria-labelledby="versions-heading">
+      </app-card>
+      <app-card class="panel" aria-labelledby="versions-heading" [padding]="'default'">
         <h2 id="versions-heading">Versions and linked prescriptions</h2>
 
         <p>Version: {{ prescription.version ?? 1 }}</p>
@@ -208,17 +206,17 @@
               {{ linkedError() }}
             </p>
 
-            <button type="submit">Create sample draft and edit</button>
+            <app-button type="submit" [variant]="'primary'">Create sample draft and edit</app-button>
           </form>
         }
-      </section>
+      </app-card>
 
-      <section class="panel" aria-labelledby="history-heading">
+      <app-card class="panel" aria-labelledby="history-heading" [padding]="'default'">
         <h2 id="history-heading">History</h2>
 
         <div class="prescription-list">
           @for (entry of prescription.history ?? []; track entry.id) {
-            <article class="prescription-card">
+            <app-card class="prescription-card" [padding]="'default'">
               <h3>{{ entry.action }}</h3>
               <p>{{ entry.reason }}</p>
 
@@ -241,19 +239,19 @@
                   View linked prescription
                 </a>
               }
-            </article>
+            </app-card>
           } @empty {
             <p>No lifecycle actions have been recorded for this sample.</p>
           }
         </div>
-      </section>
+      </app-card>
 
-      <section class="panel" aria-labelledby="medicines-heading">
+      <app-card class="panel" aria-labelledby="medicines-heading" [padding]="'default'">
         <h2 id="medicines-heading">Medicines</h2>
 
         <div class="prescription-list">
           @for (item of prescription.items; track item.id) {
-            <article class="prescription-card">
+            <app-card class="prescription-card" [padding]="'default'">
               <h3>{{ $index + 1 }}. {{ item.medicineName }}</h3>
 
               <dl>
@@ -286,17 +284,17 @@
                   <dd>{{ item.instructions || 'No additional instructions.' }}</dd>
                 </div>
               </dl>
-            </article>
+            </app-card>
           } @empty {
             <p>No medicine items are available.</p>
           }
         </div>
-      </section>
+      </app-card>
     } @else {
-      <section class="panel">
+      <app-card class="panel" [padding]="'default'">
         <h2>Prescription unavailable</h2>
         <p>No sample prescription was found for this reference.</p>
-      </section>
+      </app-card>
     }
   </section>
 }

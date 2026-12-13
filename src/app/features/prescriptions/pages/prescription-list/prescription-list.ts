@@ -14,10 +14,14 @@ import {
 } from '../../models/prescription-draft.model';
 import { PrescriptionDraftPreviewStore } from '../../services/prescription-draft-preview.store';
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-prescription-list',
   standalone: true,
-  imports: [DatePipe, RouterLink, PrescriptionLiveList],
+  imports: [DatePipe, RouterLink, PrescriptionLiveList, AppButton, AppCard, AppBadge, PageHeader],
   templateUrl: './prescription-list.html',
   styleUrl: './prescription-list.scss',
 })

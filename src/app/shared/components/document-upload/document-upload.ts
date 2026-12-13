@@ -1,4 +1,5 @@
 import { Component, ElementRef, inject, input, output, signal } from '@angular/core';
+import { AppButton } from '../button/button';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 
@@ -11,7 +12,7 @@ const FILE_TYPES: Record<string, readonly string[]> = {
 
 @Component({
   selector: 'app-document-upload',
-  imports: [],
+  imports: [AppButton],
   templateUrl: './document-upload.html',
   styleUrl: './document-upload.scss',
 })

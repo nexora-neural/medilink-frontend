@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ActivityState } from '../../components/activity-state/activity-state';
@@ -9,7 +11,7 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 @Component({
   selector: 'app-patient-activity-page',
   standalone: true,
-  imports: [RouterLink, ActivityState, PatientActivityList, ActivityPageControls, PageHeader],
+  imports: [RouterLink, ActivityState, PatientActivityList, ActivityPageControls, PageHeader, AppButton, AppCard],
   templateUrl: './patient-activity-page.html',
   styleUrl: './patient-activity-page.scss',
 })

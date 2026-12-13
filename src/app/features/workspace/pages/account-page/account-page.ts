@@ -3,28 +3,29 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/auth.service';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../../shared/components/card/card';
 
 @Component({
   standalone: true,
-  imports: [PageHeader],
+  imports: [PageHeader, AppCard],
   template: `
     <section class="account-page">
       <app-page-header [title]="title" [subtitle]="subtitle" />
       @if (page === 'profile') {
-        <article class="account-card">
+        <app-card class="account-card" [padding]="'compact'">
           <span class="material-symbols-outlined" aria-hidden="true">person</span>
           <div><strong>{{ name }}</strong><p>{{ email }}</p><p>{{ role }} account</p></div>
-        </article>
+        </app-card>
       } @else {
-        <article class="account-card"><span class="material-symbols-outlined" aria-hidden="true">settings</span>
+        <app-card class="account-card" [padding]="'compact'"><span class="material-symbols-outlined" aria-hidden="true">settings</span>
           <div><strong>Account settings</strong><p>Your sign-in and account preferences are managed securely for this workspace.</p></div>
-        </article>
+        </app-card>
       }
     </section>
   `,
   styles: [`
     .account-page { max-width: 56rem; margin: 0 auto; }
-    .account-card { display:flex; align-items:center; gap:1rem; margin-top:1.25rem; padding:1.25rem; border:1px solid #e4edf3; border-radius:1rem; background:#fff; color:#173750; }
+    .account-card { display:flex; align-items:center; gap:1rem; margin-top:1.25rem; color:#173750; }
     .account-card > span { color:#1684b4; font-size:1.8rem; }
     .account-card p { margin:.3rem 0 0; color:#6b8191; }
   `],

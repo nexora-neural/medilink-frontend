@@ -158,7 +158,7 @@ describe('DoctorVaccinationEntry', () => {
       expect(dialog?.querySelector('select')).toBeNull();
     });
 
-    const closeButton = document.querySelector<HTMLButtonElement>('[role="dialog"] .dialog-close');
+    const closeButton = document.querySelector<HTMLButtonElement>('[role="dialog"] app-button.dialog-close button');
     closeButton?.click();
     await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
   });

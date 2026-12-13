@@ -2,13 +2,9 @@
   <app-prescription-live-editor />
 } @else {
   <section class="prescription-page" aria-labelledby="editor-heading">
-    <header>
-      <p class="eyebrow">Doctor workspace</p>
-      <h1 id="editor-heading">Edit prescription draft</h1>
-      <a routerLink="/workspace/doctor/prescriptions" [queryParams]="{ preview: 'ready' }">
-        Back to prescriptions
-      </a>
-    </header>
+    <app-page-header eyebrow="Doctor workspace" title="Edit prescription draft" headingId="editor-heading">
+      <a page-header-action routerLink="/workspace/doctor/prescriptions" [queryParams]="{ preview: 'ready' }">Back to prescriptions</a>
+    </app-page-header>
 
     <aside class="preview-notice" aria-label="Sample preview information">
       <strong>Sample preview only.</strong>
@@ -25,38 +21,38 @@
     }
 
     @if (!permitted() || pageState() === 'denied') {
-      <section class="panel">
+      <app-card class="panel" [padding]="'default'">
         <h2>Access unavailable</h2>
         <p>Select an available Doctor role to open this workspace.</p>
-      </section>
+      </app-card>
     } @else if (pageState() === 'loading') {
-      <section class="panel" role="status">
+      <app-card class="panel" role="status" [padding]="'default'">
         <h2>Loading draft</h2>
         <p>Please wait while the sample draft loads.</p>
-      </section>
+      </app-card>
     } @else if (pageState() === 'error') {
-      <section class="panel" role="alert">
+      <app-card class="panel" role="alert" [padding]="'default'">
         <h2>Unable to load draft</h2>
-        <button type="button" (click)="retry()">Try again</button>
-      </section>
+        <app-button type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
+      </app-card>
     } @else if (!prescription()) {
-      <section class="panel">
+      <app-card class="panel" [padding]="'default'">
         <h2>Draft unavailable</h2>
         <p>No sample prescription was found for this reference.</p>
-      </section>
+      </app-card>
     } @else if (!editable()) {
-      <section class="panel">
+      <app-card class="panel" [padding]="'default'">
         <h2>This prescription is read-only</h2>
         <p>Only the owner doctor can edit a doctor-source draft.</p>
-      </section>
+      </app-card>
     } @else {
-      <section class="panel">
+      <app-card class="panel" [padding]="'default'">
         <h2>{{ prescription()?.patientName }}</h2>
         <p>Patient reference: {{ prescription()?.patientReference }}</p>
         <p>Consultation: {{ prescription()?.consultationId }}</p>
-      </section>
+      </app-card>
 
-      <section class="panel library-panel" aria-labelledby="library-heading">
+      <app-card class="panel library-panel" aria-labelledby="library-heading" [padding]="'default'">
         <h2 id="library-heading">Your favourites and prescription templates</h2>
         <p>
           These reusable sample items belong to your doctor workspace and remain editable. Adding
@@ -67,17 +63,17 @@
           <section aria-labelledby="favorites-heading">
             <h3 id="favorites-heading">Favourites</h3>
             @for (favorite of favorites(); track favorite.id) {
-              <article class="library-card">
+              <app-card class="library-card" [padding]="'default'">
                 <strong>{{ favorite.item.medicineName }}</strong>
                 <p>
                   {{ favorite.item.dose }} · {{ favorite.item.route }} ·
                   {{ favorite.item.frequency }}
                 </p>
                 <div class="actions">
-                  <button type="button" (click)="addFavorite(favorite)">Add to draft</button>
-                  <button type="button" (click)="removeFavorite(favorite)">Remove</button>
+                  <app-button type="button" (clicked)="addFavorite(favorite)" [variant]="'primary'">Add to draft</app-button>
+                  <app-button type="button" (clicked)="removeFavorite(favorite)" [variant]="'primary'">Remove</app-button>
                 </div>
-              </article>
+              </app-card>
             } @empty {
               <p class="library-empty">No favourites saved yet. Save a medicine from this draft.</p>
             }
@@ -86,17 +82,17 @@
           <section aria-labelledby="templates-heading">
             <h3 id="templates-heading">Templates</h3>
             @for (template of templates(); track template.id) {
-              <article class="library-card">
+              <app-card class="library-card" [padding]="'default'">
                 <strong>{{ template.name }}</strong>
                 <p>{{ template.items.length }} editable medicine item(s)</p>
                 <div class="actions">
-                  <button type="button" (click)="addTemplate(template)">Add items to draft</button>
-                  <button type="button" (click)="saveTemplate(template)">
+                  <app-button type="button" (clicked)="addTemplate(template)" [variant]="'primary'">Add items to draft</app-button>
+                  <app-button type="button" (clicked)="saveTemplate(template)" [variant]="'primary'">
                     Update from reviewed draft
-                  </button>
-                  <button type="button" (click)="removeTemplate(template)">Remove</button>
+                  </app-button>
+                  <app-button type="button" (clicked)="removeTemplate(template)" [variant]="'primary'">Remove</app-button>
                 </div>
-              </article>
+              </app-card>
             } @empty {
               <p class="library-empty">No templates saved yet. Review this draft to create one.</p>
             }
@@ -114,7 +110,7 @@
               <p id="template-help">
                 Review validates every item before saving this local template.
               </p>
-              <button type="button" (click)="saveTemplate()">Review and save template</button>
+              <app-button type="button" (clicked)="saveTemplate()" [variant]="'primary'">Review and save template</app-button>
             </div>
           </section>
         </div>
@@ -128,27 +124,27 @@
         <p class="keyboard-help">
           Keyboard: use Tab or Shift+Tab to move, then Enter or Space to activate controls.
         </p>
-      </section>
+      </app-card>
 
       @if (errors().length > 0) {
-        <section class="panel validation-errors" role="alert">
+        <app-card class="panel validation-errors" role="alert" [padding]="'default'">
           <h2>Check the draft</h2>
           <ul>
             @for (error of errors(); track error) {
               <li>{{ error }}</li>
             }
           </ul>
-        </section>
+        </app-card>
       }
 
       @if (review(); as summary) {
-        <section class="panel" aria-labelledby="review-heading">
+        <app-card class="panel" aria-labelledby="review-heading" [padding]="'default'">
           <h2 id="review-heading">Review sample draft</h2>
           <p>Dates: {{ summary.startsOn }} to {{ summary.endsOn }}</p>
 
           <div class="prescription-list">
             @for (item of summary.items; track item.id) {
-              <article class="prescription-card">
+              <app-card class="prescription-card" [padding]="'default'">
                 <h3>{{ $index + 1 }}. {{ item.medicineName }}</h3>
                 <dl>
                   <div>
@@ -180,18 +176,18 @@
                     <dd>{{ item.instructions || 'No additional instructions.' }}</dd>
                   </div>
                 </dl>
-              </article>
+              </app-card>
             }
           </div>
 
           <div class="actions editor-actions">
-            <button type="button" (click)="backToEditing()">Back to editing</button>
-            <button type="button" (click)="saveDraft()">Save sample draft</button>
+            <app-button type="button" (clicked)="backToEditing()" [variant]="'primary'">Back to editing</app-button>
+            <app-button type="button" (clicked)="saveDraft()" [variant]="'primary'">Save sample draft</app-button>
           </div>
-        </section>
+        </app-card>
       } @else {
         <form [formGroup]="form" (ngSubmit)="reviewDraft()" novalidate>
-          <section class="panel">
+          <app-card class="panel" [padding]="'default'">
             <h2>Prescription dates</h2>
 
             <div class="filters">
@@ -204,15 +200,16 @@
                 <input id="draft-end" type="date" formControlName="endsOn" required />
               </div>
             </div>
-          </section>
+          </app-card>
 
-          <section class="panel" aria-labelledby="items-heading">
+          <app-card class="panel" aria-labelledby="items-heading" [padding]="'default'">
             <h2 id="items-heading">Medicines</h2>
             <p>Fields marked * are required. Use sample values only.</p>
 
             <div formArrayName="items" class="prescription-list">
               @for (group of items.controls; track group; let i = $index) {
-                <fieldset [formGroupName]="i" class="prescription-card">
+                <fieldset [formGroupName]="i" class="prescription-fieldset">
+                  <app-card class="prescription-card" [padding]="'default'">
                   <legend>Medicine {{ i + 1 }}</legend>
 
                   <div class="medicine-fields">
@@ -281,24 +278,25 @@
                     As needed (PRN)
                   </label>
 
-                  <button
+                  <app-button
                     type="button"
-                    (click)="removeMedicine(i)"
-                    [attr.aria-label]="'Remove medicine ' + (i + 1)"
-                  >
+                    (clicked)="removeMedicine(i)"
+                    [ariaLabel]="'Remove medicine ' + (i + 1)"
+                   [variant]="'primary'">
                     Remove medicine
-                  </button>
-                  <button
+                  </app-button>
+                  <app-button
                     type="button"
                     [disabled]="isFavorite($any(group.getRawValue()))"
-                    (click)="saveFavorite(i)"
-                  >
+                    (clicked)="saveFavorite(i)"
+                   [variant]="'primary'">
                     {{
                       isFavorite($any(group.getRawValue()))
                         ? 'Already a favourite'
                         : 'Save as favourite'
                     }}
-                  </button>
+                  </app-button>
+                  </app-card>
                 </fieldset>
               } @empty {
                 <p>No medicines added. Add at least one before review.</p>
@@ -306,10 +304,10 @@
             </div>
 
             <div class="actions editor-actions">
-              <button type="button" (click)="addMedicine()">Add medicine</button>
-              <button type="submit">Review draft</button>
+              <app-button type="button" (clicked)="addMedicine()" [variant]="'primary'">Add medicine</app-button>
+              <app-button type="submit" [variant]="'primary'">Review draft</app-button>
             </div>
-          </section>
+          </app-card>
         </form>
       }
     }

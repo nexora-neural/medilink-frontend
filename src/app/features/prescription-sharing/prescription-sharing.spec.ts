@@ -45,8 +45,8 @@ describe('prescription sharing screens', () => {
   afterEach(() => fixture?.destroy());
   it('labels eligible records and all lifecycle states', async () => {
     await create();
-    expect(text()).toContain('Awaiting patient confirmation');
-    expect(text()).toContain('Access confirmed');
+    expect(text()).toContain('Awaiting Patient Confirmation');
+    expect(text()).toContain('Access Confirmed');
     expect(text()).toContain('Expired');
     expect(text()).toContain('Revoked');
     expect(fixture.nativeElement.querySelector('option[value="demo-patient-order"]').disabled).toBe(
@@ -61,7 +61,7 @@ describe('prescription sharing screens', () => {
       const select = fixture.nativeElement.querySelector(
         '#share-prescription',
       ) as HTMLSelectElement;
-      const button = fixture.nativeElement.querySelector('.primary') as HTMLButtonElement;
+      const button = fixture.nativeElement.querySelector('app-button.primary button') as HTMLButtonElement;
       const expected = requestedId === 'demo-doctor-order' ? requestedId : '';
       expect(select.value).toBe(expected);
       expect(page.prescriptionId()).toBe(expected);
@@ -252,7 +252,7 @@ describe('prescription sharing screens', () => {
     expect(page.data().shares[0].status).toBe('claimed');
     expect(text()).toContain('Waiting for the patient');
     expect(fixture.nativeElement.querySelector('table')).toBeNull();
-    expect(fixture.nativeElement.querySelector('button.danger')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-button.danger button')).toBeNull();
   });
   it('clears a failed claim token and gives safe recovery guidance', async () => {
     await create('Pharmacist');

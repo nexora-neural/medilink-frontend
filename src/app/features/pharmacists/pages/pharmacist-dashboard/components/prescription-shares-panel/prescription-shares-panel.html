@@ -1,4 +1,4 @@
-<section class="panel" aria-labelledby="prescription-shares-heading" [attr.aria-busy]="loading()">
+<app-card class="panel" aria-labelledby="prescription-shares-heading" [ariaBusy]="loading()" [padding]="'default'">
   <div class="section-title">
     <div>
       <h2 id="prescription-shares-heading">Prescription shares</h2>
@@ -24,11 +24,11 @@
           <small>{{ share.detail }}</small>
         </span>
 
-        <span class="badge">{{ share.status }}</span>
+        <app-badge [variant]="share.status === 'claimed' ? 'info' : share.status === 'confirmed' ? 'success' : 'neutral'" [icon]="share.status === 'confirmed' ? 'check_circle' : ''" [label]="share.status" />
         <span aria-hidden="true">&rsaquo;</span>
       </a>
     } @empty {
       <p class="empty">No prescription shares claimed yet.</p>
     }
   }
-</section>
+</app-card>

@@ -1,3 +1,7 @@
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -22,7 +26,7 @@ import {
 @Component({
   selector: 'app-patient-lab-requests',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState],
+  imports: [DatePipe, ReactiveFormsModule, UiState, AppButton, AppCard, PageHeader, AppBadge],
   templateUrl: './patient-lab-requests.html',
   styleUrl: './patient-lab-requests.scss',
 })

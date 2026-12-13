@@ -335,7 +335,7 @@ describe('ML-107 integration-client screens', () => {
 
   it('supports Escape and restores focus to the invoking control', async () => {
     await setup();
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.page-heading button');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('app-page-header button');
     button.focus();
     button.click();
     fixture.detectChanges();

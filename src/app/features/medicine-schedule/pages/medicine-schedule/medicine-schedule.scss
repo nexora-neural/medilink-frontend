@@ -59,10 +59,6 @@
 
 .date-panel {
   margin-bottom: 22px;
-  padding: 20px;
-  border: 1px solid #e4ecf3;
-  border-radius: 14px;
-  background: #fff;
 }
 
 .date-panel h2 {
@@ -88,10 +84,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 18px;
-  border: 1px solid #e4ecf3;
-  border-radius: 13px;
-  background: #fff;
 }
 
 .summary-card span,
@@ -203,10 +195,6 @@
 
 .medicine-card {
   min-width: 0;
-  padding: 20px;
-  border: 1px solid #e4ecf3;
-  border-radius: 14px;
-  background: #fff;
 }
 
 .medicine-header {
@@ -253,44 +241,6 @@
   font-size: 23px;
 }
 
-.status-pill {
-  flex-shrink: 0;
-  align-self: flex-start;
-  padding: 6px 11px;
-  border-radius: 20px;
-  background: #edf2f7;
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: capitalize;
-}
-
-.status-pill.active {
-  background: #e5f5eb;
-  color: #237548;
-}
-
-.status-pill.paused {
-  background: #fff1e6;
-  color: #a34d17;
-}
-
-.status-pill.draft {
-  background: #eaf3fb;
-  color: #22618f;
-}
-
-.status-pill.inactive,
-.status-pill.unavailable {
-  background: #edf2f7;
-  color: #64748b;
-}
-
-.status-pill.not-set {
-  background: #fff6e7;
-  color: #8b5d13;
-}
-
 .medicine-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -328,10 +278,6 @@
   justify-content: space-between;
   gap: 14px;
   margin-top: 18px;
-  padding: 14px;
-  border: 1px solid #d8e8dc;
-  border-radius: 10px;
-  background: #f3faf5;
 }
 
 .saved-schedule > div {
@@ -391,10 +337,6 @@
 
 .confirmation-panel {
   margin-top: 18px;
-  padding: 16px;
-  border: 1px solid #d7e5f1;
-  border-radius: 11px;
-  background: #f8fbfe;
 }
 
 .suggestion-note {
@@ -632,7 +574,7 @@
     flex-direction: column;
   }
 
-  .medicine-actions button,
+  .medicine-actions app-button,
   .confirmation-panel > .primary-button {
     width: 100%;
   }

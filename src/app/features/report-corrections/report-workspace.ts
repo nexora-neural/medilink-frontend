@@ -1,3 +1,4 @@
+import { AppButton } from '../../shared/components/button/button';
 import {
   Component,
   OnDestroy,
@@ -16,7 +17,7 @@ import { ReportDetailPage } from './pages/report-detail-page/report-detail-page'
 @Component({
   selector: 'app-report-workspace',
   standalone: true,
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, AppButton],
   host: { class: 'ml128-report-workspace' },
   templateUrl: './report-workspace.html',
   styleUrls: ['./styles/report-base.scss', './styles/report-content.scss'],

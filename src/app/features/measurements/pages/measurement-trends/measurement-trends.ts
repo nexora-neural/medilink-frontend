@@ -12,10 +12,12 @@ import { buildCharts, Chart, Point, selectPoints } from './measurement-trend-ser
 
 type PageState = 'ready' | 'loading' | 'empty' | 'denied' | 'expired' | 'error';
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 @Component({
   selector: 'app-measurement-trends',
   standalone: true,
-  imports: [FormsModule, RouterLink, PageHeader],
+  imports: [FormsModule, RouterLink, PageHeader, AppButton, AppCard],
   providers: [MeasurementApiService],
   templateUrl: './measurement-trends.html',
   styleUrl: './measurement-trends.scss',

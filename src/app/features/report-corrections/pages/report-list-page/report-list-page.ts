@@ -1,3 +1,6 @@
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { Component, inject } from '@angular/core';
@@ -8,7 +11,7 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 @Component({
   selector: 'app-report-list-page',
   standalone: true,
-  imports: [RouterLink, CommonModule, PageHeader],
+  imports: [RouterLink, CommonModule, PageHeader, AppButton, AppCard, AppBadge],
   templateUrl: './report-list-page.html',
 })
 export class ReportListPage {

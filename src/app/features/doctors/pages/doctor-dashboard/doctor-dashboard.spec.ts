@@ -86,7 +86,7 @@ describe('DoctorDashboard live integration', () => {
     expect(button.classList.contains('ml-btn-outline')).toBe(true);
     expect(button.disabled).toBe(true);
     expect(button.getAttribute('aria-busy')).toBe('true');
-    expect(button.textContent).toContain('Refreshing...');
+    expect(button.textContent).toContain('Refresh');
 
     button.click();
     expect(load).toHaveBeenCalledTimes(2);

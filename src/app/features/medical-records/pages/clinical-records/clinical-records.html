@@ -10,26 +10,25 @@
       headingId="records-page-title"
     >
         @if (account() && view.kind !== 'expired') {
-          <button
-            class="secondary-button"
+          <app-button
             type="button"
             page-header-action
             [disabled]="saving() || view.kind === 'loading'"
-            (click)="refresh()"
-          >
-            Refresh
-          </button>
+            (clicked)="refresh()"
+           [variant]="'outline'">
+            <span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh
+          </app-button>
         }
         @if (canAdd()) {
-          <button
+          <app-button
             class="primary-button"
             type="button"
             page-header-action
             [disabled]="formOpen() || saving()"
-            (click)="openForm()"
-          >
+            (clicked)="openForm()"
+           [variant]="'primary'">
             Add {{ audience === 'patient' ? 'condition or allergy' : 'diagnosis or note' }}
-          </button>
+          </app-button>
         }
     </app-page-header>
 
@@ -60,7 +59,7 @@
       patientQueue?.kind === 'ready' &&
       view.kind !== 'expired'
     ) {
-      <div class="panel field">
+      <app-card class="panel field" [padding]="'default'">
         <label for="clinical-patient">Patient with record access</label>
         <div class="record-select">
           <select
@@ -83,7 +82,7 @@
         @if (patientOptions().length === 0) {
           <p class="help-text">No patients have shared history and allergy access.</p>
         }
-      </div>
+      </app-card>
     }
 
     @if (message(); as notice) {
@@ -136,7 +135,7 @@
           patient.
         </p>
       }
-      <section class="panel" aria-labelledby="allergy-summary-title">
+      <app-card class="panel" aria-labelledby="allergy-summary-title" [padding]="'default'">
         <h2 id="allergy-summary-title">Allergy status</h2>
 
         @if (view.data.allergy === 'unknown') {
@@ -156,20 +155,20 @@
         }
 
         @if (audience === 'patient' && view.data.allergy === 'unknown') {
-          <button
+          <app-button
             class="secondary-button"
             type="button"
             [disabled]="saving() || formOpen()"
-            (click)="reportNoKnownAllergies()"
-          >
+            (clicked)="reportNoKnownAllergies()"
+           [variant]="'secondary'">
             Report no known allergies
-          </button>
+          </app-button>
         }
 
-      </section>
+      </app-card>
 
       @if (formOpen() && canAdd()) {
-        <section class="panel" aria-labelledby="entry-form-title">
+        <app-card class="panel" aria-labelledby="entry-form-title" [padding]="'default'">
           <h2 id="entry-form-title">Add clinical entry</h2>
           <p class="help-text">
             Required fields are marked *. The server assigns the recorded author and source.
@@ -238,23 +237,23 @@
             }
 
             <div class="form-actions">
-              <button
+              <app-button
                 class="secondary-button"
                 type="button"
                 [disabled]="saving()"
-                (click)="closeForm()"
-              >
+                (clicked)="closeForm()"
+               [variant]="'secondary'">
                 Cancel
-              </button>
-              <button class="primary-button" type="submit" [disabled]="saving()">
+              </app-button>
+              <app-button class="primary-button" type="submit" [disabled]="saving()" [variant]="'primary'">
                 {{ saving() ? 'Saving…' : 'Save entry' }}
-              </button>
+              </app-button>
             </div>
           </form>
-        </section>
+        </app-card>
       }
 
-      <section class="panel" aria-labelledby="history-title">
+      <app-card class="panel" aria-labelledby="history-title" [padding]="'default'">
         <div class="section-heading">
           <h2 id="history-title">Recorded history</h2>
           <span>
@@ -275,7 +274,7 @@
           <ul class="entry-list">
             @for (entry of view.data.history.items; track entry.kind + entry.id) {
               <li>
-                <article class="entry-card">
+                <app-card class="entry-card" [padding]="'default'">
                   <nav aria-label="Record correction actions">
                     @if (
                       audience === 'patient' &&
@@ -332,9 +331,7 @@
                       <span class="entry-kind">{{ labels[entry.kind] }}</span>
                       <h3>{{ entry.title }}</h3>
                     </div>
-                    <span class="status-badge">
-                      {{ statusLabels[entry.status] }}
-                    </span>
+                    <app-badge [variant]="entry.status === 'active' ? 'success' : entry.status === 'entered_in_error' ? 'danger' : 'neutral'" [icon]="entry.status === 'active' ? 'check_circle' : ''" [label]="statusLabels[entry.status]" />
                   </header>
 
                   @if (entry.details) {
@@ -376,23 +373,23 @@
                   @if (entry.clinicalCode) {
                     <p class="help-text">Clinical code {{ entry.clinicalCode }}</p>
                   }
-                </article>
+                </app-card>
               </li>
             }
           </ul>
         }
         @if (view.data.history.total > view.data.history.pageSize) {
           <nav class="button-row" [class.workspace-pagination]="audience === 'doctor'" aria-label="Clinical history pages">
-            <button
+            <app-button
               class="secondary-button"
               type="button"
               [disabled]="view.data.history.page <= 1 || saving() || formOpen()"
-              (click)="changePage(view.data.history.page - 1)"
-            >
+              (clicked)="changePage(view.data.history.page - 1)"
+             [variant]="'secondary'">
               Previous
-            </button>
+            </app-button>
             <span class="workspace-page-count" role="status">Page {{ view.data.history.page }}</span>
-            <button
+            <app-button
               class="secondary-button"
               type="button"
               [disabled]="
@@ -400,13 +397,13 @@
                 saving() ||
                 formOpen()
               "
-              (click)="changePage(view.data.history.page + 1)"
-            >
+              (clicked)="changePage(view.data.history.page + 1)"
+             [variant]="'secondary'">
               Next
-            </button>
+            </app-button>
           </nav>
         }
-      </section>
+      </app-card>
     }
   </section>
 }

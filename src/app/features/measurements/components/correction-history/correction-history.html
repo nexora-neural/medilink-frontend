@@ -1,7 +1,7 @@
 <section class="history" aria-labelledby="revision-heading">
   <div class="history-heading">
     <h3 id="revision-heading">Measurement history</h3>
-    <button type="button" (click)="closeRequested.emit()">Close history</button>
+    <app-button type="button" (clicked)="closeRequested.emit()" [variant]="'primary'">Close history</app-button>
   </div>
   <p>All versions are retained. Corrections do not overwrite the original record.</p>
   <ol>

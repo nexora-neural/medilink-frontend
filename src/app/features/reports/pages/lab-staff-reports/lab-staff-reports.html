@@ -1,11 +1,6 @@
 
 <section class="reports-page" aria-labelledby="reports-title">
-  <header class="page-heading">
-    <div>
-      <h1 id="reports-title">Laboratory reports</h1>
-      <p>Review reports submitted for your assigned laboratory.</p>
-    </div>
-  </header>
+  <app-page-header eyebrow="Laboratory workspace" title="Laboratory reports" subtitle="Review reports submitted for your assigned laboratory." headingId="reports-title" />
 
   <p class="preview-notice">
     <strong>Sample preview only.</strong>
@@ -15,10 +10,10 @@
   </p>
 
   @if (!permitted() || pageState() === 'denied') {
-    <section class="panel" aria-labelledby="access-title">
+    <app-card class="panel" aria-labelledby="access-title" [padding]="'default'">
       <h2 id="access-title">Access unavailable</h2>
       <p>This workspace is available only to the Lab Staff role.</p>
-    </section>
+    </app-card>
   } @else if (pageState() === 'loading') {
     <app-ui-state
       kind="loading"
@@ -40,17 +35,17 @@
       description="There are no sample reports to display in this preview."
     />
   } @else {
-    <section class="panel laboratory-summary" aria-labelledby="laboratory-title">
+    <app-card class="panel laboratory-summary" aria-labelledby="laboratory-title" [padding]="'default'">
       <h2 id="laboratory-title">Assigned sample laboratory</h2>
       <p>{{ laboratoryName() }}</p>
       <small>Only reports matching this laboratory and an active upload request are shown.</small>
-    </section>
+    </app-card>
 
     @if (message()) {
       <p class="success-message" role="status">{{ message() }}</p>
     }
 
-    <section class="panel" aria-labelledby="pending-title">
+    <app-card class="panel" aria-labelledby="pending-title" [padding]="'default'">
       <div class="section-heading">
         <div>
           <h2 id="pending-title">Pending review</h2>
@@ -62,13 +57,13 @@
       @if (pendingReports().length > 0) {
         <div class="report-list">
           @for (report of pendingReports(); track report.id) {
-            <article class="report-card">
+            <app-card class="report-card" [padding]="'default'">
               <div class="report-card-heading">
                 <div>
                   <h3>{{ report.reportType }}</h3>
                   <p class="report-reference">{{ report.reference }}</p>
                 </div>
-                <span class="status-badge pending">Pending review</span>
+                <app-badge variant="warning" label="Pending Review" />
               </div>
 
               <dl class="report-metadata">
@@ -108,24 +103,24 @@
                 </div>
               </dl>
 
-              <button
+              <app-button
                 class="primary-button"
                 type="button"
-                (click)="selectReport(report)"
-                [attr.aria-label]="'Review report ' + report.reference"
-              >
+                (clicked)="selectReport(report)"
+                [ariaLabel]="'Review report ' + report.reference"
+               [variant]="'primary'">
                 Review report
-              </button>
-            </article>
+              </app-button>
+            </app-card>
           }
         </div>
       } @else {
         <p class="empty-message">There are no pending reports for this sample laboratory.</p>
       }
-    </section>
+    </app-card>
 
     @if (selectedReport(); as report) {
-      <section class="panel review-panel" aria-labelledby="review-title">
+      <app-card class="panel review-panel" aria-labelledby="review-title" [padding]="'default'">
         <h2 id="review-title">Review report details</h2>
 
         <dl class="report-metadata">
@@ -203,55 +198,53 @@
         }
 
         <div class="button-row review-actions">
-          <button
+          <app-button
             class="primary-button"
             type="button"
             [disabled]="!canSubmitReview()"
-            (click)="reviewReport('accepted')"
-          >
+            (clicked)="reviewReport('accepted')"
+           [variant]="'primary'">
             Accept report
-          </button>
+          </app-button>
 
-          <button
+          <app-button
             class="danger-button"
             type="button"
             [disabled]="!canSubmitReview()"
-            (click)="reviewReport('rejected')"
-          >
+            (clicked)="reviewReport('rejected')"
+           [variant]="'danger'">
             Reject report
-          </button>
+          </app-button>
 
-          <button class="secondary-button" type="button" (click)="clearSelection()">
+          <app-button class="secondary-button" type="button" (clicked)="clearSelection()" [variant]="'secondary'">
             Cancel
-          </button>
+          </app-button>
         </div>
 
         <p class="help-text">
           These actions update sample preview data only. Actual report processing and patient notification
           are not connected.
         </p>
-      </section>
+      </app-card>
     }
 
-    <section class="panel" aria-labelledby="reviewed-title">
+    <app-card class="panel" aria-labelledby="reviewed-title" [padding]="'default'">
       <h2 id="reviewed-title">Previously reviewed reports</h2>
 
       @if (reviewedReports().length > 0) {
         <div class="report-list">
           @for (report of reviewedReports(); track report.id) {
-            <article class="report-card">
+            <app-card class="report-card" [padding]="'default'">
               <div class="report-card-heading">
                 <div>
                   <h3>{{ report.reportType }}</h3>
                   <p class="report-reference">{{ report.reference }}</p>
                 </div>
-                <span
-                  class="status-badge"
-                  [class.accepted]="report.status === 'accepted'"
-                  [class.rejected]="report.status === 'rejected'"
-                >
-                  {{ report.status === 'accepted' ? 'Accepted' : 'Rejected' }}
-                </span>
+                <app-badge
+                  [variant]="report.status === 'accepted' ? 'success' : 'danger'"
+                  [icon]="report.status === 'accepted' ? 'check_circle' : ''"
+                  [label]="report.status === 'accepted' ? 'Accepted' : 'Rejected'"
+                />
               </div>
 
               <p>Patient: {{ report.patientName }}</p>
@@ -260,12 +253,12 @@
               @if (report.reviewedAt) {
                 <p>Reviewed: {{ report.reviewedAt | date: 'medium' }}</p>
               }
-            </article>
+            </app-card>
           }
         </div>
       } @else {
         <p class="empty-message">No reports have been reviewed yet.</p>
       }
-    </section>
+    </app-card>
   }
 </section>

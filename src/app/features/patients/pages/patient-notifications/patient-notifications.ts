@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -24,7 +26,7 @@ type NotificationPageState = 'loading' | 'ready' | 'error' | 'expired' | 'denied
 @Component({
   selector: 'app-patient-notifications',
   standalone: true,
-  imports: [RouterLink, UiState, PageHeader],
+  imports: [RouterLink, UiState, PageHeader, AppButton, AppCard],
   templateUrl: './patient-notifications.html',
   styleUrl: './patient-notifications.scss',
 })

@@ -7,7 +7,7 @@
   />
 
   @if (data.permitted() && createdToken(); as token) {
-    <section class="panel" aria-labelledby="created-token-title">
+    <app-card class="panel" aria-labelledby="created-token-title" [padding]="'default'">
       <h2 id="created-token-title">Request created</h2>
 
       <p id="token-help">
@@ -28,19 +28,19 @@
             autocomplete="off"
             spellcheck="false"
           />
-          <button type="button" class="secondary-button" (click)="copyToken()">
+          <app-button type="button" class="secondary-button" (clicked)="copyToken()" [variant]="'secondary'">
             {{ copiedToken() ? 'Copied!' : 'Copy code' }}
-          </button>
+          </app-button>
         </div>
       </div>
-    </section>
+    </app-card>
   }
 
   @if (!data.permitted() || data.state() === 'denied') {
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <h2>Access unavailable</h2>
       <p>Sign in with an authorized patient account to view upload requests.</p>
-    </section>
+    </app-card>
   } @else if (data.state() === 'loading') {
     <app-ui-state
       kind="loading"
@@ -56,7 +56,7 @@
       (action)="data.load()"
     />
   } @else {
-    <section class="panel" aria-labelledby="live-laboratories-title">
+    <app-card class="panel" aria-labelledby="live-laboratories-title" [padding]="'default'">
       <h2 id="live-laboratories-title">Create a lab upload request</h2>
 
       <form (submit)="$event.preventDefault(); createRequest()">
@@ -85,24 +85,24 @@
         }
 
         <div class="form-actions">
-          <button
+          <app-button
             class="primary-button"
             type="submit"
             [disabled]="!canCreate() || data.laboratories().length === 0"
-          >
+           [variant]="'primary'">
             {{ creating() ? 'Creating request…' : 'Create request' }}
-          </button>
+          </app-button>
         </div>
       </form>
 
-    </section>
+    </app-card>
 
     @if (revokeError()) {
       <p class="error-message" role="alert">{{ revokeError() }}</p>
     }
 
     @if (selectedRevoke(); as request) {
-      <section class="panel confirmation-panel" aria-labelledby="live-revoke-title">
+      <app-card class="panel confirmation-panel" aria-labelledby="live-revoke-title" [padding]="'default'">
         <h2 id="live-revoke-title">Revoke this request?</h2>
 
         <p>This will stop this request from being used for a report upload.</p>
@@ -129,24 +129,24 @@
           </div>
 
           <div class="button-row form-actions">
-            <button
+            <app-button
               class="secondary-button"
               type="button"
               [disabled]="revoking()"
-              (click)="cancelRevoke()"
-            >
+              (clicked)="cancelRevoke()"
+             [variant]="'secondary'">
               Cancel
-            </button>
+            </app-button>
 
-            <button class="danger-button" type="submit" [disabled]="revoking()">
+            <app-button class="danger-button" type="submit" [disabled]="revoking()" [variant]="'danger'">
               {{ revoking() ? 'Revoking…' : 'Confirm revoke' }}
-            </button>
+            </app-button>
           </div>
         </form>
-      </section>
+      </app-card>
     }
 
-    <section class="panel" aria-labelledby="live-history-title">
+    <app-card class="panel" aria-labelledby="live-history-title" [padding]="'default'">
       <div class="section-heading">
         <h2 id="live-history-title">Your requests</h2>
         <span>{{ data.requestTotal() }} total</span>
@@ -162,12 +162,14 @@
         <ul class="request-list">
           @for (request of data.requests(); track request.id) {
             <li>
-              <article class="request-card">
+              <app-card class="request-card" [padding]="'default'">
                 <header class="request-heading">
                   <h3>{{ labName(request.laboratory_id) }}</h3>
-                  <span class="status-badge">
-                    {{ statusLabels[request.status] }}
-                  </span>
+                  <app-badge
+                    [variant]="request.status === 'active' ? 'success' : request.status === 'revoked' ? 'danger' : 'neutral'"
+                    [icon]="request.status === 'active' ? 'check_circle' : ''"
+                    [label]="statusLabels[request.status]"
+                  />
                 </header>
 
                 <dl class="request-metadata">
@@ -200,42 +202,42 @@
                 </p>
 
                 @if (request.status === 'active' && !request.used_at) {
-                  <button
+                  <app-button
                     class="secondary-button"
                     type="button"
                     [disabled]="creating() || revoking() || pendingRevokeId() !== null"
-                    (click)="requestRevoke(request.id)"
-                  >
+                    (clicked)="requestRevoke(request.id)"
+                   [variant]="'secondary'">
                     Revoke request
-                  </button>
+                  </app-button>
                 }
-              </article>
+              </app-card>
             </li>
           }
         </ul>
       }
 
       <div class="button-row form-actions">
-        <button
+        <app-button
           class="secondary-button"
           type="button"
           [disabled]="data.requestPage() <= 1"
-          (click)="changeRequestPage(-1)"
-        >
+          (clicked)="changeRequestPage(-1)"
+         [variant]="'secondary'">
           Previous requests
-        </button>
+        </app-button>
 
         <span>Page {{ data.requestPage() }}</span>
 
-        <button
+        <app-button
           class="secondary-button"
           type="button"
           [disabled]="data.requestPage() * 20 >= data.requestTotal()"
-          (click)="changeRequestPage(1)"
-        >
+          (clicked)="changeRequestPage(1)"
+         [variant]="'secondary'">
           Next requests
-        </button>
+        </app-button>
       </div>
-    </section>
+    </app-card>
   }
 </section>

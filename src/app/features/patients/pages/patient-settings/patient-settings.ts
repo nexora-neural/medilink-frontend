@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -17,7 +19,7 @@ type PreferenceKey = keyof PatientNotificationPreferences;
 @Component({
   selector: 'app-patient-settings',
   standalone: true,
-  imports: [RouterLink, UiState, PageHeader],
+  imports: [RouterLink, UiState, PageHeader, AppButton, AppCard],
   templateUrl: './patient-settings.html',
   styleUrl: './patient-settings.scss',
 })

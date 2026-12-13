@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import {
   Component,
   ElementRef,
@@ -53,6 +55,8 @@ const TIMELINE_CARD_WIDTH = 250;
     PatientOnboardingChecklist,
     PatientScheduleQuickActions,
     PatientQrGrantModal,
+    AppButton,
+    AppCard,
   ],
   templateUrl: './patient-dashboard.html',
   styleUrls: ['./patient-dashboard.scss', './patient-dashboard-timeline.scss'],

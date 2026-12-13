@@ -7,10 +7,14 @@ import {
   MedicinePage,
 } from './medicine-catalogue-api.service';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../shared/components/card/card';
 @Component({
   selector: 'app-medicine-catalogue',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AppButton, PageHeader, AppCard],
   templateUrl: './medicine-catalogue.html',
   styleUrl: './medicine-catalogue.scss',
 })

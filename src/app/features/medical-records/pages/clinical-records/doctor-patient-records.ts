@@ -18,9 +18,13 @@ type State =
   | { kind: 'ready'; history: RecordPage; allergy: AllergyStatus };
 
 /** The queue's direct patient route stays read-only, independently of writable history. */
+import { AppButton } from '../../../../shared/components/button/button';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
 @Component({
   selector: 'app-doctor-patient-records',
-  imports: [DatePipe, RouterLink, UiState],
+  imports: [DatePipe, RouterLink, UiState, AppButton, PageHeader, AppCard, AppBadge],
   templateUrl: './doctor-patient-records.html',
   styleUrl: './clinical-records.scss',
 })

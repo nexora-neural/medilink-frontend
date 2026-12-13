@@ -213,7 +213,7 @@ describe('PatientNotifications', () => {
   it('keeps controls keyboard focusable with descriptive accessible names', async () => {
     const fixture = await setup();
     const element = fixture.nativeElement as HTMLElement;
-    const refresh = element.querySelector<HTMLButtonElement>('button[aria-busy]')!;
+    const refresh = element.querySelector<HTMLButtonElement>('app-button button[aria-busy]')!;
     const firstLink = element.querySelector<HTMLAnchorElement>('.notification-copy a')!;
 
     refresh.focus();

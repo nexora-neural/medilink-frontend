@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -17,7 +19,7 @@ type PageState = 'ready' | 'loading' | 'empty' | 'error';
 @Component({
   selector: 'app-patient-measurements',
   standalone: true,
-  imports: [RouterLink, UiState, CorrectionHistory, MeasurementForm, MeasurementList, PageHeader],
+  imports: [RouterLink, UiState, CorrectionHistory, MeasurementForm, MeasurementList, PageHeader, AppButton, AppCard],
   providers: [MeasurementApiService, MeasurementStore],
   templateUrl: './patient-measurements.html',
   styleUrl: './patient-measurements.scss',

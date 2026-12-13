@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../../../shared/components/button/button';
+import { AppCard } from '../../../../../../shared/components/card/card';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../../../../../core/auth.service';
@@ -9,7 +11,7 @@ export interface EmergencyContact {
 
 @Component({
   selector: 'app-emergency-contact-card',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AppButton, AppCard],
   templateUrl: './emergency-contact-card.html',
   styleUrl: './emergency-contact-card.scss',
 })

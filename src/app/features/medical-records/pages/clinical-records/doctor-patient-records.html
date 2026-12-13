@@ -4,14 +4,7 @@
   [class.records-page-embedded]="embedded()"
   aria-labelledby="doctor-records-title"
 >
-  <header class="page-heading">
-    <div>
-      <h1 id="doctor-records-title">
-        {{ embedded() ? 'Patient records' : 'Patient clinical records' }}
-      </h1>
-      <p class="subtitle">Review conditions, allergies, diagnoses and clinical notes.</p>
-    </div>
-  </header>
+  <app-page-header [title]="embedded() ? 'Patient records' : 'Patient clinical records'" subtitle="Review conditions, allergies, diagnoses and clinical notes." headingId="doctor-records-title" />
   @if (account() && view.kind !== 'denied' && view.kind !== 'expired') {
     <nav class="correction-actions" aria-label="Clinical corrections">
       <a routerLink="/workspace/doctor/correction-requests">Correction requests</a
@@ -46,7 +39,7 @@
       (action)="refresh()"
     />
   } @else if (view.kind === 'ready') {
-    <section class="panel" [class.allergy-panel]="embedded()">
+    <app-card class="panel" [class.allergy-panel]="embedded()" [padding]="'default'">
       <h2>Allergy status</h2>
       @if (view.allergy === 'allergies-recorded') {
         <p>Allergies recorded. Review the individual entries and their recorded sources.</p>
@@ -55,8 +48,8 @@
       } @else {
         <p>Unknown — allergy information has not been established.</p>
       }
-    </section>
-    <section class="panel">
+    </app-card>
+    <app-card class="panel" [padding]="'default'">
       <div class="section-heading">
         <h2>Recorded history</h2>
         <span>{{ view.history.total }} entries</span>
@@ -71,7 +64,7 @@
         <ul class="entry-list">
           @for (entry of entries(); track entry.kind + entry.id) {
             <li>
-              <article class="entry-card">
+              <app-card class="entry-card" [padding]="'default'">
                 <nav aria-label="Record correction actions">
                   <a
                     routerLink="/workspace/doctor/correction-history"
@@ -103,7 +96,7 @@
                     <span class="entry-kind">{{ labels[entry.kind] }}</span>
                     <h3>{{ entry.title }}</h3>
                   </div>
-                  <span class="status-badge">{{ statuses[entry.status] }}</span>
+                  <app-badge [variant]="entry.status === 'active' ? 'success' : entry.status === 'entered_in_error' ? 'danger' : 'neutral'" [icon]="entry.status === 'active' ? 'check_circle' : ''" [label]="statuses[entry.status]" />
                 </header>
                 @if (entry.details) {
                   <p class="entry-details">{{ entry.details }}</p>
@@ -140,31 +133,31 @@
                 @if (entry.clinicalCode) {
                   <p class="help-text">Clinical code {{ entry.clinicalCode }}</p>
                 }
-              </article>
+              </app-card>
             </li>
           }
         </ul>
       }
       @if (view.history.total > view.history.pageSize) {
         <nav class="button-row workspace-pagination" aria-label="Clinical history pages">
-          <button
+          <app-button
             type="button"
             class="secondary-button"
             [disabled]="view.history.page <= 1"
-            (click)="changePage(view.history.page - 1)"
-          >
-            Previous</button
+            (clicked)="changePage(view.history.page - 1)"
+           [variant]="'secondary'">
+            Previous</app-button
           ><span>Page {{ view.history.page }}</span
-          ><button
+          ><app-button
             type="button"
             class="secondary-button"
             [disabled]="view.history.page * view.history.pageSize >= view.history.total"
-            (click)="changePage(view.history.page + 1)"
-          >
+            (clicked)="changePage(view.history.page + 1)"
+           [variant]="'secondary'">
             Next
-          </button>
+          </app-button>
         </nav>
       }
-    </section>
+    </app-card>
   }
 </section>

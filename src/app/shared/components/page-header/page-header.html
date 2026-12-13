@@ -3,7 +3,7 @@
     @if (eyebrow) {
       <p class="page-eyebrow">{{ eyebrow }}</p>
     }
-    <h1 [id]="headingId || null">{{ title }}</h1>
+    <h1 [id]="headingId || null" tabindex="-1">{{ title }}</h1>
     @if (subtitle) {
       <p class="page-subtitle">{{ subtitle }}</p>
     }

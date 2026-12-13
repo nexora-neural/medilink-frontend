@@ -1,3 +1,6 @@
+import { AppButton } from '../../shared/components/button/button';
+import { AppCard } from '../../shared/components/card/card';
+import { PageHeader } from '../../shared/components/page-header/page-header';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -18,7 +21,7 @@ const nonblank = (control: AbstractControl) =>
 @Component({
   selector: 'app-professional-verification',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, DocumentUpload, DocumentDownload],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, DocumentUpload, DocumentDownload, AppButton, AppCard, PageHeader],
   templateUrl: './professional-verification.html',
   styleUrl: './professional-verification.scss',
 })

@@ -141,7 +141,7 @@ describe('OperationsAuditPage integration', () => {
       await fixture.whenStable();
       fixture.detectChanges();
       const element: HTMLElement = fixture.nativeElement;
-      const section = element.querySelector(`section[aria-label="${label}"]`)!;
+      const section = element.querySelector(`[aria-label="${label}"]`)!;
       expect(section.querySelector('app-activity-page-controls')?.textContent).toContain(
         '44 results',
       );

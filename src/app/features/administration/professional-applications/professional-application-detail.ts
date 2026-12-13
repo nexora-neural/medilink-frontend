@@ -7,7 +7,6 @@ import {
   inject,
   OnInit,
   signal,
-  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -22,17 +21,22 @@ import {
   ProfessionalApplicationsService,
 } from './professional-applications.service';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppCard } from '../../../shared/components/card/card';
 @Component({
   selector: 'app-professional-application-detail',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, UiState],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, UiState, AppButton, PageHeader, AppBadge, AppCard],
   templateUrl: './professional-application-detail.html',
   styleUrl: './professional-application-detail.scss',
 })
 export class ProfessionalApplicationDetail implements OnInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly service = inject(ProfessionalApplicationsService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
   private readonly retry = new Subject<void>();
   protected readonly decisions = applicationDecisions;
   protected readonly canReview = canReview;
@@ -61,7 +65,11 @@ export class ProfessionalApplicationDetail implements OnInit {
   });
 
   constructor() {
-    afterNextRender(() => this.heading().nativeElement.focus());
+    afterNextRender(() => this.focusHeading());
+  }
+
+  private focusHeading(): void {
+    this.host.nativeElement.querySelector<HTMLElement>('app-page-header h1')?.focus();
   }
 
   ngOnInit(): void {
@@ -143,7 +151,7 @@ export class ProfessionalApplicationDetail implements OnInit {
           this.saving.set(false);
           this.saved.set(true);
           this.detailsReloadError.set(!detailsReloaded);
-          this.heading().nativeElement.focus();
+          this.focusHeading();
         },
         error: () => {
           this.saving.set(false);

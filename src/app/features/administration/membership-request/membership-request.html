@@ -1,15 +1,12 @@
 <section class="request-page">
   <a routerLink="/workspace/professional-verification" class="back">← Back to professional verification</a>
-  <div class="heading">
-    <h1>Request organization membership</h1>
-    <p>Select an active organization and request professional membership.</p>
-  </div>
-  <div class="panel">
+  <app-page-header eyebrow="Professional verification" title="Request organization membership" subtitle="Select an active organization and request professional membership." />
+  <app-card class="panel" [padding]="'default'">
     @if (loading()) {
       <p role="status">Loading active organizations…</p>
     } @else if (error() && !organizations().length) {
       <p class="error" role="alert">{{ error() }}</p>
-      <button type="button" (click)="retryLoad()">Try again</button>
+      <app-button type="button" (clicked)="retryLoad()" [variant]="'primary'">Try again</app-button>
     } @else {
       <form (ngSubmit)="submit()">
         <div class="form-group">
@@ -33,12 +30,12 @@
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         @if (success()) { <p class="success" role="status">{{ success() }}</p> }
         <div class="actions">
-          <button type="submit" [disabled]="submitting()">
+          <app-button type="submit" [disabled]="submitting()" [variant]="'primary'">
             {{ submitting() ? 'Submitting…' : 'Submit membership request' }}
-          </button>
+          </app-button>
           <a routerLink="/workspace/professional-verification">Cancel</a>
         </div>
       </form>
     }
-  </div>
+  </app-card>
 </section>

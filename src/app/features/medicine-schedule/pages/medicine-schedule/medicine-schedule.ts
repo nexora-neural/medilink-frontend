@@ -12,6 +12,9 @@ import {
   SchedulePrescriptionItem,
 } from '../../models/medicine-schedule.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppBadge, BadgeVariant } from '../../../../shared/components/badge/badge';
+import { AppCard } from '../../../../shared/components/card/card';
 
 type PageState = 'loading' | 'ready' | 'error' | 'denied';
 type SchedulableStatus = 'active' | 'paused' | 'cancelled';
@@ -30,7 +33,7 @@ interface ScheduleGroup {
 @Component({
   selector: 'app-medicine-schedule',
   standalone: true,
-  imports: [UiState, PageHeader],
+  imports: [UiState, PageHeader, AppButton, AppBadge, AppCard],
   templateUrl: './medicine-schedule.html',
   styleUrl: './medicine-schedule.scss',
 })
@@ -250,6 +253,22 @@ export class MedicineSchedule {
   statusClass(status: string): string {
     if (status === 'active' || status === 'paused' || status === 'draft') return status;
     return 'inactive';
+  }
+
+  statusVariant(status: string): BadgeVariant {
+    if (status === 'active' || status === 'issued' || status === 'completed') return 'success';
+    if (status === 'paused') return 'warning';
+    if (status === 'draft' || status === 'cancelled') return 'neutral';
+    return 'info';
+  }
+
+  statusIcon(status: string): string {
+    return this.statusVariant(status) === 'success' ? 'check_circle' : '';
+  }
+
+  statusLabel(status: string, suffix = ''): string {
+    const label = status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+    return suffix ? `${label} ${suffix}` : label;
   }
 
   selectionKey(itemId: string, schedule?: MedicationScheduleDetail | null): string {

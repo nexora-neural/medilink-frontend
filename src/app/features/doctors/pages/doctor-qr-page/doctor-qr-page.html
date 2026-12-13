@@ -1,30 +1,25 @@
 <section class="qr-page">
-  <header class="page-header">
-    <div>
-      <a class="back-link" routerLink="/workspace/doctor/dashboard"><span class="material-symbols-outlined">arrow_back</span>Back to dashboard</a>
-      <p class="eyebrow">DOCTOR IDENTITY</p><h1>My QR code</h1>
-      <p class="subtitle">Let patients scan your QR code to review your current doctor identity before requesting access.</p>
-    </div>
-    @if (state() === 'ready') { <button class="print-button" type="button" (click)="printQr()"><span class="material-symbols-outlined">print</span>Print QR code</button> }
-  </header>
+  <app-page-header eyebrow="Doctor identity" title="My QR code" subtitle="Let patients scan your QR code to review your current doctor identity before requesting access.">
+    @if (state() === 'ready') { <app-button page-header-action class="print-button" [variant]="'primary'" (clicked)="printQr()"><span class="material-symbols-outlined" aria-hidden="true">print</span> Print QR code</app-button> }
+  </app-page-header>
 
-  @if (state() === 'loading') { <section class="state-card" role="status" aria-live="polite"><span class="material-symbols-outlined">progress_activity</span><h2>Loading your doctor QR</h2><p>Checking that your doctor account is approved.</p></section> }
+  @if (state() === 'loading') { <app-card class="state-card" role="status" aria-live="polite" [padding]="'default'"><span class="material-symbols-outlined">progress_activity</span><h2>Loading your doctor QR</h2><p>Checking that your doctor account is approved.</p></app-card> }
   @if (state() === 'denied' || state() === 'error') {
-    <section class="state-card error-state" [attr.role]="state() === 'denied' ? 'status' : 'alert'"><span class="material-symbols-outlined">{{ state() === 'denied' ? 'verified_user' : 'error' }}</span><h2>{{ state() === 'denied' ? 'QR code unavailable' : 'Unable to load doctor QR' }}</h2><p>{{ errorMessage() }}</p>
-      @if (state() === 'error') { <button class="print-button" type="button" (click)="loadQr()">Try again</button> }
-    </section>
+    <app-card class="state-card error-state" [attr.role]="state() === 'denied' ? 'status' : 'alert'" [padding]="'default'"><span class="material-symbols-outlined">{{ state() === 'denied' ? 'verified_user' : 'error' }}</span><h2>{{ state() === 'denied' ? 'QR code unavailable' : 'Unable to load doctor QR' }}</h2><p>{{ errorMessage() }}</p>
+      @if (state() === 'error') { <app-button class="print-button" type="button" (clicked)="loadQr()" [variant]="'primary'">Try again</app-button> }
+    </app-card>
   }
   @if (state() === 'ready' && qr(); as data) {
     <section class="content-grid">
-      <article class="qr-card">
-        <div class="card-heading"><div><h2>Your identity QR</h2><p>Opaque doctor reference</p></div><span class="verified-badge">{{ qrStatusLabel() }}</span></div>
+      <app-card class="qr-card" [padding]="'default'">
+        <div class="card-heading"><div><h2>Your identity QR</h2><p>Opaque doctor reference</p></div><app-badge [variant]="state() === 'ready' ? 'success' : 'neutral'" [icon]="state() === 'ready' ? 'check_circle' : ''" [label]="qrStatusLabel()" /></div>
         <div class="qr-frame"><img [src]="qrImage()" alt="Scannable doctor identity QR code" /></div>
         <h3>Scan to verify identity</h3><p class="qr-description">Patients can scan this QR to retrieve your current server verified professional identity.</p>
         <div class="reference-box"><span>Doctor reference</span><strong>{{ data.doctor_reference }}</strong><small>Verification: {{ qrStatusLabel() }}</small></div>
-      </article>
+      </app-card>
       <aside class="details-card"><div class="details-heading"><span class="material-symbols-outlined">shield_lock</span><div><h2>Identity privacy</h2><p>Only an opaque reference is encoded</p></div></div>
         <p>The QR contains no name, registration details, clinic data, patient information, or access grant. The patient app asks the server for your current identity when scanned.</p>
-        <button class="secondary-button" type="button" (click)="loadQr()">Refresh identity</button>
+        <app-button type="button" (clicked)="loadQr()" [variant]="'outline'"><span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh</app-button>
       </aside>
     </section>
   }

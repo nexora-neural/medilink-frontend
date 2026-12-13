@@ -48,9 +48,12 @@ function validHealth(value: unknown): value is Health {
   });
 }
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-reminder-health',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, AppButton, PageHeader],
   templateUrl: './reminder-health.html',
   styleUrl: './reminder-health.scss',
 })

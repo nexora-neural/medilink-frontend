@@ -1,3 +1,6 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,7 +12,7 @@ import { PatientDashboard } from '../../../patients/pages/patient-dashboard/pati
 @Component({
   selector: 'app-workspace-page',
   standalone: true,
-  imports: [ReactiveFormsModule, FormField, UiState, PatientDashboard],
+  imports: [ReactiveFormsModule, FormField, UiState, PatientDashboard, AppButton, AppCard, PageHeader],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
 })

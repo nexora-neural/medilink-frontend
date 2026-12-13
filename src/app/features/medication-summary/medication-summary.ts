@@ -1,4 +1,7 @@
-import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
+import { AppBadge } from '../../shared/components/badge/badge';
+import { AppButton } from '../../shared/components/button/button';
+import { AppCard } from '../../shared/components/card/card';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -63,7 +66,7 @@ function dateOffset(days: number): string {
 @Component({
   selector: 'app-medication-summary',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, TitleCasePipe, PageHeader],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, PageHeader, AppButton, AppCard, AppBadge],
   templateUrl: './medication-summary.html',
   styleUrl: './medication-summary.scss',
 })

@@ -30,9 +30,13 @@ import {
 import { IntegrationClientsApiService } from './integration-clients-api.service';
 import { INTEGRATION_CLIENTS } from './integration-clients.store';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppBadge } from '../../../shared/components/badge/badge';
 @Component({
   selector: 'app-integration-clients',
-  imports: [A11yModule, DatePipe, ReactiveFormsModule, RouterLink, RouterLinkActive, UiState],
+  imports: [A11yModule, DatePipe, ReactiveFormsModule, RouterLink, RouterLinkActive, UiState, AppButton, PageHeader, AppBadge],
   providers: [
     IntegrationClientsApiService,
     { provide: INTEGRATION_CLIENTS, useExisting: IntegrationClientsApiService },

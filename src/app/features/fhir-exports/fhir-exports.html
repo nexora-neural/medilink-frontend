@@ -1,15 +1,7 @@
 <section class="fhir-page" [class.doctor-fhir-page]="activeRole() === 'Doctor'">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">FHIR R4 · 4.0.1</p>
-      <h1>Limited FHIR exports</h1>
-      <p>
-        Load saved prescription items, then request the supported Patient and MedicationRequest
-        resources from the MediLink backend.
-      </p>
-    </div>
-    <span class="role-badge">{{ activeRole() }}</span>
-  </header>
+  <app-page-header eyebrow="FHIR R4 · 4.0.1" title="Limited FHIR exports" subtitle="Load saved prescription items, then request the supported Patient and MedicationRequest resources from the MediLink backend.">
+      <app-badge page-header-action variant="info" [label]="activeRole()" />
+  </app-page-header>
 
   @if (activeRole() === 'Doctor') {
     <div class="access-notice" role="note">
@@ -18,7 +10,7 @@
     </div>
   }
 
-  <section class="panel" aria-labelledby="fhir-patient-heading">
+  <app-card class="panel" aria-labelledby="fhir-patient-heading" [padding]="'default'">
     <div class="section-heading">
       <div>
         <h2 id="fhir-patient-heading">
@@ -47,21 +39,21 @@
     </div>
 
     <div class="actions">
-      <button
+      <app-button
         type="button"
         [disabled]="listState() === 'loading' || patientState() === 'loading'"
-        (click)="exportPatient()"
-      >
+        (clicked)="exportPatient()"
+       [variant]="'primary'">
         {{ patientState() === 'loading' ? 'Loading…' : 'Export Patient' }}
-      </button>
-      <button
+      </app-button>
+      <app-button
         class="secondary"
         type="button"
         [disabled]="listState() === 'loading'"
-        (click)="loadPrescriptions()"
-      >
+        (clicked)="loadPrescriptions()"
+       [variant]="'secondary'">
         {{ listState() === 'loading' ? 'Loading items…' : 'Load saved prescription items' }}
-      </button>
+      </app-button>
     </div>
 
     @if (patientMessage()) {
@@ -83,13 +75,13 @@
     @if (patientResult(); as resource) {
       <pre class="resource-json" aria-label="FHIR Patient JSON">{{ resource | json }}</pre>
     }
-  </section>
+  </app-card>
 
-  <section
+  <app-card
     class="panel"
     aria-labelledby="fhir-medication-heading"
     [attr.aria-busy]="listState() === 'loading'"
-  >
+   [padding]="'default'">
     <div class="section-heading">
       <div>
         <h2 id="fhir-medication-heading">
@@ -103,15 +95,15 @@
         <p>Each prescription item is exported separately. Patient-source items remain unavailable.</p>
       </div>
       @if (prescriptions().length) {
-        <button
+        <app-button
           type="button"
           [disabled]="
             patientState() === 'loading' || exportingEligibleItems() || listState() === 'loading'
           "
-          (click)="exportAllEligible()"
-        >
+          (clicked)="exportAllEligible()"
+         [variant]="'primary'">
           {{ exportingEligibleItems() ? 'Exporting…' : 'Export all eligible items' }}
-        </button>
+        </app-button>
       }
     </div>
 
@@ -137,7 +129,7 @@
       <p>No saved prescription items were returned.</p>
     } @else if (listState() === 'ready') {
       @for (prescription of prescriptions(); track prescription.prescription.id) {
-        <article class="prescription-card">
+        <app-card class="prescription-card" [padding]="'default'">
           <div class="prescription-heading">
             <div>
               <h3>
@@ -165,14 +157,14 @@
                 >
                 <small>Item ID: {{ item.id }}</small>
               </div>
-              <button
+              <app-button
                 class="secondary"
                 type="button"
                 [disabled]="busyItemIds().includes(item.id) || listState() === 'loading'"
-                (click)="exportMedicationRequest(item.id)"
-              >
+                (clicked)="exportMedicationRequest(item.id)"
+               [variant]="'secondary'">
                 {{ busyItemIds().includes(item.id) ? 'Loading…' : 'Export item' }}
-              </button>
+              </app-button>
             </div>
 
             @if (itemMessages()[item.id]) {
@@ -186,10 +178,10 @@
               }}</pre>
             }
           }
-        </article>
+        </app-card>
       }
     }
-  </section>
+  </app-card>
 
   <p class="privacy-note">
     Exports are fetched from saved backend data and kept only in the current page memory. Refreshing

@@ -1,3 +1,4 @@
+import { AppButton } from '../../../../shared/components/button/button';
 import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -16,7 +17,7 @@ function localDateTime(date: Date): string {
 @Component({
   selector: 'app-measurement-form',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AppButton],
   templateUrl: './measurement-form.html',
   styleUrl: './measurement-form.scss',
 })

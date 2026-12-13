@@ -7,7 +7,7 @@
         [attr.role]="s.messageKind === 'error' ? 'alert' : 'status'"
       >
         {{ s.message }}
-        <button type="button" (click)="s.setMessage('')" aria-label="Dismiss">x</button>
+        <app-button type="button" (clicked)="s.setMessage('')" ariaLabel="Dismiss">x</app-button>
       </div>
     }
     @if (s.loading) {
@@ -16,14 +16,16 @@
     @if (s.loadError) {
       <p class="error" role="alert">{{ s.loadError }}</p>
     }
-    <button
+    <app-button
       class="button secondary"
       type="button"
-      (click)="s.reload()"
+      (clicked)="s.reload()"
       [disabled]="s.loading || s.pending || s.dirty"
+      variant="outline"
     >
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
       Refresh
-    </button>
+    </app-button>
   }
   <router-outlet (activate)="onChildActivate($event)" />
 </div>

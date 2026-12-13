@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -10,7 +12,7 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 @Component({
   selector: 'app-report-detail-page',
   standalone: true,
-  imports: [RouterLink, ReportDetailsCard, ReportEmptyState, PageHeader],
+  imports: [RouterLink, ReportDetailsCard, ReportEmptyState, PageHeader, AppButton, AppCard],
   templateUrl: './report-detail-page.html',
 })
 export class ReportDetailPage {

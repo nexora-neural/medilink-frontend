@@ -1,3 +1,4 @@
+import { AppButton } from '../../../../shared/components/button/button';
 import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 
@@ -6,7 +7,7 @@ import { MeasurementRecord, measurementLabel, readingText } from '../../models/m
 @Component({
   selector: 'app-measurement-list',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, AppButton],
   templateUrl: './measurement-list.html',
   styleUrl: './measurement-list.scss',
 })

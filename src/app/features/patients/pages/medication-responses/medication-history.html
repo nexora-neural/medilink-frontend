@@ -1,16 +1,16 @@
 <section class="stats" aria-label="Medication history summary">
-  <article class="stat-card">
+  <app-card class="stat-card" [padding]="'default'">
     <span class="material-symbols-outlined" aria-hidden="true">history</span>
     <div>
       <span>Historical doses</span><strong>{{ rows.length }}</strong>
     </div>
-  </article>
-  <article class="stat-card">
+  </app-card>
+  <app-card class="stat-card" [padding]="'default'">
     <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
     <div>
       <span>Responses recorded</span><strong>{{ reportedCount }}</strong>
     </div>
-  </article>
+  </app-card>
   <label class="stat-card range-card">
     <span>History range</span>
     <select [ngModel]="range" (ngModelChange)="rangeChange.emit($event)">
@@ -20,7 +20,7 @@
   </label>
 </section>
 
-<section class="panel" aria-labelledby="history-heading">
+<app-card class="panel" aria-labelledby="history-heading" [padding]="'default'">
   <header class="section-heading">
     <div>
       <h2 id="history-heading">Medication history</h2>
@@ -57,9 +57,9 @@
       </select>
     </label>
     @if (hasActiveFilters) {
-      <button type="button" class="text-button" (click)="resetFilters()">
+      <app-button type="button" class="text-button" (clicked)="resetFilters()" [variant]="'secondary'">
         Reset search and filters
-      </button>
+      </app-button>
     }
   </div>
 
@@ -75,7 +75,7 @@
     <div class="empty-state compact-empty">
       <h3>No records match these filters</h3>
       <p>Change your search or status filter to see more records.</p>
-      <button type="button" class="secondary" (click)="resetFilters()">Reset filters</button>
+      <app-button type="button" class="secondary" (clicked)="resetFilters()" [variant]="'secondary'">Reset filters</app-button>
     </div>
   } @else {
     <p class="result-count">
@@ -106,24 +106,21 @@
               </th>
               <td>{{ formatDoseDateTime(item) }}</td>
               <td>
-                <span
-                  class="status-badge"
-                  [class.taken]="item.status === 'taken'"
-                  [class.skipped]="item.status === 'skipped'"
-                  [class.cancelled]="item.status === 'cancelled'"
-                  [class.awaiting]="!hasResponse(item) && item.status !== 'cancelled'"
-                  >{{ statusLabel(item) }}</span
-                >
+                <app-badge
+                  [variant]="item.status === 'taken' ? 'success' : item.status === 'skipped' ? 'warning' : 'neutral'"
+                  [icon]="item.status === 'taken' ? 'check_circle' : ''"
+                  [label]="statusLabel(item)"
+                />
               </td>
               <td>
-                <button
+                <app-button
                   type="button"
                   class="secondary"
                   [disabled]="actionsDisabled"
-                  (click)="openResponse.emit(item)"
-                >
+                  (clicked)="openResponse.emit(item)"
+                 [variant]="'secondary'">
                   View response history
-                </button>
+                </app-button>
               </td>
             </tr>
           }
@@ -132,31 +129,28 @@
     </div>
     <div class="mobile-list" aria-label="Medication history">
       @for (item of pageRows; track item.id) {
-        <article class="mobile-card">
+        <app-card class="mobile-card" [padding]="'default'">
           <div class="card-top">
             <div>
               <h3>{{ item.medicineName }}</h3>
               <p>{{ item.dosage }}</p>
             </div>
-            <span
-              class="status-badge"
-              [class.taken]="item.status === 'taken'"
-              [class.skipped]="item.status === 'skipped'"
-              [class.cancelled]="item.status === 'cancelled'"
-              [class.awaiting]="!hasResponse(item) && item.status !== 'cancelled'"
-              >{{ statusLabel(item) }}</span
-            >
+            <app-badge
+              [variant]="item.status === 'taken' ? 'success' : item.status === 'skipped' ? 'warning' : 'neutral'"
+              [icon]="item.status === 'taken' ? 'check_circle' : ''"
+              [label]="statusLabel(item)"
+            />
           </div>
           <p class="scheduled">{{ formatDoseDateTime(item) }}</p>
-          <button
+          <app-button
             type="button"
             class="secondary"
             [disabled]="actionsDisabled"
-            (click)="openResponse.emit(item)"
-          >
+            (clicked)="openResponse.emit(item)"
+           [variant]="'secondary'">
             View response history
-          </button>
-        </article>
+          </app-button>
+        </app-card>
       }
     </div>
     <nav class="pagination" aria-label="Medication history pages">
@@ -170,18 +164,18 @@
       </label>
       <span>Page {{ page }} of {{ totalPages }}</span>
       <div class="pagination-actions">
-        <button type="button" class="secondary" [disabled]="page <= 1" (click)="setPage(page - 1)">
+        <app-button type="button" class="secondary" [disabled]="page <= 1" (clicked)="setPage(page - 1)" [variant]="'secondary'">
           Previous
-        </button>
-        <button
+        </app-button>
+        <app-button
           type="button"
           class="secondary"
           [disabled]="page >= totalPages"
-          (click)="setPage(page + 1)"
-        >
+          (clicked)="setPage(page + 1)"
+         [variant]="'secondary'">
           Next
-        </button>
+        </app-button>
       </div>
     </nav>
   }
-</section>
+</app-card>

@@ -34,10 +34,13 @@ interface RecordData {
   consultation: RecordConsultation | null;
 }
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
 @Component({
   selector: 'app-clinical-records',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState, RouterLink, DoctorPatientRecords, PageHeader],
+  imports: [DatePipe, ReactiveFormsModule, UiState, RouterLink, DoctorPatientRecords, PageHeader, AppButton, AppCard, AppBadge],
   templateUrl: './clinical-records.html',
   styleUrl: './clinical-records.scss',
 })

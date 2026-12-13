@@ -3,10 +3,14 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { OrganizationsService, PublicOrganization } from '../organizations/organizations.service';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { AppCard } from '../../../shared/components/card/card';
+import { PageHeader } from '../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-membership-request',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AppButton, AppCard, PageHeader],
   templateUrl: './membership-request.html',
   styleUrl: './membership-request.scss',
 })

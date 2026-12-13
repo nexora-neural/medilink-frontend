@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../../../shared/components/button/button';
+import { AppCard } from '../../../../../../shared/components/card/card';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -31,7 +33,7 @@ const DOCTOR_REFERENCE_MAX_LENGTH = 256;
 @Component({
   selector: 'app-patient-qr-grant-modal',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AppButton, AppCard],
   templateUrl: './patient-qr-grant-modal.html',
   styleUrl: './patient-qr-grant-modal.scss',
 })

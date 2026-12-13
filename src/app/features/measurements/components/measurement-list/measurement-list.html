@@ -53,20 +53,20 @@
         </strong>
 
         @if (record.source === 'patient') {
-          <button
+          <app-button
             type="button"
             class="correct-btn"
-            (click)="correctionRequested.emit(record)"
-            [attr.aria-label]="'Correct ' + label(record.reading.kind)"
+            (clicked)="correctionRequested.emit(record)"
+            [ariaLabel]="'Correct ' + label(record.reading.kind)"
             title="Correct measurement"
-          >
+           [variant]="'primary'">
             <span
               class="material-symbols-outlined"
               aria-hidden="true"
             >
               edit
             </span>
-          </button>
+          </app-button>
         }
       </div>
     </article>

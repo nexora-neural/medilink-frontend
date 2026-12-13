@@ -10,8 +10,22 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
     <button
       [type]="type()"
       [disabled]="disabled() || loading()"
-      [attr.aria-busy]="loading() || null"
+      [attr.aria-busy]="loading() || ariaBusy()"
+      [attr.aria-disabled]="ariaDisabled() || null"
+      [attr.aria-expanded]="ariaExpanded()"
+      [attr.aria-haspopup]="ariaHaspopup() || null"
+      [attr.aria-label]="ariaLabel() || null"
+      [attr.aria-describedby]="ariaDescribedBy() || null"
+      [attr.aria-pressed]="ariaPressed()"
+      [attr.aria-controls]="ariaControls() || null"
+      [attr.aria-selected]="ariaSelected()"
+      [attr.role]="buttonRole() || null"
+      [attr.tabindex]="buttonTabIndex()"
+      [attr.data-action]="dataAction() || null"
+      [attr.data-occurrence]="dataOccurrence() || null"
+      [id]="buttonId()"
       [class]="'ml-btn ml-btn-' + variant() + (fullWidth() ? ' ml-btn-full' : '')"
+      (mousedown)="onMouseDown($event)"
       (click)="onClick($event)"
     >
       <ng-content />
@@ -92,7 +106,26 @@ export class AppButton {
   readonly disabled = input(false);
   readonly loading = input(false);
   readonly fullWidth = input(false);
+  readonly ariaLabel = input('');
+  readonly ariaDescribedBy = input<string | null>('');
+  readonly ariaPressed = input<boolean | 'true' | 'false' | null>(null);
+  readonly ariaBusy = input<boolean | 'true' | 'false' | null>(null);
+  readonly ariaDisabled = input<boolean | 'true' | 'false' | null>(null);
+  readonly ariaExpanded = input<boolean | 'true' | 'false' | null>(null);
+  readonly ariaHaspopup = input('');
+  readonly ariaControls = input('');
+  readonly ariaSelected = input<boolean | 'true' | 'false' | null>(null);
+  readonly buttonRole = input('');
+  readonly buttonTabIndex = input<number | null>(null);
+  readonly buttonId = input('');
+  readonly dataAction = input('');
+  readonly dataOccurrence = input('');
   readonly clicked = output<MouseEvent>();
+  readonly pressed = output<MouseEvent>();
+
+  onMouseDown(event: MouseEvent): void {
+    this.pressed.emit(event);
+  }
 
   onClick(event: MouseEvent): void {
     if (!this.disabled() && !this.loading()) {

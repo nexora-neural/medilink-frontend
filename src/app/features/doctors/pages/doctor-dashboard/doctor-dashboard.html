@@ -1,34 +1,17 @@
 <section class="doctor-dashboard" aria-labelledby="doctor-dashboard-heading">
-  <header class="heading">
-    <div>
-      <p class="eyebrow">YOUR WORKSPACE</p>
-      <h1 #dashboardHeading id="doctor-dashboard-heading" tabindex="-1">Welcome, {{ doctorName() }}</h1>
-      <p class="subheading">Your patient care overview.</p>
-    </div>
+  <app-page-header eyebrow="Your workspace" [title]="'Welcome, ' + doctorName()" subtitle="Your patient care overview." headingId="doctor-dashboard-heading">
     @if (hasLoaded() && (state() === 'ready' || state() === 'empty' || state() === 'loading')) {
-      <div class="dashboard-actions">
-        <app-button
-          class="refresh-button"
-          variant="outline"
-          [loading]="state() === 'loading'"
-          (clicked)="refresh()"
-        >
-          <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-          {{ state() === 'loading' ? 'Refreshing...' : 'Refresh' }}
-        </app-button>
-        @if (state() === 'ready' || state() === 'empty') {
-          <a class="qr-button" routerLink="/workspace/doctor/qr">
-            <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> My QR code
-          </a>
-        }
-      </div>
+      <ng-container page-header-action>
+        <app-button class="refresh-button" [variant]="'outline'" [loading]="state() === 'loading'" (clicked)="refresh()"><span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh</app-button>
+        @if (state() === 'ready' || state() === 'empty') { <a class="qr-button" routerLink="/workspace/doctor/qr"><span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> My QR code</a> }
+      </ng-container>
     }
-  </header>
+  </app-page-header>
   @if (state() === 'error' || state() === 'denied' || state() === 'expired') {
     <app-dashboard-status-panel
       [status]="state()"
       [message]="message()"
-      (retryRequested)="retryFromStatus(dashboardHeading)"
+      (retryRequested)="retryFromStatus()"
     />
   } @else {
     <app-dashboard-summary-cards [summary]="summary()" [loading]="state() === 'loading'" />

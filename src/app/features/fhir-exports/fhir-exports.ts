@@ -16,10 +16,14 @@ import {
 type ExportState =
   'idle' | 'loading' | 'ready' | 'empty' | 'denied' | 'expired' | 'invalid' | 'error';
 
+import { AppButton } from '../../shared/components/button/button';
+import { PageHeader } from '../../shared/components/page-header/page-header';
+import { AppBadge } from '../../shared/components/badge/badge';
+import { AppCard } from '../../shared/components/card/card';
 @Component({
   selector: 'app-fhir-exports',
   standalone: true,
-  imports: [FormsModule, JsonPipe],
+  imports: [FormsModule, JsonPipe, AppButton, PageHeader, AppBadge, AppCard],
   templateUrl: './fhir-exports.html',
   styleUrl: './fhir-exports.scss',
 })

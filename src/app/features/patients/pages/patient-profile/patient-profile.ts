@@ -1,3 +1,4 @@
+import { AppButton } from '../../../../shared/components/button/button';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth.service';
@@ -24,6 +25,7 @@ export interface PatientDetails {
     PersonalInformationCard,
     EmergencyContactCard,
     PageHeader,
+    AppButton,
   ],
   templateUrl: './patient-profile.html',
   styleUrl: './patient-profile.scss',

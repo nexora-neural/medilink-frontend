@@ -4,8 +4,12 @@
     <div class="item-main">
       <strong>{{ actionLabel(item.action) }}</strong>
       <div class="activity-meta">
-        <span class="activity-badge">{{ targetTypeLabel(item.targetType || item.scope) }}</span>
-        <span class="activity-badge" [class.failed]="item.outcome === 'failure' || item.outcome === 'denied'">{{ outcomeLabel(item.outcome) }}</span>
+        <app-badge variant="neutral" [label]="targetTypeLabel(item.targetType || item.scope)" />
+        <app-badge
+          [variant]="outcomeVariant(item.outcome)"
+          [icon]="item.outcome === 'success' ? 'check_circle' : ''"
+          [label]="outcomeLabel(item.outcome)"
+        />
         <time [attr.datetime]="item.occurredAt">{{ formatTimestamp(item.occurredAt) }}</time>
       </div>
     </div>

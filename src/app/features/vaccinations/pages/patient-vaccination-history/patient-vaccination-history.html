@@ -1,4 +1,4 @@
-﻿
+
 <section class="vaccination-page" aria-labelledby="vaccination-title">
   <app-page-header
     eyebrow="Patient health record"
@@ -40,7 +40,7 @@
 
       <div class="record-list">
         @for (group of vaccinationGroups(); track group.record.id) {
-          <article class="vaccination-card">
+          <app-card class="vaccination-card" [padding]="'default'">
             <div class="card-main">
               <div class="vaccine-icon" aria-hidden="true">
                 <span class="material-symbols-outlined">vaccines</span>
@@ -122,7 +122,7 @@
                     track record.id;
                     let index = $index
                     ) {
-                    <article class="previous-card">
+                    <app-card class="previous-card" [padding]="'default'">
                       <div class="previous-details">
                         <div class="previous-version-heading">
                           <h3>{{ record.vaccineName }}</h3>
@@ -176,12 +176,12 @@
                       </div>
 
                       <span class="archived-label">Previous version</span>
-                    </article>
+                    </app-card>
                   }
                 </div>
               </details>
             }
-          </article>
+          </app-card>
         }
       </div>
     </section>

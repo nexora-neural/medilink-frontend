@@ -1,3 +1,6 @@
+import { AppButton } from '../../shared/components/button/button';
+import { AppCard } from '../../shared/components/card/card';
+import { PageHeader } from '../../shared/components/page-header/page-header';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterEveryRender, ChangeDetectorRef, Component, ElementRef, inject } from '@angular/core';
@@ -22,7 +25,7 @@ type PendingWrite =
 
 @Component({
   selector: 'app-dispensing',
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, AppButton, AppCard, PageHeader],
   providers: [DispensingApiService, DispensingStore, PrescriptionSharingApiService],
   templateUrl: './dispensing.html',
   styleUrl: './dispensing.scss',
@@ -55,6 +58,19 @@ export class Dispensing {
   private historyRequest = 0;
   private expiryTimer?: ReturnType<typeof setTimeout>;
   private focusHeading = false;
+
+  pageTitle(): string {
+    if (!this.authorized) return 'Dispensing access denied';
+    if (this.page === 'history') return 'Dispensing history';
+    if (this.page === 'reversal') return this.selected ? 'Review reversal' : 'Select a dispensing event';
+    if (!this.shareId) return 'Select a prescription share';
+    if (this.prescriptionState === 'loading') return 'Loading prescription';
+    if (this.prescriptionState === 'denied') return 'Prescription access unavailable';
+    if (this.prescriptionState === 'error') return 'Unable to load prescription';
+    if (this.page === 'confirm') return 'Review dispensing';
+    if (this.page === 'dispense') return 'Record dispensing';
+    return 'Prescription details';
+  }
 
   constructor() {
     combineLatest([

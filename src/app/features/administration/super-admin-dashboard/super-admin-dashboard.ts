@@ -20,9 +20,14 @@ const expiredAuthCodes = new Set([
   'auth/user-not-found',
 ]);
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppCard } from '../../../shared/components/card/card';
 @Component({
   selector: 'app-super-admin-dashboard',
-  imports: [DatePipe, TitleCasePipe, RouterLink, DashboardStat, UiState],
+  imports: [DatePipe, TitleCasePipe, RouterLink, DashboardStat, UiState, AppButton, PageHeader, AppBadge, AppCard],
   templateUrl: './super-admin-dashboard.html',
   styleUrl: './super-admin-dashboard.scss',
 })

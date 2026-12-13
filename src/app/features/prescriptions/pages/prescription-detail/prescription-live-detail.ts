@@ -27,54 +27,44 @@ const lifecycleActions = [
   draft: boolean;
 }[];
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-prescription-live-detail',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, AppButton, AppCard, AppBadge, PageHeader],
   styleUrl: '../prescription-list/prescription-list.scss',
   template: `
     <section class="prescription-page" aria-labelledby="live-detail-heading">
-      <header>
-        <p class="eyebrow">Doctor workspace</p>
-        <h1 id="live-detail-heading">Prescription details</h1>
-        <a
-          routerLink="/workspace/doctor/prescriptions"
-          [queryParams]="
-            detail()
-              ? {
-                  patientId: detail()!.prescription.patient_user_id,
-                  consultationId: consultationId() || detail()!.prescription.consultation_id,
-                }
-              : null
-          "
-        >
-          Back to prescriptions
-        </a>
-      </header>
+      <app-page-header eyebrow="Doctor workspace" title="Prescription details" headingId="live-detail-heading">
+        <a page-header-action routerLink="/workspace/doctor/prescriptions" [queryParams]="detail() ? { patientId: detail()!.prescription.patient_user_id, consultationId: consultationId() || detail()!.prescription.consultation_id } : null">Back to prescriptions</a>
+      </app-page-header>
 
       @if (state() === 'denied') {
-        <section class="panel" role="alert">
+        <app-card class="panel" role="alert" [padding]="'default'">
           <h2>Access unavailable</h2>
           <p>You do not currently have access to this prescription.</p>
-        </section>
+        </app-card>
       } @else if (state() === 'loading') {
-        <section class="panel" role="status">
+        <app-card class="panel" role="status" [padding]="'default'">
           <h2>Loading prescription</h2>
           <p>Please wait while the details load.</p>
-        </section>
+        </app-card>
       } @else if (state() === 'missing') {
-        <section class="panel">
+        <app-card class="panel" [padding]="'default'">
           <h2>Prescription unavailable</h2>
           <p>No prescription was found for this reference.</p>
-        </section>
+        </app-card>
       } @else if (state() === 'error') {
-        <section class="panel" role="alert">
+        <app-card class="panel" role="alert" [padding]="'default'">
           <h2>Unable to load prescription</h2>
           <p>Please try again.</p>
-          <button type="button" (click)="reload()">Try again</button>
-        </section>
+          <app-button type="button" (clicked)="reload()" [variant]="'primary'">Try again</app-button>
+        </app-card>
       } @else if (detail(); as result) {
-        <section class="panel">
+        <app-card class="panel" [padding]="'default'">
           @if (result.prescription.evidence_prescription_id; as evidenceId) {
             <a
               routerLink="/workspace/doctor/prescription-review"
@@ -88,7 +78,11 @@ const lifecycleActions = [
           }
           <div class="card-heading">
             <h2>Prescription</h2>
-            <span class="badge">{{ result.prescription.status }}</span>
+            <app-badge
+              [variant]="result.prescription.status === 'completed' ? 'success' : result.prescription.status === 'cancelled' || result.prescription.status === 'discontinued' ? 'danger' : result.prescription.status === 'active' ? 'info' : 'neutral'"
+              [icon]="result.prescription.status === 'completed' ? 'check_circle' : ''"
+              [label]="result.prescription.status"
+            />
           </div>
 
           @if (canExportPdf()) {
@@ -179,10 +173,10 @@ const lifecycleActions = [
               View previous prescription
             </a>
           }
-        </section>
+        </app-card>
 
         @if (availableActions().length) {
-          <section class="panel" aria-labelledby="lifecycle-actions-heading">
+          <app-card class="panel" aria-labelledby="lifecycle-actions-heading" [padding]="'default'">
             <h2 id="lifecycle-actions-heading">Prescription actions</h2>
             @if (selectedAction(); as action) {
               <form (submit)="$event.preventDefault(); confirmAction()">
@@ -198,42 +192,42 @@ const lifecycleActions = [
                   [disabled]="savingAction()"
                 ></textarea>
                 <div class="actions">
-                  <button
+                  <app-button
                     type="submit"
                     [disabled]="!actionReason().trim() || savingAction() || !!actionError()"
-                  >
+                   [variant]="'primary'">
                     {{ savingAction() ? 'Saving…' : action.label }}
-                  </button>
-                  <button type="button" [disabled]="savingAction()" (click)="selectAction(null)">
+                  </app-button>
+                  <app-button type="button" [disabled]="savingAction()" (clicked)="selectAction(null)" [variant]="'primary'">
                     Back
-                  </button>
+                  </app-button>
                 </div>
                 @if (actionError()) {
                   <p role="alert">{{ actionError() }}</p>
-                  <button type="button" (click)="reload()">Reload prescription</button>
+                  <app-button type="button" (clicked)="reload()" [variant]="'primary'">Reload prescription</app-button>
                 }
               </form>
             } @else {
               <div class="actions">
                 @for (action of availableActions(); track action.id) {
-                  <button type="button" (click)="selectAction(action)">{{ action.label }}</button>
+                  <app-button type="button" (clicked)="selectAction(action)" [variant]="'primary'">{{ action.label }}</app-button>
                 }
               </div>
             }
-          </section>
+          </app-card>
         }
         @if (actionMessage()) {
           <p role="status">{{ actionMessage() }}</p>
         }
 
-        <section class="panel" aria-labelledby="lifecycle-history-heading">
+        <app-card class="panel" aria-labelledby="lifecycle-history-heading" [padding]="'default'">
           <h2 id="lifecycle-history-heading">Version history</h2>
           @if (historyError()) {
             <p role="alert">{{ historyError() }}</p>
-            <button type="button" (click)="loadHistory()">Try history again</button>
+            <app-button type="button" (clicked)="loadHistory()" [variant]="'primary'">Try history again</app-button>
           } @else if (history(); as page) {
             @for (entry of page.items; track entry.prescription.id) {
-              <article class="prescription-card">
+              <app-card class="prescription-card" [padding]="'default'">
                 <h3>
                   @if (entry.prescription.id === result.prescription.id) {
                     Current record
@@ -253,38 +247,38 @@ const lifecycleActions = [
                     {{ event.created_at | date: 'medium' }}
                   </p>
                 }
-              </article>
+              </app-card>
             } @empty {
               <p>No prescription history is available.</p>
             }
             <div class="actions">
-              <button
+              <app-button
                 type="button"
                 [disabled]="page.page <= 1 || historyLoading()"
-                (click)="loadHistory(page.page - 1)"
-              >
+                (clicked)="loadHistory(page.page - 1)"
+               [variant]="'primary'">
                 Previous
-              </button>
+              </app-button>
               <span>Page {{ page.page }}</span>
-              <button
+              <app-button
                 type="button"
                 [disabled]="page.page * page.page_size >= page.total || historyLoading()"
-                (click)="loadHistory(page.page + 1)"
-              >
+                (clicked)="loadHistory(page.page + 1)"
+               [variant]="'primary'">
                 Next
-              </button>
+              </app-button>
             </div>
           } @else {
             <p role="status">Loading version history…</p>
           }
-        </section>
+        </app-card>
 
-        <section class="panel" aria-labelledby="live-medicines-heading">
+        <app-card class="panel" aria-labelledby="live-medicines-heading" [padding]="'default'">
           <h2 id="live-medicines-heading">Medicines</h2>
 
           <div class="prescription-list">
             @for (item of result.items; track item.id) {
-              <article class="prescription-card">
+              <app-card class="prescription-card" [padding]="'default'">
                 <h3>{{ $index + 1 }}. {{ item.medicine_name_snapshot }}</h3>
 
                 <dl>
@@ -343,27 +337,27 @@ const lifecycleActions = [
                     </dd>
                   </div>
                 </dl>
-              </article>
+              </app-card>
             } @empty {
               <p>No medicine items are available.</p>
             }
           </div>
-        </section>
+        </app-card>
 
-        <section class="panel" aria-labelledby="live-reviews-heading">
+        <app-card class="panel" aria-labelledby="live-reviews-heading" [padding]="'default'">
           <h2 id="live-reviews-heading">Reviews</h2>
 
           @for (review of result.reviews; track review.id) {
-            <article class="prescription-card">
+            <app-card class="prescription-card" [padding]="'default'">
               <h3>{{ review.outcome }}</h3>
               <p>{{ review.notes ?? 'No additional notes.' }}</p>
               <p>Reviewed: {{ review.reviewed_at | date: 'medium' }}</p>
               <p>Reviewer reference: {{ review.reviewer_user_id }}</p>
-            </article>
+            </app-card>
           } @empty {
             <p>No reviews have been recorded.</p>
           }
-        </section>
+        </app-card>
       }
     </section>
   `,

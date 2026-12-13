@@ -1,9 +1,6 @@
 <section aria-labelledby="review-title">
   <a class="back" routerLink="..">← Application queue</a>
-  <header class="heading">
-    <p class="workspace-label">ADMIN WORKSPACE</p>
-    <h1 #heading id="review-title" tabindex="-1">Application review</h1>
-  </header>
+  <app-page-header eyebrow="Admin workspace" title="Application review" headingId="review-title" />
   <p class="notice" role="status">
     {{ saved() ? 'Decision recorded. See decision history below.' : '' }}
   </p>
@@ -12,7 +9,7 @@
       The decision was recorded, but the latest application details could not be loaded. Reload the
       application to confirm its current status and history.
     </p>
-    <button type="button" (click)="load()">Reload application details</button>
+    <app-button type="button" (clicked)="load()" [variant]="'primary'">Reload application details</app-button>
   }
 
   @switch (state()) {
@@ -35,10 +32,10 @@
     @case ('ready') {
       @if (application(); as item) {
         <div class="review-grid">
-          <section class="panel" aria-labelledby="applicant-title">
+          <app-card class="panel" aria-labelledby="applicant-title" [padding]="'default'">
             <h2 id="applicant-title">{{ item.name }}</h2>
             <p class="applicant-meta">{{ item.id }} · {{ item.role }}</p>
-            <span class="badge" [attr.data-status]="item.status">{{ item.status }}</span>
+            <app-badge [variant]="item.status === 'Approved' ? 'success' : item.status === 'Pending' ? 'warning' : item.status === 'Rejected' ? 'danger' : 'neutral'" [label]="item.status" [icon]="item.status === 'Approved' ? 'check_circle' : ''" />
             <dl class="facts">
               <div>
                 <dt>Organization</dt>
@@ -78,9 +75,9 @@
                     </dd>
                   </div>
                 </dl>
-                <button type="button" (click)="downloadEvidence(evidence.id)" [disabled]="downloading() !== null">
+                <app-button type="button" (clicked)="downloadEvidence(evidence.id)" [disabled]="downloading() !== null" [variant]="'primary'">
                   {{ downloading() === evidence.id ? 'Opening evidence…' : 'Download evidence' }}
-                </button>
+                </app-button>
               </details>
             } @empty {
               <p role="status">No evidence attached.</p>
@@ -88,9 +85,9 @@
             @if (downloadError()) {
               <p class="error" role="alert">Unable to access this evidence. Check your access and try again.</p>
             }
-          </section>
+          </app-card>
 
-          <section class="panel" aria-labelledby="decision-title">
+          <app-card class="panel" aria-labelledby="decision-title" [padding]="'default'">
             <h2 id="decision-title">Review decision</h2>
             @if (canReview(item.status)) {
               <form [formGroup]="form" (ngSubmit)="submit()">
@@ -140,7 +137,7 @@
                     </p>
                   }
 
-                  <button type="submit">Record decision</button>
+                  <app-button type="submit" [variant]="'primary'">Record decision</app-button>
                 </fieldset>
                 @if (saving()) {
                   <p role="status">Recording decision…</p>
@@ -161,17 +158,15 @@
                 }}
               </p>
             }
-          </section>
+          </app-card>
 
-          <section class="panel history" aria-labelledby="history-title">
+          <app-card class="panel history" aria-labelledby="history-title" [padding]="'default'">
             <h2 id="history-title">Decision history</h2>
             @if (item.history.length) {
               <ol>
                 @for (record of item.history; track record) {
                   <li>
-                    <span class="badge" [attr.data-status]="record.decision">{{
-                      record.decision
-                    }}</span>
+                    <app-badge [variant]="record.decision === 'Approved' ? 'success' : record.decision === 'Rejected' ? 'danger' : 'neutral'" [label]="record.decision" />
                     <dl class="facts">
                       <div>
                         <dt>Reviewer</dt>
@@ -196,7 +191,7 @@
             } @else {
               <p class="muted">No decisions recorded yet.</p>
             }
-          </section>
+          </app-card>
         </div>
       }
     }

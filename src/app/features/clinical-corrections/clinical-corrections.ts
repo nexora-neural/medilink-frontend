@@ -37,10 +37,13 @@ interface Page<T> {
   page_size: number;
 }
 
+import { AppButton } from '../../shared/components/button/button';
+import { PageHeader } from '../../shared/components/page-header/page-header';
+import { AppCard } from '../../shared/components/card/card';
 @Component({
   selector: 'app-clinical-corrections',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [DatePipe, FormsModule, RouterLink, AppButton, PageHeader, AppCard],
   templateUrl: './clinical-corrections.html',
   styleUrl: './clinical-corrections.scss',
 })
@@ -52,6 +55,15 @@ export class ClinicalCorrections {
 
   get mode(): 'request' | 'decision' | 'correction' | 'history' {
     return this.route.snapshot.data['mode'];
+  }
+
+  get pageTitle(): string {
+    switch (this.mode) {
+      case 'request': return 'Request a correction';
+      case 'decision': return 'Review correction requests';
+      case 'correction': return 'Correct a record';
+      default: return 'Version history';
+    }
   }
 
   recordId = this.route.snapshot.queryParamMap?.get('record') ?? '';

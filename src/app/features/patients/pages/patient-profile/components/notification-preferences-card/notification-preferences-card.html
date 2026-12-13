@@ -1,4 +1,4 @@
-<section class="preferences-card" aria-labelledby="preferences-title">
+<app-card class="preferences-card" aria-labelledby="preferences-title" [padding]="'default'">
   <h2 id="preferences-title">Notification preferences</h2>
   <p>
     Choose your in-app notification preferences.
@@ -25,8 +25,8 @@
       {{ message() }}
     </div>
 
-    <button type="submit" [disabled]="saving()">
+    <app-button type="submit" [disabled]="saving()" [variant]="'primary'">
       {{ saving() ? 'Saving...' : 'Save preferences' }}
-    </button>
+    </app-button>
   </form>
-</section>
+</app-card>

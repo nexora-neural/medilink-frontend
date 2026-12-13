@@ -1,3 +1,7 @@
+import { AppBadge } from '../../shared/components/badge/badge';
+import { AppButton } from '../../shared/components/button/button';
+import { AppCard } from '../../shared/components/card/card';
+import { PageHeader } from '../../shared/components/page-header/page-header';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
@@ -84,7 +88,7 @@ const prescriptionTypes: Record<string, string> = {
 
 @Component({
   selector: 'app-patient-prescriptions',
-  imports: [ReactiveFormsModule, RouterLink, DocumentUpload, UiState],
+  imports: [ReactiveFormsModule, RouterLink, DocumentUpload, UiState, AppButton, AppCard, PageHeader, AppBadge],
   templateUrl: './patient-prescriptions.html',
   styleUrl: './patient-prescriptions.scss',
 })

@@ -40,7 +40,7 @@
   color: #9babb8;
 }
 .accent {
-  background: linear-gradient(135deg, #2aa2d5, #125988);
+  background: var(--ml-dashboard-hero-gradient);
   border-color: transparent;
   color: #fff;
 }

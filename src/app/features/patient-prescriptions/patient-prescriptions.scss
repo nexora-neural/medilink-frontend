@@ -74,14 +74,9 @@ p {
 .card {
   min-width: 0;
   margin: 18px 0;
-  padding: clamp(16px, 3vw, 28px);
-  border: 1px solid #dce5ef;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 4px 20px #122d5006;
 }
 
-.workflow-card > .back {
+.workflow-card > form > .back {
   display: inline-block;
   min-height: 44px;
   padding: 8px 4px;
@@ -479,9 +474,6 @@ h2:focus {
     width: 100%;
   }
 
-  .card {
-    border-radius: 12px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

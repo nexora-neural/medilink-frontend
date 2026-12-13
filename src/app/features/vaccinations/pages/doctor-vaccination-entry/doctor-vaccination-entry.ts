@@ -41,9 +41,14 @@ function getLocalDateString(): string {
   return `${year}-${month}-${day}`;
 }
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-doctor-vaccination-entry',
   standalone: true,
+  imports: [AppButton, AppCard, AppBadge, PageHeader],
   templateUrl: './doctor-vaccination-entry.html',
   styleUrl: './doctor-vaccination-entry.scss',
 })

@@ -6,10 +6,10 @@
 >
   <strong>Publish this corrected version?</strong>
   <p>The original report remains in history. Confirm the reason and replacement file.</p>
-  <button class="button secondary" type="button" [disabled]="pending()" (click)="back.emit()">
+  <app-button class="button secondary" type="button" [disabled]="pending()" (clicked)="back.emit()" [variant]="'secondary'">
     Back
-  </button>
-  <button class="button primary" type="button" [disabled]="pending()" (click)="confirmed.emit()">
+  </app-button>
+  <app-button class="button primary" type="button" [disabled]="pending()" (clicked)="confirmed.emit()" [variant]="'primary'">
     Confirm correction
-  </button>
+  </app-button>
 </div>

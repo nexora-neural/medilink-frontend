@@ -6,15 +6,14 @@
     headingId="medications-heading"
   >
     @if (activeTab !== 'active-schedules') {
-      <button
+      <app-button
         type="button"
-        class="secondary"
         page-header-action
         [disabled]="saving || opening || state === 'loading'"
-        (click)="load()"
-      >
+        (clicked)="load()"
+       [variant]="'outline'">
         <span class="material-symbols-outlined" aria-hidden="true">refresh</span>Refresh
-      </button>
+      </app-button>
     }
   </app-page-header>
   @if (error) {
@@ -38,65 +37,65 @@
   }
 
   @if (state === 'loading') {
-    <div class="panel" role="status">Loading medication responses…</div>
+    <app-card class="panel" role="status" [padding]="'default'">Loading medication responses…</app-card>
   } @else if (state === 'error') {
-    <div class="panel" role="alert">
+    <app-card class="panel" role="alert" [padding]="'default'">
       <h2>{{ denied ? 'Patient access required' : 'Unable to load responses' }}</h2>
       <p>Please try again.</p>
-      <button type="button" (click)="retry()">Try again</button>
-    </div>
+      <app-button type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
+    </app-card>
   } @else {
     <nav class="medication-tabs" aria-label="Medication views">
-      <button
+      <app-button
         type="button"
         [class.active]="activeTab === 'today'"
         [attr.aria-current]="activeTab === 'today' ? 'page' : null"
-        (click)="selectTab('today')"
-      >
+        (clicked)="selectTab('today')"
+       [variant]="'primary'">
         Today
-      </button>
-      <button
+      </app-button>
+      <app-button
         #historyTab
         type="button"
         [class.active]="activeTab === 'history'"
         [attr.aria-current]="activeTab === 'history' ? 'page' : null"
-        (click)="selectTab('history')"
-      >
+        (clicked)="selectTab('history')"
+       [variant]="'primary'">
         History
-      </button>
-      <button
+      </app-button>
+      <app-button
         type="button"
         [class.active]="activeTab === 'active-schedules'"
         [attr.aria-current]="activeTab === 'active-schedules' ? 'page' : null"
-        (click)="selectTab('active-schedules')"
-      >
+        (clicked)="selectTab('active-schedules')"
+       [variant]="'primary'">
         Active Schedules
-      </button>
+      </app-button>
     </nav>
     @if (activeTab === 'active-schedules') {
       <app-medicine-schedule [embedded]="true" />
     } @else if (activeTab === 'today') {
       <section class="stats" aria-label="Today’s medication summary">
-        <article class="stat-card">
+        <app-card class="stat-card" [padding]="'default'">
           <span class="material-symbols-outlined stat-icon" aria-hidden="true">medication</span>
           <div>
             <span>Today’s doses</span><strong>{{ todayOccurrences.length }}</strong>
           </div>
-        </article>
-        <article class="stat-card">
+        </app-card>
+        <app-card class="stat-card" [padding]="'default'">
           <span class="material-symbols-outlined stat-icon" aria-hidden="true">task_alt</span>
           <div>
             <span>Responses recorded</span><strong>{{ reportedCount }}</strong>
           </div>
-        </article>
-        <article class="stat-card">
+        </app-card>
+        <app-card class="stat-card" [padding]="'default'">
           <span class="material-symbols-outlined stat-icon" aria-hidden="true"
             >pending_actions</span
           >
           <div>
             <span>Awaiting response</span><strong>{{ awaitingCount }}</strong>
           </div>
-        </article>
+        </app-card>
       </section>
 
       <section class="response-progress" aria-labelledby="response-progress-title">
@@ -121,7 +120,7 @@
         </p>
       </section>
 
-      <section class="panel timeline-panel" aria-labelledby="schedule-heading">
+      <app-card class="panel timeline-panel" aria-labelledby="schedule-heading" [padding]="'default'">
         <div class="section-heading">
           <div>
             <h2 #scheduleHeading id="schedule-heading" tabindex="-1">
@@ -190,29 +189,17 @@
                 >
                   <span class="material-symbols-outlined">{{ responseIcon(item) }}</span>
                 </span>
-                <article class="dose-card">
+                <app-card class="dose-card" [padding]="'default'">
                   <div class="dose-card-heading">
                     <div class="dose-copy">
                       <h3>{{ item.medicineName }}</h3>
                       <p>{{ item.dosage }}</p>
                     </div>
-                    <span
-                      class="status-badge"
-                      [class.taken]="item.status === 'taken'"
-                      [class.skipped]="item.status === 'skipped'"
-                      [class.upcoming]="statusLabel(item) === 'Upcoming'"
-                      [class.cancelled]="item.status === 'cancelled'"
-                      [class.awaiting]="
-                        !hasResponse(item) &&
-                        item.status !== 'cancelled' &&
-                        statusLabel(item) !== 'Upcoming'
-                      "
-                    >
-                      <span class="material-symbols-outlined" aria-hidden="true">{{
-                        responseIcon(item)
-                      }}</span
-                      >{{ statusLabel(item) }}
-                    </span>
+                    <app-badge
+                      [variant]="item.status === 'taken' ? 'success' : item.status === 'skipped' ? 'warning' : item.status === 'cancelled' ? 'neutral' : statusLabel(item) === 'Upcoming' ? 'info' : 'danger'"
+                      [icon]="item.status === 'taken' ? 'check_circle' : ''"
+                      [label]="statusLabel(item)"
+                    />
                   </div>
                   <p class="dose-time-detail">Scheduled {{ formatDoseDateTime(item) }}</p>
                   @if (isNextDose(item)) {
@@ -225,36 +212,36 @@
                     <p class="response-helper">No response recorded.</p>
                   }
                   <div class="actions">
-                    <button
+                    <app-button
                       #scheduleAction
-                      [attr.data-occurrence]="item.id"
-                      data-action="response"
+                      [dataOccurrence]="item.id"
+                      dataAction="response"
                       type="button"
                       [disabled]="saving || opening || mustRefresh || !canRespond(item)"
-                      (click)="start(item)"
-                    >
+                      (clicked)="start(item)"
+                     [variant]="'primary'">
                       {{ hasResponse(item) ? 'Correct response' : 'Record response' }}
-                    </button>
-                    <button
+                    </app-button>
+                    <app-button
                       #scheduleAction
-                      [attr.data-occurrence]="item.id"
-                      data-action="history"
+                      [dataOccurrence]="item.id"
+                      dataAction="history"
                       type="button"
                       class="secondary"
                       [disabled]="saving || opening || mustRefresh"
-                      (click)="history(item)"
-                    >
+                      (clicked)="history(item)"
+                     [variant]="'secondary'">
                       Response history
-                    </button>
+                    </app-button>
                     @if (snoozeEligible(item)) {
-                      <button
+                      <app-button
                         type="button"
                         class="secondary"
                         [disabled]="snoozeBusyId !== null"
-                        (click)="toggleSnooze(item)"
-                      >
+                        (clicked)="toggleSnooze(item)"
+                       [variant]="'secondary'">
                         {{ snoozeBusyId === item.id ? 'Saving…' : 'Snooze reminder' }}
-                      </button>
+                      </app-button>
                     }
                   </div>
                   @if (!canRespond(item) && !hasResponse(item) && item.status !== 'cancelled') {
@@ -263,28 +250,28 @@
                   @if (selectedSnoozeId === item.id) {
                     <div class="snooze-options" aria-label="Snooze reminder duration">
                       <span>Remind me again in</span>
-                      <button
+                      <app-button
                         type="button"
                         [disabled]="snoozeBusyId !== null"
-                        (click)="snooze(item, 15)"
-                      >
+                        (clicked)="snooze(item, 15)"
+                       [variant]="'primary'">
                         15 minutes
-                      </button>
-                      <button
+                      </app-button>
+                      <app-button
                         type="button"
                         [disabled]="snoozeBusyId !== null"
-                        (click)="snooze(item, 30)"
-                      >
+                        (clicked)="snooze(item, 30)"
+                       [variant]="'primary'">
                         30 minutes
-                      </button>
+                      </app-button>
                     </div>
                   }
-                </article>
+                </app-card>
               </li>
             }
           </ol>
         }
-      </section>
+      </app-card>
     } @else {
       <app-medication-history
         [rows]="historyOccurrences"
@@ -333,15 +320,15 @@
             Review the response activity for this medication dose.
           </p>
         </div>
-        <button
+        <app-button
           type="button"
           class="secondary drawer-close"
-          aria-label="Close response details"
+          ariaLabel="Close response details"
           [disabled]="saving || opening || mustRefresh"
-          (click)="back()"
-        >
+          (clicked)="back()"
+         [variant]="'secondary'">
           <span aria-hidden="true">×</span>
-        </button>
+        </app-button>
       </header>
 
       <div class="drawer-body">
@@ -363,15 +350,13 @@
               <dt>Current recorded response</dt>
               <dd>
                 @if (current; as response) {
-                  <span
-                    class="status-badge"
-                    [class.taken]="response.response === 'taken'"
-                    [class.skipped]="response.response === 'skipped'"
-                  >
-                    {{ response.response === 'taken' ? 'Taken' : 'Skipped' }} · patient-reported
-                  </span>
+                  <app-badge
+                    [variant]="response.response === 'taken' ? 'success' : 'warning'"
+                    [icon]="response.response === 'taken' ? 'check_circle' : ''"
+                    [label]="(response.response === 'taken' ? 'Taken' : 'Skipped') + ' · Patient-reported'"
+                  />
                 } @else {
-                  <span class="status-badge awaiting">No response recorded</span>
+                  <app-badge variant="neutral" label="No Response Recorded" />
                 }
               </dd>
             </div>
@@ -465,17 +450,17 @@
               }
 
               <div class="drawer-actions">
-                <button type="submit" [disabled]="saving || mustRefresh">
+                <app-button type="submit" [disabled]="saving || mustRefresh" [variant]="'primary'">
                   {{ saving ? 'Saving…' : current ? 'Save correction' : 'Save response' }}
-                </button>
-                <button
+                </app-button>
+                <app-button
                   type="button"
                   class="secondary"
                   [disabled]="saving || opening || mustRefresh"
-                  (click)="showHistory()"
-                >
+                  (clicked)="showHistory()"
+                 [variant]="'secondary'">
                   Cancel
-                </button>
+                </app-button>
               </div>
             </form>
           </section>
@@ -487,13 +472,13 @@
                 <p class="muted">Newest activity first. Earlier records are retained.</p>
               </div>
               @if (selected.versions.length) {
-                <button
+                <app-button
                   type="button"
                   [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
-                  (click)="start(selected)"
-                >
+                  (clicked)="start(selected)"
+                 [variant]="'primary'">
                   Correct current response
-                </button>
+                </app-button>
               }
             </div>
 
@@ -502,13 +487,13 @@
                 <span class="material-symbols-outlined" aria-hidden="true">history</span>
                 <h3>No responses recorded</h3>
                 <p>This scheduled dose does not have a response history yet.</p>
-                <button
+                <app-button
                   type="button"
                   [disabled]="saving || opening || mustRefresh || !canRespond(selected)"
-                  (click)="start(selected)"
-                >
+                  (clicked)="start(selected)"
+                 [variant]="'primary'">
                   Record response
-                </button>
+                </app-button>
               </div>
             } @else {
               <ol class="response-timeline" aria-label="Response activity, newest first">
@@ -526,9 +511,11 @@
                           <span class="event-kind">{{ responseVersionLabel(version) }}</span>
                           <h4>{{ version.response === 'taken' ? 'Taken' : 'Skipped' }}</h4>
                         </div>
-                        <span class="badge" [class.current-badge]="isCurrentVersion(version)">
-                          {{ isCurrentVersion(version) ? 'Current' : 'Superseded' }}
-                        </span>
+                        <app-badge
+                          [variant]="isCurrentVersion(version) ? 'success' : 'neutral'"
+                          [icon]="isCurrentVersion(version) ? 'check_circle' : ''"
+                          [label]="isCurrentVersion(version) ? 'Current' : 'Superseded'"
+                        />
                       </div>
                       <dl>
                         <div>

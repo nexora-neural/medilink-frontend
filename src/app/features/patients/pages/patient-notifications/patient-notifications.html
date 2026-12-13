@@ -1,17 +1,18 @@
 <section class="notifications-page" aria-labelledby="notifications-title">
   <app-page-header eyebrow="Your updates" title="Notifications" subtitle="Your in-app reminders, records and account updates." headingId="notifications-title">
       @if (state() !== 'expired' && state() !== 'denied') {
-        <button
+        <app-button
           class="secondary-button"
           page-header-action
           type="button"
-          (click)="refresh()"
+          (clicked)="refresh()"
+          [loading]="refreshing()"
           [disabled]="refreshing()"
-          [attr.aria-busy]="refreshing()"
-        >
+          [ariaBusy]="refreshing()"
+          [variant]="'outline'">
           <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-          {{ refreshing() ? 'Refreshing…' : 'Refresh' }}
-        </button>
+          Refresh
+        </app-button>
       }
   </app-page-header>
 
@@ -28,7 +29,7 @@
     <p class="sr-status" role="status" aria-live="polite">{{ message() }}</p>
   }
 
-  <section class="notification-card" aria-labelledby="recent-notifications-title">
+  <app-card class="notification-card" aria-labelledby="recent-notifications-title" [padding]="'default'">
     <div class="card-heading">
       <div>
         <h2 id="recent-notifications-title">Recent notifications</h2>
@@ -106,15 +107,15 @@
                 <time [attr.datetime]="notification.createdAt">{{ notification.time }}</time>
               </div>
               @if (!notification.read) {
-                <button
+                <app-button
                   class="mark-read-button"
                   type="button"
-                  (click)="markRead(notification)"
+                  (clicked)="markRead(notification)"
                   [disabled]="store.isMarking(notification.id)"
-                  [attr.aria-label]="'Mark ' + notification.title + ' as read'"
-                >
+                  [ariaLabel]="'Mark ' + notification.title + ' as read'"
+                 [variant]="'primary'">
                   {{ store.isMarking(notification.id) ? 'Marking…' : 'Mark read' }}
-                </button>
+                </app-button>
               } @else {
                 <span class="read-label">Read</span>
               }
@@ -123,5 +124,5 @@
         }
       </ul>
     }
-  </section>
+  </app-card>
 </section>

@@ -1,4 +1,4 @@
-<section class="onboarding-card" role="dialog" aria-labelledby="onboarding-heading">
+<app-card class="onboarding-card" role="dialog" aria-labelledby="onboarding-heading" [padding]="'default'">
   <div class="onboarding-header">
     <div>
       <h2 id="onboarding-heading">Basic Setup</h2>
@@ -30,14 +30,14 @@
     </li>
   </ol>
   <div class="onboarding-footer">
-    <button
+    <app-button
       type="button"
       class="onboarding-dismiss"
-      aria-label="Don't show this again"
-      (click)="dismiss.emit()"
-    >
+      ariaLabel="Don't show this again"
+      (clicked)="dismiss.emit()"
+     [variant]="'primary'">
       <span class="dismiss-box" aria-hidden="true"></span>
       <span>Don’t show this again</span>
-    </button>
+    </app-button>
   </div>
-</section>
+</app-card>

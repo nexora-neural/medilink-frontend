@@ -1,3 +1,6 @@
+import { AppBadge } from '../../shared/components/badge/badge';
+import { AppButton } from '../../shared/components/button/button';
+import { AppCard } from '../../shared/components/card/card';
 import { A11yModule } from '@angular/cdk/a11y';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
@@ -27,7 +30,7 @@ import { PrescriptionSharingApiService } from './prescription-sharing-api.servic
 
 @Component({
   selector: 'app-prescription-sharing',
-  imports: [A11yModule, DatePipe, RouterLink, PageHeader],
+  imports: [A11yModule, DatePipe, RouterLink, PageHeader, AppButton, AppCard, AppBadge],
   providers: [{ provide: PRESCRIPTION_SHARING, useClass: PrescriptionSharingApiService }],
   templateUrl: './prescription-sharing.html',
   styleUrl: './prescription-sharing.scss',

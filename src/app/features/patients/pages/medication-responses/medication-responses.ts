@@ -1,3 +1,6 @@
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { A11yModule } from '@angular/cdk/a11y';
 import {
   ChangeDetectorRef,
@@ -37,7 +40,7 @@ import {
 @Component({
   selector: 'app-medication-responses',
   standalone: true,
-  imports: [A11yModule, FormsModule, MedicineSchedule, MedicationHistory, PageHeader],
+  imports: [A11yModule, FormsModule, MedicineSchedule, MedicationHistory, PageHeader, AppButton, AppCard, AppBadge],
   templateUrl: './medication-responses.html',
   styleUrls: ['./medication-responses.scss', './medication-response-detail.scss'],
 })
@@ -51,7 +54,8 @@ export class MedicationResponses implements OnInit {
   @ViewChild('historyTab') historyTab?: ElementRef<HTMLButtonElement>;
   @ViewChild('scheduleHeading') scheduleHeading?: ElementRef<HTMLElement>;
   @ViewChild('viewHeading') viewHeading?: ElementRef<HTMLElement>;
-  @ViewChildren('scheduleAction') scheduleActions?: QueryList<ElementRef<HTMLButtonElement>>;
+  @ViewChildren('scheduleAction', { read: ElementRef })
+  scheduleActions?: QueryList<ElementRef<HTMLElement>>;
 
   private generation = 0;
   private patientId = '';
@@ -122,14 +126,17 @@ export class MedicationResponses implements OnInit {
       this.pendingFocus = null;
     } else if (this.pendingFocus === 'schedule' && this.selected) {
       const opener = this.openerElement?.isConnected ? this.openerElement : null;
-      const action = this.scheduleActions?.find(
-        ({ nativeElement }) =>
-          nativeElement.dataset['occurrence'] === this.selected?.id &&
-          nativeElement.dataset['action'] === this.scheduleOrigin,
-      );
+      const action = this.scheduleActions?.find(({ nativeElement }) => {
+        const button = nativeElement.querySelector<HTMLButtonElement>('button') ?? nativeElement;
+        return (
+          button.dataset['occurrence'] === this.selected?.id &&
+          button.dataset['action'] === this.scheduleOrigin
+        );
+      });
+      const actionButton = action?.nativeElement.querySelector<HTMLButtonElement>('button');
       const target =
         opener ??
-        action?.nativeElement ??
+        actionButton ??
         (this.activeTab === 'history' ? this.historyTab?.nativeElement : undefined) ??
         this.scheduleHeading?.nativeElement;
       if (target) {

@@ -1,3 +1,6 @@
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -13,7 +16,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 @Component({
   selector: 'app-patient-lab-requests-live',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState, PageHeader],
+  imports: [DatePipe, ReactiveFormsModule, UiState, PageHeader, AppButton, AppCard, AppBadge],
   providers: [PatientLabRequestState],
   templateUrl: './patient-lab-requests-live.html',
   styleUrl: './patient-lab-requests.scss',

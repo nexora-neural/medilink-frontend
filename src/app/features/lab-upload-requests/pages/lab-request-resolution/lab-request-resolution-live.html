@@ -1,22 +1,18 @@
 <section class="requests-page" aria-labelledby="live-resolution-title">
-  <header class="page-heading">
-    <p class="eyebrow">LABORATORY WORKSPACE</p>
-    <h1 id="live-resolution-title">Find a lab upload request</h1>
-    <p>Enter the upload request token provided by the patient.</p>
-  </header>
+  <app-page-header eyebrow="Laboratory workspace" title="Find upload request" subtitle="Enter the upload request token provided by the patient." headingId="live-resolution-title" />
 
   @if (!permitted()) {
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <h2>Access unavailable</h2>
       <p>Sign in with an authorized Lab Staff account.</p>
-    </section>
+    </app-card>
   } @else if (!laboratoryId()) {
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <h2>Select your laboratory</h2>
       <p>Choose your laboratory using the workspace organization selector.</p>
-    </section>
+    </app-card>
   } @else {
-    <section class="panel" aria-labelledby="live-lookup-title">
+    <app-card class="panel" aria-labelledby="live-lookup-title" [padding]="'default'">
       <h2 id="live-lookup-title">Find an upload request</h2>
 
       <p class="help-text">
@@ -48,14 +44,14 @@
         </div>
 
         <div class="button-row form-actions">
-          <button class="primary-button" type="submit" [disabled]="loading()">
+          <app-button class="primary-button" type="submit" [disabled]="loading()" [variant]="'primary'">
             {{ loading() ? 'Checking request…' : 'Find request' }}
-          </button>
+          </app-button>
 
-          <button class="secondary-button" type="button" (click)="clear()">Clear</button>
+          <app-button class="secondary-button" type="button" (clicked)="clear()" [variant]="'secondary'">Clear</app-button>
         </div>
       </form>
-    </section>
+    </app-card>
 
     @if (loading()) {
       <p class="status-message" role="status">Checking upload request…</p>
@@ -66,7 +62,7 @@
     }
 
     @if (resolved(); as request) {
-      <section class="panel" aria-labelledby="live-result-title" role="status">
+      <app-card class="panel" aria-labelledby="live-result-title" role="status" [padding]="'default'">
         <h2 id="live-result-title">Upload request found</h2>
 
         <dl class="request-metadata">
@@ -97,7 +93,7 @@
           Limited to report upload for this patient and laboratory. This request provides no
           medical-history or patient-directory access.
         </p>
-      </section>
+      </app-card>
     }
   }
 </section>

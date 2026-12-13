@@ -1,5 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Component, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, PLATFORM_ID, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
@@ -23,6 +23,7 @@ const emptySummary: DoctorDashboardSummary = {
 };
 type Result = { status: DashboardStatus; data?: DoctorDashboardData; message?: string };
 
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-doctor-dashboard',
   standalone: true,
@@ -33,12 +34,13 @@ type Result = { status: DashboardStatus; data?: DoctorDashboardData; message?: s
     RecentActivityPanel,
     DashboardStatusPanel,
     AppButton,
-  ],
+  PageHeader],
   templateUrl: './doctor-dashboard.html',
   styleUrl: './doctor-dashboard.scss',
   host: { '(window:focus)': 'refreshOnFocus()' },
 })
 export class DoctorDashboard {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly api = inject(DoctorDashboardApi);
   private readonly roles = inject(ActiveRoleService);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -121,8 +123,8 @@ export class DoctorDashboard {
     this.revision.update((value) => value + 1);
   }
 
-  retryFromStatus(heading: HTMLHeadingElement): void {
-    heading.focus();
+  retryFromStatus(): void {
+    this.host.nativeElement.querySelector<HTMLElement>('#doctor-dashboard-heading')?.focus();
     this.refresh();
   }
 

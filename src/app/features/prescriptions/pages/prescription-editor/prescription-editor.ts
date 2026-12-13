@@ -56,10 +56,13 @@ function itemForm(item: PrescriptionItem) {
   });
 }
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-prescription-editor',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, PrescriptionLiveEditor],
+  imports: [ReactiveFormsModule, RouterLink, PrescriptionLiveEditor, AppButton, AppCard, PageHeader],
   templateUrl: './prescription-editor.html',
   styleUrls: ['../prescription-list/prescription-list.scss', './prescription-editor.scss'],
 })

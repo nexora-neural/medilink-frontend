@@ -1,3 +1,6 @@
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PATIENT_TIME_ZONE } from '../../../../shared/utils/patient-time';
@@ -6,7 +9,7 @@ import { ResponseOccurrence } from './medication-responses-api.service';
 @Component({
   selector: 'app-medication-history',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AppButton, AppCard, AppBadge],
   templateUrl: './medication-history.html',
   styleUrl: './medication-history.scss',
 })

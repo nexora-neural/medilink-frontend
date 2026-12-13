@@ -4,42 +4,32 @@
     ← Back to organizations
   </a>
 
+  <app-page-header
+    eyebrow="Super Admin workspace"
+    [title]="organization()?.name || 'Organization details'"
+    [subtitle]="organization()?.type || 'Review organization information and memberships.'"
+    headingId="organization-title"
+  >
+    @if (organization(); as org) {
+      <app-badge page-header-action [variant]="org.status === 'active' ? 'success' : org.status === 'pending' ? 'warning' : org.status === 'rejected' || org.status === 'suspended' ? 'danger' : 'neutral'" [label]="organizationStatusLabel(org.status)" [icon]="org.status === 'active' ? 'check_circle' : ''" />
+    }
+  </app-page-header>
+
   @if (loading()) {
-    <div class="panel loading" role="status">
+    <app-card class="panel loading" role="status" [padding]="'default'">
       Loading organization and membership records…
-    </div>
+    </app-card>
   } @else if (loadError()) {
-    <div class="panel" role="alert">
-      <h1>Organization details unavailable</h1>
+    <app-card class="panel" role="alert" [padding]="'default'">
+      <h2>Organization details unavailable</h2>
       <p class="error">{{ loadError() }}</p>
 
-      <button type="button" (click)="loadOrganization()">
+      <app-button type="button" (clicked)="loadOrganization()" [variant]="'primary'">
         Try again
-      </button>
-    </div>
+      </app-button>
+    </app-card>
   } @else if (organization(); as org) {
-    <header class="heading">
-      <div>
-        <h1 id="organization-title">{{ org.name }}</h1>
-
-        <p>
-          {{ org.type | titlecase }} ·
-          {{ organizationStatusLabel(org.status) }}
-        </p>
-      </div>
-
-      <span
-        class="pill"
-        [class.pending]="org.status === 'pending'"
-        [class.rejected]="org.status === 'rejected'"
-        [class.suspended]="org.status === 'suspended'"
-        [class.approved]="org.status === 'active'"
-      >
-        {{ organizationStatusLabel(org.status) }}
-      </span>
-    </header>
-
-    <div class="panel">
+    <app-card class="panel" [padding]="'default'">
 
       <!-- Organization information -->
 
@@ -123,42 +113,42 @@
               <div class="member-actions">
 
                 @if (member.status !== 'approved') {
-                  <button
+                  <app-button
                     type="button"
-                    (click)="prepareMembershipDecision(member.id, 'approved')"
-                  >
+                    (clicked)="prepareMembershipDecision(member.id, 'approved')"
+                   [variant]="'primary'">
                     Approve
-                  </button>
+                  </app-button>
                 }
 
                 @if (member.status !== 'rejected') {
-                  <button
+                  <app-button
                     type="button"
                     class="outline danger-button"
-                    (click)="prepareMembershipDecision(member.id, 'rejected')"
-                  >
+                    (clicked)="prepareMembershipDecision(member.id, 'rejected')"
+                   [variant]="'danger'">
                     Reject
-                  </button>
+                  </app-button>
                 }
 
                 @if (member.status === 'pending') {
-                  <button
+                  <app-button
                     type="button"
                     class="outline"
-                    (click)="prepareMembershipDecision(member.id, 'more_info_requested')"
-                  >
+                    (clicked)="prepareMembershipDecision(member.id, 'more_info_requested')"
+                   [variant]="'outline'">
                     Request More Info
-                  </button>
+                  </app-button>
                 }
 
                 @if (member.status === 'approved') {
-                  <button
+                  <app-button
                     type="button"
                     class="outline danger-button"
-                    (click)="prepareMembershipDecision(member.id, 'suspended')"
-                  >
+                    (clicked)="prepareMembershipDecision(member.id, 'suspended')"
+                   [variant]="'danger'">
                     Suspend Membership
-                  </button>
+                  </app-button>
                 }
 
               </div>
@@ -183,32 +173,32 @@
 
         <div class="actions">
           @if (canApproveOrganization(org.status)) {
-            <button
+            <app-button
               type="button"
-              (click)="prepareOrganizationDecision('active')"
-            >
+              (clicked)="prepareOrganizationDecision('active')"
+             [variant]="'primary'">
               Approve
-            </button>
+            </app-button>
           }
 
           @if (canRejectOrganization(org.status)) {
-            <button
+            <app-button
               type="button"
               class="outline danger-button"
-              (click)="prepareOrganizationDecision('rejected')"
-            >
+              (clicked)="prepareOrganizationDecision('rejected')"
+             [variant]="'danger'">
               Reject
-            </button>
+            </app-button>
           }
 
           @if (canSuspendOrganization(org.status)) {
-            <button
+            <app-button
               type="button"
               class="outline danger-button"
-              (click)="prepareOrganizationDecision('suspended')"
-            >
+              (clicked)="prepareOrganizationDecision('suspended')"
+             [variant]="'danger'">
               Suspend
-            </button>
+            </app-button>
           }
 
           @if (
@@ -268,22 +258,22 @@
           }
 
           <div class="actions">
-            <button
+            <app-button
               type="button"
               class="outline"
-              (click)="cancelDecision()"
+              (clicked)="cancelDecision()"
               [disabled]="saving()"
-            >
+             [variant]="'outline'">
               Cancel
-            </button>
+            </app-button>
 
-            <button
+            <app-button
               type="button"
-              (click)="confirmDecision()"
+              (clicked)="confirmDecision()"
               [disabled]="saving()"
-            >
+             [variant]="'primary'">
               {{ saving() ? 'Saving…' : 'Confirm decision' }}
-            </button>
+            </app-button>
           </div>
         </section>
       }
@@ -293,6 +283,6 @@
           {{ feedback() }}
         </p>
       }
-    </div>
+    </app-card>
   }
 </section>

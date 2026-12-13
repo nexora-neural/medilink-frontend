@@ -1,8 +1,9 @@
 <a class="back" [routerLink]="[s.base, s.selectedId]">← Report details</a>
+<app-page-header eyebrow="Laboratory workspace" title="Correct report" subtitle="Review and publish a corrected report version." />
 @if (s.canCorrect) {
-  <section class="panel form-panel" [attr.aria-busy]="s.pending">
+  <app-card class="panel form-panel" [ariaBusy]="s.pending" [padding]="'default'">
     <div class="eyebrow">CORRECT REPORT</div>
-    <h1>Publish a corrected version</h1>
+    <h2>Publish a corrected version</h2>
     <p>The original remains in history as superseded.</p>
     <fieldset [disabled]="s.pending || s.retryLocked">
       <app-report-correction-fields
@@ -25,14 +26,14 @@
         <a [href]="s.correctionDraft.url" target="_blank" rel="noopener">Preview ?</a>
       </p>
     }
-    <button
+    <app-button
       class="button primary"
       type="button"
       [disabled]="s.pending"
-      (click)="s.reviewCorrection()"
-    >
+      (clicked)="s.reviewCorrection()"
+     [variant]="'primary'">
       Review corrected version
-    </button>
+    </app-button>
     @if (s.showConfirm) {
       <app-report-correction-confirmation
         [pending]="s.pending"
@@ -40,7 +41,7 @@
         (confirmed)="s.correct()"
       />
     }
-  </section>
+  </app-card>
 } @else {
   <app-report-empty-state [base]="s.base" />
 }

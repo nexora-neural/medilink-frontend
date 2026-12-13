@@ -1,14 +1,13 @@
-<section class="panel">
+<app-card class="panel" [padding]="'default'">
   @if (report().version) {
     <p class="version-label">Version {{ report().version }}</p>
   }
   <p>
-    <span
-      class="badge"
-      [class.green]="report().status === 'Published'"
-      [class.amber]="report().status !== 'Published'"
-    >{{ report().status }}</span
-    >
+    <app-badge
+      [variant]="report().status === 'Published' ? 'success' : report().status === 'Withdrawn' ? 'danger' : 'warning'"
+      [icon]="report().status === 'Published' ? 'check_circle' : ''"
+      [label]="report().status"
+    />
   </p>
   <div class="record">
     <strong>Patient</strong><span>{{ report().patient }}</span>
@@ -23,19 +22,19 @@
   <div class="record">
     <strong>File</strong>
     <div>
-      <button
+      <app-button
         class="button secondary"
         type="button"
         [disabled]="pending() || report().status === 'Withdrawn' || downloadBlockedByWithdrawal()"
-        [attr.aria-describedby]="
+        [ariaDescribedBy]="
           report().status === 'Withdrawn' || downloadBlockedByWithdrawal()
             ? 'report-download-reason'
             : null
         "
-        (click)="download.emit()"
-      >
+        (clicked)="download.emit()"
+       [variant]="'secondary'">
         Download report
-      </button>
+      </app-button>
       @if (report().status === 'Withdrawn' || downloadBlockedByWithdrawal()) {
         <p id="report-download-reason">
           Downloads are unavailable because this report has been withdrawn.
@@ -61,9 +60,9 @@
   @if (report().status === 'Published' && (canCorrect() || canWithdraw())) {
     <div class="actions">
       @if (canCorrect()) {
-        <button class="button primary" type="button" (click)="correction.emit()">
+        <app-button class="button primary" type="button" (clicked)="correction.emit()" [variant]="'primary'">
           Correct report
-        </button>
+        </app-button>
       }
       @if (canWithdraw()) {
         <a class="button secondary" [routerLink]="[base(), report().id, 'withdraw']"
@@ -72,4 +71,4 @@
       }
     </div>
   }
-</section>
+</app-card>

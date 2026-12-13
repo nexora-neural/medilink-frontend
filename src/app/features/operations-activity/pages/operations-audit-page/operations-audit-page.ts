@@ -6,6 +6,9 @@ import { AuditEventList } from '../../components/audit-event-list/audit-event-li
 import { BackupEvidencePanel } from '../../components/backup-evidence-panel/backup-evidence-panel';
 import { JobStatusPanel } from '../../components/job-status-panel/job-status-panel';
 import { ActivityPageControls } from '../../components/page-controls/page-controls';
+import { AppButton } from '../../../../shared/components/button/button';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../../shared/components/card/card';
 import { OperationsActivityApiService, mapJob } from '../../operations-activity-api.service';
 import {
   AuditEvent,
@@ -26,6 +29,9 @@ import {
     BackupEvidencePanel,
     JobStatusPanel,
     ActivityPageControls,
+    AppButton,
+    AppCard,
+    PageHeader,
   ],
   templateUrl: './operations-audit-page.html',
   styleUrl: './operations-audit-page.scss',

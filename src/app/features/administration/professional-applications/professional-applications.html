@@ -1,18 +1,11 @@
 <section aria-labelledby="applications-title">
-  <header class="heading">
-    <p class="workspace-label">{{ workspaceLabel() }}</p>
-    <h1 #heading id="applications-title" tabindex="-1">
-      Professional applications
-    </h1>
+  <app-page-header [eyebrow]="workspaceLabel()" title="Professional applications" subtitle="Review doctor, pharmacist and lab staff applications." headingId="applications-title" />
 
-    <p>Review doctor, pharmacist and lab staff applications.</p>
-  </header>
-
-  <section
+  <app-card
     class="panel"
     aria-label="Application queue"
     [attr.aria-busy]="state() === 'loading'"
-  >
+   [padding]="'default'">
     @switch (state()) {
       @case ('loading') {
         <app-ui-state
@@ -56,7 +49,7 @@
                   aria-describedby="application-search-help"
                 />
 
-                <button
+                <app-button
                   class="search-button"
                   type="submit"
                   [disabled]="
@@ -65,7 +58,7 @@
                   "
                 >
                   Search
-                </button>
+                </app-button>
               </div>
             </div>
 
@@ -153,12 +146,7 @@
                     </small>
                   </span>
 
-                  <span
-                    class="badge"
-                    [attr.data-status]="application.status"
-                  >
-                    {{ application.status }}
-                  </span>
+                  <app-badge [variant]="application.status === 'Approved' ? 'success' : application.status === 'Pending' ? 'warning' : application.status === 'Rejected' ? 'danger' : 'neutral'" [label]="application.status" [icon]="application.status === 'Approved' ? 'check_circle' : ''" />
 
                   <span aria-hidden="true">↗</span>
                 </a>
@@ -182,7 +170,7 @@
         }
       }
     }
-  </section>
+  </app-card>
 
   @if (state() === 'ready' && visibleApplications().length > 0) {
     <div
@@ -190,30 +178,30 @@
       role="group"
       aria-label="Application pagination"
     >
-      <button
+      <app-button
         class="pagination-button previous-button"
         type="button"
         [disabled]="currentPage() <= 1"
-        (click)="previousPage()"
-      >
+        (clicked)="previousPage()"
+       [variant]="'outline'">
         <span aria-hidden="true">‹</span>
         Previous
-      </button>
+      </app-button>
 
       <span class="pagination-info" aria-live="polite">
         Page {{ currentPage() }} ·
         {{ visibleApplications().length }} items
       </span>
 
-      <button
+      <app-button
         class="pagination-button next-button"
         type="button"
         [disabled]="currentPage() >= totalPages()"
-        (click)="nextPage()"
-      >
+        (clicked)="nextPage()"
+       [variant]="'outline'">
         Next
         <span aria-hidden="true">›</span>
-      </button>
+      </app-button>
     </div>
   }
 </section>

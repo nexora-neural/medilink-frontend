@@ -1,9 +1,11 @@
 import { Component, input } from '@angular/core';
+import { AppBadge, BadgeVariant } from '../../../../shared/components/badge/badge';
 import { PatientActivity } from '../../operations-activity.models';
 import { formatPatientTimestamp } from '../../../../shared/utils/patient-time';
 @Component({
   selector: 'app-patient-activity-list',
   standalone: true,
+  imports: [AppBadge],
   templateUrl: './patient-activity-list.html',
   styleUrl: './patient-activity-list.scss',
 })
@@ -34,6 +36,13 @@ export class PatientActivityList {
     if (outcome === 'failure') return 'Failed';
     if (outcome === 'denied') return 'Denied';
     return outcome ? outcome.replace(/^./, (letter) => letter.toUpperCase()) : 'Recorded';
+  }
+
+  outcomeVariant(outcome?: string): BadgeVariant {
+    if (outcome === 'success') return 'success';
+    if (outcome === 'failure') return 'danger';
+    if (outcome === 'denied') return 'warning';
+    return 'neutral';
   }
 
   formatTimestamp(value: string): string {

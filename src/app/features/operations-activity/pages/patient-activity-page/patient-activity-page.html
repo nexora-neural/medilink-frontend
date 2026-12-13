@@ -1,7 +1,9 @@
 <app-page-header eyebrow="Privacy and access" title="Access history" subtitle="Your record and sharing activity.">
-  <button class="secondary-button" type="button" page-header-action [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+  <app-button type="button" page-header-action [disabled]="state() === 'loading'" (clicked)="load()" variant="outline">
+    <span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh
+  </app-button>
 </app-page-header>
-<section class="panel" aria-label="Your record activity" [attr.aria-busy]="state() === 'loading'">
+<app-card class="panel" aria-label="Your record activity" [ariaBusy]="state() === 'loading'" [padding]="'default'">
   @if (error()) {
     <p role="alert">{{ error() }}</p>
   }
@@ -20,4 +22,4 @@
     />
   }
   <a routerLink="/workspace/patient/access">← Back to access</a>
-</section>
+</app-card>

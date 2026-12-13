@@ -1,7 +1,25 @@
 <div class="lab-dashboard">
+  <app-page-header
+    eyebrow="Laboratory workspace"
+    [title]="pageTitle()"
+    subtitle="Report activity across laboratories you are authorized to access."
+    headingId="lab-dashboard-heading"
+  >
+    @if (state() === 'ready' || state() === 'empty') {
+      <ng-container page-header-action>
+        <app-button variant="outline" (clicked)="refresh()">
+          <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+          Refresh
+        </app-button>
+        <a class="button primary" routerLink="/workspace/lab-staff/upload-requests">
+          Find upload request
+        </a>
+      </ng-container>
+    }
+  </app-page-header>
   @if (state() === 'denied') {
-    <section class="state-panel" role="alert">
-      <h1>Dashboard unavailable</h1>
+    <app-card class="state-panel" role="alert" [padding]="'default'">
+      <h2>Dashboard unavailable</h2>
       <p>
         A verified Lab Staff account with an approved membership in an active laboratory is
         required.
@@ -9,49 +27,29 @@
       <a class="button secondary" routerLink="/workspace/professional-verification"
       >View verification</a
       >
-    </section>
+    </app-card>
   } @else if (state() === 'expired') {
-    <section class="state-panel" role="alert">
-      <h1>Session expired</h1>
+    <app-card class="state-panel" role="alert" [padding]="'default'">
+      <h2>Session expired</h2>
       <p>Please sign in again to view your laboratory dashboard.</p>
       <a class="button primary" routerLink="/login">Sign in</a>
-    </section>
+    </app-card>
   } @else {
-    <header class="heading">
-      <div>
-        <div class="eyebrow">LAB WORKSPACE</div>
-        <h1>Welcome, {{ firstName() }}</h1>
-        <p>Report activity across all laboratories you are authorized to access.</p>
-      </div>
-
-      @if (state() === 'ready' || state() === 'empty') {
-        <div class="heading-actions">
-          <app-button variant="outline" (clicked)="refresh()">
-            <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-            Refresh
-          </app-button>
-          <a class="button primary" routerLink="/workspace/lab-staff/upload-requests">
-            + Find upload request
-          </a>
-        </div>
-      }
-    </header>
-
     <div [attr.aria-busy]="state() === 'loading'">
       @switch (state()) {
         @case ('loading') {
-          <section class="state-panel" role="status" aria-live="polite">
+          <app-card class="state-panel" role="status" aria-live="polite" [padding]="'default'">
             <h2>Loading laboratory dashboard</h2>
             <p>Please wait while your report activity is loaded.</p>
-          </section>
+          </app-card>
         }
 
         @case ('error') {
-          <section class="state-panel error-panel" role="alert">
+          <app-card class="state-panel error-panel" role="alert" [padding]="'default'">
             <h2>Unable to load dashboard</h2>
             <p>The service is unavailable. Please try again.</p>
             <app-button variant="primary" (clicked)="refresh()">Try again</app-button>
-          </section>
+          </app-card>
         }
 
         @default {

@@ -20,10 +20,15 @@ type PendingDecision =
       status: MembershipDecisionStatus;
     };
 
+import { AppButton } from '../../../shared/components/button/button';
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+
+import { AppCard } from '../../../shared/components/card/card';
 @Component({
   selector: 'app-admin-organization-detail',
   standalone: true,
-  imports: [DatePipe, RouterLink, ReactiveFormsModule, TitleCasePipe],
+  imports: [DatePipe, RouterLink, ReactiveFormsModule, TitleCasePipe, AppButton, AppBadge, PageHeader, AppCard],
   templateUrl: './organization-detail.html',
   styleUrl: './organization-detail.scss',
 })

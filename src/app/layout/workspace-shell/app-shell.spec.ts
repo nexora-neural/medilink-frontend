@@ -124,19 +124,19 @@ describe('AppShell', () => {
     );
     expect(labels).toEqual([
       'Overview',
-      'Medicine catalogue',
       'Patients',
+      'Patient records',
+      'Medication summary',
+      'Prescriptions',
+      'Issue prescription (preview)',
+      'Evidence review',
+      'Medicine catalogue',
+      'Correction requests',
+      'Vaccinations',
       'FHIR exports',
       'My QR code',
       'Verification',
       'Notifications',
-      'Patient records',
-      'Medication summary',
-      'Evidence review',
-      'Correction requests',
-      'Prescriptions',
-      'Vaccinations',
-      'Issue prescription (preview)',
     ]);
 
     roles.setActiveRole('Patient');

@@ -1,10 +1,12 @@
 import { Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { OperationJob } from '../../operations-activity.models';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 @Component({
   selector: 'app-job-status-panel',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AppButton, AppCard],
   templateUrl: './job-status-panel.html',
   styleUrl: './job-status-panel.scss',
 })

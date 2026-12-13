@@ -19,10 +19,15 @@ interface AdminAccount {
   isAdmin: boolean | null;
 }
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppCard } from '../../../shared/components/card/card';
 @Component({
   selector: 'app-admin-accounts',
   standalone: true,
-  imports: [ReactiveFormsModule, UiState, A11yModule],
+  imports: [ReactiveFormsModule, UiState, A11yModule, AppButton, PageHeader, AppBadge, AppCard],
   templateUrl: './admin-accounts.html',
   styleUrl: './admin-accounts.scss',
 })

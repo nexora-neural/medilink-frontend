@@ -63,7 +63,10 @@ small {
   line-height: 1.5;
 }
 
-.panel,
+.panel {
+  min-width: 0;
+}
+
 .notice {
   background: #fff;
   border: 1px solid var(--medilink-border);

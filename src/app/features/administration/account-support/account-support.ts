@@ -17,10 +17,14 @@ interface SupportAccount {
   status: AccountStatus;
 }
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../shared/components/card/card';
 @Component({
   selector: 'app-account-support',
   standalone: true,
-  imports: [ReactiveFormsModule, UiState, A11yModule],
+  imports: [ReactiveFormsModule, UiState, A11yModule, AppButton, PageHeader, AppCard],
   templateUrl: './account-support.html',
   styleUrl: './account-support.scss',
 })
