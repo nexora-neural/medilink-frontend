@@ -367,6 +367,22 @@ main.content :is(.eyebrow, .page-eyebrow) {
   }
 }
 
+/* Professional verification actions */
+app-professional-verification .heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+app-professional-verification .heading-actions a,
+app-professional-verification a.secondary-button {
+  text-decoration: none;
+}
+
+.pharmacist-workspace app-professional-verification .page-heading > div:first-child {
+  margin-right: auto;
+}
+
 /* Pharmacist verification tablet heading */
 @media (min-width: 701px) and (max-width: 1000px) {
   .pharmacist-workspace app-professional-verification .page-heading {

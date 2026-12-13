@@ -3,7 +3,6 @@
   min-width: 0;
   color: #26465e;
 }
-
 .verification-page {
   width: 100%;
   max-width: 1100px;
@@ -17,16 +16,6 @@
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 1.5rem;
-}
-
-.heading-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.heading-actions a {
-  text-decoration: none;
 }
 
 .eyebrow {
@@ -477,7 +466,6 @@ h1 {
     padding: 1.5rem 1rem;
   }
 }
-
 @media (max-width: 420px) {
   .status-summary > div {
     flex-direction: column;
@@ -621,19 +609,4 @@ h1 {
       outline-offset: 3px;
     }
   }
-}
-
-a.secondary-button {
-  text-decoration: none;
-}
-
-/* Pharmacist page alignment */
-:host-context(.pharmacist-workspace) .verification-page {
-  max-width: none;
-  margin: 0;
-}
-
-/* Pharmacist verification heading alignment */
-:host-context(.pharmacist-workspace) .page-heading > div:first-child {
-  margin-right: auto;
 }
