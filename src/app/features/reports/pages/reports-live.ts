@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   computed,
   effect,
   inject,
@@ -20,6 +21,7 @@ import {
 } from '../../lab-upload-requests/services/lab-upload-request-api.service';
 import { ReportApi, ReportAttempt, SavedReport } from '../services/report-api.service';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { OrganizationsService } from '../../administration/organizations/organizations.service';
 
 @Component({
   selector: 'app-reports-live',
@@ -35,6 +37,10 @@ export class ReportsLive {
   private readonly organizations = inject(ActiveOrganizationService);
   private readonly route = inject(ActivatedRoute);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  readonly laboratoryNames = signal<Record<string, string>>({});
+  readonly laboratoryNamesLoading = signal(false);
+  readonly activeLaboratoryId = this.organizations.activeOrganizationId;
 
   private version = 0;
   private listVersion = 0;
@@ -55,6 +61,7 @@ export class ReportsLive {
   readonly locked = signal(false);
   readonly denied = signal(false);
   readonly listError = signal('');
+  readonly refreshMessage = signal('');
   readonly error = signal('');
   readonly message = signal('');
   readonly resolved = signal<ResolvedUploadRequest | null>(null);
@@ -72,6 +79,20 @@ export class ReportsLive {
   file: File | null = null;
 
   constructor() {
+    if (this.lab) {
+      this.laboratoryNamesLoading.set(true);
+      void this.injector
+        .get(OrganizationsService)
+        .listPublicOrganizations()
+        .then((items) =>
+          this.laboratoryNames.set(
+            Object.fromEntries(items.map((item) => [item.id, item.name])),
+          ),
+        )
+        .catch(() => this.laboratoryNames.set({}))
+        .finally(() => this.laboratoryNamesLoading.set(false));
+    }
+
     inject(DestroyRef).onDestroy(() => {
       this.alive = false;
       this.version++;
@@ -93,6 +114,7 @@ export class ReportsLive {
         this.token = '';
         this.error.set('');
         this.message.set('');
+        this.refreshMessage.set('');
         this.denied.set(!this.permitted());
         void this.load(1);
       });
@@ -167,6 +189,21 @@ export class ReportsLive {
       if (current()) this.listError.set(this.describe(error));
     } finally {
       if (current()) this.loading.set(false);
+    }
+  }
+
+  async refreshReports(): Promise<void> {
+    if (!this.permitted() || this.loading() || this.busy()) return;
+
+    const current = this.guard();
+    this.refreshMessage.set('');
+    const expectedVersion = this.listVersion + 1;
+    await this.load();
+
+    if (current() && this.listVersion === expectedVersion) {
+      this.refreshMessage.set(
+        this.listError() ? 'Unable to refresh reports. See the error below.' : 'Reports refreshed.',
+      );
     }
   }
 
