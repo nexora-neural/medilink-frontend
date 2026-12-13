@@ -2,19 +2,25 @@
   <header class="page-header">
     <div>
       <span class="eyebrow">MEDICATION MANAGEMENT</span>
-      <h1>Dose reminders</h1>
+      @if (embedded) {
+        <h2>Dose reminders</h2>
+      } @else {
+        <h1>Dose reminders</h1>
+      }
       <p>Review your medication schedule and manage upcoming reminders.</p>
     </div>
 
-    <button
-      class="refresh-button"
-      type="button"
-      [disabled]="store.loading() || !!store.savingId()"
-      (click)="load()"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-      Refresh
-    </button>
+    @if (!embedded) {
+      <button
+        class="refresh-button"
+        type="button"
+        [disabled]="store.loading() || !!store.savingId()"
+        (click)="load()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+        Refresh
+      </button>
+    }
   </header>
 
   <div class="demo-notice" role="note">

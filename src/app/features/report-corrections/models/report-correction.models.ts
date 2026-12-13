@@ -9,6 +9,7 @@ export interface ReportDraft {
 }
 export interface LabReport extends ReportDraft {
   id: string;
+  savedAt?: string;
   patient: string;
   request: string;
   status: 'Published' | 'Superseded' | 'Withdrawn';

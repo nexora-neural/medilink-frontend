@@ -111,7 +111,7 @@ describe('PatientLabRequestsLive', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent;
 
     expect(text).toContain('Synthetic Laboratory');
-    expect(text).toContain('request-01');
+    expect(text).toContain('#REQ-REQUEST0');
     expect(text).not.toContain('Sample preview only');
   });
 
@@ -289,5 +289,23 @@ describe('PatientLabRequestsLive', () => {
     expect(page.data.requests()).toEqual([]);
     expect(page.pendingRevokeId()).toBeNull();
     expect(page.createdToken()).toBeNull();
+  });
+
+  it('copies the generated upload token to the clipboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const { page, fixture } = await setup();
+
+    page.labControl.setValue('lab-01');
+    await page.createRequest();
+    fixture.detectChanges();
+
+    await page.copyToken();
+
+    expect(writeText).toHaveBeenCalledWith('synthetic-test-token');
+    expect(page.copiedToken()).toBe(true);
   });
 });

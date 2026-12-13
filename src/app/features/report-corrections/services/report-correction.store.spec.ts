@@ -55,6 +55,7 @@ describe('live report correction store', () => {
     download: ReturnType<typeof vi.fn>;
   };
   beforeEach(() => {
+    sessionStorage.clear();
     api = {
       get: vi.fn().mockResolvedValue(report()),
       me: vi.fn().mockResolvedValue(staff()),

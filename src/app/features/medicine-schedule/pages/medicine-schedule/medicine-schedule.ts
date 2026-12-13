@@ -1,5 +1,4 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, Input, computed, inject, signal } from '@angular/core';
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import {
@@ -12,6 +11,7 @@ import {
   MedicationScheduleDetail,
   SchedulePrescriptionItem,
 } from '../../models/medicine-schedule.model';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 
 type PageState = 'loading' | 'ready' | 'error' | 'denied';
 type SchedulableStatus = 'active' | 'paused' | 'cancelled';
@@ -19,15 +19,23 @@ type PendingStatusAction = {
   schedule: MedicationScheduleDetail;
   status: SchedulableStatus;
 };
+type ScheduleGroupKey = 'active' | 'paused' | 'awaiting' | 'other';
+interface ScheduleGroup {
+  key: ScheduleGroupKey;
+  title: string;
+  description: string;
+  items: SchedulePrescriptionItem[];
+}
 
 @Component({
   selector: 'app-medicine-schedule',
   standalone: true,
-  imports: [DatePipe, UiState],
+  imports: [UiState, PageHeader],
   templateUrl: './medicine-schedule.html',
   styleUrl: './medicine-schedule.scss',
 })
 export class MedicineSchedule {
+  @Input() embedded = false;
   private readonly api = inject(MedicineScheduleApiService);
 
   readonly pageState = signal<PageState>('loading');
@@ -54,6 +62,50 @@ export class MedicineSchedule {
         (item) => this.canStartSchedule(item) && !this.currentSchedule(item.item.id),
       ).length,
   );
+
+  readonly prescriptionGroups = computed(() => {
+    const groups: ScheduleGroup[] = [
+      {
+        key: 'active',
+        title: 'Active reminders',
+        description: 'Reminder delivery is on for these prescriptions.',
+        items: [],
+      },
+      {
+        key: 'paused',
+        title: 'Paused reminders',
+        description: 'Saved reminder times are kept while delivery is paused.',
+        items: [],
+      },
+      {
+        key: 'awaiting',
+        title: 'Awaiting confirmation',
+        description: 'Eligible prescriptions that can have a daily reminder schedule set up.',
+        items: [],
+      },
+      {
+        key: 'other',
+        title: 'Other prescription items',
+        description: 'Draft, as-needed, unsupported, or ended items remain available for review.',
+        items: [],
+      },
+    ];
+
+    for (const item of this.prescriptionItems()) {
+      const schedule = this.currentSchedule(item.item.id);
+      const group =
+        schedule?.schedule.status === 'active'
+          ? groups[0]
+          : schedule?.schedule.status === 'paused'
+            ? groups[1]
+            : this.canStartSchedule(item)
+              ? groups[2]
+              : groups[3];
+      group.items.push(item);
+    }
+
+    return groups.filter((group) => group.items.length > 0);
+  });
 
   constructor() {
     void this.load();
@@ -104,9 +156,33 @@ export class MedicineSchedule {
     }
   }
 
-  slots(item: SchedulePrescriptionItem): number[] {
+  slots(item: SchedulePrescriptionItem, key?: string): number[] {
     const count = item.requiredDailyTimes;
-    return count === null ? [] : Array.from({ length: count }, (_, index) => index);
+    if (count !== null) {
+      return Array.from({ length: count }, (_, index) => index);
+    }
+    const customLen = this.selectedTimes()[key ?? this.newScheduleKey(item.item.id)]?.length ?? 1;
+    return Array.from({ length: Math.max(1, customLen) }, (_, index) => index);
+  }
+
+  addCustomTime(key: string): void {
+    const defaults = ['08:00', '14:00', '20:00', '22:00', '10:00', '18:00'];
+    this.selectedTimes.update((entries) => {
+      const current = entries[key] ?? ['08:00'];
+      if (current.length >= 6) return entries;
+      const next = defaults.find((t) => !current.includes(t)) ?? '12:00';
+      return { ...entries, [key]: [...current, next] };
+    });
+    this.confirmedTimes.update((entries) => ({ ...entries, [key]: false }));
+  }
+
+  removeCustomTime(key: string, slot: number): void {
+    this.selectedTimes.update((entries) => {
+      const current = entries[key] ?? [];
+      if (current.length <= 1) return entries;
+      return { ...entries, [key]: current.filter((_, idx) => idx !== slot) };
+    });
+    this.confirmedTimes.update((entries) => ({ ...entries, [key]: false }));
   }
 
   currentSchedule(itemId: string): MedicationScheduleDetail | null {
@@ -141,7 +217,7 @@ export class MedicineSchedule {
     return (
       item.prescription.status === 'active' &&
       item.prescription.issued_at !== null &&
-      item.requiredDailyTimes !== null &&
+      !item.item.is_prn &&
       !this.courseEnded(item)
     );
   }
@@ -153,6 +229,29 @@ export class MedicineSchedule {
       .join(', ');
   }
 
+  formatTimestamp(value: string, timezone: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Date unavailable';
+
+    try {
+      return new Intl.DateTimeFormat('en', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: timezone,
+      }).format(date);
+    } catch {
+      return new Intl.DateTimeFormat('en', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(date);
+    }
+  }
+
+  statusClass(status: string): string {
+    if (status === 'active' || status === 'paused' || status === 'draft') return status;
+    return 'inactive';
+  }
+
   selectionKey(itemId: string, schedule?: MedicationScheduleDetail | null): string {
     return schedule ? `${itemId}:${schedule.schedule.id}` : this.newScheduleKey(itemId);
   }
@@ -162,7 +261,13 @@ export class MedicineSchedule {
   }
 
   beginReplacement(item: SchedulePrescriptionItem, schedule: MedicationScheduleDetail): void {
-    if (schedule.schedule.status !== 'active' || this.pageState() !== 'ready') return;
+    if (
+      schedule.schedule.status !== 'active' ||
+      this.pageState() !== 'ready' ||
+      !this.canStartSchedule(item)
+    ) {
+      return;
+    }
     const key = this.selectionKey(item.item.id, schedule);
     const selected = schedule.times.map(({ time_of_day }) => time_of_day.slice(0, 5)).sort();
     this.selectedTimes.update((values) => ({ ...values, [key]: selected }));
@@ -279,12 +384,16 @@ export class MedicineSchedule {
 
   canSubmit(item: SchedulePrescriptionItem, key: string): boolean {
     const times = this.selectedTimes()[key] ?? [];
+    const countValid =
+      item.requiredDailyTimes !== null
+        ? times.length === item.requiredDailyTimes
+        : times.length >= 1;
     return (
       this.pageState() === 'ready' &&
       !this.isSaving(key) &&
       this.confirmedTimes()[key] === true &&
-      item.requiredDailyTimes !== null &&
-      times.length === item.requiredDailyTimes &&
+      !item.item.is_prn &&
+      countValid &&
       times.every((value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)) &&
       new Set(times).size === times.length
     );
@@ -299,7 +408,7 @@ export class MedicineSchedule {
     item: SchedulePrescriptionItem,
     schedule: MedicationScheduleDetail,
   ): Promise<void> {
-    if (schedule.schedule.status !== 'active') return;
+    if (schedule.schedule.status !== 'active' || !this.canStartSchedule(item)) return;
     await this.save(item, schedule);
   }
 
@@ -412,19 +521,25 @@ export class MedicineSchedule {
   }
 
   private initialTimes(suggested: string[], count: number | null): string[] {
-    if (count === null) return [];
     const times = suggested.map((time) => time.slice(0, 5));
+    if (count === null) {
+      return times.length ? times : ['08:00'];
+    }
     return times.length === count
       ? times
       : Array.from({ length: count }, (_, index) => times[index] ?? '');
   }
 
   private courseEnded(item: SchedulePrescriptionItem): boolean {
-    if (item.requiredDailyTimes === null) return false;
+    if (item.item.is_prn) return false;
+    const sampleCount = item.requiredDailyTimes ?? 1;
     try {
       buildMedicationScheduleInput(
         item,
-        Array.from({ length: item.requiredDailyTimes }, (_, index) => `${8 + index}:00`),
+        Array.from(
+          { length: sampleCount },
+          (_, index) => `${String(8 + index).padStart(2, '0')}:00`,
+        ),
       );
       return false;
     } catch (cause) {

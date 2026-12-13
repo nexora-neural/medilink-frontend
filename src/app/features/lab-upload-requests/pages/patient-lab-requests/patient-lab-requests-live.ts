@@ -6,13 +6,14 @@ import { ActiveRoleService } from '../../../../core/context/active-role.service'
 import { LabUploadRequestApi } from '../../services/lab-upload-request-api.service';
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { PatientLabRequestState } from '../../services/patient-lab-request-state';
 import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-patient-lab-requests-live',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState],
+  imports: [DatePipe, ReactiveFormsModule, UiState, PageHeader],
   providers: [PatientLabRequestState],
   templateUrl: './patient-lab-requests-live.html',
   styleUrl: './patient-lab-requests.scss',
@@ -25,13 +26,20 @@ export class PatientLabRequestsLive {
 
   private operationVersion = 0;
   private destroyed = false;
+  private copyResetTimer?: ReturnType<typeof setTimeout>;
 
   readonly creating = signal(false);
   readonly createdToken = signal<string | null>(null);
+  readonly copiedToken = signal(false);
   readonly createError = signal('');
   readonly revoking = signal(false);
   readonly pendingRevokeId = signal<string | null>(null);
   readonly revokeError = signal('');
+  readonly labSearch = signal('');
+  readonly visibleLaboratories = computed(() => {
+    const term = this.labSearch().trim().toLowerCase();
+    return this.data.laboratories().filter((lab) => !term || lab.name.toLowerCase().includes(term));
+  });
 
   readonly reasonControl = new FormControl('', {
     nonNullable: true,
@@ -69,6 +77,8 @@ export class PatientLabRequestsLive {
         this.operationVersion++;
         this.creating.set(false);
         this.createdToken.set(null);
+        clearTimeout(this.copyResetTimer);
+        this.copiedToken.set(false);
         this.createError.set('');
         this.labControl.reset('', { emitEvent: false });
         this.revoking.set(false);
@@ -81,6 +91,7 @@ export class PatientLabRequestsLive {
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       this.operationVersion++;
+      clearTimeout(this.copyResetTimer);
     });
   }
 
@@ -114,6 +125,8 @@ export class PatientLabRequestsLive {
       if (!isCurrent()) return;
 
       this.createdToken.set(result.request_token);
+      clearTimeout(this.copyResetTimer);
+      this.copiedToken.set(false);
       this.labControl.reset('');
 
       await this.data.load(this.data.laboratoryPage(), 1);
@@ -130,6 +143,19 @@ export class PatientLabRequestsLive {
     }
   }
 
+  async copyToken(): Promise<void> {
+    const token = this.createdToken();
+    if (!token) return;
+    try {
+      await navigator.clipboard?.writeText(token);
+      this.copiedToken.set(true);
+      clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = setTimeout(() => this.copiedToken.set(false), 2000);
+    } catch {
+      // Clipboard API unavailable in this browser context.
+    }
+  }
+
   readonly statusLabels = {
     active: 'Active',
     used: 'Used',
@@ -138,7 +164,15 @@ export class PatientLabRequestsLive {
   };
 
   labName(id: string): string {
-    return this.data.laboratories().find((lab) => lab.id === id)?.name ?? `Laboratory ${id}`;
+    return this.data.laboratories().find((lab) => lab.id === id)?.name ?? 'Laboratory';
+  }
+
+  requestReference(id: string): string {
+    const readable = id
+      .replace(/[^a-z0-9]/gi, '')
+      .slice(0, 8)
+      .toUpperCase();
+    return `#REQ-${readable || 'UNKNOWN'}`;
   }
 
   changeLaboratoryPage(offset: number): void {

@@ -1,16 +1,9 @@
 <section class="patient-profile-page">
-  <header class="profile-heading">
-    <div class="heading-text">
-      <span class="eyebrow">YOUR ACCOUNT</span>
-
-      <h1>{{ isEditing ? 'Edit profile' : 'My profile' }}</h1>
-
-      <p>Your personal and contact information.</p>
-    </div>
-
+  <app-page-header eyebrow="Your account" [title]="isEditing ? 'Edit profile' : 'My profile'" subtitle="Your personal and contact information.">
     @if (patient() && !loading() && !loadError() && !isEditing) {
       <button
         class="edit-profile-btn"
+        page-header-action
         type="button"
         (click)="editProfile()"
       >
@@ -20,7 +13,7 @@
         Edit profile
       </button>
     }
-  </header>
+  </app-page-header>
 
   @if (loading()) {
     <p role="status">Loading your profile...</p>
@@ -47,7 +40,6 @@
     <app-personal-information-card
       [profile]="details"
       [isEditing]="isEditing"
-      (editRequested)="editProfile()"
       (saveRequested)="saveProfile($event)"
       [saving]="saving()"
       (cancelRequested)="cancelEdit()"
@@ -56,10 +48,14 @@
     @if (emergencyContact(); as contact) {
       <app-emergency-contact-card [contact]="contact" />
     }
-    @if (notificationPreferences(); as preferences) {
-      <app-notification-preferences-card
-        [preferences]="preferences"
-      />
-    }
+    <section class="profile-settings-link" aria-labelledby="profile-notif-heading">
+      <div>
+        <h2 id="profile-notif-heading">Notification settings</h2>
+        <p>Manage your notification preferences in Settings &rarr; Notifications.</p>
+      </div>
+      <a class="settings-link-btn" routerLink="/workspace/patient/settings">
+        Open Settings &rarr; Notifications
+      </a>
+    </section>
 }
 </section>

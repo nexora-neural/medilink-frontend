@@ -232,17 +232,18 @@ describe('PatientLabRequestState', () => {
     expect(state.requests()).toHaveLength(1);
   });
 
-  it('retains pagination metadata returned by the API', async () => {
+  it('loads all laboratory pages while retaining request pagination', async () => {
     const { state, listRequests, listLaboratories } = setup();
 
     TestBed.tick();
     await settle();
 
-    listLaboratories.mockResolvedValue({
+    listLaboratories.mockImplementation(async (page: number) => ({
       ...labs,
-      page: 2,
+      items: [{ ...labs.items[0], id: `lab-${page}` }],
+      page,
       total: 25,
-    });
+    }));
     listRequests.mockResolvedValue({
       ...requestPage('patient-a'),
       page: 3,
@@ -253,7 +254,8 @@ describe('PatientLabRequestState', () => {
 
     expect(listLaboratories).toHaveBeenLastCalledWith(2);
     expect(listRequests).toHaveBeenLastCalledWith(3);
-    expect(state.laboratoryPage()).toBe(2);
+    expect(state.laboratoryPage()).toBe(1);
+    expect(state.laboratories().map((lab) => lab.id)).toEqual(['lab-1', 'lab-2']);
     expect(state.laboratoryTotal()).toBe(25);
     expect(state.requestPage()).toBe(3);
     expect(state.requestTotal()).toBe(46);

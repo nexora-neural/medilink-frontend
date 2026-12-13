@@ -2,6 +2,39 @@
   display: block;
 }
 
+.activity-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.activity-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: #edf4f8;
+  color: #526b7c;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.activity-badge.failed {
+  background: #fff0ee;
+  color: #a53632;
+}
+
+.activity-meta time {
+  color: #718596;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
 .item {
   display: flex;
   align-items: center;
@@ -40,7 +73,7 @@ strong {
 small {
   margin-top: 5px;
   color: #91a2af;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -54,6 +87,6 @@ small {
     height: 37px;
   }
   small {
-    font-size: 10px;
+    font-size: 12px;
   }
 }

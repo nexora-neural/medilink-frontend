@@ -21,13 +21,13 @@
   color: #4587ae;
   font-weight: 800;
   letter-spacing: 1.2px;
-  font-size: 10px;
+  font-size: 0.75rem;
 }
 
 h1 {
   font-size: clamp(24px, 2.2vw, 31px);
   line-height: 1.2;
-  letter-spacing: -.6px;
+  letter-spacing: normal;
   margin: 0 0 13px;
 }
 

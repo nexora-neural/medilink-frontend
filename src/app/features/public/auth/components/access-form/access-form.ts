@@ -34,11 +34,13 @@ export class AccessFormComponent implements OnChanges {
   confirm = '';
   code = '';
   message = '';
+  messageType: 'info' | 'error' = 'info';
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!changes['page']) return;
     this.submitted = false;
     this.message = '';
+    this.messageType = 'info';
   }
 
   async submit(form: NgForm) {
@@ -48,17 +50,27 @@ export class AccessFormComponent implements OnChanges {
     if (this.page === 'login') {
       this.busy = true;
       this.message = '';
+      this.messageType = 'info';
       try {
         await this.auth.signIn(this.email, this.password);
         await this.router.navigate(['/workspace']);
       } catch (error) {
-        this.message =
-          error instanceof TimeoutError ||
-          (error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500)) ||
+        this.messageType = 'error';
+        const isSuspended =
+          (error instanceof HttpErrorResponse &&
+            (error.status === 403 || error.error?.code === 'ACCOUNT_INACTIVE')) ||
           (typeof error === 'object' &&
             error !== null &&
             'code' in error &&
-            error.code === 'auth/network-request-failed')
+            error.code === 'auth/user-disabled');
+        this.message = isSuspended
+          ? 'Your account has been suspended or disabled. Please contact support at support@medilink.lk.'
+          : error instanceof TimeoutError ||
+              (error instanceof HttpErrorResponse && (error.status === 0 || error.status >= 500)) ||
+              (typeof error === 'object' &&
+                error !== null &&
+                'code' in error &&
+                error.code === 'auth/network-request-failed')
             ? 'The service is unavailable. Please try again later.'
             : 'Unable to sign in. Check your account and try again.';
       } finally {

@@ -1,0 +1,84 @@
+import {
+  Component,
+  EventEmitter,
+  Injector,
+  Input,
+  OnChanges,
+  Output,
+  inject,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { ActiveOrganizationService } from '../../../../../core/context/active-organization.service';
+import { ActiveRole } from '../../../../../core/context/active-role.service';
+import { OrganizationsService } from '../../../../../features/administration/organizations/organizations.service';
+
+const PROFILE_ICON_BY_ROLE: Record<ActiveRole, string> = {
+  Patient: 'person',
+  Doctor: 'stethoscope',
+  Pharmacist: 'local_pharmacy',
+  'Lab Staff': 'science',
+  Admin: 'admin_panel_settings',
+  'Super Admin': 'shield_person',
+};
+
+@Component({
+  selector: 'app-header-profile-dropdown',
+  standalone: true,
+  imports: [FormsModule, RouterLink],
+  templateUrl: './header-profile-dropdown.html',
+  styleUrl: './header-profile-dropdown.scss',
+})
+export class HeaderProfileDropdown implements OnChanges {
+  readonly organizationContext = inject(ActiveOrganizationService);
+  private readonly injector = inject(Injector);
+  readonly organizationNames = signal<Record<string, string>>({});
+  private namesRequested = false;
+
+  @Input({ required: true }) activeRole!: ActiveRole;
+  @Input() roles: ActiveRole[] = [];
+  @Input({ required: true }) displayName!: string;
+  @Input({ required: true }) userInitials!: string;
+  @Input() userEmail = '';
+
+  @Output() selectProfile = new EventEmitter<ActiveRole>();
+  @Output() closeMenu = new EventEmitter<void>();
+  @Output() signOut = new EventEmitter<void>();
+
+  ngOnChanges(): void {
+    if (this.activeRole === 'Lab Staff' && !this.namesRequested) {
+      this.namesRequested = true;
+      void this.injector
+        .get(OrganizationsService)
+        .listPublicOrganizations()
+        .then(
+          (organizations) =>
+            this.organizationNames.set(
+              Object.fromEntries(
+                organizations.map((organization) => [organization.id, organization.name]),
+              ),
+            ),
+          () => {
+            this.namesRequested = false;
+          },
+        );
+    }
+  }
+
+  get effectiveRoles(): ActiveRole[] {
+    return this.roles.length > 0 ? this.roles : [this.activeRole];
+  }
+
+  profileIcon(profile: ActiveRole): string {
+    return PROFILE_ICON_BY_ROLE[profile] ?? 'person';
+  }
+
+  onSelectProfile(profile: ActiveRole): void {
+    this.selectProfile.emit(profile);
+  }
+
+  selectOrganization(organizationId: string): void {
+    this.organizationContext.selectOrganization(organizationId);
+  }
+}

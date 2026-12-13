@@ -6,13 +6,21 @@
 .contact-card {
   padding: 24px;
   border: 1px solid #e1eaf0;
-  border-radius: 16px;
+  border-radius: 12px;
   background: #fff;
   color: #12304a;
 }
 
 h2 {
-  margin-top: 0;
+  margin: 0 0 12px;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+
+p,label {
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 form {
@@ -32,12 +40,15 @@ input {
 
 button {
   justify-self: start;
-  padding: 12px 18px;
-  border: 0;
+  min-height: 40px;
+  padding: 10px 18px;
+  border: 1px solid #122d50;
   border-radius: 8px;
-  background: #1383ad;
+  background: #122d50;
   color: #fff;
   font: inherit;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 

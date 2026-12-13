@@ -7,6 +7,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import {
   AllergyStatus,
   ClinicalEntryDraft,
@@ -36,7 +37,7 @@ interface RecordData {
 @Component({
   selector: 'app-clinical-records',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState, RouterLink, DoctorPatientRecords],
+  imports: [DatePipe, ReactiveFormsModule, UiState, RouterLink, DoctorPatientRecords, PageHeader],
   templateUrl: './clinical-records.html',
   styleUrl: './clinical-records.scss',
 })
@@ -51,6 +52,27 @@ export class ClinicalRecords {
   readonly livePatientRecords = this.route.snapshot.data['livePatientRecords'] === true;
   readonly audience: 'patient' | 'doctor' =
     this.route.snapshot.data['audience'] === 'doctor' ? 'doctor' : 'patient';
+  readonly doctorNames = signal<Record<string, string>>({});
+  authorDisplayName(entry: { authorId: string; source: string }): string {
+    if (entry.authorId === this.account()) {
+      return 'You';
+    }
+    const name = this.doctorNames()[entry.authorId];
+    if (name) {
+      return name;
+    }
+    return entry.source === 'doctor' ? 'Verified doctor' : entry.authorId;
+  }
+
+  shortId(id: string): string {
+    return `#${id.slice(0, 8)}`;
+  }
+
+  private async loadDoctorNames(): Promise<void> {
+    if (this.audience !== 'patient' || !this.api.doctorNames) return;
+    this.doctorNames.set(await this.api.doctorNames());
+  }
+
   readonly labels = CLINICAL_ENTRY_LABELS;
   readonly statusLabels = CLINICAL_STATUS_LABELS;
   readonly sourceLabels = CLINICAL_SOURCE_LABELS;
@@ -148,9 +170,12 @@ export class ClinicalRecords {
 
   constructor() {
     effect(() => {
-      this.subject();
+      const subject = this.subject();
       this.closeForm();
       this.notice.set(null);
+      if (subject && this.audience === 'patient') {
+        void this.loadDoctorNames();
+      }
     });
 
     effect((cleanup) => {

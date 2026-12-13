@@ -1,13 +1,21 @@
+
 @let view = state();
+
 <div class="heading">
   <div>
     <div class="eyebrow">SUPER ADMIN WORKSPACE</div>
     <h1>Platform overview</h1>
     <p>Review your operational workload and activity.</p>
   </div>
+
   @if (view.kind === 'ready' || view.kind === 'loading') {
-    <button type="button" [disabled]="view.kind === 'loading'" (click)="refresh()">
-      Refresh dashboard
+    <button
+      class="refresh-button"
+      type="button"
+      [disabled]="view.kind === 'loading'"
+      (click)="refresh()"
+    >
+      Refresh
     </button>
   }
 </div>
@@ -47,66 +55,126 @@
       caption="Awaiting review"
       [accent]="true"
     />
+
     <app-dashboard-stat
       label="Integration clients"
       [value]="view.data.integrationClients"
       caption="All registered clients"
     />
+
     <app-dashboard-stat
       label="Active organizations"
       [value]="view.data.activeOrganizations"
       caption="Across the platform"
     />
+
     <app-dashboard-stat
       label="Failed jobs"
       [value]="view.data.failedJobs"
       caption="Excludes jobs with a retry in progress"
     />
   </div>
+
   <div class="grid">
     <section class="panel">
-      <h2>Organizations awaiting review</h2>
-      @for (organization of view.data.organizations; track organization.id) {
-        <a class="organization-row" [routerLink]="['/super-admin/organizations', organization.id]">
-          <span class="grow"
-            ><strong>{{ organization.name }}</strong
-            ><small>{{ organization.type | titlecase }}</small></span
-          >
-          <span class="badge">{{ organization.status | titlecase }}</span>
+      <div class="panel-header">
+        <h2>Organizations awaiting review</h2>
+
+        <a
+          class="panel-link"
+          routerLink="/super-admin/organizations"
+        >
+          View organizations
+        </a>
+      </div>
+
+      @for (
+        organization of view.data.organizations;
+        track organization.id
+        ) {
+        <a
+          class="organization-row"
+          [routerLink]="[
+            '/super-admin/organizations',
+            organization.id
+          ]"
+        >
+          <span class="grow">
+            <strong>{{ organization.name }}</strong>
+            <small>{{ organization.type | titlecase }}</small>
+          </span>
+
+          <span class="badge">
+            {{ organization.status | titlecase }}
+          </span>
         </a>
       } @empty {
-        <p class="empty">No organizations awaiting review.</p>
+        <p class="empty">
+          No organizations awaiting review.
+        </p>
       }
-      <a routerLink="/super-admin/organizations">View organizations</a>
     </section>
+
     <section class="panel">
       <h2>Recent administrative activity</h2>
+
       @for (item of view.data.activity; track item.id) {
         <div class="record">
-          <strong>{{ item.label }}</strong
-          ><small>{{ item.createdAt | date: 'medium' }}</small>
+          <strong>{{ item.label }}</strong>
+          <small>{{ item.createdAt | date: 'medium' }}</small>
         </div>
       } @empty {
-        <p class="empty">No recent administrative activity to display.</p>
+        <p class="empty">
+          No recent administrative activity to display.
+        </p>
       }
     </section>
+
     <section class="panel">
-      <h2>Operations</h2>
-      <a routerLink="/super-admin/reminder-health">View reminder worker health</a>
+      <div class="panel-header">
+        <h2>Operations</h2>
+
+        <a
+          class="panel-link"
+          routerLink="/super-admin/reminder-health"
+        >
+          View reminder worker health
+        </a>
+      </div>
+
       <p>
-        Pending professional verifications <strong>{{ view.data.pendingVerifications }}</strong>
+        Pending professional verifications
+        <strong>
+          {{ view.data.pendingVerifications }}
+        </strong>
       </p>
+
       <p>
         Last successful complete backup
-        <strong>{{
-          (view.data.lastBackupAt | date: 'medium') ?? 'No successful backup recorded'
-        }}</strong>
+        <strong>
+          {{
+            (view.data.lastBackupAt | date: 'medium') ??
+            'No successful backup recorded'
+          }}
+        </strong>
       </p>
     </section>
+
     <section class="panel">
-      <h2>Integration clients</h2>
-      <p>Review laboratory connections and submission outcomes.</p>
-      <a routerLink="/super-admin/integrations">View integration clients</a>
+      <div class="panel-header">
+        <h2>Integration clients</h2>
+
+        <a
+          class="panel-link"
+          routerLink="/super-admin/integrations"
+        >
+          View integration clients
+        </a>
+      </div>
+
+      <p>
+        Review laboratory connections and submission outcomes.
+      </p>
     </section>
   </div>
 }

@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { fromEvent, merge, timer } from 'rxjs';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { PatientNotification, PatientNotificationStore } from './patient-notification.store';
 
 const NOTIFICATION_REFRESH_INTERVAL_MS = 15_000;
@@ -23,7 +24,7 @@ type NotificationPageState = 'loading' | 'ready' | 'error' | 'expired' | 'denied
 @Component({
   selector: 'app-patient-notifications',
   standalone: true,
-  imports: [RouterLink, UiState],
+  imports: [RouterLink, UiState, PageHeader],
   templateUrl: './patient-notifications.html',
   styleUrl: './patient-notifications.scss',
 })

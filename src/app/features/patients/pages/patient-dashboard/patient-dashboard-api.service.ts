@@ -1,5 +1,10 @@
 import { inject, Injectable } from '@angular/core';
 import { AuthService, MeResponse } from '../../../../core/auth.service';
+import {
+  patientDateKey,
+  patientMidnight,
+  PATIENT_TIME_ZONE,
+} from '../../../../shared/utils/patient-time';
 
 interface Page<T> {
   items: T[];
@@ -42,10 +47,8 @@ export class PatientDashboardApiService {
     }
 
     const patientPath = `patients/${encodeURIComponent(patient.user_id)}`;
-    const days = Array.from(
-      { length: 8 },
-      (_, index) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + index - 6),
-    );
+    const todayKey = patientDateKey(now);
+    const days = Array.from({ length: 8 }, (_, index) => patientMidnight(todayKey, index - 6));
     const bounds = new URLSearchParams({ from: days[0].toISOString(), to: days[7].toISOString() });
     const [doses, notices] = await Promise.all([
       this.all<Dose>(`${patientPath}/dose-occurrences?${bounds}`),
@@ -53,8 +56,11 @@ export class PatientDashboardApiService {
     ]);
 
     const visible = doses.filter((dose) => dose.status !== 'cancelled');
-    const today = visible.filter((dose) => Date.parse(dose.scheduled_for) >= +days[6]);
-    const [schedules, prescriptions] = today.length
+    const todayDoses = visible.filter((dose) => {
+      const scheduled = Date.parse(dose.scheduled_for);
+      return scheduled >= +days[6] && scheduled < +days[7];
+    });
+    const [schedules, prescriptions] = todayDoses.length
       ? await Promise.all([
           this.all<Schedule>(`${patientPath}/medication-schedules`),
           this.all<Prescription>(`${patientPath}/prescriptions`),
@@ -73,16 +79,20 @@ export class PatientDashboardApiService {
       hour: 'numeric',
       minute: '2-digit',
       hour12: true,
+      timeZone: PATIENT_TIME_ZONE,
     });
 
     return {
+      patientId: patient.user_id,
       name: me.user.display_name,
-      medicines: today.map((dose) => {
+      medicines: todayDoses.map((dose) => {
         const schedule = schedulesById.get(dose.schedule_id);
         const item = schedule && itemsById.get(schedule.schedule.prescription_item_id);
         const source = item?.source;
         return {
           id: dose.id,
+          status: dose.status,
+          scheduledFor: dose.scheduled_for,
           name: item?.medicine_name_snapshot ?? 'Medication reminder',
           dose: item?.dose_text ?? '',
           time: timeFormat.format(new Date(dose.scheduled_for)),
@@ -96,12 +106,13 @@ export class PatientDashboardApiService {
                   : '',
         };
       }),
-      takenCount: today.filter((dose) => dose.status === 'taken').length,
+      takenCount: todayDoses.filter((dose) => dose.status === 'taken').length,
       notices: notices.items.map((notice) => ({
         ...notice,
-        date: new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(
-          new Date(notice.created_at),
-        ),
+        date: new Intl.DateTimeFormat('en', {
+          dateStyle: 'medium',
+          timeZone: PATIENT_TIME_ZONE,
+        }).format(new Date(notice.created_at)),
       })),
       weekActivity: days.slice(0, 7).map((day, index) => {
         const entries = visible.filter((dose) => {
@@ -110,14 +121,32 @@ export class PatientDashboardApiService {
         });
         const taken = entries.filter((dose) => dose.status === 'taken').length;
         return {
-          label: new Intl.DateTimeFormat('en', { weekday: 'short' }).format(day),
-          date: day.toISOString(),
+          label: new Intl.DateTimeFormat('en', {
+            weekday: 'short',
+            timeZone: PATIENT_TIME_ZONE,
+          }).format(day),
+          date: patientDateKey(day),
           taken,
           total: entries.length,
           height: entries.length ? (taken / entries.length) * 100 : 0,
         };
       }),
     };
+  }
+
+  async recordDoseResponse(occurrenceId: string, response: 'taken' | 'skipped'): Promise<void> {
+    const key =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `dash-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    await this.auth.postAuthorizedWithKey(
+      `dose-occurrences/${encodeURIComponent(occurrenceId)}/responses`,
+      {
+        response,
+        reported_taken_at: response === 'taken' ? new Date().toISOString() : null,
+      },
+      key,
+    );
   }
 
   private async all<T>(path: string): Promise<T[]> {

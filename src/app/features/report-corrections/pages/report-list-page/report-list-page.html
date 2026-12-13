@@ -1,28 +1,62 @@
-<div class="heading">
-  <div>
-    <h1>{{ isPatient ? 'Medical reports' : 'Uploaded reports' }}</h1>
+<app-page-header [eyebrow]="isPatient ? 'Health records' : 'Laboratory workspace'" [title]="isPatient ? 'Medical reports' : 'Uploaded reports'" [subtitle]="isPatient ? 'Find reports shared with you or added by you.' : 'Reports published by ' + s.laboratory + '.'">
+  <button class="secondary-button" type="button" page-header-action (click)="s.loadPage(s.page)" [disabled]="s.loading || s.pending || s.dirty">
+    <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+    Refresh
+  </button>
 
-    <p *ngIf="isPatient">Find reports shared with you or added by you.</p>
-
-    <p *ngIf="!isPatient">Reports published by {{ s.laboratory }}.</p>
-  </div>
-
-  <a *ngIf="isPatient" class="button secondary" routerLink="/workspace/patient/report-uploads">
+  <a *ngIf="isPatient" class="primary-link" page-header-action routerLink="/workspace/patient/report-uploads">
     Upload / download reports
   </a>
 
-  <div *ngIf="!isPatient" class="actions" style="margin-top: 0">
+  <div *ngIf="!isPatient" class="actions" page-header-action style="margin-top: 0">
     <a class="button secondary" routerLink="/workspace/lab-staff/report-uploads">
       Upload / download reports
     </a>
     <a class="button primary" [routerLink]="requestRoute"> + Find request </a>
   </div>
-</div>
+</app-page-header>
 
 <section class="panel">
-  <p class="empty" *ngIf="!s.reports.length">
+  <div
+    class="notice"
+    [class.notice-error]="s.messageKind === 'error'"
+    [attr.role]="s.messageKind === 'error' ? 'alert' : 'status'"
+    *ngIf="s.message"
+  >
+    {{ s.message }}
+    <button type="button" (click)="s.setMessage('')" aria-label="Dismiss">×</button>
+  </div>
+  <p class="empty" role="status" *ngIf="s.loading">Loading reports...</p>
+  <p class="empty" role="alert" *ngIf="!s.loading && s.loadError">{{ s.loadError }}</p>
+  <p class="empty" *ngIf="!s.loading && !s.loadError && !s.reports.length">
     {{ isPatient ? 'No reports found.' : 'No reports have been published yet.' }}
   </p>
+
+  <ng-container *ngIf="isPatient; else labReportList">
+    <section class="report-group">
+      <h2>Current reports</h2>
+      <p class="empty" *ngIf="!currentReports.length">No current reports.</p>
+      <button type="button" class="patient-row" *ngFor="let report of currentReports" (click)="select(report.id)">
+        <span class="icon material-symbols-outlined">description</span>
+        <span class="grow"><strong>{{ report.type }}</strong><small>{{ report.date || 'Report date not provided' }}</small></span>
+        <span class="badge green">Published</span>
+        →
+      </button>
+    </section>
+
+    <section class="report-group previous-reports" *ngIf="previousReports.length">
+      <h2>Previous reports</h2>
+      <p class="history-help">Superseded or withdrawn reports remain available for reference.</p>
+      <button type="button" class="patient-row superseded" *ngFor="let report of previousReports" (click)="select(report.id)">
+        <span class="icon material-symbols-outlined">history</span>
+        <span class="grow"><strong>{{ report.type }}</strong><small>{{ report.date || 'Report date not provided' }}</small></span>
+        <span class="badge muted">{{ report.status }}</span>
+        →
+      </button>
+    </section>
+  </ng-container>
+
+  <ng-template #labReportList>
 
   <button
     type="button"
@@ -54,6 +88,7 @@
 
     →
   </button>
+  </ng-template>
 </section>
 
 <nav class="actions" aria-label="Report pages">

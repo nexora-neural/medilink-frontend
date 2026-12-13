@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { AuthService } from '../../../../core/auth.service';
 import { DoctorPatientQueue } from './doctor-patient-queue';
@@ -38,7 +39,7 @@ describe.skipIf(!base || !token)('ML-70 local PostgreSQL-backed queue E2E', () =
         { provide: AuthService, useValue: service },
         DoctorPatientQueueApi,
       ],
-    });
+    }).overrideProvider(MatDialog, { useValue: { open: vi.fn() } });
     const f = TestBed.createComponent(DoctorPatientQueue);
     f.detectChanges();
     await vi.waitFor(() => expect(f.componentInstance.loading()).toBe(false), { timeout: 15000 });

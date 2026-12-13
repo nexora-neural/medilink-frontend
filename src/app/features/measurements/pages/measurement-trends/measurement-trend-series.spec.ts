@@ -28,8 +28,13 @@ describe('measurement trend series', () => {
     expect(Number.isFinite(chart.dots[0].y)).toBe(true);
     expect(chart.line).not.toMatch(/NaN|Infinity/);
   });
-  it('splits mixed units, orders same-day timestamps and filters inclusive UTC dates', () => {
-    const points = selectPoints([third, second, first], 'weight', '2025-01-01', '2025-01-01');
+  it('splits mixed units and filters inclusive patient-local dates', () => {
+    expect(
+      selectPoints([third, second, first], 'weight', '2025-01-01', '2025-01-01').map(
+        (point) => point.value,
+      ),
+    ).toEqual([60, 61]);
+    const points = selectPoints([third, second, first], 'weight', '2025-01-01', '2025-01-02');
     expect(points.map((point) => point.value)).toEqual([60, 61, 140]);
     const charts = buildCharts(points);
     expect(charts.map((chart) => chart.unit)).toEqual(['kg', 'lb']);

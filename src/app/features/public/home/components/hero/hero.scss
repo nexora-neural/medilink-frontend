@@ -39,7 +39,7 @@
   color: #1b5274;
   border-radius: 40px;
   padding: 7px 13px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1px;
   font-weight: 700;
 }
@@ -89,7 +89,7 @@
   color: #122d50;
 }
 .hero-aside small {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   color: #6e8594;
   margin-top: 4px;
@@ -98,13 +98,25 @@
   .landing-hero {
     height: 500px;
   }
+  .landing-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: auto;
+    min-height: 500px;
+    padding: 36px 0 22px;
+  }
+  .landing-hero > img { position:absolute; inset:0; height:100%; }
+  .hero-content { position:relative; left:auto; right:auto; bottom:auto; z-index:1; margin:0 5% 18px; }
+  .hero-aside { position:relative; z-index:1; right:auto; bottom:auto; align-self:flex-end; margin:0 5%; max-width:min(90%, 360px); }
   .hero-content h1 {
     font-size: 52px;
   }
 }
 @media (max-width: 600px) {
   .landing-hero {
-    height: 530px;
+    height: auto;
+    min-height: 530px;
     border-radius: 16px;
   }
   .landing-hero > img {
@@ -119,14 +131,13 @@
     );
   }
   .hero-content {
-    left: 22px;
-    right: 22px;
-    bottom: 90px;
+    margin: 78px 22px 20px;
   }
   .hero-content h1 {
     font-size: 43px;
     letter-spacing: -1.7px;
   }
+  .hero-aside { align-self:stretch; max-width:none; margin:0 22px 20px; }
   .hero-content > p {
     font-size: 13px;
   }
@@ -277,5 +288,44 @@
   }
   .hero-actions {
     margin-top: 16px;
+  }
+}
+
+/* Keep the tablet hero content and consent message in a clear vertical flow. */
+@media (min-width: 601px) and (max-width: 850px) {
+  .landing-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    box-sizing: border-box;
+    height: auto;
+    min-height: min(720px, calc(100svh - 92px));
+    max-height: none;
+    padding: clamp(40px, 7vh, 68px) 0 28px;
+  }
+
+  .landing-hero > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero-content {
+    position: relative;
+    inset: auto;
+    z-index: 1;
+    margin: 0 5% 20px;
+    max-width: 700px;
+  }
+
+  .hero-aside {
+    position: relative;
+    inset: auto;
+    z-index: 1;
+    align-self: flex-end;
+    margin: 0 5%;
+    max-width: min(90%, 360px);
   }
 }

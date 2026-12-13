@@ -58,6 +58,7 @@ describe('LabDashboard API integration', () => {
   const list = vi.fn();
 
   beforeEach(async () => {
+    sessionStorage.clear();
     getAuthorized.mockReset().mockResolvedValue(structuredClone(me));
     list.mockReset().mockResolvedValue(structuredClone(page));
 

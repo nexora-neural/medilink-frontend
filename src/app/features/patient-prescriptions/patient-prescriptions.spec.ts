@@ -372,7 +372,7 @@ describe('Patient-added prescriptions', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('processing');
+    expect(fixture.nativeElement.textContent).toContain('Processing');
     expect(
       fixture.nativeElement.querySelector('[aria-label="Open OCR job in status processing"]'),
     ).not.toBeNull();

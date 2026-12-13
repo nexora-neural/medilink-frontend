@@ -5,10 +5,11 @@ import { PatientActivityList } from '../../components/patient-activity-list/pati
 import { ActivityPageControls } from '../../components/page-controls/page-controls';
 import { OperationsActivityApiService } from '../../operations-activity-api.service';
 import { PatientActivity, ViewState, activityError } from '../../operations-activity.models';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-patient-activity-page',
   standalone: true,
-  imports: [RouterLink, ActivityState, PatientActivityList, ActivityPageControls],
+  imports: [RouterLink, ActivityState, PatientActivityList, ActivityPageControls, PageHeader],
   templateUrl: './patient-activity-page.html',
   styleUrl: './patient-activity-page.scss',
 })
@@ -33,8 +34,10 @@ export class PatientActivityPage implements OnInit {
           id: row.id,
           actor: '',
           action: row.action,
-          scope: `${row.target_type} · ${row.outcome}`,
-          occurredAt: new Date(row.created_at).toLocaleString(),
+          scope: row.target_type,
+          targetType: row.target_type,
+          outcome: row.outcome,
+          occurredAt: row.created_at,
         })),
       );
       this.page.set(result.page);

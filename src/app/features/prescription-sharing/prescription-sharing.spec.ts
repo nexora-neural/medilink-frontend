@@ -9,7 +9,7 @@ describe('prescription sharing screens', () => {
   let fixture: ComponentFixture<PrescriptionSharing>;
   let page: PrescriptionSharing;
   let store: PrescriptionSharingPreviewStore;
-  async function create(audience: 'Patient' | 'Pharmacist' = 'Patient') {
+  async function create(audience: 'Patient' | 'Pharmacist' = 'Patient', requestedId = '') {
     store = new PrescriptionSharingPreviewStore();
     if (audience === 'Pharmacist') {
       const data = await store.load();
@@ -21,7 +21,12 @@ describe('prescription sharing screens', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { data: { audience: audience.toLowerCase() } } },
+          useValue: {
+            snapshot: {
+              data: { audience: audience.toLowerCase() },
+              queryParamMap: { get: () => requestedId || null },
+            },
+          },
         },
       ],
     });
@@ -49,6 +54,20 @@ describe('prescription sharing screens', () => {
     );
     expect(fixture.nativeElement.querySelector('option[value="demo-draft"]').disabled).toBe(true);
   });
+  it.each(['demo-doctor-order', 'demo-patient-order', 'missing-order'])(
+    'shows the eligible shortcut selection for %s',
+    async (requestedId) => {
+      await create('Patient', requestedId);
+      const select = fixture.nativeElement.querySelector(
+        '#share-prescription',
+      ) as HTMLSelectElement;
+      const button = fixture.nativeElement.querySelector('.primary') as HTMLButtonElement;
+      const expected = requestedId === 'demo-doctor-order' ? requestedId : '';
+      expect(select.value).toBe(expected);
+      expect(page.prescriptionId()).toBe(expected);
+      expect(button.disabled).toBe(!expected);
+    },
+  );
   it('validates selection before creating', async () => {
     await create();
     const spy = vi.spyOn(store, 'create');
@@ -297,5 +316,30 @@ describe('prescription sharing screens', () => {
     expect(page.modal()).toBeNull();
     expect(page.code()).toBe('');
     vi.restoreAllMocks();
+  });
+  it('shows a confirmation alert banner when a pharmacy claims a share', async () => {
+    await create();
+    const data = await store.load();
+    vi.spyOn(store, 'load').mockResolvedValueOnce({
+      ...data,
+      shares: data.shares.filter((share) => share.status === 'claimed'),
+    });
+    await page.load();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(text()).toContain('Pharmacy is waiting for your confirmation');
+  });
+  it('copies the active share code to the clipboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    await create();
+    page.prescriptionId.set('demo-doctor-order');
+    await page.create();
+    await page.copyCode();
+    expect(writeText).toHaveBeenCalledWith(page.code());
+    expect(page.copiedCode()).toBe(true);
   });
 });

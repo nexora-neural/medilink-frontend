@@ -77,11 +77,15 @@ export class DoctorDashboardApi {
     let reviewNeeded = 0;
     const activities: DoctorActivity[] = [];
     const patients: DoctorDashboardData['patients'] = [];
+    let failed = false;
     const ensureAccess = () => {
       check();
-      if (expiresAt !== null && Date.now() >= expiresAt) throw new DashboardAccessError();
+      if (failed || (expiresAt !== null && Date.now() >= expiresAt)) {
+        throw new DashboardAccessError();
+      }
     };
-    for (const [id, patient] of grouped) {
+    const entries = [...grouped];
+    const loadPatient = async ([id, patient]: (typeof entries)[number]): Promise<void> => {
       ensureAccess();
       const history = patient.categories.has('history_allergies');
       const prescriptions = patient.categories.has('prescriptions');
@@ -162,6 +166,17 @@ export class DoctorDashboardApi {
           }
           if (!result.items.length || result.page * result.page_size >= result.total) break;
         }
+      }
+    };
+
+    // Bound request bursts while overlapping independent patients' reads.
+    const patientBatchSize = 4;
+    for (let start = 0; start < entries.length; start += patientBatchSize) {
+      try {
+        await Promise.all(entries.slice(start, start + patientBatchSize).map(loadPatient));
+      } catch (error) {
+        failed = true;
+        throw error;
       }
     }
     ensureAccess();

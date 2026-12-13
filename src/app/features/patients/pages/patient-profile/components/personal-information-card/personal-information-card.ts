@@ -15,7 +15,6 @@ export class PersonalInformationCard {
   readonly isEditing = input(false);
   readonly saving = input(false);
 
-  readonly editRequested = output<void>();
   readonly saveRequested = output<PatientDetails>();
   readonly cancelRequested = output<void>();
 

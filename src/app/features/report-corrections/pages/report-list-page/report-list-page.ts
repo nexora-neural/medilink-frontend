@@ -1,12 +1,14 @@
 import { CommonModule } from '@angular/common';
+import { Title } from '@angular/platform-browser';
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ReportCorrectionStore } from '../../services/report-correction.store';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 
 @Component({
   selector: 'app-report-list-page',
   standalone: true,
-  imports: [RouterLink, CommonModule],
+  imports: [RouterLink, CommonModule, PageHeader],
   templateUrl: './report-list-page.html',
 })
 export class ReportListPage {
@@ -14,12 +16,24 @@ export class ReportListPage {
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly title = inject(Title);
 
   readonly isPatient = this.route.snapshot.data['audience'] === 'patient';
 
   readonly requestRoute = '/workspace/lab-staff/upload-requests';
 
+  get currentReports() {
+    return this.s.reports.filter((report) => report.status === 'Published');
+  }
+
+  get previousReports() {
+    return this.s.reports.filter((report) => report.status !== 'Published');
+  }
+
   constructor() {
+    this.title.setTitle(
+      this.isPatient ? 'Medical reports | MediLink' : 'Uploaded reports | MediLink',
+    );
     void this.s.loadPage();
   }
 

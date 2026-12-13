@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 
 import { AuthService, MeResponse } from '../../../../core/auth.service';
@@ -44,7 +45,7 @@ describe('PatientProfile', () => {
 
     await TestBed.configureTestingModule({
       imports: [PatientProfile],
-      providers: [{ provide: AuthService, useValue: auth }],
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(PatientProfile);

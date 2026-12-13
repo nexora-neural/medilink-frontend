@@ -237,7 +237,14 @@ describe('workspace routing', () => {
     TestBed.inject(ActiveRoleService).setAccountRoles('routing-lab-user', ['lab_staff']);
 
     const harness = await RouterTestingHarness.create();
+    vi.mocked(TestBed.inject(AuthService).getAuthorized).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+    } as never);
     await harness.navigateByUrl('/workspace/lab-staff/reports');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
 
     expect(TestBed.inject(Router).url).toBe('/workspace/lab-staff/reports');
     expect(harness.routeNativeElement?.querySelector('app-report-list-page')).not.toBeNull();
@@ -307,11 +314,15 @@ describe('workspace routing', () => {
     await harness.navigateByUrl('/workspace/fhir-exports');
     expect(TestBed.inject(Router).url).toBe('/workspace/fhir-exports');
     expect(harness.routeNativeElement?.querySelector('app-fhir-exports')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('.doctor-workspace-content')).toBeNull();
 
     roles.setAccountRoles('fhir-doctor', ['doctor']);
     await harness.navigateByUrl('/workspace');
     await harness.navigateByUrl('/workspace/fhir-exports');
     expect(TestBed.inject(Router).url).toBe('/workspace/fhir-exports');
+    expect(
+      harness.routeNativeElement?.querySelector('.doctor-workspace-content app-fhir-exports'),
+    ).toBeTruthy();
   });
 
   it('denies the limited FHIR exports workflow to roles outside Patient and Doctor', async () => {
@@ -328,6 +339,7 @@ describe('workspace routing', () => {
   });
 
   beforeEach(() => {
+    sessionStorage.clear();
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     TestBed.configureTestingModule({
       providers: [
@@ -338,7 +350,7 @@ describe('workspace routing', () => {
             restoreSession: vi.fn().mockResolvedValue(true),
             hasCurrentFirebaseUser: vi.fn().mockResolvedValue(false),
             logout: vi.fn().mockResolvedValue(undefined),
-            getOwnProfile: vi.fn(),
+            getOwnProfile: vi.fn().mockRejectedValue(new Error('Profile unavailable')),
             getAuthorized: vi.fn().mockRejectedValue(new Error('API unavailable')),
             getAuthorizedBlob: vi.fn(),
             postAuthorized: vi.fn().mockRejectedValue(new Error('API unavailable')),
@@ -441,6 +453,12 @@ describe('workspace routing', () => {
     });
 
     const harness = await RouterTestingHarness.create('/workspace');
+    const profileTrigger =
+      harness.routeNativeElement?.querySelector<HTMLButtonElement>('.user-summary-trigger');
+    expect(profileTrigger).not.toBeNull();
+    profileTrigger!.click();
+    harness.fixture.detectChanges();
+
     const logoutButton = harness.routeNativeElement?.querySelector<HTMLButtonElement>(
       'button[aria-label="Sign out"]',
     );
@@ -492,9 +510,10 @@ describe('workspace routing', () => {
   });
 
   it('opens an allowed role page and redirects a different role', async () => {
+    const dashboardSubtitle = 'Here’s your care overview for today.';
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/workspace');
-    expect(harness.routeNativeElement?.textContent).toContain('Your care overview');
+    expect(harness.routeNativeElement?.textContent).toContain(dashboardSubtitle);
     await harness.fixture.whenStable();
     expect(harness.routeNativeElement?.textContent).toContain(
       'Dashboard information is unavailable',
@@ -502,7 +521,7 @@ describe('workspace routing', () => {
 
     await harness.navigateByUrl('/workspace/patient/medications');
     expect(harness.routeNativeElement?.textContent).toContain('Medications');
-    expect(harness.routeNativeElement?.textContent).not.toContain('Your care overview');
+    expect(harness.routeNativeElement?.textContent).not.toContain(dashboardSubtitle);
 
     for (const [path, heading] of [
       ['/workspace/patient/prescriptions', 'Prescriptions'],
@@ -516,7 +535,7 @@ describe('workspace routing', () => {
     ]) {
       await harness.navigateByUrl(path);
       expect(harness.routeNativeElement?.textContent).toContain(heading);
-      expect(harness.routeNativeElement?.textContent).not.toContain('Your care overview');
+      expect(harness.routeNativeElement?.textContent).not.toContain(dashboardSubtitle);
     }
 
     TestBed.inject(ActiveRoleService).setAccountRoles('demo-doctor', ['doctor']);
@@ -960,10 +979,11 @@ describe('workspace routing', () => {
 
     expect(auth.restoreSession).toHaveBeenCalled();
     expect(TestBed.inject(Router).url).toBe('/workspace/doctor/patients');
-    expect(harness.routeNativeElement?.textContent).toContain('Patient Queue');
-    expect(harness.routeNativeElement?.textContent).toContain(
-      'Patients appear only while your verified doctor account has a current access grant.',
+    const queue = harness.routeNativeElement?.querySelector(
+      '.doctor-workspace-content app-doctor-patient-queue',
     );
+    expect(queue?.querySelector('h1')?.textContent).toBe('Patients');
+    expect(queue?.querySelector('#patient-queue-heading')?.textContent).toBe('Patient queue');
     expect(harness.routeNativeElement?.textContent).not.toContain('Nadeesha Perera');
     expect(harness.routeNativeElement?.textContent).not.toContain('Access denied');
   });

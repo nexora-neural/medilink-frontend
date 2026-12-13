@@ -6,6 +6,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { MeasurementKind } from '../../models/measurement.model';
 import { MeasurementApiService } from '../../services/measurement-api.service';
+import { formatPatientTimestamp } from '../../../../shared/utils/patient-time';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { buildCharts, Chart, Point, selectPoints } from './measurement-trend-series';
 
 type PageState = 'ready' | 'loading' | 'empty' | 'denied' | 'expired' | 'error';
@@ -13,7 +15,7 @@ type PageState = 'ready' | 'loading' | 'empty' | 'denied' | 'expired' | 'error';
 @Component({
   selector: 'app-measurement-trends',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PageHeader],
   providers: [MeasurementApiService],
   templateUrl: './measurement-trends.html',
   styleUrl: './measurement-trends.scss',
@@ -124,6 +126,10 @@ export class MeasurementTrends {
 
   get records(): Point[] {
     return this.view().points;
+  }
+
+  formatTimestamp(value: string): string {
+    return formatPatientTimestamp(value);
   }
 
   private readonly chartSeries = computed(() => buildCharts(this.view().points));
