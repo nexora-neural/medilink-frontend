@@ -6,8 +6,8 @@
     Enter a reason and confirm each change.
   </p>
 
-  <app-card [padding]="'default'"><form
-    class="search-panel"
+  <form
+    class="search-form"
     (submit)="$event.preventDefault(); search()"
   >
     <label for="account-search">Search accounts</label>
@@ -57,7 +57,7 @@
         Use no more than 100 characters.
       </p>
     }
-  </form></app-card>
+  </form>
 
   <div aria-live="polite" aria-atomic="true">
     @if (message()) {
@@ -190,17 +190,12 @@
           <p>{{ account.email }}</p>
 
           <p class="account-meta">
-            {{ account.id | shortReference:'USR' }} · {{ account.role }}
+            {{ account.id | shortReference:'USR' }} · {{ displayRole(account.role) }}
           </p>
         </div>
 
-        <span
-          class="status"
-          [class.suspended]="account.status === 'suspended'"
-          [class.active]="account.status === 'active'"
-        >
-          {{ account.status }}
-        </span>
+        <app-badge [variant]="account.status === 'active' ? 'success' : account.status === 'suspended' ? 'danger' : 'warning'"
+          [label]="displayRole(account.status)" [icon]="account.status === 'active' ? 'check_circle' : ''" />
 
         @if (statusAction(account.status) !== null) {
           <app-button

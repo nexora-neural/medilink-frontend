@@ -40,6 +40,22 @@ h1 {
   margin-bottom: 18px;
 }
 
+.date-filter-row {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.date-filter-row app-date-picker {
+  flex: 1 1 220px;
+  max-width: 280px;
+  min-width: 0;
+}
+
+.privileged-audit h1 { letter-spacing: normal; }
+
 .preview {
   margin: 0 0 16px;
   color: #8195a6;

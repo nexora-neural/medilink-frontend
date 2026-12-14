@@ -1,7 +1,6 @@
 <aside class="sidebar" [class.open]="isOpen()" aria-label="Super Admin sidebar">
-  <a class="brand" routerLink="/super-admin/organizations" (click)="closeSidebar.emit()">
-    <span class="material-symbols-outlined brand-icon" aria-hidden="true">clinical_notes</span>
-    <span class="brand-word">Medi<span>Link</span></span>
+  <a class="brand" routerLink="/super-admin/dashboard" (click)="closeSidebar.emit()">
+    <img src="/medilink-logo-horizontal.svg" alt="MediLink" />
   </a>
 
   <nav class="nav" aria-label="Super Admin navigation">
@@ -13,36 +12,7 @@
           <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
           <span>{{ item.label }}</span>
         </a>
-      } @else {
-        <span class="nav-item placeholder" [attr.aria-label]="item.label + ' (not implemented)'">
-          <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
-          <span>{{ item.label }}</span>
-        </span>
       }
     }
   </nav>
-
-  <div class="footer-nav" aria-label="Account options">
-    @for (item of footerItems; track item.label) {
-      @if (item.label === 'Sign out') {
-        <button
-          class="nav-item sign-out-button"
-          type="button"
-          aria-label="Sign out"
-          (click)="logout.emit()"
-        >
-          <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
-          <span>{{ item.label }}</span>
-        </button>
-      } @else {
-        <span class="nav-item placeholder" [attr.aria-label]="item.label + ' (not implemented)'">
-          <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
-          <span>{{ item.label }}</span>
-        </span>
-      }
-    }
-    @if (logoutFailed()) {
-      <p class="logout-error" role="alert">Unable to sign out. Please try again.</p>
-    }
-  </div>
 </aside>

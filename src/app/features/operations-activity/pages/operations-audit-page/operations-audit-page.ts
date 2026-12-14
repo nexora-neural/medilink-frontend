@@ -11,6 +11,7 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 import { AppCard } from '../../../../shared/components/card/card';
 import { AppDatePicker } from '../../../../shared/components/date-picker/date-picker';
 import { OperationsActivityApiService, mapJob } from '../../operations-activity-api.service';
+import { shortReference } from '../../../../shared/utils/short-reference';
 import {
   AuditEvent,
   BackupEvidence,
@@ -179,12 +180,12 @@ export class OperationsAuditPage implements OnInit {
           id: row.id,
           event: row.action,
           actor: row.actor_user_id
-            ? `User ${row.actor_user_id}`
+            ? `User ${shortReference(row.actor_user_id, 'USR')}`
             : row.actor_client_id
-              ? `Client ${row.actor_client_id}`
+              ? `Client ${shortReference(row.actor_client_id, 'CLI')}`
               : 'System',
           date: new Date(row.created_at).toLocaleString(),
-          reason: `${row.target_type} · ${row.outcome} · Request ${row.request_id}`,
+          reason: `${row.target_type} · Request ${shortReference(row.request_id, 'REQ')}`,
           privileged: false,
           outcome: row.outcome,
         })),

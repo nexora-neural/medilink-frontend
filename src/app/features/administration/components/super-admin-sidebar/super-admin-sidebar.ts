@@ -16,9 +16,7 @@ interface NavigationItem {
 })
 export class SuperAdminSidebar {
   readonly isOpen = input(false);
-  readonly logoutFailed = input(false);
   readonly closeSidebar = output<void>();
-  readonly logout = output<void>();
 
   readonly mainItems: NavigationItem[] = [
     { label: 'Overview', icon: 'dashboard', route: '/super-admin/dashboard' },
@@ -34,7 +32,7 @@ export class SuperAdminSidebar {
     },
     { label: 'Organizations', icon: 'corporate_fare', route: '/super-admin/organizations' },
     {
-      label: 'Professional applications',
+      label: 'Applications',
       icon: 'fact_check',
       route: '/super-admin/applications',
     },
@@ -49,8 +47,4 @@ export class SuperAdminSidebar {
     },
   ];
 
-  readonly footerItems: NavigationItem[] = [
-    { label: 'Settings', icon: 'settings' },
-    { label: 'UI states', icon: 'space_dashboard' },
-  ];
 }

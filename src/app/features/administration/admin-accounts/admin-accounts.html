@@ -1,6 +1,6 @@
 
 <section class="admin-page" aria-labelledby="page-title">
-  <app-page-header eyebrow="Super Admin" title="Admin Accounts and Permissions" subtitle="Manage administrator access and permissions." headingId="page-title" />
+  <app-page-header eyebrow="SUPER ADMIN WORKSPACE" title="Admin Accounts and Permissions" subtitle="Manage administrator access and permissions." headingId="page-title" />
 
   @if (canManage()) {
     <p class="notice">
@@ -9,10 +9,9 @@
       Admin access does not grant clinical access.
     </p>
 
-    <app-card
+    <div
       class="summary-cards"
-      aria-label="Admin account summary"
-     [padding]="'default'">
+      aria-label="Admin account summary">
       <app-card class="summary-card" [padding]="'default'">
         <span>Total Admins</span>
 
@@ -40,7 +39,7 @@
 
         <small>Revoked during this page session</small>
       </app-card>
-    </app-card>
+    </div>
 
     @if (summaryError()) {
       <p class="error" role="alert">

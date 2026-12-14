@@ -299,7 +299,7 @@ describe('AccountSupport API integration', () => {
 
       const card: HTMLElement = fixture.nativeElement.querySelector('.account-card');
 
-      expect(card.textContent).toContain(status);
+      expect(card.textContent).toContain(status.replace(/^./, (letter) => letter.toUpperCase()));
 
       const button = card.querySelector<HTMLButtonElement>('button');
 

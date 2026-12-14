@@ -1,11 +1,11 @@
 import { Component, HostListener, output, inject, input } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LogoutControl } from '../../../../shared/components/logout-control/logout-control';
 
 @Component({
   selector: 'app-super-admin-header',
   standalone: true,
-  imports: [LogoutControl],
+  imports: [LogoutControl, RouterLink],
   templateUrl: './super-admin-header.html',
   styleUrl: './super-admin-header.scss',
 })
@@ -20,7 +20,7 @@ export class SuperAdminHeader {
     const url = this.router.url;
     if (url.includes('/integrations/submissions')) return 'Submission outcomes';
     if (url.includes('/integrations')) return 'Integration clients';
-    if (url.includes('/security')) return 'Security';
+    if (url.includes('/security')) return 'Security policies';
     if (url.includes('/audit')) return 'Privileged audit';
     if (url.includes('/notifications')) return 'Notifications';
     if (url.includes('/dashboard')) return 'Dashboard';

@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ActiveRoleService } from '../../../core/context/active-role.service';
 import { UiState } from '../../../shared/components/ui-state/ui-state';
 import {
@@ -36,9 +36,11 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { AppBadge } from '../../../shared/components/badge/badge';
 import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
 import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
+import { AppTabs, TabOption } from '../../../shared/components/tabs/tabs';
+import { AppCard } from '../../../shared/components/card/card';
 @Component({
   selector: 'app-integration-clients',
-  imports: [ShortReferencePipe, A11yModule, DatePipe, ReactiveFormsModule, RouterLink, RouterLinkActive, UiState, AppButton, PageHeader, AppBadge, AppSelect],
+  imports: [ShortReferencePipe, A11yModule, DatePipe, ReactiveFormsModule, UiState, AppButton, PageHeader, AppBadge, AppSelect, AppTabs, AppCard],
   providers: [
     IntegrationClientsApiService,
     { provide: INTEGRATION_CLIENTS, useExisting: IntegrationClientsApiService },
@@ -48,11 +50,20 @@ import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 })
 export class IntegrationClients implements OnInit, OnDestroy {
   private readonly port = inject(INTEGRATION_CLIENTS);
+  private readonly router = inject(Router);
   private readonly roles = inject(ActiveRoleService);
   private readonly fb = inject(FormBuilder);
   private destroyed = false;
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   readonly outcomesView = inject(ActivatedRoute).snapshot.data['view'] === 'outcomes';
+  readonly integrationTabs: readonly TabOption[] = [
+    { id: 'clients', label: 'Clients' },
+    { id: 'submissions', label: 'Submission outcomes' },
+  ];
+
+  selectTab(id: string): void {
+    void this.router.navigateByUrl(id === 'submissions' ? '/super-admin/integrations/submissions' : '/super-admin/integrations');
+  }
   readonly canManage = computed(() => this.roles.activeRole() === 'Super Admin');
   readonly clients = signal<IntegrationClient[]>([]);
   readonly labs = signal<ApprovedLab[]>([]);

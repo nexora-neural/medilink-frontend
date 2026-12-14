@@ -16,12 +16,12 @@ import { Component, input } from '@angular/core';
       box-sizing: border-box;
       height: 100%;
       min-height: 140px;
-      padding: 22px;
+      padding: 24px;
       display: flex;
       flex-direction: column;
       background: white;
       border: 1px solid #e7eef4;
-      border-radius: 16px;
+      border-radius: var(--ml-radius-card);
     }
     .stat span {
       font-size: 12px;

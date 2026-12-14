@@ -6,10 +6,13 @@ import { AppButton } from '../../../shared/components/button/button';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { AppPagination } from '../../../shared/components/pagination/app-pagination';
 import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
+import { AppBadge, BadgeVariant } from '../../../shared/components/badge/badge';
+import { AppCard } from '../../../shared/components/card/card';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-admin-organizations',
   standalone: true,
-  imports: [RouterLink, AppButton, PageHeader, AppPagination, AppSelect],
+  imports: [RouterLink, AppButton, AppBadge, AppCard, PageHeader, AppPagination, AppSelect, ShortReferencePipe],
   templateUrl: './organizations.html',
   styleUrl: './organizations.scss',
 })
@@ -142,6 +145,13 @@ export class Organizations implements OnInit {
     if (status === 'active') return 'Approved';
 
     return status.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
+  }
+
+  statusVariant(status: OrganizationStatus): BadgeVariant {
+    if (status === 'active') return 'success';
+    if (status === 'pending') return 'warning';
+    if (status === 'rejected' || status === 'suspended') return 'danger';
+    return 'neutral';
   }
 
   typeLabel(type: string): string {

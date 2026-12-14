@@ -113,8 +113,8 @@ button:focus-visible {
   min-width: 0;
   padding: 24px;
   background: #ffffff;
-  border: 1px solid #e8eff4;
-  border-radius: 16px;
+  border: 1px solid var(--ml-color-border);
+  border-radius: var(--ml-radius-card);
 }
 
 

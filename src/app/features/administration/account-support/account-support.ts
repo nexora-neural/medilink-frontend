@@ -23,10 +23,11 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { AppCard } from '../../../shared/components/card/card';
 import { AppPagination } from '../../../shared/components/pagination/app-pagination';
 import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
+import { AppBadge } from '../../../shared/components/badge/badge';
 @Component({
   selector: 'app-account-support',
   standalone: true,
-  imports: [ShortReferencePipe, ReactiveFormsModule, UiState, A11yModule, AppButton, PageHeader, AppCard, AppPagination],
+  imports: [ShortReferencePipe, ReactiveFormsModule, UiState, A11yModule, AppButton, AppBadge, PageHeader, AppCard, AppPagination],
   templateUrl: './account-support.html',
   styleUrl: './account-support.scss',
 })
@@ -38,6 +39,10 @@ export class AccountSupport implements OnInit {
   readonly workspaceLabel = computed(() =>
     this.roles.activeRole() === 'Super Admin' ? 'SUPER ADMIN WORKSPACE' : 'ADMIN WORKSPACE',
   );
+
+  displayRole(role: string): string {
+    return role.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
 
   private timer: ReturnType<typeof setTimeout> | undefined;
   private requestVersion = 0;

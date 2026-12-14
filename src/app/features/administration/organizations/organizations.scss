@@ -19,7 +19,7 @@ h1 {
   font-size: clamp(24px, 2.3vw, 31px);
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.5px;
+  letter-spacing: normal;
 }
 
 .heading p {
@@ -103,6 +103,9 @@ h1 {
   font-weight: 700;
   cursor: pointer;
 }
+
+app-button.search-button { display: inline-flex; align-self: end; }
+:host ::ng-deep app-button.search-button .ml-btn { min-height: 46px; }
 
 .search-button:hover:not(:disabled) {
   background: #125988;

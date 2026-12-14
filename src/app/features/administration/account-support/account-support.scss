@@ -50,7 +50,6 @@ h1 {
   line-height: 1.6;
 }
 
-.search-panel,
 .results,
 .confirmation {
   margin-top: 20px;
@@ -376,11 +375,6 @@ button:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .support-page {
-    padding: 16px;
-  }
-
-  .search-panel,
   .results,
   .confirmation {
     padding: 18px;

@@ -770,6 +770,7 @@ export const routes: Routes = [
           import('./features/administration/super-admin-preview/super-admin-preview').then(
             (m) => m.SuperAdminPreview,
           ),
+        title: 'Security policies | MediLink',
         data: {
           previewPage: 'security',
         },
@@ -791,6 +792,7 @@ export const routes: Routes = [
           import('./features/administration/super-admin-preview/super-admin-preview').then(
             (m) => m.SuperAdminPreview,
           ),
+        title: 'Notifications | MediLink',
         data: {
           previewPage: 'notifications',
         },
@@ -809,6 +811,7 @@ export const routes: Routes = [
           import('./features/administration/organization-detail/organization-detail').then(
             (m) => m.OrganizationDetail,
           ),
+        title: 'Organization details | MediLink',
       },
       {
         path: 'applications',
@@ -832,6 +835,7 @@ export const routes: Routes = [
           import('./features/administration/account-support/account-support').then(
             (m) => m.AccountSupport,
           ),
+        title: 'Account support | MediLink',
       },
       {
         path: 'admin-accounts',
@@ -839,6 +843,7 @@ export const routes: Routes = [
           import('./features/administration/admin-accounts/admin-accounts').then(
             (m) => m.AdminAccounts,
           ),
+        title: 'Admin accounts | MediLink',
       },
       {
         path: 'integrations',

@@ -1,24 +1,11 @@
 <section class="integrations" aria-labelledby="integration-title">
-  <app-page-header eyebrow="Super Admin / Integrations" [title]="outcomesView ? 'Submission outcomes' : 'Integration clients'" subtitle="Control approved laboratory connections and review operational outcomes." headingId="integration-title">
+  <app-page-header eyebrow="SUPER ADMIN WORKSPACE" [title]="outcomesView ? 'Submission outcomes' : 'Integration clients'" subtitle="Control approved laboratory connections and review operational outcomes." headingId="integration-title">
     @if (canManage() && !outcomesView) {
       <app-button page-header-action [variant]="'primary'" type="button" [disabled]="state() !== 'ready' || saving()" (clicked)="open('approve')">Approve lab client</app-button>
     }
   </app-page-header>
-  <nav class="tabs" aria-label="Integration views">
-    <a
-      routerLink="/super-admin/integrations"
-      [routerLinkActiveOptions]="{ exact: true }"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      >Clients</a
-    >
-    <a
-      routerLink="/super-admin/integrations/submissions"
-      routerLinkActive="active"
-      ariaCurrentWhenActive="page"
-      >Submission outcomes</a
-    >
-  </nav>
+  <app-tabs [tabs]="integrationTabs" [selected]="outcomesView ? 'submissions' : 'clients'"
+    label="Integration views" (selectedChange)="selectTab($event)" />
 
   @if (!canManage()) {
     <app-ui-state
@@ -27,6 +14,7 @@
       description="Only Super Admin can manage integration clients."
     />
   } @else {
+    <app-card class="integrations-panel" [padding]="'default'">
     @if (message()) {
       <p class="success" role="status">{{ message() }}</p>
     }
@@ -211,6 +199,7 @@
         }
       }
     }
+    </app-card>
   }
 </section>
 

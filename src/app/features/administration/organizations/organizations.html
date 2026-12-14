@@ -5,10 +5,11 @@
 >
   <app-page-header eyebrow="Super Admin workspace" title="Organizations and memberships" subtitle="Review organization registrations and current status." headingId="organizations-title" />
 
-  <section
+  <app-card
     class="list-panel"
     aria-label="Organizations"
-    [attr.aria-busy]="loading()"
+    [ariaBusy]="loading()"
+    [padding]="'default'"
   >
     @if (loading()) {
       <p class="message" role="status">
@@ -93,7 +94,7 @@
       </form>
 
       <div class="results-count" aria-live="polite">
-        {{ filteredOrganizations().length }} organizations
+        {{ filteredOrganizations().length }} organization{{ filteredOrganizations().length === 1 ? '' : 's' }}
       </div>
 
       @for (
@@ -114,20 +115,11 @@
             <strong>{{ organization.name }}</strong>
 
             <small>
-              {{ typeLabel(organization.type) }}
+              {{ typeLabel(organization.type) }} · {{ organization.id | shortReference:'ORG' }}
             </small>
           </span>
 
-          <span
-            class="status"
-            [class.pending]="organization.status === 'pending'"
-            [class.rejected]="organization.status === 'rejected'"
-            [class.suspended]="organization.status === 'suspended'"
-            [class.approved]="organization.status === 'active'"
-            [class.inactive]="organization.status === 'inactive'"
-          >
-            {{ statusLabel(organization.status) }}
-          </span>
+          <app-badge [variant]="statusVariant(organization.status)" [label]="statusLabel(organization.status)" />
 
           <span class="arrow" aria-hidden="true">↗</span>
         </a>
@@ -147,7 +139,7 @@
         }
       }
     }
-  </section>
+  </app-card>
 
   @if (
     !loading() &&
