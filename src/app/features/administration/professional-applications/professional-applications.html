@@ -64,52 +64,24 @@
 
             <!-- Role dropdown -->
             <div class="filter-field">
-              <label for="application-role">
-                Role
-              </label>
-
-              <select
-                #roleFilter
+              <app-select
                 id="application-role"
+                label="Role"
+                [options]="roleOptions"
                 [value]="selectedRole()"
-                (change)="
-                  selectedRole.set(roleFilter.value);
-                  currentPage.set(1)
-                "
-              >
-                <option value="">All roles</option>
-
-                @for (role of roles; track role) {
-                  <option [value]="role">
-                    {{ role }}
-                  </option>
-                }
-              </select>
+                (valueChange)="selectedRole.set($event); currentPage.set(1)"
+              />
             </div>
 
             <!-- Status dropdown -->
             <div class="filter-field">
-              <label for="application-status">
-                Status
-              </label>
-
-              <select
-                #statusFilter
+              <app-select
                 id="application-status"
+                label="Status"
+                [options]="statusOptions"
                 [value]="selectedStatus()"
-                (change)="
-                  selectedStatus.set(statusFilter.value);
-                  currentPage.set(1)
-                "
-              >
-                <option value="">All statuses</option>
-
-                @for (status of statuses; track status) {
-                  <option [value]="status">
-                    {{ status }}
-                  </option>
-                }
-              </select>
+                (valueChange)="selectedStatus.set($event); currentPage.set(1)"
+              />
             </div>
 
           </div>
@@ -140,7 +112,7 @@
                     </strong>
 
                     <small>
-                      {{ application.id }} ·
+                      {{ application.id | shortReference:'APP' }} ·
                       {{ application.role }} ·
                       {{ application.organization }}
                     </small>
@@ -173,35 +145,13 @@
   </app-card>
 
   @if (state() === 'ready' && visibleApplications().length > 0) {
-    <div
-      class="pagination"
-      role="group"
-      aria-label="Application pagination"
-    >
-      <app-button
-        class="pagination-button previous-button"
-        type="button"
-        [disabled]="currentPage() <= 1"
-        (clicked)="previousPage()"
-       [variant]="'outline'">
-        <span aria-hidden="true">‹</span>
-        Previous
-      </app-button>
-
-      <span class="pagination-info" aria-live="polite">
-        Page {{ currentPage() }} ·
-        {{ visibleApplications().length }} items
-      </span>
-
-      <app-button
-        class="pagination-button next-button"
-        type="button"
-        [disabled]="currentPage() >= totalPages()"
-        (clicked)="nextPage()"
-       [variant]="'outline'">
-        Next
-        <span aria-hidden="true">›</span>
-      </app-button>
-    </div>
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[pageSize]"
+      ariaLabel="Application pages"
+      (pageChange)="currentPage.set($event)"
+    />
   }
 </section>

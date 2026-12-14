@@ -72,20 +72,14 @@
         >
           <input id="display-name" type="text" formControlName="displayName" autocomplete="off" />
         </ml-form-field>
-        <ml-form-field fieldId="category" label="Category">
-          <select id="category" formControlName="category">
-            <option value="General">General</option>
-            <option value="Medication">Medication</option>
-            <option value="Health record">Health record</option>
-          </select>
-        </ml-form-field>
+        <app-select id="category" label="Category" [options]="categoryOptions" formControlName="category" />
         <ml-form-field fieldId="note" label="Note" hint="Optional sample text; it is not saved.">
           <textarea id="note" rows="3" formControlName="note"></textarea>
         </ml-form-field>
         @if (formMessage) {
           <p class="form-message" role="status">{{ formMessage }}</p>
         }
-        <app-button class="primary-button" type="submit" [variant]="'primary'">Preview form</app-button>
+        <app-button  type="submit" [variant]="'primary'">Preview form</app-button>
       </form>
     </app-card>
   </div>

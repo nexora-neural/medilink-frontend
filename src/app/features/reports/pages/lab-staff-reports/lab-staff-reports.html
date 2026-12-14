@@ -61,7 +61,7 @@
               <div class="report-card-heading">
                 <div>
                   <h3>{{ report.reportType }}</h3>
-                  <p class="report-reference">{{ report.reference }}</p>
+                  <p class="report-reference">{{ report.reference | shortReference:'REP' }}</p>
                 </div>
                 <app-badge variant="warning" label="Pending Review" />
               </div>
@@ -104,7 +104,7 @@
               </dl>
 
               <app-button
-                class="primary-button"
+
                 type="button"
                 (clicked)="selectReport(report)"
                 [ariaLabel]="'Review report ' + report.reference"
@@ -126,11 +126,11 @@
         <dl class="report-metadata">
           <div>
             <dt>Report reference</dt>
-            <dd>{{ report.reference }}</dd>
+            <dd>{{ report.reference | shortReference:'REP' }}</dd>
           </div>
           <div>
             <dt>Upload request reference</dt>
-            <dd class="request-reference">{{ report.uploadRequestReference }}</dd>
+            <dd class="request-reference">{{ report.uploadRequestReference | shortReference:'REQ' }}</dd>
           </div>
           <div>
             <dt>Patient</dt>
@@ -138,7 +138,7 @@
           </div>
           <div>
             <dt>Patient ID</dt>
-            <dd>{{ report.patientId }}</dd>
+            <dd>{{ report.patientId | shortReference:'PAT' }}</dd>
           </div>
           <div>
             <dt>Assigned laboratory</dt>
@@ -146,7 +146,7 @@
           </div>
           <div>
             <dt>Laboratory ID</dt>
-            <dd>{{ report.labId }}</dd>
+            <dd>{{ report.labId | shortReference:'LAB' }}</dd>
           </div>
           <div>
             <dt>Report type</dt>
@@ -199,7 +199,7 @@
 
         <div class="button-row review-actions">
           <app-button
-            class="primary-button"
+
             type="button"
             [disabled]="!canSubmitReview()"
             (clicked)="reviewReport('accepted')"
@@ -216,7 +216,7 @@
             Reject report
           </app-button>
 
-          <app-button class="secondary-button" type="button" (clicked)="clearSelection()" [variant]="'secondary'">
+          <app-button  type="button" (clicked)="clearSelection()" [variant]="'secondary'">
             Cancel
           </app-button>
         </div>
@@ -238,7 +238,7 @@
               <div class="report-card-heading">
                 <div>
                   <h3>{{ report.reportType }}</h3>
-                  <p class="report-reference">{{ report.reference }}</p>
+                  <p class="report-reference">{{ report.reference | shortReference:'REP' }}</p>
                 </div>
                 <app-badge
                   [variant]="report.status === 'accepted' ? 'success' : 'danger'"

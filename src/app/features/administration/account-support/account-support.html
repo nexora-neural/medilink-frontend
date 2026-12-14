@@ -27,14 +27,14 @@
       />
 
       <app-button
-        class="primary-button"
+
         type="submit"
         [disabled]="
           loading() ||
           saving() ||
           pendingAccount() !== null ||
           searchControl.invalid ||
-          (inputQuery().length > 0 &&
+          (inputQuery().length> 0 &&
             inputQuery().length < 3)
         "
       >
@@ -125,7 +125,7 @@
       <div class="confirmation-actions">
         <app-button
           cdkFocusInitial
-          class="secondary-button"
+
           type="button"
           [disabled]="saving()"
           (clicked)="cancelChange()"
@@ -134,7 +134,7 @@
         </app-button>
 
         <app-button
-          class="primary-button"
+
           type="button"
           [disabled]="saving()"
           (clicked)="confirmChange()"
@@ -185,7 +185,7 @@
           <p>{{ account.email }}</p>
 
           <p class="account-meta">
-            {{ account.id }} · {{ account.role }}
+            {{ account.id | shortReference:'USR' }} · {{ account.role }}
           </p>
         </div>
 
@@ -219,7 +219,7 @@
           </app-button>
         } @else {
     <app-button
-      class="secondary-button unavailable-action"
+      class="unavailable-action"
       type="button"
       [disabled]="true"
       [attr.aria-label]="'Suspend unavailable for ' + account.name"
@@ -251,46 +251,17 @@
     searched() &&
     !loading() &&
     !searchError() &&
-    totalAccounts() > 0
+    totalAccounts() > 0 &&
+    totalPages > 1
     ) {
-    <nav
-      class="pagination"
-      aria-label="Account search pages"
-    >
-      <app-button
-        class="pagination-button previous-button"
-        type="button"
-        [disabled]="
-          loading() ||
-          saving() ||
-          pendingAccount() !== null ||
-          currentPage() <= 1
-        "
-        (clicked)="search(currentPage() - 1)"
-       [variant]="'outline'">
-        <span aria-hidden="true">‹</span>
-        Previous
-      </app-button>
-
-      <span class="pagination-info" aria-live="polite">
-        Page {{ currentPage() }} ·
-        {{ totalAccounts() }} items
-      </span>
-
-      <app-button
-        class="pagination-button next-button"
-        type="button"
-        [disabled]="
-          loading() ||
-          saving() ||
-          pendingAccount() !== null ||
-          currentPage() * pageSize >= totalAccounts()
-        "
-        (clicked)="search(currentPage() + 1)"
-       [variant]="'outline'">
-        Next
-        <span aria-hidden="true">›</span>
-      </app-button>
-    </nav>
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[pageSize]"
+      [disabled]="loading() || saving() || pendingAccount() !== null"
+      ariaLabel="Account search pages"
+      (pageChange)="search($event)"
+    />
   }
 </section>

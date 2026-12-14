@@ -69,14 +69,14 @@
         />
 
         <app-button
-          class="primary"
+
           type="submit"
           [disabled]="
             loading() ||
             saving() ||
             pendingAccount() !== null ||
             searchControl.invalid ||
-            (inputQuery().length > 0 &&
+            (inputQuery().length> 0 &&
               inputQuery().length < 3)
           "
         >
@@ -228,7 +228,7 @@
             </app-button>
 
             <app-button
-              class="primary"
+
               type="button"
               [disabled]="saving()"
               (clicked)="confirmChange()"
@@ -291,7 +291,7 @@
             <p>{{ account.email }}</p>
 
             <p class="help-text">
-              {{ account.id }}
+              {{ account.id | shortReference:'USR' }}
             </p>
           </div>
 
@@ -352,48 +352,16 @@
         </div>
       }
 
-      @if (searched() && query()) {
-        <nav
-          class="actions pagination"
-          aria-label="Account search pages"
-        >
-          <app-button
-            class="pagination-button previous-button"
-            type="button"
-            [disabled]="
-              loading() ||
-              saving() ||
-              pendingAccount() !== null ||
-              currentPage() <= 1
-            "
-            (clicked)="search(currentPage() - 1)"
-           [variant]="'outline'">
-            <span aria-hidden="true">‹</span>
-            Previous
-          </app-button>
-
-          <span
-            class="pagination-info"
-            aria-live="polite"
-          >
-            Page {{ currentPage() }}
-          </span>
-
-          <app-button
-            class="pagination-button next-button"
-            type="button"
-            [disabled]="
-              loading() ||
-              saving() ||
-              pendingAccount() !== null ||
-              currentPage() * pageSize >= totalAccounts()
-            "
-            (clicked)="search(currentPage() + 1)"
-           [variant]="'outline'">
-            Next
-            <span aria-hidden="true">›</span>
-          </app-button>
-        </nav>
+      @if (searched() && query() && totalPages > 1) {
+        <app-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages"
+          [pageSize]="pageSize"
+          [pageSizeOptions]="[pageSize]"
+          [disabled]="loading() || saving() || pendingAccount() !== null"
+          ariaLabel="Account search pages"
+          (pageChange)="search($event)"
+        />
       }
     </app-card>
   } @else {

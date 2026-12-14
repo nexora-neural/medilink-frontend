@@ -320,12 +320,11 @@
                           </app-button>
                           <app-button
                             type="button"
-                            class="primary-button"
+
                             [disabled]="!canConfirmStatusChange(schedule)"
                             [loading]="savingKeys().includes(key)"
                             (clicked)="confirmStatusChange(schedule)"
-                            variant="primary"
-                          >
+                            variant="primary">
                             @if (savingKeys().includes(key)) {
                               Saving...
                             } @else {
@@ -372,12 +371,11 @@
                           </app-button>
                           <app-button
                             type="button"
-                            class="primary-button"
+
                             [disabled]="!canSubmit(entry, key)"
                             [loading]="savingKeys().includes(key)"
                             (clicked)="replaceSchedule(entry, schedule)"
-                            variant="primary"
-                          >
+                            variant="primary">
                             @if (savingKeys().includes(key)) {
                               Saving...
                             } @else {
@@ -455,12 +453,11 @@
                       </label>
                       <app-button
                         type="button"
-                        class="primary-button"
+
                         [disabled]="!canSubmit(entry, key)"
                         [loading]="savingKeys().includes(key)"
                         (clicked)="confirmNewSchedule(entry)"
-                        variant="primary"
-                      >
+                        variant="primary">
                         @if (savingKeys().includes(key)) {
                           Saving...
                         } @else {

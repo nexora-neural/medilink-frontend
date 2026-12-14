@@ -10,22 +10,26 @@
     } @else {
       <form (ngSubmit)="submit()">
         <div class="form-group">
-          <label for="organization">Organization <span>*</span></label>
-          <select id="organization" name="organizationId" [(ngModel)]="organizationId" required>
-            <option [ngValue]="null">Select an active organization</option>
-            @for (org of organizations(); track org.id) {
-              <option [ngValue]="org.id">{{ org.name }} — {{ org.type }}</option>
-            }
-          </select>
+          <app-select
+            id="organization"
+            name="organizationId"
+            label="Organization *"
+            [(ngModel)]="organizationId"
+            [options]="organizationOptions"
+            [searchable]="true"
+            searchPlaceholder="Search organizations"
+            [required]="true"
+          />
         </div>
         <div class="form-group">
-          <label for="role">Professional role <span>*</span></label>
-          <select id="role" name="role" [(ngModel)]="professionalRole" required>
-            <option value="">Select role</option>
-            <option value="doctor">Doctor</option>
-            <option value="pharmacist">Pharmacist</option>
-            <option value="lab_staff">Lab staff</option>
-          </select>
+          <app-select
+            id="role"
+            name="role"
+            label="Professional role *"
+            [(ngModel)]="professionalRole"
+            [options]="roleOptions"
+            [required]="true"
+          />
         </div>
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         @if (success()) { <p class="success" role="status">{{ success() }}</p> }

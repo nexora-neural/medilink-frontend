@@ -1,9 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { ActiveRoleService } from '../../core/context/active-role.service';
 import { PrescriptionSharing } from './prescription-sharing';
 import { PRESCRIPTION_SHARING } from './prescription-sharing.models';
 import { DEMO_CODE, PrescriptionSharingPreviewStore } from './prescription-sharing.store';
+import { AppSelect } from '../../shared/components/select/app-select';
 
 describe('prescription sharing screens', () => {
   let fixture: ComponentFixture<PrescriptionSharing>;
@@ -49,19 +51,18 @@ describe('prescription sharing screens', () => {
     expect(text()).toContain('Access Confirmed');
     expect(text()).toContain('Expired');
     expect(text()).toContain('Revoked');
-    expect(fixture.nativeElement.querySelector('option[value="demo-patient-order"]').disabled).toBe(
-      true,
-    );
-    expect(fixture.nativeElement.querySelector('option[value="demo-draft"]').disabled).toBe(true);
+    const options = page.prescriptionOptions();
+    expect(options.find((option) => option.value === 'demo-patient-order')?.disabled).toBe(true);
+    expect(options.find((option) => option.value === 'demo-draft')?.disabled).toBe(true);
   });
   it.each(['demo-doctor-order', 'demo-patient-order', 'missing-order'])(
     'shows the eligible shortcut selection for %s',
     async (requestedId) => {
       await create('Patient', requestedId);
-      const select = fixture.nativeElement.querySelector(
-        '#share-prescription',
-      ) as HTMLSelectElement;
-      const button = fixture.nativeElement.querySelector('app-button.primary button') as HTMLButtonElement;
+      const select = fixture.debugElement.query(By.directive(AppSelect)).componentInstance as AppSelect;
+      const button = fixture.nativeElement.querySelector(
+        '.sharing > app-card.card app-button button',
+      ) as HTMLButtonElement;
       const expected = requestedId === 'demo-doctor-order' ? requestedId : '';
       expect(select.value).toBe(expected);
       expect(page.prescriptionId()).toBe(expected);

@@ -181,7 +181,10 @@ describe('DoctorVaccinationEntry', () => {
     linkedFixture.detectChanges();
     await vi.waitFor(() => expect(linkedFixture.componentInstance.loadingPatients()).toBe(false));
     linkedFixture.detectChanges();
-    expect(linkedFixture.nativeElement.querySelector('select').value).toBe(linkedPatientId);
+    expect(
+      linkedFixture.nativeElement.querySelector('#vaccination-patient .selected-value')
+        ?.textContent?.trim(),
+    ).toBe('Linked');
     expect(linkedFixture.componentInstance.selectedPatientId()).toBe(linkedPatientId);
     expect(storeMock.load).toHaveBeenCalledExactlyOnceWith(linkedPatientId);
   });

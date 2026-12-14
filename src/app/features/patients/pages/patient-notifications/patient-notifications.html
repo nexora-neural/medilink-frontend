@@ -2,7 +2,7 @@
   <app-page-header eyebrow="Your updates" title="Notifications" subtitle="Your in-app reminders, records and account updates." headingId="notifications-title">
       @if (state() !== 'expired' && state() !== 'denied') {
         <app-button
-          class="secondary-button"
+
           page-header-action
           type="button"
           (clicked)="refresh()"
@@ -15,12 +15,6 @@
         </app-button>
       }
   </app-page-header>
-
-  <aside class="preview-note" role="note">
-    This list shows notifications saved for your account.
-    It refreshes automatically while this page is open.
-    These are in-app notifications, not device push alerts.
-  </aside>
 
   @if (error() && state() === 'ready') {
     <p class="error-message" role="alert">{{ error() }}</p>
@@ -40,9 +34,54 @@
         }
       </div>
       @if (state() === 'ready') {
-        <span class="notification-total">{{ notifications().length }} total</span>
+        <div class="notification-header-actions">
+          <span class="notification-total">{{ notifications().length }} total</span>
+          @if (unreadCount() > 0) {
+            <app-button type="button" variant="outline" (clicked)="markAllAsRead()"
+              [disabled]="markingAll()" [loading]="markingAll()">
+              Mark all as read
+            </app-button>
+          }
+        </div>
       }
     </div>
+
+    @if (state() === 'ready' && notifications().length > 0) {
+      <div class="notification-filters" role="group" aria-label="Filter notifications">
+        <label class="notification-search">
+          Search notifications
+          <input
+            type="search"
+            [value]="searchText()"
+            (input)="setSearchText($any($event.target).value)"
+            placeholder="Search title or message"
+            autocomplete="off"
+          />
+        </label>
+        <app-select
+          label="Read status"
+          [options]="readFilterOptions"
+          [value]="readFilter()"
+          (valueChange)="setReadFilter($event)"
+        />
+        <app-select
+          label="Notification type"
+          [options]="categoryFilterOptions"
+          [value]="categoryFilter()"
+          (valueChange)="setCategoryFilter($event)"
+        />
+        @if (filtersActive()) {
+          <button type="button" class="clear-filter-action" (click)="resetFilters()">
+            Clear filters
+          </button>
+        } @else {
+          <span class="clear-filter-inactive" aria-disabled="true">Clear filters</span>
+        }
+      </div>
+      <p class="filtered-count" aria-live="polite">
+        Showing {{ showingStart() }}–{{ showingEnd() }} of {{ filteredNotifications().length }} matching notifications
+      </p>
+    }
 
     @if (state() === 'loading') {
       <app-ui-state
@@ -77,9 +116,15 @@
         title="No notifications yet"
         description="New updates for your account will appear here."
       />
+    } @else if (filteredNotifications().length === 0) {
+      <app-ui-state
+        kind="empty"
+        title="No matching notifications"
+        description="Try another search or clear the filters to see more notifications."
+      />
     } @else {
       <ul class="notification-list" aria-label="Patient notifications">
-        @for (notification of notifications(); track notification.id) {
+        @for (notification of pagedNotifications(); track notification.id) {
           <li>
             <article class="notification-row" [class.unread]="!notification.read">
               <span class="notification-icon material-symbols-outlined" aria-hidden="true">
@@ -100,7 +145,7 @@
                     <span>{{ notification.title }}</span>
                   }
                   @if (!notification.read) {
-                    <span class="new-badge">New</span>
+                    <app-badge variant="info" label="New" />
                   }
                 </h3>
                 <p>{{ notification.body }}</p>
@@ -108,10 +153,9 @@
               </div>
               @if (!notification.read) {
                 <app-button
-                  class="mark-read-button"
                   type="button"
                   (clicked)="markRead(notification)"
-                  [disabled]="store.isMarking(notification.id)"
+                  [disabled]="store.isMarking(notification.id) || markingAll()"
                   [ariaLabel]="'Mark ' + notification.title + ' as read'"
                  [variant]="'primary'">
                   {{ store.isMarking(notification.id) ? 'Marking…' : 'Mark read' }}
@@ -123,6 +167,19 @@
           </li>
         }
       </ul>
+      @if (filteredNotifications().length > 0) {
+        <app-pagination
+          class="notification-pagination"
+          ariaLabel="Notification pages"
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="pageSizeOptions"
+          [totalItems]="filteredNotifications().length"
+          (pageChange)="setPage($event)"
+          (pageSizeChange)="setPageSize($event)"
+        />
+      }
     }
   </app-card>
 </section>

@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { OrganizationsService } from '../organizations/organizations.service';
 import { MembershipRequest } from './membership-request';
+import { AppSelect } from '../../../shared/components/select/app-select';
 
 describe('MembershipRequest', () => {
   const organizationsApi = {
@@ -27,7 +29,10 @@ describe('MembershipRequest', () => {
     fixture.detectChanges();
 
     expect(organizationsApi.listPublicOrganizations).toHaveBeenCalledOnce();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Central Clinic');
+    const organizationSelect = fixture.debugElement.query(By.directive(AppSelect));
+    expect(organizationSelect.componentInstance.options).toContainEqual(
+      expect.objectContaining({ label: 'Central Clinic', value: 'org-uuid-1' }),
+    );
     expect(fixture.componentInstance.organizations()).toEqual([
       { id: 'org-uuid-1', name: 'Central Clinic', type: 'clinic' },
     ]);

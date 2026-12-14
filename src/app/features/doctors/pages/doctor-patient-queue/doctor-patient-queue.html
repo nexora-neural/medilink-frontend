@@ -1,6 +1,6 @@
 <div class="queue-page">
   <app-page-header eyebrow="Patient care" title="Patients" subtitle="Find patients who have shared access with you and manage their consultations.">
-    <a page-header-action class="primary-button qr-link" routerLink="/workspace/doctor/qr"><span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> Show my QR code</a>
+    <a page-header-action class="ml-action-link" routerLink="/workspace/doctor/qr"><span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> Show my QR code</a>
   </app-page-header>
 
   <div class="preview-notice" role="note">
@@ -86,7 +86,7 @@
                 <span class="material-symbols-outlined" aria-hidden="true">error</span>
                 <h3>Unable to load patients</h3>
                 <p>{{ errorMessage() }}</p>
-                <app-button type="button" class="secondary-button" (clicked)="retry()" [variant]="'secondary'">Retry</app-button>
+                <app-button type="button"  (clicked)="retry()" [variant]="'secondary'">Retry</app-button>
               </app-card>
             } @else if (filteredPatients().length === 0) {
               <app-card class="state-card" [padding]="'default'">
@@ -145,7 +145,7 @@
                         Consultation status is unavailable. Reload it to continue.
                         <app-button
                           type="button"
-                          class="secondary-button"
+
                           (clicked)="refreshPatientHistory(patient.id)"
                          [variant]="'secondary'">
                           Reload status
@@ -173,7 +173,7 @@
                       ) {
                         <app-button
                           type="button"
-                          class="secondary-button"
+
                           (clicked)="openConsultation(patient.id, 'history')"
                          [variant]="'secondary'">
                           <span class="material-symbols-outlined" aria-hidden="true">history</span>
@@ -183,7 +183,7 @@
                       @if (patient.status === 'waiting') {
                         <app-button
                           type="button"
-                          class="primary-button"
+
                           (clicked)="startConsultation(patient.id)"
                           [disabled]="!!startRestriction(patient) || actionInProgress() !== null"
                           [ariaDescribedBy]="
@@ -201,7 +201,7 @@
                       } @else if (patient.status === 'in-consultation') {
                         <app-button
                           type="button"
-                          class="primary-button"
+
                           (clicked)="openConsultation(patient.id)"
                           [disabled]="actionInProgress() !== null"
                           [ariaLabel]="'Open consultation for ' + patient.name"
@@ -213,7 +213,7 @@
                         </app-button>
                         <app-button
                           type="button"
-                          class="secondary-button"
+
                           (clicked)="confirmingEnd.set(patient.id)"
                           [disabled]="actionInProgress() !== null"
                           [ariaLabel]="'End consultation with ' + patient.name"
@@ -243,14 +243,14 @@
                         <div class="confirmation-actions">
                           <app-button
                             type="button"
-                            class="secondary-button"
+
                             (clicked)="confirmingEnd.set(null)"
                            [variant]="'secondary'">
                             No
                           </app-button>
                           <app-button
                             type="button"
-                            class="primary-button"
+
                             [disabled]="actionInProgress() !== null"
                             (clicked)="endConsultation(patient.id)"
                            [variant]="'primary'">

@@ -17,12 +17,11 @@
       <p class="error" role="alert">{{ s.loadError }}</p>
     }
     <app-button
-      class="button secondary"
+
       type="button"
       (clicked)="s.reload()"
       [disabled]="s.loading || s.pending || s.dirty"
-      variant="outline"
-    >
+      variant="outline">
       <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
       Refresh
     </app-button>

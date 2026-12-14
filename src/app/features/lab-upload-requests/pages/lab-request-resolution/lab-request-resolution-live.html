@@ -44,11 +44,11 @@
         </div>
 
         <div class="button-row form-actions">
-          <app-button class="primary-button" type="submit" [disabled]="loading()" [variant]="'primary'">
+          <app-button  type="submit" [disabled]="loading()" [variant]="'primary'">
             {{ loading() ? 'Checking request…' : 'Find request' }}
           </app-button>
 
-          <app-button class="secondary-button" type="button" (clicked)="clear()" [variant]="'secondary'">Clear</app-button>
+          <app-button  type="button" (clicked)="clear()" [variant]="'secondary'">Clear</app-button>
         </div>
       </form>
     </app-card>
@@ -80,7 +80,7 @@
 
           <div class="full-width">
             <dt>Request ID</dt>
-            <dd class="request-reference">{{ request.request_id }}</dd>
+            <dd class="request-reference">{{ request.request_id | shortReference:'REQ' }}</dd>
           </div>
 
           <div>

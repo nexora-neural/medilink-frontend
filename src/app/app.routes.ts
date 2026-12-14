@@ -503,15 +503,8 @@ export const routes: Routes = [
       ),
       {
         path: 'patient/profile',
-        loadComponent: () =>
-          import('./features/patients/pages/patient-profile/patient-profile').then(
-            (m) => m.PatientProfile,
-          ),
-        canActivate: [roleGuard],
-        title: 'My profile | MediLink',
-        data: {
-          allowedRoles: ['Patient'],
-        },
+        redirectTo: '/workspace/profile',
+        pathMatch: 'full',
       },
       {
         path: 'patient/notifications',
@@ -527,15 +520,8 @@ export const routes: Routes = [
       },
       {
         path: 'patient/settings',
-        loadComponent: () =>
-          import('./features/patients/pages/patient-settings/patient-settings').then(
-            (module) => module.PatientSettings,
-          ),
-        canActivate: [roleGuard],
-        title: 'Settings | MediLink',
-        data: {
-          allowedRoles: ['Patient'],
-        },
+        redirectTo: '/workspace/settings',
+        pathMatch: 'full',
       },
       {
         path: 'patient/measurement-trends',

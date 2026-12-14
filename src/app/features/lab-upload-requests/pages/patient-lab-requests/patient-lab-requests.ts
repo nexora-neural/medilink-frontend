@@ -2,6 +2,7 @@ import { AppBadge } from '../../../../shared/components/badge/badge';
 import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal, effect } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -23,10 +24,11 @@ import {
   LabUploadRequest,
 } from '../../models/lab-upload-request.model';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-patient-lab-requests',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState, AppButton, AppCard, PageHeader, AppBadge],
+  imports: [ShortReferencePipe, DatePipe, ReactiveFormsModule, UiState, AppButton, AppCard, PageHeader, AppBadge, AppSelect],
   templateUrl: './patient-lab-requests.html',
   styleUrl: './patient-lab-requests.scss',
 })
@@ -35,6 +37,14 @@ export class PatientLabRequests {
   private readonly roles = inject(ActiveRoleService);
 
   readonly labs = createApprovedSampleLabs();
+  readonly labOptions: SelectOption[] = [
+    { value: '', label: 'Select a laboratory' },
+    ...this.labs.map((lab) => ({
+      value: lab.id,
+      label: lab.name,
+      description: `Approved sample laboratory · Reference ${lab.id.slice(0, 8).toUpperCase()}`,
+    })),
+  ];
   readonly statusLabels = LAB_REQUEST_STATUS_LABELS;
   readonly requests = signal<LabUploadRequest[]>(createSampleRequests());
   readonly pageState = signal<LabRequestPageState>('ready');

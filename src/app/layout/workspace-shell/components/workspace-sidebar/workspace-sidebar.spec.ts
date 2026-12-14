@@ -132,4 +132,32 @@ describe('WorkspaceSidebar', () => {
     expect(element.querySelector('.role-context-toggle')).toBeNull();
     expect(element.querySelector('.sign-out-button')).toBeNull();
   });
+
+  it('shows profile and settings links in the Admin sidebar footer', async () => {
+    await TestBed.configureTestingModule({
+      imports: [WorkspaceSidebar],
+      providers: [provideRouter([])],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(WorkspaceSidebar);
+    fixture.componentRef.setInput('activeRole', 'Admin');
+    fixture.componentRef.setInput('navigation', [
+      { label: 'Overview', icon: 'dashboard', path: '/workspace/admin/dashboard' },
+    ]);
+    fixture.detectChanges();
+
+    const footerLinks = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.sidebar-bottom a'),
+    );
+    expect(
+      footerLinks.map((link) => link.querySelector('span:last-child')?.textContent?.trim()),
+    ).toEqual([
+      'My profile',
+      'Settings',
+    ]);
+    expect(footerLinks.map((link) => link.getAttribute('href'))).toEqual([
+      '/workspace/profile',
+      '/workspace/settings',
+    ]);
+  });
 });

@@ -20,7 +20,7 @@ type HistorySort = 'newest' | 'oldest';
 })
 export class MedicationHistory implements OnChanges {
   @Input({ required: true }) rows: ResponseOccurrence[] = [];
-  @Input() range: '30days' | 'all' = '30days';
+  @Input() range: '30days' | 'all' = 'all';
   @Input() reportedCount = 0;
   @Input() actionsDisabled = false;
   @Output() rangeChange = new EventEmitter<'30days' | 'all'>();
@@ -124,7 +124,7 @@ export class MedicationHistory implements OnChanges {
       !!this.search.trim() ||
       this.status !== 'all' ||
       this.sort !== 'newest' ||
-      this.range !== '30days'
+      this.range !== 'all'
     );
   }
 
@@ -168,6 +168,6 @@ export class MedicationHistory implements OnChanges {
     this.status = 'all';
     this.sort = 'newest';
     this.page = 1;
-    this.rangeChange.emit('30days');
+    this.rangeChange.emit('all');
   }
 }

@@ -106,7 +106,7 @@ describe('LabDashboard API integration', () => {
     expect(element.textContent).not.toContain('Demo data');
     expect(element.textContent).not.toContain('Open sample requests');
 
-    expect(element.querySelector('a.primary')?.getAttribute('href')).toBe(
+    expect(element.querySelector('a.ml-action-link[href="/workspace/lab-staff/upload-requests"]')?.getAttribute('href')).toBe(
       '/workspace/lab-staff/upload-requests',
     );
   });

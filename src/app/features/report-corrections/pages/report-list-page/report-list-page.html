@@ -4,15 +4,15 @@
     Refresh
   </app-button>
 
-  <a *ngIf="isPatient" class="primary-link" page-header-action routerLink="/workspace/patient/report-uploads">
+  <a *ngIf="isPatient" class="ml-action-link" page-header-action routerLink="/workspace/patient/report-uploads">
     Upload / download reports
   </a>
 
   <div *ngIf="!isPatient" class="actions" page-header-action style="margin-top: 0">
-    <a class="button secondary" routerLink="/workspace/lab-staff/report-uploads">
+    <a class="ml-action-link" routerLink="/workspace/lab-staff/report-uploads">
       Upload / download reports
     </a>
-    <a class="button primary" [routerLink]="requestRoute"> + Find request </a>
+    <a class="ml-action-link" [routerLink]="requestRoute"> + Find request </a>
   </div>
 </app-page-header>
 
@@ -36,33 +36,33 @@
     <section class="report-group">
       <h2>Current reports</h2>
       <p class="empty" *ngIf="!currentReports.length">No current reports.</p>
-      <app-button type="button" class="patient-row" *ngFor="let report of currentReports" (clicked)="select(report.id)">
+      <button type="button" class="patient-row" *ngFor="let report of currentReports" (click)="select(report.id)">
         <span class="icon material-symbols-outlined">description</span>
         <span class="grow"><strong>{{ report.type }}</strong><small>{{ report.date || 'Report date not provided' }}</small></span>
         <app-badge variant="success" icon="check_circle" label="Published" />
         →
-      </app-button>
+      </button>
     </section>
 
     <section class="report-group previous-reports" *ngIf="previousReports.length">
       <h2>Previous reports</h2>
       <p class="history-help">Superseded or withdrawn reports remain available for reference.</p>
-      <app-button type="button" class="patient-row superseded" *ngFor="let report of previousReports" (clicked)="select(report.id)">
+      <button type="button" class="patient-row superseded" *ngFor="let report of previousReports" (click)="select(report.id)">
         <span class="icon material-symbols-outlined">history</span>
         <span class="grow"><strong>{{ report.type }}</strong><small>{{ report.date || 'Report date not provided' }}</small></span>
         <app-badge variant="neutral" [label]="report.status" />
         →
-      </app-button>
+      </button>
     </section>
   </ng-container>
 
   <ng-template #labReportList>
 
-  <app-button
+  <button
     type="button"
     class="patient-row"
     *ngFor="let report of s.reports"
-    (clicked)="select(report.id)"
+    (click)="select(report.id)"
   >
     <span class="icon material-symbols-outlined">description</span>
 
@@ -74,7 +74,7 @@
       </small>
 
       <small *ngIf="!isPatient">
-        {{ report.patient }} · {{ report.reference }} · {{ report.date }}
+        {{ report.patient }} · {{ report.reference | shortReference:'REP' }} · {{ report.date }}
       </small>
     </span>
 
@@ -85,26 +85,18 @@
     />
 
     →
-  </app-button>
+  </button>
   </ng-template>
 </app-card>
 
-<nav class="actions" aria-label="Report pages">
-  <app-button
-    class="button secondary"
-    type="button"
-    (clicked)="s.loadPage(s.page - 1)"
-    [disabled]="s.loading || s.pending || s.page <= 1"
-   [variant]="'secondary'">
-    Previous
-  </app-button>
-  <span>Page {{ s.page }} | {{ s.total }} reports</span>
-  <app-button
-    class="button secondary"
-    type="button"
-    (clicked)="s.loadPage(s.page + 1)"
-    [disabled]="s.loading || s.pending || s.page * 20 >= s.total"
-   [variant]="'secondary'">
-    Next
-  </app-button>
-</nav>
+@if (totalPages > 1) {
+  <app-pagination
+    [currentPage]="s.page"
+    [totalPages]="totalPages"
+    [pageSize]="pageSize"
+    [pageSizeOptions]="[pageSize]"
+    [disabled]="s.loading || s.pending"
+    ariaLabel="Report pages"
+    (pageChange)="s.loadPage($event)"
+  />
+}

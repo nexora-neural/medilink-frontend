@@ -73,7 +73,7 @@
               <dl>
                 <div><dt>Patient</dt><dd>{{ request.patient.display_name }}</dd></div>
                 <div><dt>Date of birth</dt><dd>{{ request.patient.date_of_birth || 'Unavailable' }}</dd></div>
-                <div><dt>Laboratory ID</dt><dd>{{ request.laboratory_id }}</dd></div>
+                <div><dt>Laboratory ID</dt><dd>{{ request.laboratory_id | shortReference:'LAB' }}</dd></div>
                 <div><dt>Request expires</dt><dd>{{ request.expires_at | date: 'medium' }}</dd></div>
               </dl>
               <label class="confirmation-checkbox">
@@ -148,7 +148,7 @@
       <div class="section-heading">
         <div>
           <h2 id="saved-reports-title" [class.lab-upload-heading]="lab">Saved reports</h2>
-          <p>{{ total() }} report(s) available</p>
+          <p>{{ total() }} {{ total() === 1 ? 'report' : 'reports' }} available</p>
         </div>
       </div>
 
@@ -177,14 +177,14 @@
                 </p>
 
                 @if (report.lab_reference) {
-                  <p>Laboratory reference: {{ report.lab_reference }}</p>
+                  <p>Laboratory reference: {{ report.lab_reference | shortReference:'LAB' }}</p>
                 }
 
                 <p>Source: {{ sourceLabel(report.source) }}</p>
 
                 @if (lab) {
-                  <p>Patient: {{ report.patient_user_id }}</p>
-                  <p>Laboratory: {{ report.laboratory_id }}</p>
+                  <p>Patient: {{ report.patient_user_id | shortReference:'PAT' }}</p>
+                  <p>Laboratory: {{ report.laboratory_id | shortReference:'LAB' }}</p>
                 }
 
                 @if (report.notes) {
@@ -192,7 +192,7 @@
                 }
 
                 <a
-                  class="secondary-button"
+                  class="ml-action-link"
                   [routerLink]="[
                     lab ? '/workspace/lab-staff/reports' : '/workspace/patient/reports',
                     report.id,
@@ -222,27 +222,17 @@
         </div>
       }
 
-      <nav class="pagination" aria-label="Report pages">
-        <app-button
-          type="button"
-          (clicked)="load(page() - 1)"
-          [disabled]="page() <= 1 || loading() || busy()"
-          variant="secondary"
-        >
-          Previous
-        </app-button>
-
-        <span>Page {{ page() }} | {{ total() }} reports</span>
-
-        <app-button
-          type="button"
-          (clicked)="load(page() + 1)"
-          [disabled]="page() * 20 >= total() || loading() || busy()"
-          variant="secondary"
-        >
-          Next
-        </app-button>
-      </nav>
+      @if (totalPages > 1) {
+        <app-pagination
+          [currentPage]="page()"
+          [totalPages]="totalPages"
+          [pageSize]="pageSize"
+          [pageSizeOptions]="[pageSize]"
+          [disabled]="loading() || busy()"
+          ariaLabel="Report pages"
+          (pageChange)="load($event)"
+        />
+      }
     </section>
   }
 </section>

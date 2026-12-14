@@ -58,7 +58,7 @@
 
           <div>
             <small>Organization ID</small>
-            <strong class="identifier">{{ org.id }}</strong>
+            <strong class="identifier">{{ org.id | shortReference:'ORG' }}</strong>
           </div>
 
           <div>
@@ -93,14 +93,14 @@
               <small>
                 Account ID:
                 <span class="identifier">
-                  {{ member.user_id }}
+                  {{ member.user_id | shortReference:'USR' }}
                 </span>
               </small>
 
               <small>
                 Membership ID:
                 <span class="identifier">
-                  {{ member.id }}
+                  {{ member.id | shortReference:'MEM' }}
                 </span>
               </small>
 

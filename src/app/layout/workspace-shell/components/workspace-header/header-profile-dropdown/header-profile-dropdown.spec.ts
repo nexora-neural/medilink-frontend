@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MembershipResponse } from '../../../../../core/auth.service';
@@ -6,6 +7,7 @@ import { ActiveOrganizationService } from '../../../../../core/context/active-or
 import { ActiveRoleService } from '../../../../../core/context/active-role.service';
 import { OrganizationsService } from '../../../../../features/administration/organizations/organizations.service';
 import { HeaderProfileDropdown } from './header-profile-dropdown';
+import { AppSelect } from '../../../../../shared/components/select/app-select';
 
 describe('HeaderProfileDropdown', () => {
   beforeEach(() => {
@@ -77,10 +79,8 @@ describe('HeaderProfileDropdown', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector('#active-organization');
+    const select = fixture.debugElement.query(By.directive(AppSelect)).componentInstance as AppSelect;
     expect(select.value).toBe('laboratory-1');
-    expect(select.options[select.selectedIndex].textContent?.trim()).toBe(
-      'Synthetic demo laboratory',
-    );
+    expect(select.selectedLabel).toBe('Synthetic demo laboratory');
   });
 });

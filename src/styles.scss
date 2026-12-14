@@ -400,3 +400,33 @@ app-professional-verification a.secondary-button {
 :root {
   --ml-dashboard-hero-gradient: linear-gradient(135deg, #173c64 0%, #0c5a85 100%);
 }
+
+a.ml-action-link {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid #c5dfe5;
+  border-radius: 0.5rem;
+  background: #edf7f8;
+  color: #176279;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+a.ml-action-link:hover {
+  border-color: #a8d0da;
+  background: #e0f0f3;
+  color: #104e63;
+}
+
+a.ml-action-link:focus-visible {
+  outline: 3px solid #1689ba;
+  outline-offset: 3px;
+}

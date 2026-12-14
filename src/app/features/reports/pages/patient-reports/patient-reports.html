@@ -27,7 +27,7 @@
           </div>
 
           @if (uploadState() !== 'uploading') {
-            <app-button type="button" class="secondary-button" (clicked)="closeForm()" [variant]="'secondary'">
+            <app-button type="button"  (clicked)="closeForm()" [variant]="'secondary'">
               Cancel
             </app-button>
           }
@@ -155,7 +155,7 @@
               <p>Please wait while the local upload preview runs.</p>
               <app-button
                 type="button"
-                class="secondary-button"
+
                 (clicked)="cancelUpload()"
                [variant]="'secondary'">
                 Cancel upload
@@ -172,14 +172,14 @@
               </p>
               <app-button
                 type="button"
-                class="primary-button"
+
                 (clicked)="retryUpload()"
                [variant]="'primary'">
                 Retry upload
               </app-button>
               <app-button
                 type="button"
-                class="secondary-button"
+
                 (clicked)="closeForm()"
                [variant]="'secondary'">
                 Cancel
@@ -195,10 +195,10 @@
 
           @if (uploadState() === 'idle') {
             <div class="form-actions">
-              <app-button type="button" class="secondary-button" (clicked)="closeForm()" [variant]="'secondary'">
+              <app-button type="button"  (clicked)="closeForm()" [variant]="'secondary'">
                 Cancel
               </app-button>
-              <app-button type="submit" class="primary-button" [variant]="'primary'">
+              <app-button type="submit"  [variant]="'primary'">
                 Start sample upload
               </app-button>
             </div>
@@ -230,7 +230,7 @@
 
       @if (canUpload() && !formOpen()) {
         <div class="empty-action">
-          <app-button type="button" class="primary-button" (clicked)="openForm()" [variant]="'primary'">
+          <app-button type="button"  (clicked)="openForm()" [variant]="'primary'">
             Upload your first report
           </app-button>
         </div>
@@ -240,7 +240,7 @@
         <div class="section-heading">
           <div>
             <h2 id="reports-heading">Your reports</h2>
-            <p>{{ visibleReports().length }} report(s) available</p>
+            <p>{{ visibleReports().length }} {{ visibleReports().length === 1 ? 'report' : 'reports' }} available</p>
           </div>
         </div>
 
@@ -263,7 +263,7 @@
                 }
 
                 <p>Report date: {{ report.reportDate | date: 'mediumDate' }}</p>
-                <p>Reference: {{ report.reference || 'Not provided' }}</p>
+                <p>Reference: {{ (report.reference || 'Not provided') | shortReference:'REP' }}</p>
                 <p>
                   Source:
                   {{ report.source === 'patient' ? 'Patient upload' : 'Laboratory' }}
@@ -275,7 +275,7 @@
 
                 <app-button
                   type="button"
-                  class="secondary-button"
+
                   (clicked)="viewReport(report)"
                   [ariaLabel]="'View details for ' + report.reportType"
                   [ariaExpanded]="selectedReport()?.id === report.id"
@@ -311,7 +311,7 @@
 
             <app-button
               type="button"
-              class="secondary-button"
+
               (clicked)="closeReportDetails()"
              [variant]="'secondary'">
               Close details
@@ -326,7 +326,7 @@
 
             <div class="detail-item">
               <dt>Report reference</dt>
-              <dd>{{ report.reference || 'Not provided' }}</dd>
+              <dd>{{ (report.reference || 'Not provided') | shortReference:'REP' }}</dd>
             </div>
 
             <div class="detail-item">

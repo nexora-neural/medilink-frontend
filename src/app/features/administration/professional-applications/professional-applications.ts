@@ -21,9 +21,12 @@ import { AppButton } from '../../../shared/components/button/button';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { AppBadge } from '../../../shared/components/badge/badge';
 import { AppCard } from '../../../shared/components/card/card';
+import { AppPagination } from '../../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-professional-applications',
-  imports: [RouterLink, UiState, AppButton, PageHeader, AppBadge, AppCard],
+  imports: [ShortReferencePipe, RouterLink, UiState, AppButton, PageHeader, AppBadge, AppCard, AppPagination, AppSelect],
   templateUrl: './professional-applications.html',
   styleUrl: './professional-applications.scss',
 })
@@ -58,6 +61,14 @@ export class ProfessionalApplications implements OnInit {
     'Rejected',
     'Information requested',
     'Suspended',
+  ];
+  protected readonly roleOptions: SelectOption[] = [
+    { value: '', label: 'All roles' },
+    ...this.roles.map((role) => ({ value: role, label: role })),
+  ];
+  protected readonly statusOptions: SelectOption[] = [
+    { value: '', label: 'All statuses' },
+    ...this.statuses.map((status) => ({ value: status, label: status })),
   ];
 
   protected readonly visibleApplications = computed(() => {

@@ -16,10 +16,11 @@ import { LabReportStore } from '../../services/lab-report.store';
 
 type UploadState = 'idle' | 'uploading' | 'failed' | 'complete';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-patient-reports',
   standalone: true,
-  imports: [DatePipe, DocumentUpload, UiState, AppButton, AppCard, PageHeader, AppBadge],
+  imports: [ShortReferencePipe, DatePipe, DocumentUpload, UiState, AppButton, AppCard, PageHeader, AppBadge],
   providers: [LabReportStore],
   templateUrl: './patient-reports.html',
   styleUrl: './patient-reports.scss',

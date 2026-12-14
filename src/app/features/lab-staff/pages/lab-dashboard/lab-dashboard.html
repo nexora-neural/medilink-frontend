@@ -11,7 +11,7 @@
           <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
           Refresh
         </app-button>
-        <a class="button primary" routerLink="/workspace/lab-staff/upload-requests">
+        <a class="ml-action-link" routerLink="/workspace/lab-staff/upload-requests">
           Find upload request
         </a>
       </ng-container>
@@ -24,7 +24,7 @@
         A verified Lab Staff account with an approved membership in an active laboratory is
         required.
       </p>
-      <a class="button secondary" routerLink="/workspace/professional-verification"
+      <a class="ml-action-link" routerLink="/workspace/professional-verification"
       >View verification</a
       >
     </app-card>
@@ -32,7 +32,7 @@
     <app-card class="state-panel" role="alert" [padding]="'default'">
       <h2>Session expired</h2>
       <p>Please sign in again to view your laboratory dashboard.</p>
-      <a class="button primary" routerLink="/login">Sign in</a>
+      <a class="ml-action-link" routerLink="/login">Sign in</a>
     </app-card>
   } @else {
     <div [attr.aria-busy]="state() === 'loading'">

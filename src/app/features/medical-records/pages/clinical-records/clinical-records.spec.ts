@@ -114,7 +114,7 @@ describe('ClinicalRecords integration', () => {
       'Request correction',
       'View history',
     ]);
-    expect(actions.every((action) => action.classList.contains('action-button'))).toBe(true);
+    expect(actions.every((action) => action.classList.contains('ml-action-link'))).toBe(true);
     expect(actions.every((action) => action.getAttribute('href'))).toBe(true);
   });
 

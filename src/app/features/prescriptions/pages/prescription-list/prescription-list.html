@@ -110,20 +110,13 @@
           </div>
 
           <div class="field">
-            <label for="prescription-status">Status</label>
-            <select
+            <app-select
               id="prescription-status"
+              label="Status"
+              [options]="statusOptions"
               [value]="statusFilter()"
-              (change)="filterStatus($event)"
-            >
-              <option value="all">All statuses</option>
-              <option value="draft">Draft</option>
-              <option value="active">Active</option>
-              <option value="superseded">Superseded</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-              <option value="discontinued">Discontinued</option>
-            </select>
+              (valueChange)="filterStatus($event)"
+            />
           </div>
         </div>
 
@@ -144,11 +137,11 @@
               <dl>
                 <div>
                   <dt>Patient reference</dt>
-                  <dd>{{ prescription.patientReference }}</dd>
+                  <dd>{{ prescription.patientReference | shortReference:'PAT' }}</dd>
                 </div>
                 <div>
                   <dt>Prescription ID</dt>
-                  <dd>{{ prescription.id }}</dd>
+                  <dd>{{ prescription.id | shortReference:'RX' }}</dd>
                 </div>
                 <div>
                   <dt>Medicines</dt>

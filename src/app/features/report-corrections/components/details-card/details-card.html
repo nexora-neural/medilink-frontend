@@ -17,13 +17,13 @@
   </div>
   <div class="record">
     <strong>Report date / reference</strong
-    ><span>{{ report().date }} · {{ report().reference }}</span>
+    ><span>{{ report().date }} · {{ report().reference | shortReference:'REP' }}</span>
   </div>
   <div class="record">
     <strong>File</strong>
     <div>
       <app-button
-        class="button secondary"
+
         type="button"
         [disabled]="pending() || report().status === 'Withdrawn' || downloadBlockedByWithdrawal()"
         [ariaDescribedBy]="
@@ -60,12 +60,12 @@
   @if (report().status === 'Published' && (canCorrect() || canWithdraw())) {
     <div class="actions">
       @if (canCorrect()) {
-        <app-button class="button primary" type="button" (clicked)="correction.emit()" [variant]="'primary'">
+        <app-button  type="button" (clicked)="correction.emit()" [variant]="'primary'">
           Correct report
         </app-button>
       }
       @if (canWithdraw()) {
-        <a class="button secondary" [routerLink]="[base(), report().id, 'withdraw']"
+        <a class="ml-action-link" [routerLink]="[base(), report().id, 'withdraw']"
         >Withdraw report</a
         >
       }

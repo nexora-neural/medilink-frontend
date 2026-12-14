@@ -20,10 +20,11 @@ import { AppButton } from '../../shared/components/button/button';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { AppBadge } from '../../shared/components/badge/badge';
 import { AppCard } from '../../shared/components/card/card';
+import { ShortReferencePipe } from '../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-fhir-exports',
   standalone: true,
-  imports: [FormsModule, JsonPipe, AppButton, PageHeader, AppBadge, AppCard],
+  imports: [ShortReferencePipe, FormsModule, JsonPipe, AppButton, PageHeader, AppBadge, AppCard],
   templateUrl: './fhir-exports.html',
   styleUrl: './fhir-exports.scss',
 })

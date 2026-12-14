@@ -12,9 +12,16 @@
     padding: 14px;
     color: #1b3b54;
     cursor: pointer;
+    font: inherit;
+    line-height: inherit;
+    appearance: none;
   }
   .patient-row:hover {
     background: #eaf5fb;
+  }
+  .patient-row:focus-visible {
+    outline: 3px solid #1689ba;
+    outline-offset: 2px;
   }
   .grow {
     flex: 1;

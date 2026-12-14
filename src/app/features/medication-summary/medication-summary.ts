@@ -1,12 +1,15 @@
 import { AppBadge } from '../../shared/components/badge/badge';
 import { AppButton } from '../../shared/components/button/button';
 import { AppCard } from '../../shared/components/card/card';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../core/context/active-role.service';
 import { PageHeader } from '../../shared/components/page-header/page-header';
+import { AppPagination } from '../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../shared/components/select/app-select';
+import { AppDatePicker } from '../../shared/components/date-picker/date-picker';
 import {
   Adherence,
   Failure,
@@ -63,10 +66,27 @@ function dateOffset(days: number): string {
   date.setDate(date.getDate() + days);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
+
+function colomboDateKey(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Colombo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+type DoseResponse = 'taken' | 'skipped' | 'unreported' | '';
+type DoseFilters = { start: string; end: string; response: DoseResponse; medicine: string };
+
 @Component({
   selector: 'app-medication-summary',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, PageHeader, AppButton, AppCard, AppBadge],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, TitleCasePipe, PageHeader, AppButton, AppCard, AppBadge, AppSelect, AppDatePicker, AppPagination],
   templateUrl: './medication-summary.html',
   styleUrl: './medication-summary.scss',
 })
@@ -77,11 +97,27 @@ export class MedicationSummary {
   private readonly api = inject(MedicationSummaryApi);
   readonly doctor = this.route.snapshot.data['audience'] === 'doctor';
   readonly today = dateOffset(0);
-  private readonly initialDates = this.readDates();
-  start = this.initialDates.start;
-  end = this.initialDates.end;
+  readonly period = { start: dateOffset(-364), end: this.today };
+  private readonly initialFilters = this.readFilters();
+  filterStart = this.initialFilters.start;
+  filterEnd = this.initialFilters.end;
+  filterResponse: DoseResponse = this.initialFilters.response;
+  filterMedicine = this.initialFilters.medicine;
   validation = signal('');
-  readonly period = signal({ start: this.start, end: this.end });
+  readonly appliedFilters = signal<DoseFilters>(this.initialFilters);
+  readonly dosePage = signal(1);
+  readonly dosePageSize = signal(10);
+  readonly dosePageSizeOptions: readonly number[] = [10, 20, 50];
+  readonly filtersActive = computed(() => {
+    const filters = this.appliedFilters();
+    return !!(filters.start || filters.end || filters.response || filters.medicine);
+  });
+  readonly responseOptions: SelectOption[] = [
+    { value: '', label: 'All responses' },
+    { value: 'taken', label: 'Taken' },
+    { value: 'skipped', label: 'Skipped' },
+    { value: 'unreported', label: 'Unreported' },
+  ];
   readonly selected = signal(
     this.doctor ? (this.route.snapshot.queryParamMap.get('patient') ?? '') : '',
   );
@@ -111,9 +147,17 @@ export class MedicationSummary {
     const queue = this.queue();
     return queue.kind === 'ready' ? queue.data : [];
   });
+  readonly patientOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Select a patient' },
+    ...this.patients().map((patient) => ({
+      value: patient.id,
+      label: patient.name,
+      description: `Reference ${patient.id.slice(0, 8).toUpperCase()}`,
+    })),
+  ]);
   private readonly request = computed(() => ({
     account: this.account(),
-    period: this.period(),
+    period: this.period,
     revision: this.revision(),
     patient: this.doctor ? this.patients().find((p) => p.id === this.selected()) : null,
   }));
@@ -138,6 +182,59 @@ export class MedicationSummary {
     if (!request.account) return { kind: 'denied' };
     if (!request.patient) return { kind: 'idle' };
     return result?.request === request ? result.state : { kind: 'loading' };
+  });
+  readonly medicineOptions = computed<SelectOption[]>(() => {
+    const state = this.adherence();
+    const medicines = state.kind === 'ready' ? (state.data.doses ?? []).map((dose) => dose.medicine) : [];
+    return [
+      { value: '', label: 'All medications' },
+      ...[...new Set(medicines)].sort((a, b) => a.localeCompare(b)).map((medicine) => ({
+        value: medicine,
+        label: medicine,
+      })),
+    ];
+  });
+  readonly filteredDoses = computed(() => {
+    const state = this.adherence();
+    if (state.kind !== 'ready' || !state.data.doses) return [];
+    const filters = this.appliedFilters();
+    return state.data.doses
+      .filter((dose) => {
+        const date = colomboDateKey(dose.scheduled_for);
+        return (
+          (!filters.start || date >= filters.start) &&
+          (!filters.end || date <= filters.end) &&
+          (!filters.response || dose.response === filters.response) &&
+          (!filters.medicine || dose.medicine === filters.medicine)
+        );
+      })
+      .sort((a, b) => Date.parse(b.scheduled_for) - Date.parse(a.scheduled_for));
+  });
+  readonly doseTotalPages = computed(() =>
+    Math.max(1, Math.ceil(this.filteredDoses().length / this.dosePageSize())),
+  );
+  readonly pagedDoses = computed(() => {
+    const start = (this.dosePage() - 1) * this.dosePageSize();
+    return this.filteredDoses().slice(start, start + this.dosePageSize());
+  });
+  readonly visibleCounts = computed(() => {
+    const state = this.adherence();
+    if (state.kind !== 'ready') return null;
+    if (!this.filtersActive()) return state.data;
+    const doses = this.filteredDoses();
+    const taken = doses.filter((dose) => dose.response === 'taken').length;
+    const skipped = doses.filter((dose) => dose.response === 'skipped').length;
+    const unreported = doses.filter((dose) => dose.response === 'unreported').length;
+    const eligible = doses.length;
+    return {
+      taken,
+      skipped,
+      unreported,
+      eligible,
+      percentage: eligible ? (taken / eligible) * 100 : null,
+      label: 'Matching loaded dose records',
+      doses,
+    } satisfies Adherence;
   });
   constructor() {
     effect((cleanup) => {
@@ -173,7 +270,7 @@ export class MedicationSummary {
       const current = () =>
         live &&
         this.account() === account &&
-        this.period() === period &&
+        this.period === period &&
         this.revision() === revision &&
         (!this.doctor ||
           (!!patient &&
@@ -233,46 +330,100 @@ export class MedicationSummary {
       }
     });
   }
-  private readDates(): { start: string; end: string } {
+  private readFilters(): DoseFilters {
     const start = this.route.snapshot.queryParamMap.get('from') ?? '';
     const end = this.route.snapshot.queryParamMap.get('to') ?? '';
-    return this.validDates(start, end)
-      ? { start, end }
-      : { start: dateOffset(-6), end: this.today };
+    return this.validFilterDates(start, end)
+      ? { start, end, response: '', medicine: '' }
+      : { start: '', end: '', response: '', medicine: '' };
   }
-  private validDates(start: string, end: string): boolean {
+  private isDate(value: string): boolean {
     const valid = (value: string) => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
       const parsed = new Date(`${value}T00:00:00Z`);
       return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
     };
-    return valid(start) && valid(end) && start <= end && end <= dateOffset(0);
+    return valid(value);
+  }
+  private validFilterDates(start: string, end: string): boolean {
+    return (
+      (!start || (this.isDate(start) && start >= this.period.start && start <= this.today)) &&
+      (!end || (this.isDate(end) && end >= this.period.start && end <= this.today)) &&
+      (!start || !end || start <= end)
+    );
   }
   selectPatient(id: string): void {
+    this.resetFilters(false);
     this.selected.set(id);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { patient: id || null },
+      queryParams: { patient: id || null, from: null, to: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
   }
+  setFilterStart(value: string): void {
+    this.filterStart = value;
+    this.apply();
+  }
+  setFilterEnd(value: string): void {
+    this.filterEnd = value;
+    this.apply();
+  }
+  setFilterMedicine(value: string): void {
+    this.filterMedicine = value;
+    this.apply();
+  }
+  setFilterResponse(value: string): void {
+    this.filterResponse = value as DoseResponse;
+    this.apply();
+  }
+  setDosePage(page: number): void {
+    this.dosePage.set(Math.min(Math.max(1, page), this.doseTotalPages()));
+  }
+  setDosePageSize(size: number): void {
+    if (!this.dosePageSizeOptions.includes(size)) return;
+    this.dosePageSize.set(size);
+    this.dosePage.set(1);
+  }
   apply(): void {
-    if (!this.validDates(this.start, this.end)) {
+    if (!this.validFilterDates(this.filterStart, this.filterEnd)) {
       this.validation.set(
-        'Enter a valid date range ending today or earlier. The start date must be on or before the end date.',
+        'Choose dates within the loaded history. The start date must be on or before the end date.',
       );
       return;
     }
     this.validation.set('');
-    this.period.set({ start: this.start, end: this.end });
+    this.dosePage.set(1);
+    this.appliedFilters.set({
+      start: this.filterStart,
+      end: this.filterEnd,
+      response: this.filterResponse,
+      medicine: this.filterMedicine,
+    });
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { from: this.start, to: this.end },
+      queryParams: { from: this.filterStart || null, to: this.filterEnd || null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
-    this.retry();
+  }
+  resetFilters(updateUrl = true): void {
+    this.filterStart = '';
+    this.filterEnd = '';
+    this.filterResponse = '';
+    this.filterMedicine = '';
+    this.validation.set('');
+    this.dosePage.set(1);
+    this.appliedFilters.set({ start: '', end: '', response: '', medicine: '' });
+    if (updateUrl) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { from: null, to: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }
   }
   retry(): void {
     this.revision.update((value) => value + 1);

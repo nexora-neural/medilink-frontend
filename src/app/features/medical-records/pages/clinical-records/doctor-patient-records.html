@@ -119,7 +119,7 @@
                   </div>
                   <div>
                     <dt>Organization</dt>
-                    <dd>{{ entry.organizationId || 'Not associated with an organization' }}</dd>
+                    <dd>{{ (entry.organizationId || 'Not associated with an organization') | shortReference:'ORG' }}</dd>
                   </div>
                   <div>
                     <dt>Recorded at</dt>
@@ -139,24 +139,14 @@
         </ul>
       }
       @if (view.history.total > view.history.pageSize) {
-        <nav class="button-row workspace-pagination" aria-label="Clinical history pages">
-          <app-button
-            type="button"
-            class="secondary-button"
-            [disabled]="view.history.page <= 1"
-            (clicked)="changePage(view.history.page - 1)"
-           [variant]="'secondary'">
-            Previous</app-button
-          ><span>Page {{ view.history.page }}</span
-          ><app-button
-            type="button"
-            class="secondary-button"
-            [disabled]="view.history.page * view.history.pageSize >= view.history.total"
-            (clicked)="changePage(view.history.page + 1)"
-           [variant]="'secondary'">
-            Next
-          </app-button>
-        </nav>
+        <app-pagination
+          [currentPage]="view.history.page"
+          [totalPages]="pageCount(view.history.total, view.history.pageSize)"
+          [pageSize]="view.history.pageSize"
+          [pageSizeOptions]="[view.history.pageSize]"
+          ariaLabel="Clinical history pages"
+          (pageChange)="changePage($event)"
+        />
       }
     </app-card>
   }

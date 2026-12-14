@@ -9,6 +9,7 @@ import { ActivityPageControls } from '../../components/page-controls/page-contro
 import { AppButton } from '../../../../shared/components/button/button';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { AppCard } from '../../../../shared/components/card/card';
+import { AppDatePicker } from '../../../../shared/components/date-picker/date-picker';
 import { OperationsActivityApiService, mapJob } from '../../operations-activity-api.service';
 import {
   AuditEvent,
@@ -32,6 +33,7 @@ import {
     AppButton,
     AppCard,
     PageHeader,
+    AppDatePicker,
   ],
   templateUrl: './operations-audit-page.html',
   styleUrl: './operations-audit-page.scss',
@@ -61,8 +63,13 @@ export class OperationsAuditPage implements OnInit {
   readonly retryNotice = signal('');
   readonly retryError = signal('');
   actionFilter = '';
+  fromDate = '';
+  toDate = '';
+  dateError = '';
   private appliedAction = '';
-  private auditRequest = { page: 1, action: '' };
+  private appliedFrom = '';
+  private appliedTo = '';
+  private auditRequest = { page: 1, action: '', from: '', to: '' };
   private auditRequestId = 0;
   private readonly retryKeys = new Map<string, { reason: string; key: string }>();
   ngOnInit(): void {
@@ -92,20 +99,70 @@ export class OperationsAuditPage implements OnInit {
     }
   }
   applyFilter(): void {
+    if (this.fromDate > this.todayDate || this.toDate > this.todayDate) {
+      this.dateError = 'Choose a date up to today.';
+      return;
+    }
+    if (this.fromDate && this.toDate && this.fromDate > this.toDate) {
+      this.dateError = 'Start date must be on or before the end date.';
+      return;
+    }
+    this.dateError = '';
     this.appliedAction = this.actionFilter.trim();
-    void this.loadAudit(1, this.appliedAction);
+    this.appliedFrom = this.fromDate;
+    this.appliedTo = this.toDate;
+    void this.loadAudit(1, this.appliedAction, this.appliedFrom, this.appliedTo);
   }
 
-  async loadAudit(page = this.auditRequest.page, action = this.auditRequest.action): Promise<void> {
+  get todayDate(): string {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(new Date());
+    const value = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+    return `${value('year')}-${value('month')}-${value('day')}`;
+  }
+
+  async loadAudit(
+    page = this.auditRequest.page,
+    action = this.auditRequest.action,
+    from = this.auditRequest.from,
+    to = this.auditRequest.to,
+  ): Promise<void> {
     const requestId = ++this.auditRequestId;
-    this.auditRequest = { page, action };
+    this.auditRequest = { page, action, from, to };
 
     this.auditState.set('loading');
     this.events.set([]);
     this.auditError.set('');
 
     try {
-      const result = await this.api.audit(page, action);
+      let result: Awaited<ReturnType<OperationsActivityApiService['audit']>>;
+      if (from || to) {
+        const first = await this.api.audit(1, action);
+        const all = [...first.items];
+        for (let serverPage = 2; all.length < first.total; serverPage++) {
+          const next = await this.api.audit(serverPage, action);
+          all.push(...next.items);
+          if (!next.items.length || serverPage * next.page_size >= next.total) break;
+        }
+        const fromTime = from ? Date.parse(`${from}T00:00:00+05:30`) : Number.NEGATIVE_INFINITY;
+        const toTime = to ? Date.parse(`${to}T23:59:59.999+05:30`) : Number.POSITIVE_INFINITY;
+        const filtered = all.filter((row) => {
+          const occurredAt = Date.parse(row.created_at);
+          return Number.isFinite(occurredAt) && occurredAt >= fromTime && occurredAt <= toTime;
+        });
+        const pageSize = first.page_size;
+        const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+        const safePage = Math.min(page, totalPages);
+        result = {
+          items: filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
+          page: safePage,
+          page_size: pageSize,
+          total: filtered.length,
+        };
+      } else {
+        result = await this.api.audit(page, action);
+      }
 
       if (requestId !== this.auditRequestId) return;
 

@@ -311,23 +311,8 @@ textarea {
   align-items: center;
   min-height: 44px;
   max-width: 100%;
-  padding: 10px 16px;
-  border: 1px solid #193052;
-  border-radius: 8px;
-  background: #fff;
-  color: #193052;
   line-height: 1.4;
-  text-decoration: none;
   overflow-wrap: anywhere;
-}
-
-.action-button:hover {
-  background: #eef5fb;
-}
-
-.action-button:focus-visible {
-  outline: 3px solid #1689ba;
-  outline-offset: 3px;
 }
 
 .correction-actions {
@@ -468,12 +453,14 @@ nav[aria-label='Record correction actions'] {
   }
 
   .correction-actions .action-button {
-    border-color: var(--doctor-border, #dce8f1);
-    background: var(--doctor-background, #f4f8fb);
-    color: var(--doctor-ink, #122d50);
+    border-color: #c5dfe5;
+    background: #edf7f8;
+    color: #176279;
 
     &:hover {
-      background: var(--doctor-tint, #e7f3fb);
+      border-color: #a8d0da;
+      background: #e0f0f3;
+      color: #104e63;
     }
   }
 }

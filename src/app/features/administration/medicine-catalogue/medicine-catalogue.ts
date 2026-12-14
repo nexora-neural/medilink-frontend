@@ -11,10 +11,11 @@ import { AppButton } from '../../../shared/components/button/button';
 
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { AppCard } from '../../../shared/components/card/card';
+import { AppPagination } from '../../../shared/components/pagination/app-pagination';
 @Component({
   selector: 'app-medicine-catalogue',
   standalone: true,
-  imports: [ReactiveFormsModule, AppButton, PageHeader, AppCard],
+  imports: [ReactiveFormsModule, AppButton, PageHeader, AppCard, AppPagination],
   templateUrl: './medicine-catalogue.html',
   styleUrl: './medicine-catalogue.scss',
 })
@@ -22,6 +23,10 @@ export class MedicineCatalogue implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(MedicineCatalogueApi);
   private requestedPage = 1;
+
+  pageCount(total: number, pageSize: number): number {
+    return Math.max(1, Math.ceil(total / pageSize));
+  }
 
   readonly form = this.fb.nonNullable.group({
     genericName: ['', [Validators.required, Validators.maxLength(200)]],

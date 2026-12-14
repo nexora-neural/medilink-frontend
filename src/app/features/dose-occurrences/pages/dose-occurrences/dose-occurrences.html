@@ -142,9 +142,11 @@
               <div class="medicine-details">
                 <div class="medicine-title-row">
                   <h3>{{ occurrence.medicineName }}</h3>
-                  <span class="status-badge" [class]="occurrence.status">
-                    {{ occurrence.status }}
-                  </span>
+                  <app-badge
+                    [variant]="occurrence.status === 'taken' ? 'success' : occurrence.status === 'skipped' ? 'warning' : occurrence.status === 'cancelled' ? 'neutral' : 'info'"
+                    [icon]="occurrence.status === 'taken' ? 'check_circle' : ''"
+                    [label]="occurrence.status.replaceAll('_', ' ')"
+                  />
                 </div>
 
                 <p class="medicine-strength">

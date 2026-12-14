@@ -37,21 +37,17 @@
 
       <form (submit)="$event.preventDefault(); createRequest()">
         <div class="field">
-          <label for="approved-lab">Approved sample laboratory *</label>
-
-          <select
+          <app-select
             id="approved-lab"
+            label="Approved sample laboratory *"
+            [options]="labOptions"
             [formControl]="labControl"
-            required
-            aria-describedby="request-scope-help lab-choice-help"
-            [attr.aria-invalid]="labControl.touched && !labControl.value"
-          >
-            <option value="">Select a laboratory</option>
-
-            @for (lab of labs; track lab.id) {
-              <option [value]="lab.id">{{ lab.name }}</option>
-            }
-          </select>
+            [required]="true"
+            [searchable]="true"
+            searchPlaceholder="Search laboratories"
+            [ariaInvalid]="labControl.touched && !labControl.value"
+            ariaDescribedBy="request-scope-help lab-choice-help"
+          />
 
           <small id="lab-choice-help">
             Only the approved fictional laboratories listed here are available.
@@ -59,7 +55,7 @@
         </div>
 
         <div class="form-actions">
-          <app-button class="primary-button" type="submit" [disabled]="pendingRevoke() !== null" [variant]="'primary'">
+          <app-button  type="submit" [disabled]="pendingRevoke() !== null" [variant]="'primary'">
             Create sample request
           </app-button>
         </div>
@@ -84,10 +80,10 @@
           as revoked in this preview.
         </p>
 
-        <p class="request-reference">{{ request.reference }}</p>
+        <p class="request-reference">{{ request.reference | shortReference:'REQ' }}</p>
 
         <div class="button-row">
-          <app-button class="secondary-button" type="button" (clicked)="cancelRevoke()" [variant]="'secondary'">Cancel</app-button>
+          <app-button  type="button" (clicked)="cancelRevoke()" [variant]="'secondary'">Cancel</app-button>
 
           <app-button class="danger-button" type="button" (clicked)="confirmRevoke()" [variant]="'danger'">
             Confirm revoke
@@ -130,7 +126,7 @@
                 <dl class="request-metadata">
                   <div class="full-width">
                     <dt>Sample request reference</dt>
-                    <dd class="request-reference">{{ request.reference }}</dd>
+                    <dd class="request-reference">{{ request.reference | shortReference:'REQ' }}</dd>
                   </div>
 
                   <div>
@@ -170,7 +166,7 @@
 
                 @if (status(request) === 'active') {
                   <app-button
-                    class="secondary-button"
+
                     type="button"
                     [disabled]="pendingRevoke() !== null"
                     [ariaLabel]="'Revoke sample request for ' + labName(request.labId)"

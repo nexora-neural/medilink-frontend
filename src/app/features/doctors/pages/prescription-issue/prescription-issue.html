@@ -42,7 +42,7 @@
         }
         <div>
           <dt>Patient reference</dt>
-          <dd>{{ order.patientReference }}</dd>
+          <dd>{{ order.patientReference | shortReference:'PAT' }}</dd>
         </div>
         <div>
           <dt>Source</dt>
@@ -50,11 +50,11 @@
         </div>
         <div>
           <dt>Prescription</dt>
-          <dd>{{ order.id }}</dd>
+          <dd>{{ order.id | shortReference:'RX' }}</dd>
         </div>
         <div>
           <dt>Consultation</dt>
-          <dd>{{ order.consultationId || 'Unavailable' }}</dd>
+          <dd>{{ (order.consultationId || 'Unavailable') | shortReference:'VIS' }}</dd>
         </div>
         <div>
           <dt>Start date</dt>
@@ -180,7 +180,7 @@
           pass.
         </p>
         <app-button
-          class="primary"
+
           [disabled]="!canIssue()"
           aria-describedby="issue-help"
           (clicked)="openConfirmation()"
@@ -223,7 +223,7 @@
             <app-button [disabled]="saving()" (clicked)="load()" [variant]="'primary'">Reload prescription</app-button>
           }
           <app-button [disabled]="saving()" (clicked)="closeConfirmation()" [variant]="'primary'">Cancel</app-button
-          ><app-button class="primary" [disabled]="!canIssue()" (clicked)="confirmIssue()" [variant]="'primary'">
+          ><app-button  [disabled]="!canIssue()" (clicked)="confirmIssue()" [variant]="'primary'">
             {{ saving() ? 'Issuing…' : isPreview ? 'Confirm sample issue' : 'Confirm issue' }}
           </app-button>
         </div>

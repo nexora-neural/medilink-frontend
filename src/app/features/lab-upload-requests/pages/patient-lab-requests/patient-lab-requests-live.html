@@ -28,7 +28,7 @@
             autocomplete="off"
             spellcheck="false"
           />
-          <app-button type="button" class="secondary-button" (clicked)="copyToken()" [variant]="'secondary'">
+          <app-button type="button"  (clicked)="copyToken()" [variant]="'secondary'">
             {{ copiedToken() ? 'Copied!' : 'Copy code' }}
           </app-button>
         </div>
@@ -61,22 +61,18 @@
 
       <form (submit)="$event.preventDefault(); createRequest()">
         <div class="field">
-          <label for="live-laboratory">Laboratory *</label>
-          <input id="laboratory-search" type="search" [value]="labSearch()" (input)="labSearch.set($any($event.target).value)" placeholder="Search available laboratories" aria-label="Search laboratories" />
-
-          <select
+          <app-select
             id="live-laboratory"
+            label="Laboratory *"
+            [options]="laboratoryOptions()"
             [formControl]="labControl"
-            required
-            [attr.aria-invalid]="labControl.touched && labControl.invalid"
+            [required]="true"
+            [searchable]="true"
+            searchPlaceholder="Search laboratories"
+            [ariaInvalid]="labControl.touched && labControl.invalid"
+            ariaDescribedBy="request-scope-help lab-choice-help"
             [disabled]="data.laboratories().length === 0"
-          >
-            <option value="">Select a laboratory</option>
-
-            @for (lab of visibleLaboratories(); track lab.id) {
-              <option [value]="lab.id">{{ lab.name }}</option>
-            }
-          </select>
+          />
           @if (data.laboratories().length === 0) { <small>No active laboratories are available.</small> }
         </div>
 
@@ -86,7 +82,7 @@
 
         <div class="form-actions">
           <app-button
-            class="primary-button"
+
             type="submit"
             [disabled]="!canCreate() || data.laboratories().length === 0"
            [variant]="'primary'">
@@ -130,7 +126,7 @@
 
           <div class="button-row form-actions">
             <app-button
-              class="secondary-button"
+
               type="button"
               [disabled]="revoking()"
               (clicked)="cancelRevoke()"
@@ -203,7 +199,7 @@
 
                 @if (request.status === 'active' && !request.used_at) {
                   <app-button
-                    class="secondary-button"
+
                     type="button"
                     [disabled]="creating() || revoking() || pendingRevokeId() !== null"
                     (clicked)="requestRevoke(request.id)"
@@ -217,27 +213,17 @@
         </ul>
       }
 
-      <div class="button-row form-actions">
-        <app-button
-          class="secondary-button"
-          type="button"
-          [disabled]="data.requestPage() <= 1"
-          (clicked)="changeRequestPage(-1)"
-         [variant]="'secondary'">
-          Previous requests
-        </app-button>
-
-        <span>Page {{ data.requestPage() }}</span>
-
-        <app-button
-          class="secondary-button"
-          type="button"
-          [disabled]="data.requestPage() * 20 >= data.requestTotal()"
-          (clicked)="changeRequestPage(1)"
-         [variant]="'secondary'">
-          Next requests
-        </app-button>
-      </div>
+      @if (requestPages > 1) {
+        <app-pagination
+          [currentPage]="data.requestPage()"
+          [totalPages]="requestPages"
+          [pageSize]="requestPageSize"
+          [pageSizeOptions]="[requestPageSize]"
+          [disabled]="creating() || revoking() || pendingRevokeId() !== null"
+          ariaLabel="Upload request pages"
+          (pageChange)="changeRequestPage($event)"
+        />
+      }
     </app-card>
   }
 </section>

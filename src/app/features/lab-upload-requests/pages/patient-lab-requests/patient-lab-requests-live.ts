@@ -10,13 +10,15 @@ import { LabUploadRequestApi } from '../../services/lab-upload-request-api.servi
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
 import { PatientLabRequestState } from '../../services/patient-lab-request-state';
 import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-patient-lab-requests-live',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState, PageHeader, AppButton, AppCard, AppBadge],
+  imports: [DatePipe, ReactiveFormsModule, UiState, PageHeader, AppButton, AppCard, AppBadge, AppPagination, AppSelect],
   providers: [PatientLabRequestState],
   templateUrl: './patient-lab-requests-live.html',
   styleUrl: './patient-lab-requests.scss',
@@ -38,12 +40,18 @@ export class PatientLabRequestsLive {
   readonly revoking = signal(false);
   readonly pendingRevokeId = signal<string | null>(null);
   readonly revokeError = signal('');
-  readonly labSearch = signal('');
-  readonly visibleLaboratories = computed(() => {
-    const term = this.labSearch().trim().toLowerCase();
-    return this.data.laboratories().filter((lab) => !term || lab.name.toLowerCase().includes(term));
-  });
-
+  readonly requestPageSize = 20;
+  readonly laboratoryOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Select a laboratory' },
+    ...this.data.laboratories().map((lab) => ({
+      value: lab.id,
+      label: lab.name,
+      description: lab.type,
+    })),
+  ]);
+  get requestPages(): number {
+    return Math.max(1, Math.ceil(this.data.requestTotal() / this.requestPageSize));
+  }
   readonly reasonControl = new FormControl('', {
     nonNullable: true,
     validators: [Validators.required, Validators.maxLength(1000)],
@@ -190,12 +198,12 @@ export class PatientLabRequestsLive {
     void this.data.load(next, this.data.requestPage());
   }
 
-  changeRequestPage(offset: number): void {
+  changeRequestPage(page: number): void {
     if (this.creating() || this.revoking() || this.pendingRevokeId() !== null) {
       return;
     }
-    const next = this.data.requestPage() + offset;
-    const last = Math.max(1, Math.ceil(this.data.requestTotal() / 20));
+    const next = Math.max(1, Math.trunc(page));
+    const last = this.requestPages;
 
     if (next < 1 || next > last || this.data.state() !== 'ready') return;
 

@@ -1,18 +1,14 @@
 <section class="dispensing" [attr.aria-busy]="busy">
   <app-page-header eyebrow="Pharmacy workspace" [title]="pageTitle()" headingId="dispensing-heading" />
-  <nav class="actions" aria-label="Dispensing workflow">
-    <a class="button-link" routerLink="/workspace/pharmacist/prescription-shares">
-      Prescription shares
-    </a>
-    @if (page !== 'history') {
-      <app-button type="button" (clicked)="go('history')" [disabled]="busy">Dispensing history</app-button>
-    }
+  <div class="actions" aria-label="Dispensing workflow">
+    <app-tabs [tabs]="workflowTabs" [selected]="selectedWorkflowTab" label="Pharmacy workflow"
+      [disabled]="busy" (selectedChange)="selectWorkflowTab($event)" />
     @if (shareId && page !== 'prescription') {
       <app-button type="button" (clicked)="go('prescription')" [disabled]="busy || !!pending">
         Prescription details
       </app-button>
     }
-  </nav>
+  </div>
 
   @if (message) {
     <p class="notice" role="status">{{ message }}</p>
@@ -23,7 +19,7 @@
   @if (busy) {
     <p role="status">Saving…</p>
   } @else if (pending) {
-    <app-button type="button" class="primary" (clicked)="submitPending()" [variant]="'primary'">Retry save</app-button>
+    <app-button type="button"  (clicked)="submitPending()" [variant]="'primary'">Retry save</app-button>
   }
 
   @if (!authorized) {
@@ -47,7 +43,12 @@
           <app-button type="button" (clicked)="loadHistory()">Retry history</app-button>
         }
         @case ('ready') {
-          @for (event of history; track event.id) {
+          <div class="history-filters">
+            <label>Search history <input type="search" [(ngModel)]="historySearch" (ngModelChange)="historyPage = 1" placeholder="Prescription or event reference" /></label>
+            <app-select label="Event status" [options]="historyFilterOptions" [value]="historyFilter"
+              (valueChange)="setHistoryFilter($event)" />
+          </div>
+          @for (event of displayedHistory; track event.id) {
             <article class="record">
               <div class="grow">
                 <strong>
@@ -57,10 +58,10 @@
                     event.reversal_of_id ? 'Reversal' : canReverse(event) ? 'Recorded' : 'Reversed'
                   }}
                 </strong>
-                <small>Prescription {{ event.prescription_reference }}</small>
-                <small>Event {{ event.id }}</small>
+                <small>Prescription {{ event.prescription_reference | shortReference:'RX' }}</small>
+                <small>Event {{ event.id | shortReference:'DSP' }}</small>
                 @if (event.reversal_of_id) {
-                  <small>Reverses event {{ event.reversal_of_id }}</small>
+                  <small>Reverses event {{ event.reversal_of_id | shortReference:'DSP' }}</small>
                   @if (event.reason) {
                     <small>Reason for reversal</small>
                     <span>{{ event.reason }}</span>
@@ -70,7 +71,7 @@
                   @for (item of event.items; track item.id) {
                     <li>
                       {{ item.quantity }} {{ item.quantity_unit }} · Item
-                      {{ item.prescription_item_id }}
+                      {{ item.prescription_item_id | shortReference:'ITEM' }}
                     </li>
                   }
                 </ul>
@@ -82,7 +83,13 @@
               }
             </article>
           } @empty {
-            <p class="empty">No dispensing events have been recorded.</p>
+            <p class="empty">No dispensing events match these filters.</p>
+          }
+          @if (visibleHistory.length > 0) {
+            <app-pagination [currentPage]="historyPage" [totalPages]="historyPages"
+              [pageSize]="historyPageSize" [pageSizeOptions]="historyPageSizes"
+              [totalItems]="visibleHistory.length" ariaLabel="Dispensing history pages"
+              (pageChange)="historyPage = $event" (pageSizeChange)="setHistoryPageSize($event)" />
           }
         }
       }
@@ -95,7 +102,7 @@
         <ul>
           @for (item of event.items; track item.id) {
             <li>
-              {{ item.quantity }} {{ item.quantity_unit }} · Item {{ item.prescription_item_id }}
+              {{ item.quantity }} {{ item.quantity_unit }} · Item {{ item.prescription_item_id | shortReference:'ITEM' }}
             </li>
           }
         </ul>
@@ -109,7 +116,7 @@
             required
           ></textarea>
         </label>
-        <app-button type="button" class="primary" (clicked)="reverse()" [disabled]="!!pending" [variant]="'primary'">
+        <app-button type="button"  (clicked)="reverse()" [disabled]="!!pending" [variant]="'primary'">
           Confirm reversal
         </app-button>
       } @else {
@@ -150,7 +157,7 @@
         }}
       </h2>
       <div class="record">
-        <strong>Prescription</strong><span>{{ details.prescription.prescription_id }}</span>
+        <strong>Prescription</strong><span>{{ details.prescription.prescription_id | shortReference:'RX' }}</span>
       </div>
       <div class="record">
         <strong>Patient</strong><span>{{ details.prescription.patient.display_name }}</span>
@@ -199,7 +206,7 @@
       }
       @switch (page) {
         @case ('prescription') {
-          <app-button type="button" class="primary" (clicked)="go('dispense')" [disabled]="!!pending" [variant]="'primary'">
+          <app-button type="button"  (clicked)="go('dispense')" [disabled]="!!pending" [variant]="'primary'">
             Record dispensing
           </app-button>
         }
@@ -213,7 +220,7 @@
               [disabled]="!!pending"
             ></textarea>
           </label>
-          <app-button type="button" class="primary" (clicked)="review()" [disabled]="!!pending" [variant]="'primary'">
+          <app-button type="button"  (clicked)="review()" [disabled]="!!pending" [variant]="'primary'">
             Review dispensing
           </app-button>
         }
@@ -225,7 +232,7 @@
             <app-button type="button" (clicked)="go('dispense')" [disabled]="!!pending">
               Edit quantities
             </app-button>
-            <app-button type="button" class="primary" (clicked)="save()" [disabled]="!!pending" [variant]="'primary'">
+            <app-button type="button"  (clicked)="save()" [disabled]="!!pending" [variant]="'primary'">
               Confirm and record
             </app-button>
           </div>

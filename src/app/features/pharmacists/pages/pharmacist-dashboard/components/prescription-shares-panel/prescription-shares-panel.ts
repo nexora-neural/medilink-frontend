@@ -4,10 +4,11 @@ import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PharmacistDashboardShare } from '../../models/pharmacist-dashboard.models';
 
+import { ShortReferencePipe } from '../../../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-prescription-shares-panel',
   standalone: true,
-  imports: [RouterLink, AppCard, AppBadge],
+  imports: [ShortReferencePipe, RouterLink, AppCard, AppBadge],
   templateUrl: './prescription-shares-panel.html',
   styleUrl: './prescription-shares-panel.scss',
 })

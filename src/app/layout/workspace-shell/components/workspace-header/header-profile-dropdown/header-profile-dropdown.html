@@ -48,23 +48,15 @@
 
     @if (organizationContext.availableMemberships().length > 0) {
       <div class="organization-switch">
-        <label for="active-organization">{{ activeRole === 'Lab Staff' ? 'Active laboratory' : 'Active organization' }}</label>
-        <select
+        <app-select
           id="active-organization"
-          [ngModel]="organizationContext.activeOrganizationId() ?? ''"
-          (ngModelChange)="selectOrganization($event)"
-        >
-          @if (organizationContext.availableMemberships().length > 1) {
-            <option value="">Select an organization</option>
-          }
-          @for (membership of organizationContext.availableMemberships(); track membership.id) {
-            <option [value]="membership.organization_id">
-              {{
-                organizationNames()[membership.organization_id] || 'Organization'
-              }}
-            </option>
-          }
-        </select>
+          [label]="activeRole === 'Lab Staff' ? 'Active laboratory' : 'Active organization'"
+          [options]="organizationOptions"
+          [value]="organizationContext.activeOrganizationId() ?? ''"
+          [searchable]="organizationContext.availableMemberships().length > 5"
+          searchPlaceholder="Search organizations"
+          (valueChange)="selectOrganization($event)"
+        />
       </div>
     }
   </div>

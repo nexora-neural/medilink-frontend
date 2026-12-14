@@ -231,7 +231,7 @@ describe('ProfessionalVerification', () => {
     expect(component.loading).toBe(false);
 
     fixture.detectChanges();
-    const retry = fixture.nativeElement.querySelector('app-button.primary-button button') as HTMLButtonElement;
+    const retry = fixture.nativeElement.querySelector('.verification-card app-button button') as HTMLButtonElement;
     expect(retry.textContent).toContain('Try again');
     retry.click();
     await fixture.whenStable();

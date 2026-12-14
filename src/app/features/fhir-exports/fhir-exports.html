@@ -47,7 +47,7 @@
         {{ patientState() === 'loading' ? 'Loading…' : 'Export Patient' }}
       </app-button>
       <app-button
-        class="secondary"
+
         type="button"
         [disabled]="listState() === 'loading'"
         (clicked)="loadPrescriptions()"
@@ -155,10 +155,10 @@
                   >{{ item.dose_text || 'Dose not specified' }} ·
                   {{ item.frequency || 'Frequency not specified' }}</span
                 >
-                <small>Item ID: {{ item.id }}</small>
+                <small>Item ID: {{ item.id | shortReference }}</small>
               </div>
               <app-button
-                class="secondary"
+
                 type="button"
                 [disabled]="busyItemIds().includes(item.id) || listState() === 'loading'"
                 (clicked)="exportMedicationRequest(item.id)"

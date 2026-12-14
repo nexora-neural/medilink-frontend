@@ -27,10 +27,11 @@ import { AppButton } from '../../../shared/components/button/button';
 import { AppCard } from '../../../shared/components/card/card';
 import { AppBadge } from '../../../shared/components/badge/badge';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-prescription-pdf-export',
   standalone: true,
-  imports: [DatePipe, RouterLink, AppButton, AppCard, AppBadge, PageHeader],
+  imports: [ShortReferencePipe, DatePipe, RouterLink, AppButton, AppCard, AppBadge, PageHeader],
   templateUrl: './prescription-pdf-export.html',
   styleUrl: './prescription-pdf-export.scss',
 })

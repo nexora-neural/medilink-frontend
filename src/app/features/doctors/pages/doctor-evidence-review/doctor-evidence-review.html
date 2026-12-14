@@ -21,7 +21,7 @@
     <app-card class="card" [padding]="'default'">
       <h2>Prescription evidence</h2>
       <app-badge variant="info" label="Patient-added · Not clinically verified" />
-      <p>Patient reference: {{ detail.prescription.patient_user_id }}</p>
+      <p>Patient reference: {{ detail.prescription.patient_user_id | shortReference:'PAT' }}</p>
       <p>Prescriber: {{ detail.prescription.claimed_prescriber || 'Not specified' }}</p>
       @if (detail.prescription.original_document_id) {
         <app-button type="button" (clicked)="downloadEvidence()" [disabled]="downloading()" [variant]="'primary'">
@@ -52,19 +52,8 @@
           <h2>Record a review</h2>
           <form (ngSubmit)="saveReview()" novalidate>
             <label for="outcome">Review outcome</label>
-            <select
-              id="outcome"
-              name="outcome"
-              [(ngModel)]="outcome"
-              required
-              [disabled]="saving()"
-            >
-              <option value="">Select an outcome</option>
-              <option value="reviewed">Reviewed</option>
-              <option value="approved">Evidence accepted</option>
-              <option value="needs_clarification">Needs clarification</option>
-              <option value="not_accepted">Unable to verify</option>
-            </select>
+            <app-select id="outcome" name="outcome" label="Review outcome" [options]="outcomeOptions"
+              [(ngModel)]="outcome" [required]="true" [ariaInvalid]="!outcome" [disabled]="saving()" />
             <label for="notes">Review notes (optional)</label>
             <textarea
               id="notes"
@@ -74,7 +63,7 @@
               [(ngModel)]="notes"
               [disabled]="saving()"
             ></textarea>
-            <app-button type="submit" class="primary" [disabled]="saving()" [variant]="'primary'">
+            <app-button type="submit"  [disabled]="saving()" [variant]="'primary'">
               {{ saving() ? 'Saving…' : 'Save review' }}
             </app-button>
           </form>
@@ -87,7 +76,7 @@
             <span class="outcome">{{ outcomes[review.outcome] || review.outcome }}</span>
             <dl>
               <dt>Reviewer reference</dt>
-              <dd>{{ review.reviewer_user_id }}</dd>
+              <dd>{{ review.reviewer_user_id | shortReference:'USR' }}</dd>
               <dt>Review date</dt>
               <dd>{{ review.reviewed_at | date: 'medium' }}</dd>
               <dt>Notes</dt>

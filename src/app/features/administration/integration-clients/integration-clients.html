@@ -67,26 +67,11 @@
           />
         </label>
         @if (outcomesView) {
-          <label
-            >Status<select
-              [value]="outcomeFilter()"
-              (change)="outcomeFilter.set($any($event.target).value)"
-            >
-              <option value="">All outcomes</option>
-              @for (item of outcomeStatuses; track item) {
-                <option [value]="item">{{ item }}</option>
-              }
-            </select></label
-          >
+          <app-select label="Status" [options]="outcomeOptions" [value]="outcomeFilter()"
+            (valueChange)="outcomeFilter.set($event)" />
         } @else {
-          <label
-            >Status<select [value]="filter()" (change)="filter.set($any($event.target).value)">
-              <option value="">All clients</option>
-              @for (item of statuses; track item) {
-                <option [value]="item">{{ item }}</option>
-              }
-            </select></label
-          >
+          <app-select label="Status" [options]="clientStatusOptions" [value]="filter()"
+            (valueChange)="setClientFilter($event)" />
         }
         <app-button type="button" (clicked)="load()" [variant]="'primary'">Reload</app-button>
       </div>
@@ -121,10 +106,10 @@
                 @for (item of visibleOutcomes(); track item.id) {
                   <tr>
                     <td data-label="Submission ID">
-                      <code>{{ item.id }}</code>
+                      <code>{{ item.id | shortReference }}</code>
                     </td>
                     <td data-label="Client ID">
-                      <code>{{ item.clientId }}</code>
+                      <code>{{ item.clientId | shortReference:'CLI' }}</code>
                     </td>
                     <td data-label="Status">
                       <app-badge [variant]="item.status === 'accepted' ? 'success' : 'danger'" [label]="item.status" [icon]="item.status === 'accepted' ? 'check_circle' : ''" />
@@ -166,7 +151,7 @@
                     <td data-label="Client / organization">
                       <strong>{{ client.name }}</strong
                       ><span class="secondary-text">{{ client.organizationName }}</span
-                      ><code>{{ client.id }}</code>
+                      ><code>{{ client.id | shortReference:'CLI' }}</code>
                     </td>
                     <td data-label="Scope">
                       @if (client.scopes.length) {
@@ -260,7 +245,7 @@
           Do not place real credentials in URLs, browser storage, logs or screenshots. Only a hash
           is stored by the backend.
         </p>
-        <app-button type="button" class="primary" (clicked)="close()" [variant]="'primary'">Close and clear credential</app-button>
+        <app-button type="button"  (clicked)="close()" [variant]="'primary'">Close and clear credential</app-button>
       } @else {
         <h2 id="dialog-title" tabindex="-1" cdkFocusInitial>
           {{
@@ -299,21 +284,18 @@
         <form [formGroup]="form" (ngSubmit)="confirm()" novalidate>
           <fieldset [disabled]="saving()">
             @if (action === 'approve') {
-              <label for="client-organization">Approved laboratory *</label>
-              <select
+              <app-select
                 id="client-organization"
+                label="Approved laboratory *"
+                [options]="labOptions()"
                 formControlName="organizationId"
-                required
-                [attr.aria-invalid]="
+                [required]="true"
+                [ariaInvalid]="
                   form.controls.organizationId.touched && !form.controls.organizationId.value
                 "
-                aria-describedby="lab-help"
-              >
-                <option value="">Select an approved laboratory</option>
-                @for (lab of labs(); track lab.id) {
-                  <option [value]="lab.id">{{ lab.name }}</option>
-                }
-              </select>
+                ariaDescribedBy="lab-help"
+                [searchable]="true"
+              />
               <small id="lab-help">The laboratory must be active and have verified Lab Staff.</small>
               @if (!labs().length) {
                 <p class="field-error">No approved laboratories are available.</p>
@@ -369,7 +351,7 @@
               ><app-button
                 type="submit"
                 [class.danger]="action === 'revoke'"
-                class="primary"
+
                 [disabled]="action === 'approve' && !labs().length"
                [variant]="'primary'">
                 {{ saving() ? 'Applying…' : 'Confirm change' }}

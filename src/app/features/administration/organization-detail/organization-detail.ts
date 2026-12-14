@@ -25,10 +25,11 @@ import { AppBadge } from '../../../shared/components/badge/badge';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 
 import { AppCard } from '../../../shared/components/card/card';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-admin-organization-detail',
   standalone: true,
-  imports: [DatePipe, RouterLink, ReactiveFormsModule, TitleCasePipe, AppButton, AppBadge, PageHeader, AppCard],
+  imports: [ShortReferencePipe, DatePipe, RouterLink, ReactiveFormsModule, TitleCasePipe, AppButton, AppBadge, PageHeader, AppCard],
   templateUrl: './organization-detail.html',
   styleUrl: './organization-detail.scss',
 })

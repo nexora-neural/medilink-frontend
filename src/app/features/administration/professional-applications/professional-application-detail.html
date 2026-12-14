@@ -34,7 +34,7 @@
         <div class="review-grid">
           <app-card class="panel" aria-labelledby="applicant-title" [padding]="'default'">
             <h2 id="applicant-title">{{ item.name }}</h2>
-            <p class="applicant-meta">{{ item.id }} · {{ item.role }}</p>
+            <p class="applicant-meta">{{ item.id | shortReference }} · {{ item.role }}</p>
             <app-badge [variant]="item.status === 'Approved' ? 'success' : item.status === 'Pending' ? 'warning' : item.status === 'Rejected' ? 'danger' : 'neutral'" [label]="item.status" [icon]="item.status === 'Approved' ? 'check_circle' : ''" />
             <dl class="facts">
               <div>
@@ -93,23 +93,17 @@
               <form [formGroup]="form" (ngSubmit)="submit()">
                 <fieldset [disabled]="saving()">
                   <legend class="muted">Both fields are required.</legend>
-                  <label for="decision">Decision</label>
-                  <select
+                  <app-select
                     id="decision"
+                    label="Decision"
+                    [options]="decisionOptions"
                     formControlName="decision"
-                    required
-                    [attr.aria-invalid]="
-                      submitted() && form.controls.decision.invalid ? 'true' : null
+                    [required]="true"
+                    [ariaInvalid]="submitted() && form.controls.decision.invalid"
+                    [ariaDescribedBy]="
+                      submitted() && form.controls.decision.invalid ? 'decision-error' : ''
                     "
-                    [attr.aria-describedby]="
-                      submitted() && form.controls.decision.invalid ? 'decision-error' : null
-                    "
-                  >
-                    <option value="">Select a decision</option>
-                    <option [value]="decisions[0]">Approve</option>
-                    <option [value]="decisions[1]">Reject</option>
-                    <option [value]="decisions[2]">Request more information</option>
-                  </select>
+                  />
                   @if (submitted() && form.controls.decision.invalid) {
                     <p class="error" id="decision-error" role="alert">Select a decision.</p>
                   }

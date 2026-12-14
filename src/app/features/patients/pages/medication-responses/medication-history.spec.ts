@@ -58,6 +58,22 @@ describe('MedicationHistory', () => {
     expect(component.filteredRows).toHaveLength(0);
   });
 
+  it('starts with all loaded history and no active filters', async () => {
+    const { component, root } = await setup([row('older', 45), row('recent', 2)]);
+
+    expect(component.range).toBe('all');
+    expect(component.filteredRows.map((item) => item.id)).toEqual(['recent', 'older']);
+    expect(component.hasActiveFilters).toBe(false);
+    expect(root.querySelector('.clear-filter-inactive')).not.toBeNull();
+
+    component.status = 'skipped';
+    component.filtersChanged();
+    expect(component.hasActiveFilters).toBe(true);
+    component.resetFilters();
+    expect(component.range).toBe('all');
+    expect(component.hasActiveFilters).toBe(false);
+  });
+
   it('paginates the filtered set and clamps page size and page changes', async () => {
     const { component, fixture } = await setup(
       Array.from({ length: 25 }, (_, index) => row(String(index), index + 1)),

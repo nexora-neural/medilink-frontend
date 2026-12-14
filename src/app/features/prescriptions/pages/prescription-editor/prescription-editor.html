@@ -49,7 +49,7 @@
       <app-card class="panel" [padding]="'default'">
         <h2>{{ prescription()?.patientName }}</h2>
         <p>Patient reference: {{ prescription()?.patientReference }}</p>
-        <p>Consultation: {{ prescription()?.consultationId }}</p>
+        <p>Consultation: {{ prescription()?.consultationId | shortReference:'VIS' }}</p>
       </app-card>
 
       <app-card class="panel library-panel" aria-labelledby="library-heading" [padding]="'default'">
@@ -254,12 +254,8 @@
                     </div>
 
                     <div class="field">
-                      <label [for]="'unit-' + i">Quantity unit *</label>
-                      <select [id]="'unit-' + i" formControlName="quantityUnit" required>
-                        <option value="tablet">tablet</option>
-                        <option value="capsule">capsule</option>
-                        <option value="mL">mL</option>
-                      </select>
+                      <app-select [id]="'unit-' + i" label="Quantity unit *" [options]="quantityUnitOptions"
+                        formControlName="quantityUnit" [required]="true" />
                     </div>
 
                     <div class="field instructions-field">

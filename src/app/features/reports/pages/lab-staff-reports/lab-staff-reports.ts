@@ -19,10 +19,11 @@ import { getLabRequestStatus } from '../../../lab-upload-requests/models/lab-upl
 import type { LabReport, LabReportPageState, LabReportStatus } from '../../models/lab-report.model';
 import { LabReportStore } from '../../services/lab-report.store';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-lab-staff-reports',
   standalone: true,
-  imports: [DatePipe, UiState, AppButton, AppCard, PageHeader, AppBadge],
+  imports: [ShortReferencePipe, DatePipe, UiState, AppButton, AppCard, PageHeader, AppBadge],
   providers: [LabReportStore],
   templateUrl: './lab-staff-reports.html',
   styleUrl: './lab-staff-reports.scss',

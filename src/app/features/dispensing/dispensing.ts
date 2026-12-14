@@ -1,12 +1,15 @@
 import { AppButton } from '../../shared/components/button/button';
 import { AppCard } from '../../shared/components/card/card';
 import { PageHeader } from '../../shared/components/page-header/page-header';
+import { AppTabs } from '../../shared/components/tabs/tabs';
+import { AppPagination } from '../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../shared/components/select/app-select';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterEveryRender, ChangeDetectorRef, Component, ElementRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { combineLatest, startWith } from 'rxjs';
 import { ActiveRoleService } from '../../core/context/active-role.service';
 import { PrescriptionSharingApiService } from '../prescription-sharing/prescription-sharing-api.service';
@@ -23,14 +26,19 @@ type PendingWrite =
   | { kind: 'dispense'; key: string; payload: DispensingInput }
   | { kind: 'reverse'; key: string; eventId: string; reason: string };
 
+import { ShortReferencePipe } from '../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-dispensing',
-  imports: [DatePipe, FormsModule, RouterLink, AppButton, AppCard, PageHeader],
+  imports: [ShortReferencePipe, DatePipe, FormsModule, AppButton, AppCard, PageHeader, AppTabs, AppPagination, AppSelect],
   providers: [DispensingApiService, DispensingStore, PrescriptionSharingApiService],
   templateUrl: './dispensing.html',
   styleUrl: './dispensing.scss',
 })
 export class Dispensing {
+  readonly workflowTabs = [
+    { id: 'shares', label: 'Prescription shares' },
+    { id: 'history', label: 'Dispensing history' },
+  ];
   readonly store = inject(DispensingStore);
   private readonly api = inject(DispensingApiService);
   private readonly role = inject(ActiveRoleService);
@@ -39,12 +47,30 @@ export class Dispensing {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
+  get selectedWorkflowTab(): string { return this.page === 'history' ? 'history' : 'shares'; }
+
+  selectWorkflowTab(id: string): void {
+    if (id === 'history') this.go('history');
+    else void this.router.navigate(['/workspace/pharmacist/prescription-shares']);
+  }
+
   page: Page = 'prescription';
   shareId: string | null = null;
   authorized = false;
   prescriptionState: LoadState = 'idle';
   historyState: LoadState = 'idle';
   history: DispensingHistoryEvent[] = [];
+  historyPage = 1;
+  historyPageSize = 10;
+  historySearch = '';
+  historyFilter = 'all';
+  readonly historyFilterOptions: SelectOption[] = [
+    { value: 'all', label: 'All events' },
+    { value: 'recorded', label: 'Recorded' },
+    { value: 'reversed', label: 'Reversed' },
+    { value: 'reversal', label: 'Reversal events' },
+  ];
+  readonly historyPageSizes = [10, 20, 50];
   reversedIds = new Set<string>();
   selected: DispensingHistoryEvent | null = null;
   reason = '';
@@ -58,6 +84,34 @@ export class Dispensing {
   private historyRequest = 0;
   private expiryTimer?: ReturnType<typeof setTimeout>;
   private focusHeading = false;
+
+  get visibleHistory(): DispensingHistoryEvent[] {
+    const query = this.historySearch.trim().toLowerCase();
+    return [...this.history]
+      .sort((left, right) => right.dispensed_at.localeCompare(left.dispensed_at))
+      .filter((event) => {
+        const type = event.reversal_of_id ? 'reversal' : this.reversedIds.has(event.id) ? 'reversed' : 'recorded';
+        return (this.historyFilter === 'all' || type === this.historyFilter) &&
+          (!query || `${event.prescription_reference} ${event.id} ${event.organization_id}`.toLowerCase().includes(query));
+      });
+  }
+
+  get displayedHistory(): DispensingHistoryEvent[] {
+    const start = (this.historyPage - 1) * this.historyPageSize;
+    return this.visibleHistory.slice(start, start + this.historyPageSize);
+  }
+
+  get historyPages(): number { return Math.max(1, Math.ceil(this.visibleHistory.length / this.historyPageSize)); }
+
+  setHistoryFilter(value: string): void {
+    if (this.historyFilterOptions.some((option) => option.value === value)) this.historyFilter = value;
+    this.historyPage = 1;
+  }
+
+  setHistoryPageSize(value: number): void {
+    if (this.historyPageSizes.includes(value)) this.historyPageSize = value;
+    this.historyPage = 1;
+  }
 
   pageTitle(): string {
     if (!this.authorized) return 'Dispensing access denied';
@@ -180,6 +234,7 @@ export class Dispensing {
       const history = await this.api.history();
       if (!isCurrent()) return;
       this.history = history;
+      this.historyPage = 1;
       this.reversedIds = new Set(history.flatMap((event) => event.reversal_of_id ?? []));
       this.historyState = 'ready';
     } catch (error) {

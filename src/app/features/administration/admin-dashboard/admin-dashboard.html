@@ -20,13 +20,13 @@
         <div class="pending-total"><span class="count">{{ pendingCount() }}</span><span>Pending applications</span></div>
         <ul class="review-list">@for (summary of reviewSummaries(); track summary.role) { <li><span>{{ summary.role }}</span><strong>{{ summary.pendingCount }}</strong></li> }</ul>
         <p class="card-note">Application and evidence details are shown only in the delegated review workspace.</p>
-        <a class="primary-button" routerLink="/workspace/admin/applications">Review applications</a>
+        <a class="ml-action-link" routerLink="/workspace/admin/applications">Review applications</a>
       </app-card>
 
       <app-card class="dashboard-card" aria-labelledby="operational-status-title" [padding]="'default'">
         <header class="card-heading"><span class="card-icon material-symbols-outlined" aria-hidden="true">monitor_heart</span><div><h2 id="operational-status-title">Operations</h2><p>Authorized service summary from the server.</p></div></header>
         <dl class="summary-list"><div><dt>Active organizations</dt><dd>{{ data()?.summary?.active_organizations }}</dd></div><div><dt>Failed jobs</dt><dd>{{ data()?.summary?.failed_jobs }}</dd></div><div><dt>Last backup</dt><dd>{{ lastBackup() ? (lastBackup() | date:'medium') : 'No backup recorded' }}</dd></div></dl>
-        <a class="primary-button" routerLink="/workspace/admin/reminder-health">View reminder worker health</a>
+        <a class="ml-action-link" routerLink="/workspace/admin/reminder-health">View reminder worker health</a>
       </app-card>
 
       <app-card class="dashboard-card" aria-labelledby="jobs-title" [padding]="'default'">
@@ -44,7 +44,7 @@
         @if (auditEvents().length) { <ul class="data-list">@for (event of auditEvents(); track event.id) { <li><strong>{{ event.action }}</strong><span>{{ event.target_type }} · {{ event.outcome }}</span><small>{{ event.created_at | date:'medium' }}</small></li> }</ul> } @else { <p>No audit events returned.</p> }
       </app-card>
 
-      <app-card class="dashboard-card" aria-labelledby="account-support-title" [padding]="'default'"><header class="card-heading"><span class="card-icon material-symbols-outlined" aria-hidden="true">support_agent</span><div><h2 id="account-support-title">Account support</h2><p>Open the delegated account support workspace.</p></div></header><p>Account support does not grant access to clinical records.</p><a class="primary-button" routerLink="/workspace/admin/account-support">Open account support</a></app-card>
+      <app-card class="dashboard-card" aria-labelledby="account-support-title" [padding]="'default'"><header class="card-heading"><span class="card-icon material-symbols-outlined" aria-hidden="true">support_agent</span><div><h2 id="account-support-title">Account support</h2><p>Open the delegated account support workspace.</p></div></header><p>Account support does not grant access to clinical records.</p><a class="ml-action-link" routerLink="/workspace/admin/account-support">Open account support</a></app-card>
     </div>
   }
 </section>

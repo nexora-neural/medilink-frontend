@@ -16,7 +16,7 @@
     >
     <span class="grow">
       <strong>{{ report.type }}</strong>
-      <small>{{ report.date }} · {{ report.reference }}</small>
+      <small>{{ report.date }} · {{ report.reference | shortReference:'REP' }}</small>
     </span>
     <app-badge [variant]="report.status === 'Published' ? 'success' : report.status === 'Withdrawn' ? 'danger' : 'neutral'" [icon]="report.status === 'Published' ? 'check_circle' : ''" [label]="report.status" />
     <span aria-hidden="true">›</span>

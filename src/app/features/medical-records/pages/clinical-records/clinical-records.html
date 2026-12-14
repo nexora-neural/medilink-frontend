@@ -21,7 +21,7 @@
         }
         @if (canAdd()) {
           <app-button
-            class="primary-button"
+
             type="button"
             page-header-action
             [disabled]="formOpen() || saving()"
@@ -35,17 +35,17 @@
     @if (account() && view.kind !== 'denied' && view.kind !== 'expired') {
       <nav class="correction-actions" aria-label="Clinical corrections">
         @if (audience === 'patient') {
-          <a class="action-button" routerLink="/workspace/patient/correction-request">
+          <a class="ml-action-link" routerLink="/workspace/patient/correction-request">
             Request a correction
           </a>
-          <a class="action-button" routerLink="/workspace/patient/correction-history">
+          <a class="ml-action-link" routerLink="/workspace/patient/correction-history">
             Correction history
           </a>
         } @else {
-          <a class="action-button" routerLink="/workspace/doctor/correction-requests">
+          <a class="ml-action-link" routerLink="/workspace/doctor/correction-requests">
             Correction requests
           </a>
-          <a class="action-button" routerLink="/workspace/doctor/correction-history">
+          <a class="ml-action-link" routerLink="/workspace/doctor/correction-history">
             Correction history
           </a>
         }
@@ -60,25 +60,16 @@
       view.kind !== 'expired'
     ) {
       <app-card class="panel field" [padding]="'default'">
-        <label for="clinical-patient">Patient with record access</label>
-        <div class="record-select">
-          <select
-            id="clinical-patient"
-            #patientSelect
-            [disabled]="saving()"
-            (change)="selectPatient(patientSelect.value)"
-          >
-            <option value="" [selected]="!selection()">Select a patient</option>
-            @for (patient of patientOptions(); track patient.id) {
-              <option [value]="patient.id" [selected]="patient.id === selection()">
-                {{ patient.name }}
-              </option>
-            }
-          </select>
-          @if (audience === 'doctor') {
-            <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
-          }
-        </div>
+        <app-select
+          id="clinical-patient"
+          label="Patient with record access"
+          [options]="patientSelectOptions()"
+          [value]="selection()"
+          [searchable]="true"
+          searchPlaceholder="Search patients"
+          [disabled]="saving()"
+          (valueChange)="selectPatient($event)"
+        />
         @if (patientOptions().length === 0) {
           <p class="help-text">No patients have shared history and allergy access.</p>
         }
@@ -156,7 +147,7 @@
 
         @if (audience === 'patient' && view.data.allergy === 'unknown') {
           <app-button
-            class="secondary-button"
+
             type="button"
             [disabled]="saving() || formOpen()"
             (clicked)="reportNoKnownAllergies()"
@@ -177,17 +168,13 @@
           <form [formGroup]="form" (ngSubmit)="save()">
             <div class="form-grid">
               <div class="field">
-                <label for="clinical-kind">Entry type *</label>
-                <div class="record-select">
-                  <select id="clinical-kind" formControlName="kind">
-                    @for (kind of allowedKinds; track kind) {
-                      <option [value]="kind">{{ labels[kind] }}</option>
-                    }
-                  </select>
-                  @if (audience === 'doctor') {
-                    <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
-                  }
-                </div>
+                <app-select
+                  id="clinical-kind"
+                  label="Entry type *"
+                  formControlName="kind"
+                  [options]="kindOptions"
+                  [required]="true"
+                />
               </div>
 
               <div class="field">
@@ -238,14 +225,14 @@
 
             <div class="form-actions">
               <app-button
-                class="secondary-button"
+
                 type="button"
                 [disabled]="saving()"
                 (clicked)="closeForm()"
                [variant]="'secondary'">
                 Cancel
               </app-button>
-              <app-button class="primary-button" type="submit" [disabled]="saving()" [variant]="'primary'">
+              <app-button  type="submit" [disabled]="saving()" [variant]="'primary'">
                 {{ saving() ? 'Saving…' : 'Save entry' }}
               </app-button>
             </div>
@@ -282,7 +269,7 @@
                       entry.status === 'active'
                     ) {
                       <a
-                        class="action-button"
+                        class="ml-action-link"
                         routerLink="/workspace/patient/correction-request"
                         [queryParams]="{ record: entry.id }"
                       >
@@ -291,7 +278,7 @@
                     }
 
                     <a
-                      class="action-button"
+                      class="ml-action-link"
                       [routerLink]="
                         audience === 'patient'
                           ? '/workspace/patient/correction-history'
@@ -308,7 +295,7 @@
                       entry.authorId === account()
                     ) {
                       <a
-                        class="action-button"
+                        class="ml-action-link"
                         routerLink="/workspace/doctor/correction-requests"
                         [queryParams]="{ record: entry.id }"
                       >
@@ -317,7 +304,7 @@
 
                       @if (entry.status === 'active') {
                         <a
-                          class="action-button"
+                          class="ml-action-link"
                           routerLink="/workspace/doctor/corrections"
                           [queryParams]="{ record: entry.id }"
                         >
@@ -342,7 +329,7 @@
                     <div>
                       <dt>Source</dt>
                       <dd>
-                        {{ sourceLabels[entry.source] }}
+                        <app-badge variant="info" [label]="'Source: ' + sourceLabels[entry.source]" />
                       </dd>
                     </div>
                     <div>
@@ -358,7 +345,7 @@
                     </div>
                     <div>
                       <dt>Organization</dt>
-                      <dd>{{ entry.organizationId ?? 'Not associated with an organization' }}</dd>
+                      <dd>{{ (entry.organizationId ?? 'Not associated with an organization') | shortReference:'ORG' }}</dd>
                     </div>
                     <div>
                       <dt>Recorded at</dt>
@@ -379,29 +366,15 @@
           </ul>
         }
         @if (view.data.history.total > view.data.history.pageSize) {
-          <nav class="button-row" [class.workspace-pagination]="audience === 'doctor'" aria-label="Clinical history pages">
-            <app-button
-              class="secondary-button"
-              type="button"
-              [disabled]="view.data.history.page <= 1 || saving() || formOpen()"
-              (clicked)="changePage(view.data.history.page - 1)"
-             [variant]="'secondary'">
-              Previous
-            </app-button>
-            <span class="workspace-page-count" role="status">Page {{ view.data.history.page }}</span>
-            <app-button
-              class="secondary-button"
-              type="button"
-              [disabled]="
-                view.data.history.page * view.data.history.pageSize >= view.data.history.total ||
-                saving() ||
-                formOpen()
-              "
-              (clicked)="changePage(view.data.history.page + 1)"
-             [variant]="'secondary'">
-              Next
-            </app-button>
-          </nav>
+          <app-pagination
+            [currentPage]="view.data.history.page"
+            [totalPages]="pageCount(view.data.history.total, view.data.history.pageSize)"
+            [pageSize]="view.data.history.pageSize"
+            [pageSizeOptions]="[view.data.history.pageSize]"
+            [disabled]="saving() || formOpen()"
+            ariaLabel="Clinical history pages"
+            (pageChange)="changePage($event)"
+          />
         }
       </app-card>
     }

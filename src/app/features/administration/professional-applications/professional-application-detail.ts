@@ -26,9 +26,11 @@ import { AppButton } from '../../../shared/components/button/button';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { AppBadge } from '../../../shared/components/badge/badge';
 import { AppCard } from '../../../shared/components/card/card';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-professional-application-detail',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, UiState, AppButton, PageHeader, AppBadge, AppCard],
+  imports: [ShortReferencePipe, DatePipe, ReactiveFormsModule, RouterLink, UiState, AppButton, PageHeader, AppBadge, AppCard, AppSelect],
   templateUrl: './professional-application-detail.html',
   styleUrl: './professional-application-detail.scss',
 })
@@ -39,6 +41,12 @@ export class ProfessionalApplicationDetail implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly retry = new Subject<void>();
   protected readonly decisions = applicationDecisions;
+  protected readonly decisionOptions: SelectOption[] = [
+    { value: '', label: 'Select a decision' },
+    { value: applicationDecisions[0], label: 'Approve' },
+    { value: applicationDecisions[1], label: 'Reject' },
+    { value: applicationDecisions[2], label: 'Request more information' },
+  ];
   protected readonly canReview = canReview;
   protected readonly application = signal<ProfessionalApplication | null>(null);
   protected readonly state = signal<'loading' | 'ready' | 'error'>('loading');

@@ -7,11 +7,13 @@ import { Component, inject } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ReportCorrectionStore } from '../../services/report-correction.store';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-report-list-page',
   standalone: true,
-  imports: [RouterLink, CommonModule, PageHeader, AppButton, AppCard, AppBadge],
+  imports: [ShortReferencePipe, RouterLink, CommonModule, PageHeader, AppButton, AppCard, AppBadge, AppPagination],
   templateUrl: './report-list-page.html',
 })
 export class ReportListPage {
@@ -24,6 +26,11 @@ export class ReportListPage {
   readonly isPatient = this.route.snapshot.data['audience'] === 'patient';
 
   readonly requestRoute = '/workspace/lab-staff/upload-requests';
+  readonly pageSize = 20;
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.s.total / this.pageSize));
+  }
 
   get currentReports() {
     return this.s.reports.filter((report) => report.status === 'Published');

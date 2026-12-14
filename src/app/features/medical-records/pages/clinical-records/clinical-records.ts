@@ -37,10 +37,13 @@ interface RecordData {
 import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
 import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-clinical-records',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState, RouterLink, DoctorPatientRecords, PageHeader, AppButton, AppCard, AppBadge],
+  imports: [ShortReferencePipe, DatePipe, ReactiveFormsModule, UiState, RouterLink, DoctorPatientRecords, PageHeader, AppButton, AppCard, AppBadge, AppSelect, AppPagination],
   templateUrl: './clinical-records.html',
   styleUrl: './clinical-records.scss',
 })
@@ -81,6 +84,10 @@ export class ClinicalRecords {
   readonly sourceLabels = CLINICAL_SOURCE_LABELS;
   readonly allowedKinds: ClinicalEntryKind[] =
     this.audience === 'patient' ? ['condition', 'allergy'] : ['diagnosis', 'note'];
+  readonly kindOptions: SelectOption[] = this.allowedKinds.map((kind) => ({
+    value: kind,
+    label: CLINICAL_ENTRY_LABELS[kind],
+  }));
 
   readonly account = computed(() => {
     if (this.livePatientRecords) return null;
@@ -108,6 +115,14 @@ export class ClinicalRecords {
     const queue = this.queue();
     return queue?.kind === 'ready' ? queue.data : [];
   });
+  readonly patientSelectOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Select a patient' },
+    ...this.patientOptions().map((patient) => ({
+      value: patient.id,
+      label: patient.name,
+      description: `Patient reference ${patient.id.slice(0, 8).toUpperCase()}`,
+    })),
+  ]);
   private readonly chosenPatient = computed(() => {
     return this.patientOptions().find((patient) => patient.id === this.selection());
   });
@@ -250,6 +265,10 @@ export class ClinicalRecords {
     if (value < 1 || value > Math.ceil(state.data.history.total / state.data.history.pageSize))
       return;
     this.page.set({ patient: request.patient, value });
+  }
+
+  pageCount(total: number, pageSize: number): number {
+    return Math.max(1, Math.ceil(total / pageSize));
   }
 
   openForm(): void {

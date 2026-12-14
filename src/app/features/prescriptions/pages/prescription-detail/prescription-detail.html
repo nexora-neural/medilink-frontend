@@ -50,15 +50,15 @@
         <dl>
           <div>
             <dt>Patient reference</dt>
-            <dd>{{ prescription.patientReference }}</dd>
+            <dd>{{ prescription.patientReference | shortReference:'PAT' }}</dd>
           </div>
           <div>
             <dt>Prescription ID</dt>
-            <dd>{{ prescription.id }}</dd>
+            <dd>{{ prescription.id | shortReference:'RX' }}</dd>
           </div>
           <div>
             <dt>Consultation reference</dt>
-            <dd>{{ prescription.consultationId }}</dd>
+            <dd>{{ prescription.consultationId | shortReference:'VIS' }}</dd>
           </div>
           <div>
             <dt>Source</dt>
@@ -114,16 +114,13 @@
         @if (canFinish()) {
           <form (submit)="$event.preventDefault(); finishPrescription()">
             <div class="field">
-              <label for="lifecycle-action">Action</label>
-              <select
+              <app-select
                 id="lifecycle-action"
+                label="Action"
+                [options]="actionOptions"
                 [value]="action()"
-                (change)="selectAction($any($event.target).value)"
-              >
-                <option value="complete">Mark as completed</option>
-                <option value="cancel">Cancel prescription</option>
-                <option value="discontinue">Discontinue prescription</option>
-              </select>
+                (valueChange)="selectAction($event)"
+              />
             </div>
 
             <div class="field reason-field">
@@ -175,18 +172,13 @@
 
           <form (submit)="$event.preventDefault(); createLinkedDraft()">
             <div class="field">
-              <label for="linked-action">Draft purpose</label>
-              <select
+              <app-select
                 id="linked-action"
+                label="Draft purpose"
+                [options]="linkedActionOptions()"
                 [value]="linkedAction()"
-                (change)="selectLinkedAction($any($event.target).value)"
-              >
-                <option value="correct" [disabled]="prescription.status !== 'active'">
-                  Correction
-                </option>
-                <option value="renew">Renewal</option>
-                <option value="reissue">Reissue</option>
-              </select>
+                (valueChange)="selectLinkedAction($event)"
+              />
             </div>
 
             <div class="field reason-field">

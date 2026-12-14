@@ -17,6 +17,8 @@ export class AppPagination implements OnChanges {
   @Input() pageSize = 20;
   @Input() pageSizeOptions: readonly number[] = [10, 20, 50];
   @Input() ariaLabel = 'Pagination';
+  @Input() disabled = false;
+  @Input() totalItems?: number;
   @Output() pageChange = new EventEmitter<number>();
   @Output() pageSizeChange = new EventEmitter<number>();
 
@@ -60,6 +62,7 @@ export class AppPagination implements OnChanges {
   }
 
   setPage(page: number): void {
+    if (this.disabled) return;
     const nextPage = Math.min(Math.max(Math.trunc(page), 1), Math.max(1, this.totalPages));
     if (nextPage === this.currentPage) return;
     this.draftPage = nextPage;
@@ -75,6 +78,7 @@ export class AppPagination implements OnChanges {
   }
 
   setPageSize(value: string): void {
+    if (this.disabled) return;
     const size = Number(value);
     if (this.pageSizeOptions.includes(size) && size !== this.pageSize) {
       this.pageSizeChange.emit(size);

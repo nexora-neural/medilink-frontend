@@ -12,9 +12,9 @@
       />
     </fieldset>
     <div class="actions">
-      <a class="button secondary" [routerLink]="[s.base, s.selectedId]">Cancel</a
+      <a class="ml-action-link" [routerLink]="[s.base, s.selectedId]">Cancel</a
       ><app-button
-        class="button primary"
+
         type="button"
         [disabled]="s.pending"
         (clicked)="s.reviewWithdrawal()"

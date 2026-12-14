@@ -70,7 +70,7 @@
       <span class="material-symbols-outlined" aria-hidden="true">history</span>
       <h3>No medication history found</h3>
       <p>
-        There are no medication records for this date range. Try selecting all available history.
+        There are no past dose records available for this account.
       </p>
     </div>
   } @else if (!filteredRows.length) {
@@ -116,7 +116,7 @@
               <td>
                 <app-button
                   type="button"
-                  class="secondary"
+
                   [disabled]="actionsDisabled"
                   (clicked)="openResponse.emit(item)"
                  [variant]="'secondary'">
@@ -145,7 +145,7 @@
           <p class="scheduled">{{ formatDoseDateTime(item) }}</p>
           <app-button
             type="button"
-            class="secondary"
+
             [disabled]="actionsDisabled"
             (clicked)="openResponse.emit(item)"
            [variant]="'secondary'">

@@ -45,33 +45,8 @@
       <app-button type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
     </app-card>
   } @else {
-    <nav class="medication-tabs" aria-label="Medication views">
-      <app-button
-        type="button"
-        [class.active]="activeTab === 'today'"
-        [attr.aria-current]="activeTab === 'today' ? 'page' : null"
-        (clicked)="selectTab('today')"
-       [variant]="activeTab === 'today' ? 'primary' : 'outline'">
-        Today
-      </app-button>
-      <app-button
-        #historyTab
-        type="button"
-        [class.active]="activeTab === 'history'"
-        [attr.aria-current]="activeTab === 'history' ? 'page' : null"
-        (clicked)="selectTab('history')"
-       [variant]="activeTab === 'history' ? 'primary' : 'outline'">
-        History
-      </app-button>
-      <app-button
-        type="button"
-        [class.active]="activeTab === 'active-schedules'"
-        [attr.aria-current]="activeTab === 'active-schedules' ? 'page' : null"
-        (clicked)="selectTab('active-schedules')"
-       [variant]="activeTab === 'active-schedules' ? 'primary' : 'outline'">
-        Active Schedules
-      </app-button>
-    </nav>
+    <app-tabs [tabs]="medicationTabs" [selected]="activeTab" label="Medication views"
+      (selectedChange)="selectTab($event)" />
     @if (activeTab === 'active-schedules') {
       <app-medicine-schedule [embedded]="true" />
     } @else if (activeTab === 'today') {
@@ -226,7 +201,7 @@
                       [dataOccurrence]="item.id"
                       dataAction="history"
                       type="button"
-                      class="secondary"
+
                       [disabled]="saving || opening || mustRefresh"
                       (clicked)="history(item)"
                      [variant]="'secondary'">
@@ -235,7 +210,7 @@
                     @if (snoozeEligible(item)) {
                       <app-button
                         type="button"
-                        class="secondary"
+
                         [disabled]="snoozeBusyId !== null"
                         (clicked)="toggleSnooze(item)"
                        [variant]="'secondary'">
@@ -321,7 +296,7 @@
         </div>
         <app-button
           type="button"
-          class="secondary drawer-close"
+          class="drawer-close"
           ariaLabel="Close response details"
           [disabled]="saving || opening || mustRefresh"
           (clicked)="back()"
@@ -454,7 +429,7 @@
                 </app-button>
                 <app-button
                   type="button"
-                  class="secondary"
+
                   [disabled]="saving || opening || mustRefresh"
                   (clicked)="showHistory()"
                  [variant]="'secondary'">

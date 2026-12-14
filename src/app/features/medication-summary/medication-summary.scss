@@ -88,6 +88,71 @@ small {
   justify-content: flex-start;
 }
 
+.filter-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.filter-heading > div {
+  min-width: 0;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 1rem;
+}
+
+.clear-filter-action,
+.clear-filter-inactive {
+  grid-column: 5;
+  justify-self: end;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.clear-filter-action {
+  color: var(--medilink-blue-dark);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.clear-filter-action:hover {
+  border-color: #d5e7ef;
+  background: #eef6fa;
+}
+
+.clear-filter-action:focus-visible {
+  outline: 3px solid rgb(19 127 172 / 32%);
+  outline-offset: 2px;
+}
+
+.clear-filter-inactive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: #91a3af;
+  cursor: default;
+  user-select: none;
+}
+
+.match-summary {
+  margin-top: 0.25rem;
+  color: var(--medilink-blue-dark);
+  font-weight: 650;
+}
+
 label {
   display: grid;
   gap: 0.35rem;
@@ -97,8 +162,7 @@ label {
 
 input,
 select,
-button,
-.link-button {
+button {
   font: inherit;
   border-radius: 8px;
   padding: 0.65rem 0.8rem;
@@ -117,8 +181,7 @@ select:hover {
   border-color: var(--medilink-blue);
 }
 
-button,
-.link-button {
+button {
   border: 1px solid var(--medilink-navy);
   background: var(--medilink-navy);
   color: #fff;
@@ -130,20 +193,13 @@ button,
   transform 150ms ease;
 }
 
-button:hover,
-.link-button:hover {
+button:hover {
   background: #1d4770;
   border-color: #1d4770;
 }
 
-button:active,
-.link-button:active {
+button:active {
   transform: translateY(1px);
-}
-
-.link-button {
-  display: inline-flex;
-  align-items: center;
 }
 
 :focus-visible {
@@ -247,6 +303,17 @@ small {
   font-size: 0.9rem;
 }
 
+@media (max-width: 900px) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .clear-filter-action,
+  .clear-filter-inactive {
+    grid-column: 2;
+  }
+}
+
 @media (max-width: 650px) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -256,6 +323,21 @@ small {
   .fields label,
   .fields button {
     width: 100%;
+  }
+
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .clear-filter-action,
+  .clear-filter-inactive {
+    grid-column: 1;
+    width: auto;
+  }
+
+  .filter-heading {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .heading {

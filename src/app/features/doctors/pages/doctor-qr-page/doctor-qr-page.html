@@ -15,7 +15,7 @@
         <div class="card-heading"><div><h2>Your identity QR</h2><p>Opaque doctor reference</p></div><app-badge [variant]="state() === 'ready' ? 'success' : 'neutral'" [icon]="state() === 'ready' ? 'check_circle' : ''" [label]="qrStatusLabel()" /></div>
         <div class="qr-frame"><img [src]="qrImage()" alt="Scannable doctor identity QR code" /></div>
         <h3>Scan to verify identity</h3><p class="qr-description">Patients can scan this QR to retrieve your current server verified professional identity.</p>
-        <div class="reference-box"><span>Doctor reference</span><strong>{{ data.doctor_reference }}</strong><small>Verification: {{ qrStatusLabel() }}</small></div>
+        <div class="reference-box"><span>Doctor reference</span><strong>{{ data.doctor_reference | shortReference:'DOC' }}</strong><small>Verification: {{ qrStatusLabel() }}</small></div>
       </app-card>
       <aside class="details-card"><div class="details-heading"><span class="material-symbols-outlined">shield_lock</span><div><h2>Identity privacy</h2><p>Only an opaque reference is encoded</p></div></div>
         <p>The QR contains no name, registration details, clinic data, patient information, or access grant. The patient app asks the server for your current identity when scanned.</p>

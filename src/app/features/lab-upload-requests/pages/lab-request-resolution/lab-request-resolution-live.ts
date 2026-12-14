@@ -15,10 +15,11 @@ import {
   ResolvedUploadRequest,
 } from '../../services/lab-upload-request-api.service';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-lab-request-resolution-live',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, AppButton, AppCard, PageHeader],
+  imports: [ShortReferencePipe, DatePipe, ReactiveFormsModule, AppButton, AppCard, PageHeader],
   templateUrl: './lab-request-resolution-live.html',
   styleUrl: './lab-request-resolution.scss',
 })

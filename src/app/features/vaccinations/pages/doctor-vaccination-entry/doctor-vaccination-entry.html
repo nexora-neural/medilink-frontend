@@ -24,25 +24,17 @@
     </div>
 
     @if (!dialogRef) {
-      <label class="field">
-        <span>Select patient</span>
-        <select
-          (change)="updatePatient($any($event.target).value)"
+      <div class="field">
+        <app-select
+          id="vaccination-patient"
+          label="Select patient"
+          [options]="patientOptions()"
+          [value]="selectedPatientId()"
+          (valueChange)="updatePatient($event)"
+          [searchable]="true"
           [disabled]="loadingPatients() || patients().length === 0"
-        >
-          @if (patients().length === 0) {
-            <option value="">No patients available in your queue</option>
-          } @else if (!selectedPatientId()) {
-            <option value="" disabled selected>Select a patient</option>
-          }
-
-          @for (patient of patients(); track patient.id) {
-            <option [value]="patient.id" [selected]="patient.id === selectedPatientId()">
-              {{ patient.name }} ({{ patient.referenceNumber }})
-            </option>
-          }
-        </select>
-      </label>
+        />
+      </div>
     }
 
     @if (selectedPatient(); as patient) {
@@ -102,7 +94,7 @@
           }}
         </p>
       </div>
-      <span class="source-label">Source: Doctor</span>
+      <app-badge variant="info" label="Source: Doctor" />
     </div>
 
     @if (error()) {
@@ -199,7 +191,7 @@
           @if (formMode() === 'correction') {
             <app-button
               type="button"
-              class="secondary-button"
+
               (clicked)="cancelCorrection()"
               [disabled]="saving()"
              [variant]="'secondary'">
@@ -209,7 +201,7 @@
 
           <app-button
             type="submit"
-            class="primary-button"
+
             [disabled]="!canRecord() || saving() || loadingPatients()"
            [variant]="'primary'">
             @if (saving()) {
@@ -269,14 +261,14 @@
               }
 
               <p class="record-source">
-                Source: {{ sourceLabel(record.source) }}
+                Source: <app-badge variant="info" [label]="sourceLabel(record.source)" />
               </p>
             </div>
 
             @if (canCorrect(record)) {
               <app-button
                 type="button"
-                class="secondary-button correction-button"
+                class="correction-button"
                 (clicked)="startCorrection(record)"
                 [disabled]="!canRecord() || saving()"
                [variant]="'secondary'">

@@ -10,10 +10,11 @@ type MedicineState = 'ready' | 'loading' | 'empty' | 'denied' | 'error';
 import { AppButton } from '../../../../shared/components/button/button';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { AppCard } from '../../../../shared/components/card/card';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
 @Component({
   selector: 'app-doctor-medicine-search',
   standalone: true,
-  imports: [AppButton, PageHeader, AppCard],
+  imports: [AppButton, PageHeader, AppCard, AppPagination],
   templateUrl: './doctor-medicine-search.html',
   styleUrl: './doctor-medicine-search.scss',
 })
@@ -32,6 +33,9 @@ export class DoctorMedicineSearch implements OnInit, OnDestroy {
   readonly total = signal(0);
   readonly page = signal(1);
   readonly pageSize = signal(20);
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.total() / this.pageSize()));
+  }
 
   ngOnInit(): void {
     void this.load();

@@ -229,14 +229,14 @@ describe('DoctorPatientQueue', () => {
     endButton.click();
     f.detectChanges();
     expect(api.end).not.toHaveBeenCalled();
-    f.nativeElement.querySelector('.confirmation-actions app-button.secondary-button button').click();
+    f.nativeElement.querySelector('.confirmation-actions app-button:first-child button').click();
     f.detectChanges();
     expect(api.end).not.toHaveBeenCalled();
     expect(f.componentInstance.patients()[0].status).toBe('in-consultation');
 
     endButton.click();
     f.detectChanges();
-    f.nativeElement.querySelector('.confirmation-actions app-button.primary-button button').click();
+    f.nativeElement.querySelector('.confirmation-actions app-button:last-child button').click();
     await vi.waitFor(() => expect(f.componentInstance.patients()[0].status).toBe('completed'));
     expect(api.end).toHaveBeenCalledWith('c1');
     f.componentInstance.updateFilter('completed');

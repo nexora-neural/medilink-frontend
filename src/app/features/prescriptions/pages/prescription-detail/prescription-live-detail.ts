@@ -31,10 +31,11 @@ import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
 import { AppBadge } from '../../../../shared/components/badge/badge';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
 @Component({
   selector: 'app-prescription-live-detail',
   standalone: true,
-  imports: [DatePipe, RouterLink, AppButton, AppCard, AppBadge, PageHeader],
+  imports: [DatePipe, RouterLink, AppButton, AppCard, AppBadge, PageHeader, AppPagination],
   styleUrl: '../prescription-list/prescription-list.scss',
   template: `
     <section class="prescription-page" aria-labelledby="live-detail-heading">
@@ -251,23 +252,10 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
             } @empty {
               <p>No prescription history is available.</p>
             }
-            <div class="actions">
-              <app-button
-                type="button"
-                [disabled]="page.page <= 1 || historyLoading()"
-                (clicked)="loadHistory(page.page - 1)"
-               [variant]="'primary'">
-                Previous
-              </app-button>
-              <span>Page {{ page.page }}</span>
-              <app-button
-                type="button"
-                [disabled]="page.page * page.page_size >= page.total || historyLoading()"
-                (clicked)="loadHistory(page.page + 1)"
-               [variant]="'primary'">
-                Next
-              </app-button>
-            </div>
+            <app-pagination [currentPage]="page.page" [totalPages]="pageCount(page.total, page.page_size)"
+              [pageSize]="page.page_size" [pageSizeOptions]="[page.page_size]" [totalItems]="page.total"
+              [disabled]="historyLoading()" ariaLabel="Prescription history pages"
+              (pageChange)="loadHistory($event)" />
           } @else {
             <p role="status">Loading version history…</p>
           }
@@ -379,6 +367,10 @@ export class PrescriptionLiveDetail {
   readonly consultationId = signal('');
   readonly history = signal<PrescriptionDetailPageResponse | null>(null);
   readonly historyLoading = signal(false);
+
+  pageCount(total: number, pageSize: number): number {
+    return Math.max(1, Math.ceil(total / pageSize));
+  }
   readonly historyError = signal('');
   readonly selectedAction = signal<(typeof lifecycleActions)[number] | null>(null);
   readonly actionReason = signal('');

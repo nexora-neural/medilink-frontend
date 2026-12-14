@@ -8,6 +8,7 @@ import { AppBadge } from '../../../../shared/components/badge/badge';
 import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
 import {
   EmergencyContact,
   EmergencyContactCard,
@@ -49,6 +50,7 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
     PersonalInformationCard,
     EmergencyContactCard,
     NotificationPreferencesCard,
+    AppSelect,
   ],
   template: `
     <section class="account-page">
@@ -218,15 +220,20 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
                   <p>Choose display preferences saved for this browser.</p>
                 </div>
               </div>
-              <label class="select-row" for="account-timezone">Timezone</label>
-              <select id="account-timezone" [value]="timezone()" (change)="setTimezone($event)">
-                @for (zone of timezones; track zone) { <option [value]="zone">{{ zone }}</option> }
-              </select>
-              <label class="select-row" for="account-density">Display density</label>
-              <select id="account-density" [value]="displayDensity()" (change)="setDisplayDensity($event)">
-                <option value="comfortable">Comfortable</option>
-                <option value="compact">Compact</option>
-              </select>
+              <app-select
+                id="account-timezone"
+                label="Timezone"
+                [options]="timezoneOptions"
+                [value]="timezone()"
+                (valueChange)="setTimezone($event)"
+              />
+              <app-select
+                id="account-density"
+                label="Display density"
+                [options]="densityOptions"
+                [value]="displayDensity()"
+                (valueChange)="setDisplayDensity($event)"
+              />
               <p class="saved-message" role="status">{{ displayMessage() }}</p>
             </app-card>
           </div>
@@ -242,6 +249,7 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
     .settings-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     .settings-card, .organization-card, .state-card { color: #173750; }
     .section-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+    .section-heading > div { flex: 1; min-width: 0; }
     .section-heading > .material-symbols-outlined { color: #1684b4; font-size: 22px; }
     h2 { margin: 0; color: #173750; font-size: 17px; }
     .section-heading p { margin: 5px 0 0; color: #6b8191; font-size: 13px; line-height: 1.5; }
@@ -257,8 +265,6 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
     .toggle-row > span { display: grid; gap: 4px; }
     .toggle-row small { color: #6b8191; line-height: 1.45; }
     .toggle-row input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: #1684b4; }
-    .select-row { display: block; margin: 14px 0 6px; color: #334f63; font-size: 13px; font-weight: 650; }
-    select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #cbd8e1; border-radius: 8px; background: #fff; color: #173750; font: inherit; }
     .saved-message { min-height: 1.25em; color: #557082; font-size: 12px; }
     .error-message { color: #b42318; }
     @media (max-width: 760px) { .profile-layout, .settings-layout { grid-template-columns: minmax(0, 1fr); } }
@@ -290,6 +296,11 @@ export class WorkspaceAccountPage implements OnInit {
   readonly displayDensity = signal('comfortable');
   readonly displayMessage = signal('');
   readonly timezones = ['Use device timezone', 'UTC', 'Asia/Colombo', 'Europe/London', 'America/New_York'];
+  readonly timezoneOptions: SelectOption[] = this.timezones.map((zone) => ({ value: zone, label: zone }));
+  readonly densityOptions: SelectOption[] = [
+    { value: 'comfortable', label: 'Comfortable' },
+    { value: 'compact', label: 'Compact' },
+  ];
   isEditing = false;
 
   readonly organizationName = computed(() => {
@@ -391,14 +402,14 @@ export class WorkspaceAccountPage implements OnInit {
     this.preferencesMessage.set('Saved on this device.');
   }
 
-  setTimezone(event: Event): void {
-    this.timezone.set((event.target as HTMLSelectElement).value);
+  setTimezone(value: string): void {
+    this.timezone.set(value);
     this.persistAccountPreference('timezone', this.timezone());
     this.displayMessage.set('Timezone preference saved on this device.');
   }
 
-  setDisplayDensity(event: Event): void {
-    this.displayDensity.set((event.target as HTMLSelectElement).value);
+  setDisplayDensity(value: string): void {
+    this.displayDensity.set(value);
     this.persistAccountPreference('display-density', this.displayDensity());
     this.displayMessage.set('Display preference saved on this device.');
   }

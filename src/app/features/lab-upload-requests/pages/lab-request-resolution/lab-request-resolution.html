@@ -61,14 +61,14 @@
         </div>
 
         <div class="button-row form-actions">
-          <app-button class="secondary-button" type="button" (clicked)="useSampleReference()" [variant]="'secondary'">
+          <app-button  type="button" (clicked)="useSampleReference()" [variant]="'secondary'">
             Fill sample reference
           </app-button>
 
-          <app-button class="primary-button" type="submit" [variant]="'primary'">Find sample request</app-button>
+          <app-button  type="submit" [variant]="'primary'">Find sample request</app-button>
 
           <app-button
-            class="secondary-button"
+
             type="button"
             (clicked)="referenceControl.reset(''); clearResult()"
            [variant]="'secondary'">
@@ -99,7 +99,7 @@
 
           <div class="full-width">
             <dt>Sample reference</dt>
-            <dd class="request-reference">{{ request.reference }}</dd>
+            <dd class="request-reference">{{ request.reference | shortReference:'REQ' }}</dd>
           </div>
 
           <div>

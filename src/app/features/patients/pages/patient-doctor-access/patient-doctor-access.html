@@ -75,7 +75,7 @@
         ) {
           <app-button
             type="button"
-            class="primary-button"
+
             (clicked)="startCamera()"
             [disabled]="cameraStartInProgress()"
            [variant]="'primary'">
@@ -85,19 +85,19 @@
         }
 
         @if (cameraStatus() === 'requesting') {
-          <app-button type="button" class="primary-button" [disabled]="true" [variant]="'primary'">Requesting camera...</app-button>
+          <app-button type="button"  [disabled]="true" [variant]="'primary'">Requesting camera...</app-button>
 
-          <app-button type="button" class="secondary-button" (clicked)="stopCamera()" [variant]="'secondary'">Cancel</app-button>
+          <app-button type="button"  (clicked)="stopCamera()" [variant]="'secondary'">Cancel</app-button>
         }
 
         @if (cameraStatus() === 'scanning') {
-          <app-button type="button" class="secondary-button" (clicked)="stopCamera()" [variant]="'secondary'">
+          <app-button type="button"  (clicked)="stopCamera()" [variant]="'secondary'">
             Stop scanning
           </app-button>
         }
 
         @if (cameraStatus() === 'found') {
-          <app-button type="button" class="secondary-button" (clicked)="clearCode()" [variant]="'secondary'">
+          <app-button type="button"  (clicked)="clearCode()" [variant]="'secondary'">
             Clear captured code
           </app-button>
         }
@@ -138,7 +138,7 @@
           </p>
         }
 
-        <app-button type="submit" class="primary-button" [disabled]="reviewStatus() === 'loading'" [variant]="'primary'">
+        <app-button type="submit"  [disabled]="reviewStatus() === 'loading'" [variant]="'primary'">
           {{ reviewStatus() === 'loading' ? 'Reviewing…' : 'Review reference' }}
         </app-button>
       </form>
@@ -217,7 +217,7 @@
     }
 
     @if (reviewStatus() !== 'empty') {
-      <app-button type="button" class="secondary-button" (clicked)="clearCode()" [variant]="'secondary'">
+      <app-button type="button"  (clicked)="clearCode()" [variant]="'secondary'">
         Clear and start again
       </app-button>
     }
@@ -316,7 +316,7 @@
         </p>
       }
 
-      <app-button type="submit" class="primary-button" [variant]="'primary'">Review access choices</app-button>
+      <app-button type="submit"  [variant]="'primary'">Review access choices</app-button>
     </form>
     @if (grantSummary(); as summary) {
       <section class="grant-summary" aria-labelledby="grant-summary-heading">
@@ -328,7 +328,7 @@
 
         <dl>
           <dt>Verified doctor reference</dt>
-          <dd>{{ summary.reference }}</dd>
+          <dd>{{ summary.reference | shortReference:'REQ' }}</dd>
 
           <dt>Selected record categories</dt>
           <dd>
@@ -352,7 +352,7 @@
 
         <app-button
           type="button"
-          class="primary-button"
+
           (clicked)="createGrant()"
           [disabled]="grantInProgress()"
          [variant]="'primary'">
@@ -380,7 +380,7 @@
 
       @if (grantsView() === 'error') {
         <p class="error-message" role="alert">{{ grantsError() }}</p>
-        <app-button type="button" class="secondary-button" (clicked)="loadGrants()" [variant]="'secondary'">
+        <app-button type="button"  (clicked)="loadGrants()" [variant]="'secondary'">
           Retry loading grants
         </app-button>
       }
@@ -399,9 +399,9 @@
             <article class="grant-item">
               <h4>{{ grantDoctor(item) }}</h4>
               @if (grant.organization_id) {
-                <p>Organization: {{ grant.organization_id }}</p>
+                <p>Organization: {{ grant.organization_id | shortReference:'ORG' }}</p>
               }
-              <p><strong>Status:</strong> Active</p>
+              <p><strong>Status:</strong> <app-badge variant="success" icon="check_circle" label="Active" /></p>
 
               <ul>
                 @for (category of item.categories; track category) {
@@ -440,14 +440,14 @@
                   <div class="camera-actions">
                     <app-button
                       type="button"
-                      class="primary-button"
+
                       (clicked)="confirmRevoke(grant.id)"
                       [disabled]="revokeInProgress()"
                      [variant]="'primary'">
                       Confirm revoke
                     </app-button>
 
-                    <app-button type="button" class="secondary-button" (clicked)="cancelRevoke()" [variant]="'secondary'">
+                    <app-button type="button"  (clicked)="cancelRevoke()" [variant]="'secondary'">
                       Cancel
                     </app-button>
                   </div>
@@ -455,7 +455,7 @@
               } @else {
                 <app-button
                   type="button"
-                  class="secondary-button"
+
                   [ariaLabel]="'Revoke access for ' + grantDoctor(item)"
                   (clicked)="requestRevoke(grant.id)"
                  [variant]="'secondary'">
@@ -475,7 +475,7 @@
               <article class="grant-item">
                 <h4>{{ grantDoctor(item) }}</h4>
                 @if (grant.organization_id) {
-                  <p>Organization: {{ grant.organization_id }}</p>
+                  <p>Organization: {{ grant.organization_id | shortReference:'ORG' }}</p>
                 }
                 <p>
                   <strong>Status:</strong>

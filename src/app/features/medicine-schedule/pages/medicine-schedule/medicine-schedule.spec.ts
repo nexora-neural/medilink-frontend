@@ -197,7 +197,7 @@ describe('MedicineSchedule live confirmation workflow', () => {
       (badge) => badge.textContent?.trim(),
     );
     expect(badgeLabels).toContain('Paused');
-    expect(badgeLabels).toContain('Draft prescription');
+    expect(badgeLabels).toContain('Draft Prescription');
     expect(root.textContent).toContain('Reminder status');
     expect(root.textContent).toContain('Not Set Up');
     expect(root.textContent).toContain('Unavailable');

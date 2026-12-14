@@ -10,21 +10,8 @@
     </ng-container>
   </app-page-header>
 
-  <nav class="verification-nav" aria-label="Verification sections">
-    <app-button
-      type="button"
-      [class.active]="!showStatus && !showDocuments"
-      (clicked)="viewApplicationForm()"
-    >
-      Application
-    </app-button>
-    <app-button type="button" [class.active]="!showStatus && showDocuments" (clicked)="viewDocuments()">
-      Documents
-    </app-button>
-    <app-button type="button" [class.active]="showStatus" (clicked)="viewApplicationStatus()">
-      Status
-    </app-button>
-  </nav>
+  <app-tabs [tabs]="verificationTabs" [selected]="activeSectionTab" label="Verification sections"
+    (selectedChange)="selectSectionTab($event)" />
 
   @if (loading) {
     <app-card class="verification-card" role="status" [padding]="'default'">
@@ -34,11 +21,12 @@
     <app-card class="verification-card" aria-labelledby="load-error-heading" [padding]="'default'">
       <h2 id="load-error-heading">Unable to load verification</h2>
       <p class="error" role="alert">{{ loadError }}</p>
-      <app-button type="button" class="primary-button" (clicked)="loadApplication()" [variant]="'primary'">Try again</app-button>
+      <app-button type="button"  (clicked)="loadApplication()" [variant]="'primary'">Try again</app-button>
     </app-card>
   } @else if (application && showStatus) {
     <app-card class="verification-card status-card" [padding]="'default'">
-      <div class="status-icon" [class.pending]="application.status !== 'suspended'">
+      <div class="status-icon" [class.pending]="application.status === 'pending' || application.status === 'under_review'"
+        [class.approved]="application.status === 'approved' || application.status === 'verified'">
         <span class="material-symbols-outlined">fact_check</span>
       </div>
       <span class="eyebrow">APPLICATION STATUS</span>
@@ -77,7 +65,7 @@
           <span>Submitted</span><strong>{{ application.submitted_at | date: 'medium' }}</strong>
         </div>
       </div>
-      <app-button type="button" class="primary-button" (clicked)="viewDocuments()" [variant]="'primary'">View documents</app-button>
+      <app-button type="button"  (clicked)="viewDocuments()" [variant]="'primary'">View documents</app-button>
     </app-card>
   } @else if (application && showDocuments) {
     <app-card class="verification-card" [padding]="'default'">
@@ -110,17 +98,15 @@
         {{
           canSubmitAgain
             ? 'You can update your professional information and submit a new application.'
-            : 'Your current application is ' +
-              statusLabel.toLowerCase() +
-              '. You cannot submit another while it is being reviewed.'
+          : statusDescription
         }}
       </p>
       @if (canSubmitAgain) {
-        <app-button type="button" class="primary-button" (clicked)="viewApplicationForm()" [variant]="'primary'">
+        <app-button type="button"  (clicked)="viewApplicationForm()" [variant]="'primary'">
           Submit an updated application
         </app-button>
       } @else {
-        <app-button type="button" class="primary-button" (clicked)="viewApplicationStatus()" [variant]="'primary'">
+        <app-button type="button"  (clicked)="viewApplicationStatus()" [variant]="'primary'">
           View status
         </app-button>
       }
@@ -152,21 +138,14 @@
             <div class="form-section">
               <h3>Professional information</h3>
               <div class="form-grid">
-                <label class="field">
-                  <span>Professional role <b>*</b></span>
-                  <select
-                    formControlName="role"
-                    [attr.aria-invalid]="submitted && verificationForm.controls.role.invalid"
-                  >
-                    <option value="">Select your role</option>
-                    @for (role of roles; track role.value) {
-                      <option [value]="role.value">{{ role.label }}</option>
-                    }
-                  </select>
+                <div class="field">
+                  <app-select id="verification-role" label="Professional role *" [options]="roleOptions"
+                    formControlName="role" [required]="true"
+                    [ariaInvalid]="submitted && verificationForm.controls.role.invalid" />
                   @if (submitted && verificationForm.controls.role.invalid) {
                     <small class="error">Please select your professional role.</small>
                   }
-                </label>
+                </div>
                 <label class="field">
                   <span>Registration number <b>*</b></span>
                   <input
@@ -243,14 +222,14 @@
               can only be retrieved by permitted users.
             </p>
             @if (!showDocuments) {
-              <app-button type="button" class="primary-button" (clicked)="viewDocuments()" [variant]="'primary'">
+              <app-button type="button"  (clicked)="viewDocuments()" [variant]="'primary'">
                 Continue to documents <span class="material-symbols-outlined">arrow_forward</span>
               </app-button>
             } @else {
-              <app-button type="button" class="secondary-button" (clicked)="viewApplicationForm()" [variant]="'secondary'">
+              <app-button type="button"  (clicked)="viewApplicationForm()" [variant]="'secondary'">
                 Back
               </app-button>
-              <app-button type="submit" class="primary-button" [disabled]="busy" [variant]="'primary'">
+              <app-button type="submit"  [disabled]="busy" [variant]="'primary'">
                 {{ busy ? 'Submitting…' : submissionError ? 'Try again' : 'Submit application' }}
                 <span class="material-symbols-outlined">arrow_forward</span>
               </app-button>
@@ -277,7 +256,7 @@
         You have not submitted a professional verification application. Complete the form to get
         started.
       </p>
-      <app-button type="button" class="primary-button" (clicked)="viewApplicationForm()" [variant]="'primary'">
+      <app-button type="button"  (clicked)="viewApplicationForm()" [variant]="'primary'">
         Start application <span class="material-symbols-outlined">arrow_forward</span>
       </app-button>
     </app-card>

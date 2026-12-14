@@ -62,7 +62,7 @@
 
                 <div class="record-meta">
                   <span class="source-label">
-                    Source: {{ sourceLabel(group.record.source) }}
+                    <app-badge variant="info" [label]="'Source: ' + sourceLabel(group.record.source)" />
                   </span>
 
                   @if (group.record.supersedesId) {

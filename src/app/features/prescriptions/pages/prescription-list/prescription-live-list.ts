@@ -11,10 +11,11 @@ import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
 import { AppBadge } from '../../../../shared/components/badge/badge';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
 @Component({
   selector: 'app-prescription-live-list',
   standalone: true,
-  imports: [DatePipe, RouterLink, AppButton, AppCard, AppBadge, PageHeader],
+  imports: [DatePipe, RouterLink, AppButton, AppCard, AppBadge, PageHeader, AppPagination],
   template: `
     <section class="prescription-page" aria-labelledby="live-prescription-heading">
       <app-page-header eyebrow="Doctor workspace" title="Prescriptions" subtitle="View prescriptions for the selected patient." headingId="live-prescription-heading" />
@@ -117,15 +118,9 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
             }
           </div>
 
-          <nav class="actions workspace-pagination" aria-label="Prescription pages">
-            <app-button type="button" [disabled]="page() <= 1" (clicked)="changePage(-1)" [variant]="'primary'">
-              Previous
-            </app-button>
-            <span class="workspace-page-count" role="status">Page {{ page() }}</span>
-            <app-button type="button" [disabled]="page() * pageSize >= total()" (clicked)="changePage(1)" [variant]="'primary'">
-              Next
-            </app-button>
-          </nav>
+          <app-pagination [currentPage]="page()" [totalPages]="totalPages" [pageSize]="pageSize"
+            [pageSizeOptions]="[pageSize]" [totalItems]="total()" ariaLabel="Prescription pages"
+            (pageChange)="changePage($event)" />
         </app-card>
       }
     </section>
@@ -146,6 +141,7 @@ export class PrescriptionLiveList {
   readonly page = signal(1);
   readonly pageSize = 20;
   readonly total = signal(0);
+  get totalPages(): number { return Math.max(1, Math.ceil(this.total() / this.pageSize)); }
   readonly state = signal<'ready' | 'loading' | 'error' | 'denied'>('ready');
 
   constructor() {
@@ -172,13 +168,8 @@ export class PrescriptionLiveList {
     void this.load(this.patientId(), this.page(), this.roles.activeRole() === 'Doctor');
   }
 
-  changePage(direction: -1 | 1): void {
-    const nextPage = this.page() + direction;
-
-    if (nextPage < 1 || (direction === 1 && this.page() * this.pageSize >= this.total())) {
-      return;
-    }
-
+  changePage(nextPage: number): void {
+    if (nextPage < 1 || nextPage > this.totalPages || nextPage === this.page()) return;
     this.page.set(nextPage);
   }
 

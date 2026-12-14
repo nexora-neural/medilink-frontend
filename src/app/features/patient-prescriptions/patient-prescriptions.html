@@ -76,7 +76,7 @@
                     @if (job.attempt_count < maxOcrAttempts) {
                       <app-button
                         type="button"
-                        class="primary"
+
                         (clicked)="retryListedOcrJob(job)"
                         [disabled]="ocrInProgress()"
                        [variant]="'primary'">
@@ -101,28 +101,8 @@
           </div>
         </section>
       }
-      <div class="prescription-tabs" role="tablist" aria-label="Prescription sources">
-        <app-button
-          type="button"
-          buttonRole="tab"
-          class="tab-btn"
-          [class.active]="activeTab() === 'doctor'"
-          [ariaSelected]="activeTab() === 'doctor'"
-          (clicked)="setActiveTab('doctor')"
-         [variant]="'primary'">
-          Doctor Prescriptions ({{ doctorRecords().length }})
-        </app-button>
-        <app-button
-          type="button"
-          buttonRole="tab"
-          class="tab-btn"
-          [class.active]="activeTab() === 'patient'"
-          [ariaSelected]="activeTab() === 'patient'"
-          (clicked)="setActiveTab('patient')"
-         [variant]="'primary'">
-          Added by Me ({{ records().length }})
-        </app-button>
-      </div>
+      <app-tabs [tabs]="prescriptionTabs()" [selected]="activeTab()" label="Prescription sources"
+        (selectedChange)="setActiveTab($event === 'doctor' ? 'doctor' : 'patient')" />
 
       @if (activeTab() === 'doctor') {
         @if (doctorRecords().length === 0) {
@@ -139,7 +119,7 @@
                 <app-card class="card record" [padding]="'default'">
                   <div>
                     <app-badge variant="neutral" label="Doctor-issued" />
-                    <app-badge [variant]="doc.prescription.status === 'completed' ? 'success' : doc.prescription.status === 'cancelled' || doc.prescription.status === 'discontinued' ? 'danger' : doc.prescription.status === 'active' ? 'info' : 'neutral'" [icon]="doc.prescription.status === 'completed' ? 'check_circle' : ''" [label]="doc.prescription.status" />
+                    <app-badge [variant]="doc.prescription.status === 'completed' ? 'success' : doc.prescription.status === 'cancelled' || doc.prescription.status === 'discontinued' ? 'danger' : doc.prescription.status === 'active' ? 'info' : 'neutral'" [icon]="doc.prescription.status === 'completed' ? 'check_circle' : ''" [label]="statusLabel(doc.prescription.status)" />
                     <h3>{{ doctorMedicinesSummary(doc) }}</h3>
                     <p>
                       Issued:
@@ -149,14 +129,14 @@
                   <div class="record-actions">
                     @if (doc.prescription.status === 'active') {
                       <a
-                        class="shortcut-link primary-shortcut"
+                        class="ml-action-link"
                         routerLink="/workspace/patient/prescription-shares"
                         [queryParams]="{ prescriptionId: doc.prescription.id }"
                       >
                         Share with Pharmacy →
                       </a>
                     }
-                    <a class="shortcut-link" routerLink="/workspace/patient/medicine-schedule">
+                    <a class="ml-action-link" routerLink="/workspace/patient/medicine-schedule">
                       Set Reminder Times →
                     </a>
                   </div>
@@ -196,7 +176,7 @@
                 </p>
               </div>
               <div class="record-actions">
-                <a class="shortcut-link" routerLink="/workspace/patient/medicine-schedule">
+                <a class="ml-action-link" routerLink="/workspace/patient/medicine-schedule">
                   Set Reminder Times →
                 </a>
                 <app-button
@@ -288,7 +268,7 @@
         <app-button type="button" (clicked)="useManualEntry()" [variant]="'primary'">Enter details manually</app-button>
         <app-button
           type="button"
-          class="primary"
+
           (clicked)="startOcr()"
           [disabled]="files().length === 0"
          [variant]="'primary'">
@@ -350,7 +330,7 @@
         @if (activeOcrJob(); as job) {
           @if (job.status === 'failed') {
             @if (job.attempt_count < maxOcrAttempts) {
-              <app-button type="button" class="primary" (clicked)="retryOcr()" [disabled]="ocrInProgress()" [variant]="'primary'">
+              <app-button type="button"  (clicked)="retryOcr()" [disabled]="ocrInProgress()" [variant]="'primary'">
                 Retry failed job
               </app-button>
             } @else {
@@ -368,7 +348,7 @@
           } @else if (job.status === 'draft_created') {
             <app-button
               type="button"
-              class="primary"
+
               (clicked)="openOcrJob(job)"
               [disabled]="ocrInProgress()"
              [variant]="'primary'">
@@ -377,7 +357,7 @@
           } @else {
             <app-button
               type="button"
-              class="primary"
+
               (clicked)="openOcrJob(job)"
               [disabled]="ocrInProgress()"
              [variant]="'primary'">
@@ -385,7 +365,7 @@
             </app-button>
           }
         } @else {
-          <app-button type="button" class="primary" (clicked)="retryOcr()" [disabled]="ocrInProgress()" [variant]="'primary'">
+          <app-button type="button"  (clicked)="retryOcr()" [disabled]="ocrInProgress()" [variant]="'primary'">
             Retry extraction
           </app-button>
         }
@@ -584,13 +564,8 @@
                       />
                     </div>
                     <div>
-                      <label [for]="'quantity-unit-' + i">Quantity unit (optional)</label>
-                      <select [id]="'quantity-unit-' + i" formControlName="quantityUnit">
-                        <option value="">Not specified</option>
-                        @for (unit of quantityUnits; track unit) {
-                          <option [value]="unit">{{ unit }}</option>
-                        }
-                      </select>
+                      <app-select [id]="'quantity-unit-' + i" label="Quantity unit (optional)"
+                        [options]="quantityUnitOptions" formControlName="quantityUnit" />
                     </div>
                     <div class="wide">
                       <label class="confirmation">
@@ -665,7 +640,7 @@
         >
       }
       <footer>
-        <app-button type="button" (clicked)="cancel()" [variant]="'primary'">Cancel</app-button><app-button type="submit" class="primary" [variant]="'primary'">Review details</app-button>
+        <app-button type="button" (clicked)="cancel()" [variant]="'primary'">Cancel</app-button><app-button type="submit"  [variant]="'primary'">Review details</app-button>
       </footer>
       </form>
     </app-card>
@@ -747,7 +722,7 @@
         }
         @if (view() === 'detail' && selected()?.status === 'draft') {
           <p>Review these saved details before confirming for personal use.</p>
-          <app-button class="primary" type="button" (clicked)="confirmSaved()" [disabled]="saving()" [variant]="'primary'">
+          <app-button  type="button" (clicked)="confirmSaved()" [disabled]="saving()" [variant]="'primary'">
             Confirm saved draft
           </app-button>
         }
@@ -758,7 +733,7 @@
             <p>Your confirmation does not make this a clinically verified prescription.</p>
           }
           <footer>
-            <app-button type="button" (clicked)="edit()" [disabled]="!canEdit()" [variant]="'primary'">Back to edit</app-button><app-button type="button" (clicked)="cancel()" [disabled]="saving()" [variant]="'primary'">Cancel</app-button><app-button class="primary" type="button" (clicked)="save()" [disabled]="saving()" [variant]="'primary'">
+            <app-button type="button" (clicked)="edit()" [disabled]="!canEdit()" [variant]="'primary'">Back to edit</app-button><app-button type="button" (clicked)="cancel()" [disabled]="saving()" [variant]="'primary'">Cancel</app-button><app-button  type="button" (clicked)="save()" [disabled]="saving()" [variant]="'primary'">
               {{
                 saving()
                   ? 'Saving…'

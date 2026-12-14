@@ -1,10 +1,13 @@
 import { AppBadge } from '../../shared/components/badge/badge';
+import { AppTabs } from '../../shared/components/tabs/tabs';
+import { AppSelect, SelectOption } from '../../shared/components/select/app-select';
 import { AppButton } from '../../shared/components/button/button';
 import { AppCard } from '../../shared/components/card/card';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  computed,
   ElementRef,
   inject,
   OnDestroy,
@@ -88,7 +91,7 @@ const prescriptionTypes: Record<string, string> = {
 
 @Component({
   selector: 'app-patient-prescriptions',
-  imports: [ReactiveFormsModule, RouterLink, DocumentUpload, UiState, AppButton, AppCard, PageHeader, AppBadge],
+  imports: [ReactiveFormsModule, RouterLink, DocumentUpload, UiState, AppButton, AppCard, PageHeader, AppBadge, AppTabs, AppSelect],
   templateUrl: './patient-prescriptions.html',
   styleUrl: './patient-prescriptions.scss',
 })
@@ -102,12 +105,20 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private originalObjectUrl = '';
   private readonly store = inject(PatientPrescriptionsStore);
+
+  statusLabel(status: string): string {
+    return status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly tasks = inject(PendingTasks);
   private attempt: SaveAttempt = {};
   readonly records = signal<PatientPrescription[]>([]);
   readonly doctorRecords = signal<PrescriptionDetailResponse[]>([]);
   readonly activeTab = signal<'doctor' | 'patient'>('patient');
+  readonly prescriptionTabs = computed(() => [
+    { id: 'doctor', label: `Doctor Prescriptions (${this.doctorRecords().length})` },
+    { id: 'patient', label: `Added by Me (${this.records().length})` },
+  ]);
   readonly ocrJobs = signal<PrescriptionOcrJob[]>([]);
   readonly ocrJobsError = signal('');
   readonly activeOcrJob = signal<PrescriptionOcrJob | null>(null);
@@ -126,6 +137,12 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly message = signal('');
   readonly quantityUnits: PrescriptionQuantityUnit[] = ['tablet', 'capsule', 'mL'];
+  readonly quantityUnitOptions: SelectOption[] = [
+    { value: '', label: 'Not specified' },
+    { value: 'tablet', label: 'Tablet' },
+    { value: 'capsule', label: 'Capsule' },
+    { value: 'mL', label: 'mL' },
+  ];
   private ocrGeneration = 0;
   private loadGeneration = 0;
   private destroyed = false;

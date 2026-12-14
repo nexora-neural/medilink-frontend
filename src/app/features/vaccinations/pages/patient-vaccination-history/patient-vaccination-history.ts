@@ -1,4 +1,5 @@
 import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 
 import { AuthService } from '../../../../core/auth.service';
@@ -13,7 +14,7 @@ type PageState = 'ready' | 'loading' | 'empty' | 'error';
 @Component({
   selector: 'app-patient-vaccination-history',
   standalone: true,
-  imports: [UiState, PageHeader, AppCard],
+  imports: [UiState, PageHeader, AppCard, AppBadge],
   templateUrl: './patient-vaccination-history.html',
   styleUrl: './patient-vaccination-history.scss',
 })

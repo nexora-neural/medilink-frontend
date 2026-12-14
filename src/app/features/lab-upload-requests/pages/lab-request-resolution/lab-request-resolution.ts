@@ -24,10 +24,11 @@ import {
   ResolvedLabRequest,
 } from '../../models/lab-upload-request.model';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-lab-request-resolution',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState, AppButton, AppCard, PageHeader],
+  imports: [ShortReferencePipe, DatePipe, ReactiveFormsModule, UiState, AppButton, AppCard, PageHeader],
   templateUrl: './lab-request-resolution.html',
   styleUrl: './lab-request-resolution.scss',
 })

@@ -8,19 +8,26 @@
         [max]="totalPages"
         [(ngModel)]="draftPage"
         aria-label="Go to page"
+        [disabled]="disabled"
         (keydown.enter)="goToDraftPage()"
         (blur)="goToDraftPage()"
       />
       <span>of <span aria-live="polite">{{ totalPages }}</span></span>
     </label>
-    <app-select
-      class="page-size-select"
-      label="Rows per page"
-      layout="inline"
-      [options]="pageSizeSelectOptions"
-      [value]="pageSize.toString()"
-      (valueChange)="setPageSize($event)"
-    />
+    @if (pageSizeOptions.length > 1) {
+      <app-select
+        class="page-size-select"
+        label="Rows per page"
+        layout="inline"
+        [options]="pageSizeSelectOptions"
+        [value]="pageSize.toString()"
+        [disabled]="disabled"
+        (valueChange)="setPageSize($event)"
+      />
+    }
+    @if (totalItems !== undefined) {
+      <span class="result-count" aria-live="polite">{{ totalItems }} results</span>
+    }
   </div>
 
   <div class="page-controls">
@@ -28,7 +35,7 @@
       type="button"
       class="page-control"
       aria-label="First page"
-      [disabled]="currentPage <= 1"
+      [disabled]="disabled || currentPage <= 1"
       (click)="setPage(1)"
     >
       <span class="material-symbols-outlined" aria-hidden="true">keyboard_double_arrow_left</span>
@@ -37,7 +44,7 @@
       type="button"
       class="page-control"
       aria-label="Previous page"
-      [disabled]="currentPage <= 1"
+      [disabled]="disabled || currentPage <= 1"
       (click)="setPage(currentPage - 1)"
     >
       <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
@@ -53,6 +60,7 @@
           [class.current]="item === currentPage"
           [attr.aria-current]="item === currentPage ? 'page' : null"
           [attr.aria-label]="'Page ' + item"
+          [disabled]="disabled"
           (click)="setPage(item)"
         >
           {{ item }}
@@ -64,7 +72,7 @@
       type="button"
       class="page-control"
       aria-label="Next page"
-      [disabled]="currentPage >= totalPages"
+      [disabled]="disabled || currentPage >= totalPages"
       (click)="setPage(currentPage + 1)"
     >
       <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
@@ -73,7 +81,7 @@
       type="button"
       class="page-control"
       aria-label="Last page"
-      [disabled]="currentPage >= totalPages"
+      [disabled]="disabled || currentPage >= totalPages"
       (click)="setPage(totalPages)"
     >
       <span class="material-symbols-outlined" aria-hidden="true">keyboard_double_arrow_right</span>

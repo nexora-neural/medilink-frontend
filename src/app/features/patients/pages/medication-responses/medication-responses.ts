@@ -21,6 +21,7 @@ import { ActiveRoleService } from '../../../../core/context/active-role.service'
 import { ActivatedRoute, Router } from '@angular/router';
 import { MedicineSchedule } from '../../../medicine-schedule/pages/medicine-schedule/medicine-schedule';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppTabs } from '../../../../shared/components/tabs/tabs';
 import { MedicationHistory } from './medication-history';
 import {
   PATIENT_TIME_ZONE,
@@ -53,6 +54,7 @@ type TodayFilter = 'all' | 'awaiting' | 'taken' | 'skipped' | 'upcoming';
     AppCard,
     AppBadge,
     AppSelect,
+    AppTabs,
   ],
   templateUrl: './medication-responses.html',
   styleUrls: ['./medication-responses.scss', './medication-response-detail.scss'],
@@ -64,7 +66,7 @@ export class MedicationResponses implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
-  @ViewChild('historyTab') historyTab?: ElementRef<HTMLButtonElement>;
+  @ViewChild(AppTabs) medicationTabsComponent?: AppTabs;
   @ViewChild('todaySearchInput') todaySearchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('scheduleHeading') scheduleHeading?: ElementRef<HTMLElement>;
   @ViewChild('viewHeading') viewHeading?: ElementRef<HTMLElement>;
@@ -82,7 +84,12 @@ export class MedicationResponses implements OnInit {
   state: 'loading' | 'ready' | 'empty' | 'error' = 'loading';
   view: 'schedule' | 'form' | 'history' = 'schedule';
   activeTab: 'today' | 'history' | 'active-schedules' = 'today';
-  historyRange: '30days' | 'all' = '30days';
+  readonly medicationTabs = [
+    { id: 'today', label: 'Today' },
+    { id: 'history', label: 'History' },
+    { id: 'active-schedules', label: 'Active Schedules' },
+  ];
+  historyRange: '30days' | 'all' = 'all';
   todaySearch = '';
   todayFilter: TodayFilter = 'all';
   readonly todayFilterOptions: readonly SelectOption[] = [
@@ -160,10 +167,11 @@ export class MedicationResponses implements OnInit {
       const target =
         opener ??
         actionButton ??
-        (this.activeTab === 'history' ? this.historyTab?.nativeElement : undefined) ??
+        (this.activeTab === 'history' ? this.medicationTabsComponent : undefined) ??
         this.scheduleHeading?.nativeElement;
       if (target) {
-        target.focus();
+        if (target instanceof AppTabs) target.focusTab('history');
+        else target.focus();
         this.pendingFocus = null;
         this.openerElement = null;
       }
@@ -347,7 +355,8 @@ export class MedicationResponses implements OnInit {
     return Date.parse(item.scheduledFor) <= Date.now() ? 'Overdue' : 'Upcoming';
   }
 
-  selectTab(tab: 'today' | 'history' | 'active-schedules'): void {
+  selectTab(tab: string): void {
+    if (tab !== 'today' && tab !== 'history' && tab !== 'active-schedules') return;
     this.activeTab = tab;
     this.selectedSnoozeId = null;
     this.snoozeMessage = '';

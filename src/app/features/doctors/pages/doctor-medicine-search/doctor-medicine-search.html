@@ -131,7 +131,7 @@
         <div class="state-panel" role="alert">
           <span class="material-symbols-outlined" aria-hidden="true">error_outline</span>
           <h3>Could not load medicines</h3>
-          <app-button class="primary-button" type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
+          <app-button  type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
         </div>
       }
 
@@ -189,27 +189,14 @@
     }
 
     @if (state() === 'ready' && total() > pageSize()) {
-      <nav class="workspace-pagination" aria-label="Medicine search result pages">
-        <app-button
-          class="primary-button"
-          type="button"
-          [disabled]="page() <= 1"
-          (clicked)="load(page() - 1); searchInput.focus(); openSuggestions()"
-         [variant]="'primary'">
-          Previous
-        </app-button>
-
-        <span class="workspace-page-count" role="status">Page {{ page() }} · {{ total() }} results</span>
-
-        <app-button
-          class="primary-button"
-          type="button"
-          [disabled]="page() * pageSize() >= total()"
-          (clicked)="load(page() + 1); searchInput.focus(); openSuggestions()"
-         [variant]="'primary'">
-          Next
-        </app-button>
-      </nav>
+      <app-pagination
+        [currentPage]="page()"
+        [totalPages]="totalPages"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[pageSize()]"
+        ariaLabel="Medicine search result pages"
+        (pageChange)="load($event)"
+      />
     }
   </section>
 </section>

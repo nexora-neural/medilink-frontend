@@ -17,14 +17,14 @@
       title="Your session has expired"
       description="Sign in again to see your dashboard."
     />
-    <a class="primary-link" routerLink="/login">Sign in</a>
+    <a class="ml-action-link" routerLink="/login">Sign in</a>
   } @else if (state() === 'denied') {
     <app-ui-state
       kind="error"
       title="Dashboard access is unavailable"
       description="Sign in with an authorized patient account."
     />
-    <a class="primary-link" routerLink="/login">Go to sign in</a>
+    <a class="ml-action-link" routerLink="/login">Go to sign in</a>
   } @else if (state() === 'error') {
     <app-ui-state
       kind="error"

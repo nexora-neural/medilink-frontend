@@ -16,33 +16,22 @@
       <label>
         Measurement
 
-        <select [ngModel]="kind()" (ngModelChange)="kind.set($event)">
-          <option value="weight">Weight</option>
-          <option value="blood_pressure">Blood pressure</option>
-          <option value="glucose">Blood glucose</option>
-        </select>
+        <app-select label="Measurement" [options]="measurementOptions" [value]="kind()"
+          (valueChange)="setKind($event)" />
       </label>
 
       <label>
         From
 
-        <input
-          type="date"
-          [(ngModel)]="from"
-          [attr.aria-invalid]="validation ? 'true' : null"
-          [attr.aria-describedby]="validation ? 'date-error' : null"
-        />
+        <app-date-picker label="From" [(ngModel)]="from" [ariaInvalid]="!!validation"
+          [ariaDescribedBy]="validation ? 'date-error' : ''" />
       </label>
 
       <label>
         To
 
-        <input
-          type="date"
-          [(ngModel)]="to"
-          [attr.aria-invalid]="validation ? 'true' : null"
-          [attr.aria-describedby]="validation ? 'date-error' : null"
-        />
+        <app-date-picker label="To" [(ngModel)]="to" [ariaInvalid]="!!validation"
+          [ariaDescribedBy]="validation ? 'date-error' : ''" />
       </label>
 
       <app-button type="button" (clicked)="applyDates()" [variant]="'primary'">
@@ -50,7 +39,7 @@
       </app-button>
 
       <app-button
-        class="secondary"
+
         type="button"
         (clicked)="clearDates()"
        [variant]="'secondary'">

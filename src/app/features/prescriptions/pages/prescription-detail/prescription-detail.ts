@@ -16,10 +16,12 @@ import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
 import { AppBadge } from '../../../../shared/components/badge/badge';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-prescription-detail',
   standalone: true,
-  imports: [DatePipe, RouterLink, PrescriptionLiveDetail, AppButton, AppCard, AppBadge, PageHeader],
+  imports: [ShortReferencePipe, DatePipe, RouterLink, PrescriptionLiveDetail, AppButton, AppCard, AppBadge, PageHeader, AppSelect],
   templateUrl: './prescription-detail.html',
   styleUrl: '../prescription-list/prescription-list.scss',
 })
@@ -47,6 +49,11 @@ export class PrescriptionDetail {
   });
 
   readonly action = signal<'complete' | 'cancel' | 'discontinue'>('complete');
+  readonly actionOptions: SelectOption[] = [
+    { value: 'complete', label: 'Mark as completed' },
+    { value: 'cancel', label: 'Cancel prescription' },
+    { value: 'discontinue', label: 'Discontinue prescription' },
+  ];
   readonly reason = signal('');
   readonly actionError = signal('');
   readonly actionMessage = signal('');
@@ -131,6 +138,11 @@ export class PrescriptionDetail {
     this.pageState.set('ready');
   }
   readonly linkedAction = signal<'correct' | 'renew' | 'reissue'>('correct');
+  readonly linkedActionOptions = computed<SelectOption[]>(() => [
+    { value: 'correct', label: 'Correction', disabled: this.prescription()?.status !== 'active' },
+    { value: 'renew', label: 'Renewal' },
+    { value: 'reissue', label: 'Reissue' },
+  ]);
   readonly linkedReason = signal('');
   readonly linkedError = signal('');
 

@@ -2,28 +2,21 @@
   <app-page-header eyebrow="Clinical records" [title]="pageTitle" subtitle="The original record remains in the history. A correction retains its source." headingId="page-title" />
   <app-card class="card" [padding]="'default'">
     @if (mode === 'request') {
-      <label for="record-type">Record type</label>
-      <select id="record-type" name="recordType" [(ngModel)]="recordTypeFilter" [disabled]="recordsLoading">
-        <option value="">All record types</option>
-        @for (type of recordTypes; track type) { <option [value]="type">{{ type }}</option> }
-      </select>
+      <app-select id="record-type" name="recordType" label="Record type" [options]="recordTypeOptions"
+        [(ngModel)]="recordTypeFilter" [disabled]="recordsLoading" />
       <label for="record-search">Search records</label>
       <input id="record-search" name="recordSearch" type="search" [(ngModel)]="recordSearch" [disabled]="recordsLoading" placeholder="Search by record name or details" />
-      <label for="record-picker">Choose clinical record</label>
-      <select
+      <app-select
         id="record-picker"
         name="recordPicker"
+        label="Choose clinical record"
+        [options]="recordOptions"
+        [searchable]="true"
+        searchPlaceholder="Search your records"
         [ngModel]="recordId"
         (ngModelChange)="selectPatientRecord($event)"
         [disabled]="recordsLoading || availableRecords.length === 0"
-      >
-        <option value="">Select a clinical record</option>
-        @for (item of filteredPatientRecords; track item.id) {
-          <option [value]="item.id">
-            {{ item.title }} ({{ item.type }} · {{ item.recorded_at | date: 'mediumDate' }}) · #{{ item.id.slice(0, 8) }}
-          </option>
-        }
-      </select>
+      />
       @if (recordsLoading) { <p class="field-hint" role="status">Loading your clinical records…</p> }
       @if (recordsError) { <p class="field-error" role="alert">{{ recordsError }}</p> }
       @if (!recordsLoading && !recordsError && availableRecords.length === 0) { <p class="field-hint">No clinical records are available to select.</p> }
@@ -42,21 +35,21 @@
         <h2 id="existing-request-title">Existing correction request</h2>
         <p>{{ request.reason }}</p>
         <p>Status: {{ request.request_status }}</p>
-        <p>Request ID: {{ request.id }}</p>
+        <p>Request ID: {{ request.id | shortReference:'REQ' }}</p>
       </article>
     }
     @if (success) { <p role="status">{{ success }}</p> }
     @if (mode === 'history') {
       @for (item of recordHistory; track item.id) {
-        <article><h2>{{ item.title }}</h2><p>{{ item.description }}</p><p>Source: {{ item.source }} | Status: {{ item.status }} | Recorded: {{ item.recorded_at | date:'medium' }}</p><p>Record ID: {{ item.id }}</p>@if (item.correction_reason) { <p>Correction reason: {{ item.correction_reason }}</p> }</article>
+        <article><h2>{{ item.title }}</h2><p>{{ item.description }}</p><p>Source: {{ item.source }} | Status: {{ item.status }} | Recorded: {{ item.recorded_at | date:'medium' }}</p><p>Record ID: {{ item.id | shortReference }}</p>@if (item.correction_reason) { <p>Correction reason: {{ item.correction_reason }}</p> }</article>
       }
       @if (loadCompleted && !loading && !error && recordHistory.length === 0 && recordId.trim()) { <p>No history found.</p> }
     }
     @if (mode === 'decision') {
       @for (request of requests; track request.id) {
-        <article><h2>Request</h2><p>{{ request.reason }}</p><p>Status: {{ request.request_status }} | {{ request.created_at | date:'medium' }}</p><p>ID: {{ request.id }}</p>
+        <article><h2>Request</h2><p>{{ request.reason }}</p><p>Status: {{ request.request_status }} | {{ request.created_at | date:'medium' }}</p><p>ID: {{ request.id | shortReference:'REQ' }}</p>
           @if (request.resolution_reason) { <p>Decision reason: {{ request.resolution_reason }}</p> }
-          @if (request.replacement_record_id) { <p>Replacement ID: {{ request.replacement_record_id }}</p> }
+          @if (request.replacement_record_id) { <p>Replacement ID: {{ request.replacement_record_id | shortReference:'REC' }}</p> }
           @if (request.request_status === 'open') { <app-button type="button" (clicked)="requestId = request.id" [variant]="'primary'">Select request</app-button> }
         </article>
       }
@@ -65,8 +58,8 @@
     @if (mode === 'request' || mode === 'decision' || (mode === 'correction' && record)) {
       <form (ngSubmit)="submit()" novalidate>
         @if (mode === 'decision') {
-          <p>Selected request: {{ requestId || 'None' }}</p>
-          <label for="decision">Decision</label><select id="decision" name="decision" [(ngModel)]="decision"><option value="">Select a decision</option><option value="accepted">Accept</option><option value="rejected">Reject</option><option value="resolved">Resolve</option></select>
+          <p>Selected request: {{ (requestId || 'None') | shortReference:'REQ' }}</p>
+          <app-select id="decision" name="decision" label="Decision" [options]="decisionOptions" [(ngModel)]="decision" />
           @if (decision === 'accepted') { <label for="replacement">Linked replacement record ID (optional)</label><input id="replacement" name="replacement" [(ngModel)]="replacementId"> }
         }
         @if (mode === 'correction' && record) {
@@ -79,7 +72,7 @@
         <label for="reason">@if (mode === 'request') { What needs correction and why? } @else { Reason } <span aria-hidden="true">*</span></label>
         <textarea id="reason" name="reason" [(ngModel)]="reason" maxlength="1000"></textarea>
         @if (submitted && !isValid) { <p class="field-error">Complete all required fields and select a request and decision where applicable.</p> }
-        <div class="actions"><app-button class="primary-button" type="submit" [disabled]="loading || recordsLoading || (mode === 'request' && !selectedRecordAvailable)" [variant]="'primary'">@if (mode === 'request') { Submit request } @else if (mode === 'decision') { Save decision } @else { Save correction }</app-button></div>
+        <div class="actions"><app-button  type="submit" [disabled]="loading || recordsLoading || (mode === 'request' && !selectedRecordAvailable)" [variant]="'primary'">@if (mode === 'request') { Submit request } @else if (mode === 'decision') { Save decision } @else { Save correction }</app-button></div>
       </form>
     }
   </app-card>

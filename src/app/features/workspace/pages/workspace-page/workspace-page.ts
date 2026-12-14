@@ -9,10 +9,11 @@ import { ActiveRoleService } from '../../../../core/context/active-role.service'
 import { FormField } from '../../../../shared/components/form-field/form-field';
 import { UiState, UiStateKind } from '../../../../shared/components/ui-state/ui-state';
 import { PatientDashboard } from '../../../patients/pages/patient-dashboard/patient-dashboard';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
 @Component({
   selector: 'app-workspace-page',
   standalone: true,
-  imports: [ReactiveFormsModule, FormField, UiState, PatientDashboard, AppButton, AppCard, PageHeader],
+  imports: [ReactiveFormsModule, FormField, UiState, PatientDashboard, AppButton, AppCard, PageHeader, AppSelect],
   templateUrl: './workspace-page.html',
   styleUrl: './workspace-page.scss',
 })
@@ -33,6 +34,11 @@ export class WorkspacePage {
     category: ['General', Validators.required],
     note: [''],
   });
+  readonly categoryOptions: SelectOption[] = [
+    { value: 'General', label: 'General' },
+    { value: 'Medication', label: 'Medication' },
+    { value: 'Health record', label: 'Health record' },
+  ];
   private readonly route = inject(ActivatedRoute);
   constructor() {
     this.route.data.pipe(takeUntilDestroyed()).subscribe((data) => {

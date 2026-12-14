@@ -1,5 +1,6 @@
 import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
 import { DatePipe, isPlatformBrowser } from '@angular/common';
 import {
   Component,
@@ -29,10 +30,11 @@ type GrantCategoryCode = GrantCategory;
 type GrantDuration = '24h' | '7d' | '30d';
 type GrantStatus = 'active' | 'expired' | 'revoked';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-patient-doctor-access',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, PageHeader, AppButton, AppCard],
+  imports: [ShortReferencePipe, DatePipe, ReactiveFormsModule, PageHeader, AppButton, AppCard, AppBadge],
   templateUrl: './patient-doctor-access.html',
   styleUrl: './patient-doctor-access.scss',
 })

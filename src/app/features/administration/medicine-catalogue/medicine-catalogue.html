@@ -42,7 +42,7 @@
 
       <div class="form-actions">
         <app-button
-          class="secondary-button clear-form-button"
+          class="clear-form-button"
           type="button"
           [disabled]="saving()"
           (clicked)="clearForm()"
@@ -51,7 +51,7 @@
         </app-button>
 
         <app-button
-          class="primary-button"
+
           type="submit"
           [disabled]="saving() || loading() || denied()"
          [variant]="'primary'">
@@ -71,7 +71,7 @@
         <p>{{ loadError() }}</p>
 
         @if (!denied()) {
-          <app-button class="primary-button" type="button" (clicked)="load()" [variant]="'primary'">
+          <app-button  type="button" (clicked)="load()" [variant]="'primary'">
             Try again
           </app-button>
         }
@@ -107,31 +107,17 @@
         </div>
       }
 
-      <div class="form-actions pagination">
-        <app-button
-          class="pagination-button previous-button"
-          type="button"
-          [disabled]="saving() || page.page <= 1"
-          (clicked)="load(page.page - 1)"
-         [variant]="'outline'">
-          <span aria-hidden="true">‹</span>
-          Previous
-        </app-button>
-
-        <span class="pagination-info">
-    Page {{ page.page }} · {{ page.total }} items
-  </span>
-
-        <app-button
-          class="pagination-button next-button"
-          type="button"
-          [disabled]="saving() || page.page * page.pageSize >= page.total"
-          (clicked)="load(page.page + 1)"
-         [variant]="'outline'">
-          Next
-          <span aria-hidden="true">›</span>
-        </app-button>
-      </div>
+      @if (page.total > page.pageSize) {
+        <app-pagination
+          [currentPage]="page.page"
+          [totalPages]="pageCount(page.total, page.pageSize)"
+          [pageSize]="page.pageSize"
+          [pageSizeOptions]="[page.pageSize]"
+          [disabled]="saving() || loading()"
+          ariaLabel="Medicine catalogue pages"
+          (pageChange)="load($event)"
+        />
+      }
     }
   </section>
 </section>

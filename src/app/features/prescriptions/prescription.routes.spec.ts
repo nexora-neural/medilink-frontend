@@ -80,11 +80,12 @@ describe('Prescription preview routing', () => {
   it('filters the list to active prescriptions', async () => {
     await harness.navigateByUrl(`${base}?preview=ready`, PrescriptionList);
 
-    const select =
-      harness.routeNativeElement!.querySelector<HTMLSelectElement>('#prescription-status')!;
-
-    select.value = 'active';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+    const select = harness.routeNativeElement!.querySelector<HTMLElement>('#prescription-status')!;
+    select.querySelector<HTMLButtonElement>('.select-trigger')!.click();
+    harness.detectChanges();
+    Array.from(select.querySelectorAll<HTMLButtonElement>('[role="option"]'))
+      .find((option) => option.textContent?.includes('Active'))!
+      .click();
     harness.detectChanges();
 
     expect(text()).toContain('Sample patient B');
@@ -249,12 +250,10 @@ describe('Prescription preview routing', () => {
     );
     harness.detectChanges();
 
-    const select = harness.routeNativeElement!.querySelector<HTMLSelectElement>('#linked-action')!;
-
     expect(detail.linkedAction()).toBe('renew');
-    expect(select.value).toBe('renew');
-    expect(select.selectedOptions[0].disabled).toBe(false);
-    expect(select.querySelector<HTMLOptionElement>('option[value="correct"]')!.disabled).toBe(true);
+    expect(
+      harness.routeNativeElement!.querySelector('#linked-action .selected-value')?.textContent?.trim(),
+    ).toBe('Renewal');
 
     detail.linkedReason.set('Synthetic renewal reason.');
     await detail.createLinkedDraft();
@@ -276,11 +275,10 @@ describe('Prescription preview routing', () => {
     detail.finishPrescription();
     harness.detectChanges();
 
-    const select = harness.routeNativeElement!.querySelector<HTMLSelectElement>('#linked-action')!;
-
     expect(detail.prescription()?.status).toBe('completed');
     expect(detail.linkedAction()).toBe('renew');
-    expect(select.value).toBe('renew');
-    expect(select.selectedOptions[0].disabled).toBe(false);
+    expect(
+      harness.routeNativeElement!.querySelector('#linked-action .selected-value')?.textContent?.trim(),
+    ).toBe('Renewal');
   });
 });

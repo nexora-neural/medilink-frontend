@@ -13,9 +13,11 @@ import { AppButton } from '../../../../shared/components/button/button';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { AppCard } from '../../../../shared/components/card/card';
 import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-doctor-evidence-review',
-  imports: [DatePipe, FormsModule, RouterLink, AppButton, PageHeader, AppCard, AppBadge],
+  imports: [ShortReferencePipe, DatePipe, FormsModule, RouterLink, AppButton, PageHeader, AppCard, AppBadge, AppSelect],
   templateUrl: './doctor-evidence-review.html',
   styleUrl: './doctor-evidence-review.scss',
 })
@@ -42,6 +44,13 @@ export class DoctorEvidenceReview {
     needs_clarification: 'Needs clarification',
     not_accepted: 'Unable to verify',
   };
+  readonly outcomeOptions: SelectOption[] = [
+    { value: '', label: 'Select an outcome' },
+    { value: 'reviewed', label: 'Reviewed' },
+    { value: 'approved', label: 'Evidence accepted' },
+    { value: 'needs_clarification', label: 'Needs clarification' },
+    { value: 'not_accepted', label: 'Unable to verify' },
+  ];
   outcome = '';
   notes = '';
 

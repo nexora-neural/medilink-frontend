@@ -9,6 +9,10 @@
   [attr.aria-expanded]="isOpen"
   [attr.aria-controls]="isOpen ? id + '-listbox' : null"
   [attr.aria-activedescendant]="activeOptionId"
+  [attr.aria-required]="required ? 'true' : null"
+  [attr.aria-describedby]="ariaDescribedBy || null"
+  [attr.aria-invalid]="ariaInvalid === null ? null : ariaInvalid"
+  [disabled]="disabled"
   (click)="toggle()"
   (keydown)="onKeydown($event)"
 >
@@ -19,8 +23,26 @@
 </button>
 
 @if (isOpen) {
-  <ul class="option-list" [id]="id + '-listbox'" role="listbox" [attr.aria-label]="label">
-    @for (option of options; track option.value; let index = $index) {
+  <div class="option-panel">
+    @if (searchable) {
+      <input
+        class="option-search"
+        type="search"
+        role="combobox"
+        aria-haspopup="listbox"
+        [placeholder]="searchPlaceholder"
+        [value]="searchTerm"
+        [attr.aria-label]="searchPlaceholder + ' ' + label"
+        [attr.aria-expanded]="isOpen"
+        [attr.aria-controls]="id + '-listbox'"
+        [attr.aria-activedescendant]="activeOptionId"
+        (input)="setSearchTerm($any($event.target).value)"
+        (keydown)="onSearchKeydown($event)"
+        (click)="$event.stopPropagation()"
+      />
+    }
+    <ul class="option-list" [id]="id + '-listbox'" role="listbox" [attr.aria-label]="label">
+    @for (option of filteredOptions; track option.value; let index = $index) {
       <li role="presentation">
         <button
           class="option"
@@ -28,17 +50,27 @@
           role="option"
           [id]="optionId(index)"
           [attr.aria-selected]="option.value === value"
+          [attr.aria-disabled]="option.disabled ? 'true' : null"
+          [disabled]="option.disabled"
           [class.active]="index === activeIndex"
           (mousedown)="onOptionMouseDown($event)"
           (mouseenter)="activeIndex = index"
           (click)="select(option)"
         >
-          <span class="option-label">{{ option.label }}</span>
+          <span class="option-copy">
+            <span class="option-label">{{ option.label }}</span>
+          @if (option.description) {
+            <small class="option-description">{{ option.description }}</small>
+          }
+          </span>
           @if (option.value === value) {
             <span class="material-symbols-outlined selected-icon" aria-hidden="true">check</span>
           }
         </button>
       </li>
+    } @empty {
+      <li class="no-results" role="presentation">{{ noResultsText }}</li>
     }
-  </ul>
+    </ul>
+  </div>
 }

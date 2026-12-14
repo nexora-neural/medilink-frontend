@@ -37,6 +37,12 @@
   transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
 }
 
+.select-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+  background: #f4f7f8;
+}
+
 .select-trigger:hover {
   border-color: #6f9bb0;
   background: #fff;
@@ -60,21 +66,43 @@
   font-size: 20px;
 }
 
-.option-list {
+.option-panel {
   position: absolute;
   z-index: 30;
   top: calc(100% + 6px);
   right: 0;
   left: 0;
-  display: grid;
   max-height: min(280px, 45vh);
   overflow: auto;
-  margin: 0;
   border: 1px solid #d6e3ea;
   border-radius: 11px;
   background: #fff;
-  padding: 5px;
   box-shadow: 0 12px 28px rgb(24 52 73 / 16%);
+  padding: 5px;
+}
+
+.option-search {
+  width: 100%;
+  min-height: 38px;
+  margin-bottom: 4px;
+  border: 1px solid #d6e3ea;
+  border-radius: 7px;
+  background: #fff;
+  color: #183449;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.82rem;
+}
+
+.option-search:focus-visible {
+  outline: 2px solid #1685a7;
+  outline-offset: 1px;
+}
+
+.option-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -101,6 +129,31 @@
 .option.active {
   background: #eef6fa;
   color: #153653;
+}
+
+.option:disabled {
+  color: #8497a4;
+  cursor: not-allowed;
+}
+
+.option-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.option-description {
+  color: #708696;
+  font-size: 0.73rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.no-results {
+  padding: 9px 10px;
+  color: #708696;
+  font-size: 0.82rem;
+  font-weight: 400;
 }
 
 .option[aria-selected='true'] {

@@ -2,13 +2,8 @@
   <h2>{{ correcting() ? 'Correct measurement' : 'Add measurement' }}</h2>
   <p>Enter the measured values, time, and source. This screen does not interpret results.</p>
   <div class="form-grid">
-    <label>Type
-      <select name="kind" [(ngModel)]="kind" [disabled]="!!correcting()" required>
-        <option value="weight">Weight</option>
-        <option value="blood_pressure">Blood pressure</option>
-        <option value="glucose">Blood glucose</option>
-      </select>
-    </label>
+    <app-select id="measurement-kind" name="kind" label="Type" [options]="kindOptions"
+      [(ngModel)]="kind" [disabled]="!!correcting()" [required]="true" />
     <label>Measured at
       <input name="recordedAt" type="datetime-local" [(ngModel)]="recordedAt" [max]="today()" required />
     </label>
@@ -50,28 +45,14 @@
       </label>
 
       @if (kind === 'weight') {
-        <label>
-          Unit
-          <select name="weightUnit" [(ngModel)]="weightUnit" required>
-            <option value="kg">kg</option>
-            <option value="lb">lb</option>
-          </select>
-        </label>
+        <app-select id="measurement-weight-unit" name="weightUnit" label="Unit" [options]="weightUnitOptions"
+          [(ngModel)]="weightUnit" [required]="true" />
       } @else {
-        <label>
-          Unit
-          <select name="glucoseUnit" [(ngModel)]="glucoseUnit" required>
-            <option value="mg/dL">mg/dL</option>
-            <option value="mmol/L">mmol/L</option>
-          </select>
-        </label>
+        <app-select id="measurement-glucose-unit" name="glucoseUnit" label="Unit" [options]="glucoseUnitOptions"
+          [(ngModel)]="glucoseUnit" [required]="true" />
       }
     }
-    <label>Source
-      <select name="source" [ngModel]="'patient'" disabled>
-        <option value="patient">Patient-added</option>
-      </select>
-    </label>
+    <div><span class="field-label">Source</span><p class="source-value">Patient-added</p></div>
     @if (correcting()) {
       <label class="wide">Reason for correction
         <textarea name="reason" [(ngModel)]="reason" required maxlength="500" rows="3" placeholder="Explain what needs correcting"></textarea>
@@ -80,7 +61,7 @@
   </div>
   @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
   <div class="form-actions">
-    <app-button class="secondary" type="button" (clicked)="cancelled.emit()" [variant]="'secondary'">Cancel</app-button>
-    <app-button class="primary" type="submit" [variant]="'primary'">{{ correcting() ? 'Save correction' : 'Save measurement' }}</app-button>
+    <app-button  type="button" (clicked)="cancelled.emit()" [variant]="'secondary'">Cancel</app-button>
+    <app-button  type="submit" [variant]="'primary'">{{ correcting() ? 'Save correction' : 'Save measurement' }}</app-button>
   </div>
 </form>

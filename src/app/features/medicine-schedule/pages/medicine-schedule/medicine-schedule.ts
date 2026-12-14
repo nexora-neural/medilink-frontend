@@ -406,7 +406,8 @@ export class MedicineSchedule {
 
   statusLabel(status: string, suffix = ''): string {
     const label = status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-    return suffix ? `${label} ${suffix}` : label;
+    const titleCaseSuffix = suffix ? suffix.replace(/\b\w/g, (letter) => letter.toUpperCase()) : '';
+    return titleCaseSuffix ? `${label} ${titleCaseSuffix}` : label;
   }
 
   selectionKey(itemId: string, schedule?: MedicationScheduleDetail | null): string {

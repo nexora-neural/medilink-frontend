@@ -35,24 +35,16 @@
         — {{ version.status }}
       </p>
     }
-    <nav class="actions" aria-label="Version history pages">
-      <app-button
-        class="button secondary"
-        type="button"
-        (clicked)="s.loadHistory(s.historyPage - 1)"
-        [disabled]="s.loading || s.pending || s.historyPage <= 1"
-       [variant]="'secondary'">
-        Previous
-      </app-button>
-      <span>Page {{ s.historyPage }} | {{ s.historyTotal }} versions</span>
-      <app-button
-        class="button secondary"
-        type="button"
-        (clicked)="s.loadHistory(s.historyPage + 1)"
-        [disabled]="s.loading || s.pending || s.historyPage * 20 >= s.historyTotal"
-       [variant]="'secondary'">
-        Next
-      </app-button>
-    </nav>
+    @if (historyPages > 1) {
+      <app-pagination
+        [currentPage]="s.historyPage"
+        [totalPages]="historyPages"
+        [pageSize]="historyPageSize"
+        [pageSizeOptions]="[historyPageSize]"
+        [disabled]="s.loading || s.pending"
+        ariaLabel="Version history pages"
+        (pageChange)="s.loadHistory($event)"
+      />
+    }
   </app-card>
 }

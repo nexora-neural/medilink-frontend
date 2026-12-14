@@ -23,22 +23,6 @@ h2 {
   color: #93a7b5;
   margin: 7px 0 0;
 }
-.primary-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--ml-color-primary-action);
-  border: 1px solid var(--ml-color-primary-action);
-  border-radius: 8px;
-  color: white;
-  min-height: 44px;
-  padding: 10px 18px;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.primary-link:focus-visible,
 .dash-card-title > a:focus-visible,
 .dash-card-label > a:focus-visible,
 .quick-action-btn:focus-visible {
@@ -326,7 +310,7 @@ h2 {
   }
 }
 @media (max-width: 680px) {
-  .primary-link {
+  .ml-action-link {
     width: 100%;
     justify-content: center;
   }

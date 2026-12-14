@@ -265,15 +265,18 @@ describe('workspace routing', () => {
     },
   );
 
-  it('defines patient notification and settings routes with client-side direct navigation', async () => {
+  it('keeps patient notifications and redirects legacy settings routes', async () => {
     const workspaceRoutes = routes.find((route) => route.path === 'workspace')?.children ?? [];
     const notifications = workspaceRoutes.find((route) => route.path === 'patient/notifications');
+    const profile = workspaceRoutes.find((route) => route.path === 'patient/profile');
     const settings = workspaceRoutes.find((route) => route.path === 'patient/settings');
 
     expect(notifications?.data?.['allowedRoles']).toEqual(['Patient']);
-    expect(settings?.data?.['allowedRoles']).toEqual(['Patient']);
     expect(await notifications?.loadComponent?.()).toBeTypeOf('function');
-    expect(await settings?.loadComponent?.()).toBeTypeOf('function');
+    expect(profile?.redirectTo).toBe('/workspace/profile');
+    expect(profile?.pathMatch).toBe('full');
+    expect(settings?.redirectTo).toBe('/workspace/settings');
+    expect(settings?.pathMatch).toBe('full');
 
     for (const path of ['workspace/patient/notifications', 'workspace/patient/settings']) {
       expect(serverRoutes.find((route) => route.path === path)?.renderMode).toBe(RenderMode.Client);
@@ -707,15 +710,19 @@ describe('workspace routing', () => {
     });
 
     const form = detail.querySelector('form')!;
-    const decision = form.querySelector('select')!;
+    const decision = form.querySelector<HTMLButtonElement>('#decision .select-trigger')!;
     const reason = form.querySelector('textarea')!;
     const submit = () => {
       form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       harness.detectChanges();
     };
 
-    decision.value = 'Approved';
-    decision.dispatchEvent(new Event('change'));
+    decision.click();
+    harness.detectChanges();
+    Array.from(form.querySelectorAll<HTMLButtonElement>('#decision [role="option"]'))
+      .find((option) => option.textContent?.includes('Approve'))!
+      .click();
+    harness.detectChanges();
     reason.value = '   ';
     reason.dispatchEvent(new Event('input'));
     submit();
@@ -793,7 +800,7 @@ describe('workspace routing', () => {
     // Navigate directly without visiting /workspace first.
     await harness.navigateByUrl('/workspace/patient/profile');
 
-    expect(TestBed.inject(Router).url).toBe('/workspace/patient/profile');
+    expect(TestBed.inject(Router).url).toBe('/workspace/profile');
     expect(auth.restoreSession).toHaveBeenCalled();
 
     await vi.waitFor(() => {
