@@ -8,49 +8,49 @@
 
   <form
     class="search-form"
+    role="search"
     (submit)="$event.preventDefault(); search()"
   >
-    <label for="account-search">Search accounts</label>
-
     <div class="search-row">
-      <input
-        id="account-search"
-        type="search"
-        [formControl]="searchControl"
-        placeholder="Search by name, email or account ID"
-        maxlength="100"
-        [readOnly]="saving() || pendingAccount() !== null"
-        [attr.aria-invalid]="
-          searchControl.invalid && searchControl.touched
-        "
-        aria-describedby="search-help"
+      <div class="search-field">
+        <label for="account-search">Search accounts</label>
+        <input
+          id="account-search"
+          type="search"
+          [formControl]="searchControl"
+          placeholder="Name, email or account ID"
+          maxlength="100"
+          [readOnly]="saving() || pendingAccount() !== null"
+          [attr.aria-invalid]="searchControl.invalid && searchControl.touched"
+          [attr.aria-describedby]="inputQuery().length > 0 && inputQuery().length < 3 ? 'search-help search-minimum' : 'search-help'"
+        />
+      </div>
+
+      <app-select
+        id="support-account-status"
+        label="Status"
+        [options]="statusOptions"
+        [value]="selectedStatus()"
+        [disabled]="saving() || pendingAccount() !== null"
+        (valueChange)="onStatusChange($event)"
       />
 
-      <app-button
-
-        type="submit"
-        [disabled]="
-          loading() ||
-          saving() ||
-          pendingAccount() !== null ||
-          searchControl.invalid ||
-          (inputQuery().length> 0 &&
-            inputQuery().length < 3)
-        "
-      >
-        Search
-      </app-button>
       <app-button type="button" class="clear-filter-action"
-        [class.clear-filter-inactive]="!searchControl.value.trim()"
+        [class.clear-filter-inactive]="!searchControl.value.trim() && !selectedStatus()"
         variant="clear"
-        [disabled]="!searchControl.value.trim() || saving() || pendingAccount() !== null"
-        (clicked)="searchControl.setValue('')">Clear filters</app-button>
+        [disabled]="!searchControl.value.trim() && !selectedStatus() || saving() || pendingAccount() !== null"
+        (clicked)="clearFilters()">Clear filters</app-button>
     </div>
 
     <p id="search-help" class="help-text">
-      Search shows account details only.
-      Medical records are not included.
+      Search by name, email or account ID (3 or more characters), or narrow by account status.
     </p>
+
+    @if (inputQuery().length > 0 && inputQuery().length < 3) {
+      <p id="search-minimum" class="search-guidance" role="status">
+        Enter at least 3 characters to search.
+      </p>
+    }
 
     @if (searchControl.invalid && searchControl.touched) {
       <p class="error-text" role="alert">
@@ -171,12 +171,12 @@
   <section
     class="results"
     aria-labelledby="results-title"
-    [hidden]="loading() || !!searchError()"
+    [hidden]="loading() || !!searchError() || (inputQuery().length > 0 && inputQuery().length < 3)"
   >
     <div class="results-header">
       <h2 id="results-title">Accounts</h2>
 
-      <span>
+      <span role="status" aria-live="polite">
         {{ filteredAccounts().length }} shown /
         {{ totalAccounts() }} matching accounts
       </span>
@@ -190,7 +190,7 @@
           <p>{{ account.email }}</p>
 
           <p class="account-meta">
-            {{ account.id | shortReference:'USR' }} · {{ displayRole(account.role) }}
+            Account ID {{ account.id | shortReference:'USR' }}
           </p>
         </div>
 

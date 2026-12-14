@@ -26,6 +26,7 @@
     } @else {
       <form
         class="search-form"
+        role="search"
         (submit)="$event.preventDefault(); search()"
       >
         <div class="filter-row">
@@ -39,22 +40,11 @@
                 #searchInput
                 id="organization-search"
                 type="search"
-                placeholder="Search by organization name or ID"
+                placeholder="Name, organization ID or registration reference"
                 [value]="query()"
                 (input)="onSearchInput(searchInput.value)"
-                aria-describedby="organization-search-help"
+                aria-describedby="organization-search-help organization-results-count"
               />
-
-              <app-button
-                class="search-button"
-                type="submit"
-                [disabled]="
-                  query().trim().length > 0 &&
-                  query().trim().length < 3
-                "
-              >
-                Search
-              </app-button>
             </div>
           </div>
 
@@ -88,12 +78,11 @@
           id="organization-search-help"
           class="search-help"
         >
-          Search by organization name or ID, or filter by type
-          and status.
+          Search by name, ID or registration reference; add words to narrow by type or status.
         </p>
       </form>
 
-      <div class="results-count" aria-live="polite">
+      <div id="organization-results-count" class="results-count" role="status" aria-live="polite">
         {{ filteredOrganizations().length }} organization{{ filteredOrganizations().length === 1 ? '' : 's' }}
       </div>
 

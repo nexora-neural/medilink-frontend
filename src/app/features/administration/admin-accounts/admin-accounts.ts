@@ -25,11 +25,14 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { AppBadge } from '../../../shared/components/badge/badge';
 import { AppCard } from '../../../shared/components/card/card';
 import { AppPagination } from '../../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
 import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
+import { shortReference } from '../../../shared/utils/short-reference';
+import { matchesAllSearchTerms, referenceSearchTerm } from '../../../shared/utils/search-text';
 @Component({
   selector: 'app-admin-accounts',
   standalone: true,
-  imports: [ShortReferencePipe, ReactiveFormsModule, UiState, A11yModule, AppButton, PageHeader, AppBadge, AppCard, AppPagination],
+  imports: [ShortReferencePipe, ReactiveFormsModule, UiState, A11yModule, AppButton, PageHeader, AppBadge, AppCard, AppPagination, AppSelect],
   templateUrl: './admin-accounts.html',
   styleUrl: './admin-accounts.scss',
 })
@@ -93,6 +96,14 @@ export class AdminAccounts implements OnInit {
 
   readonly accounts = signal<AdminAccount[]>([]);
   readonly query = signal('');
+  readonly selectedStatus = signal<SupportAccountStatus | ''>('');
+  readonly statusOptions: SelectOption[] = [
+    { value: '', label: 'All statuses' },
+    { value: 'active', label: 'Active' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'suspended', label: 'Suspended' },
+    { value: 'disabled', label: 'Disabled' },
+  ];
   readonly loading = signal(false);
   readonly searchError = signal('');
   readonly message = signal('');
@@ -108,19 +119,20 @@ export class AdminAccounts implements OnInit {
 
   readonly filteredAccounts = computed(() => {
     const searchValue = this.inputQuery().trim().toLowerCase();
+    const status = this.selectedStatus();
 
-    const accounts = this.accounts();
+    return this.accounts().filter((account) => {
+      const matchesStatus = !status || account.status === status;
+      const matchesSearch =
+        searchValue.length < 3 || matchesAllSearchTerms(searchValue, [
+          account.name,
+          account.email,
+          account.id,
+          shortReference(account.id, 'USR'),
+        ]);
+      const defaultList = searchValue.length < 3 && !status;
 
-    if (searchValue.length < 3) {
-      return accounts.filter((account) => account.isAdmin === true);
-    }
-
-    return accounts.filter((account) => {
-      const name = account.name.toLowerCase();
-      const email = account.email.toLowerCase();
-      const id = account.id.toLowerCase();
-
-      return name.includes(searchValue) || email.includes(searchValue) || id.includes(searchValue);
+      return matchesStatus && matchesSearch && (!defaultList || account.isAdmin === true);
     });
   });
 
@@ -151,6 +163,15 @@ export class AdminAccounts implements OnInit {
 
       if (searchValue.length < 3) {
         this.query.set('');
+
+        if (this.selectedStatus()) {
+          if (searchValue) {
+            this.timer = setTimeout(() => void this.search(), 300);
+          } else {
+            void this.search();
+          }
+          return;
+        }
 
         if (this.summaryLoaded()) {
           const admins = this.adminAccounts();
@@ -187,6 +208,26 @@ export class AdminAccounts implements OnInit {
       void this.search();
     }
   }
+
+  onStatusChange(value: string): void {
+    if (this.saving() || this.pendingAccount()) return;
+    this.selectedStatus.set(
+      this.statusOptions.some((option) => option.value === value)
+        ? (value as SupportAccountStatus | '')
+        : '',
+    );
+    this.currentPage.set(1);
+    void this.search(1);
+  }
+
+  clearFilters(): void {
+    if (this.saving() || this.pendingAccount()) return;
+    const hasQuery = !!this.searchControl.value;
+    this.selectedStatus.set('');
+    if (hasQuery) this.searchControl.setValue('');
+    else void this.search(1);
+  }
+
   // Load all accounts for the summary cards.
 
   async loadSummaryAccounts(): Promise<void> {
@@ -300,6 +341,7 @@ export class AdminAccounts implements OnInit {
 
     const version = ++this.requestVersion;
     const effectiveQuery = searchValue.length >= 3 ? searchValue : '';
+    const status = this.selectedStatus();
 
     this.selectedId.set(null);
     this.suggestionsOpen.set(false);
@@ -310,8 +352,8 @@ export class AdminAccounts implements OnInit {
     this.accounts.set([]);
     this.totalAccounts.set(0);
 
-    this.query.set(effectiveQuery);
-    this.currentPage.set(effectiveQuery ? page : 1);
+    this.query.set(referenceSearchTerm(effectiveQuery, 'USR'));
+    this.currentPage.set(effectiveQuery || status ? page : 1);
 
     try {
       if (!this.summaryLoaded()) {
@@ -322,7 +364,7 @@ export class AdminAccounts implements OnInit {
         return;
       }
 
-      if (!effectiveQuery) {
+      if (!effectiveQuery && !status) {
         if (!this.summaryLoaded()) {
           throw new Error('Admin accounts unavailable.');
         }
@@ -359,7 +401,10 @@ export class AdminAccounts implements OnInit {
   // Load matching accounts from the existing API.
 
   protected async loadAccounts(version = this.requestVersion): Promise<AdminAccount[]> {
-    const result = await this.api.searchUsers(this.query(), this.currentPage());
+    const status = this.selectedStatus();
+    const result = status
+      ? await this.api.searchUsers(this.query(), this.currentPage(), status)
+      : await this.api.searchUsers(this.query(), this.currentPage());
 
     if (version !== this.requestVersion || this.destroyed || !this.canManage()) {
       return [];

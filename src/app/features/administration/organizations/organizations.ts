@@ -9,6 +9,8 @@ import { AppSelect, SelectOption } from '../../../shared/components/select/app-s
 import { AppBadge, BadgeVariant } from '../../../shared/components/badge/badge';
 import { AppCard } from '../../../shared/components/card/card';
 import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
+import { shortReference } from '../../../shared/utils/short-reference';
+import { matchesAllSearchTerms } from '../../../shared/utils/search-text';
 @Component({
   selector: 'app-admin-organizations',
   standalone: true,
@@ -52,15 +54,19 @@ export class Organizations implements OnInit {
   ];
 
   readonly filteredOrganizations = computed(() => {
-    const query = this.searchQuery().toLowerCase();
+    const query = this.searchQuery();
     const type = this.selectedType();
     const status = this.selectedStatus();
 
     return this.organizations().filter((organization) => {
-      const matchesSearch =
-        !query ||
-        organization.name.toLowerCase().includes(query) ||
-        organization.id.toLowerCase().includes(query);
+      const matchesSearch = matchesAllSearchTerms(query, [
+        organization.name,
+        organization.id,
+        shortReference(organization.id, 'ORG'),
+        organization.registration_ref,
+        organization.type,
+        organization.status,
+      ]);
 
       const matchesType = !type || organization.type === type;
 
@@ -107,7 +113,7 @@ export class Organizations implements OnInit {
   search(): void {
     const value = this.query().trim();
 
-    this.searchQuery.set(value.length >= 3 ? value : '');
+    this.searchQuery.set(value);
     this.currentPage.set(1);
   }
 

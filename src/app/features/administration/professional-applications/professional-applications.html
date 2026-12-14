@@ -28,11 +28,12 @@
       @case ('ready') {
         <form
           class="search-form"
+          role="search"
           (submit)="$event.preventDefault(); search()"
         >
           <div class="application-filters">
 
-            <!-- Search field and button -->
+            <!-- Search field -->
             <div class="search-field">
               <label for="application-search">
                 Search applications
@@ -43,22 +44,11 @@
                   #searchInput
                   id="application-search"
                   type="search"
-                  placeholder="Search by name or application ID"
+                  placeholder="Name, application ID, registration or workplace"
                   [value]="query()"
                   (input)="onSearchInput(searchInput.value)"
-                  aria-describedby="application-search-help"
+                  aria-describedby="application-search-help application-search-count"
                 />
-
-                <app-button
-                  class="search-button"
-                  type="submit"
-                  [disabled]="
-                    query().trim().length > 0 &&
-                    query().trim().length < 3
-                  "
-                >
-                  Search
-                </app-button>
               </div>
             </div>
 
@@ -95,8 +85,10 @@
             id="application-search-help"
             class="search-help"
           >
-            Search by name or application ID, or filter by role
-            and status.
+            Search by applicant, ID, registration or workplace. Add terms to narrow by role or status.
+          </p>
+          <p id="application-search-count" class="search-count" role="status" aria-live="polite">
+            {{ visibleApplications().length }} matching applications
           </p>
         </form>
 

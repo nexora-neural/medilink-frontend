@@ -47,57 +47,57 @@
       </p>
     }
 
-    <app-card class="panel search-panel" [padding]="'default'"><form
-      class="search-panel"
-      (submit)="$event.preventDefault(); search()"
-    >
-      <label for="admin-search">
-        Find an account
-      </label>
+    <app-card class="panel search-panel" [padding]="'default'">
+      <form class="search-form" role="search" (submit)="$event.preventDefault(); search()">
+        <div class="search-row">
+          <div class="search-field">
+            <label for="admin-search">Find an account</label>
+            <input
+              id="admin-search"
+              type="search"
+              [formControl]="searchControl"
+              placeholder="Name, email or account ID"
+              maxlength="100"
+              [readOnly]="saving() || pendingAccount() !== null"
+              [attr.aria-describedby]="inputQuery().length > 0 && inputQuery().length < 3 ? 'search-help search-minimum' : 'search-help'"
+              [attr.aria-invalid]="searchControl.invalid"
+            />
+          </div>
 
-      <div class="search-row">
-        <input
-          id="admin-search"
-          type="search"
-          [formControl]="searchControl"
-          placeholder="Search by name, email or account ID"
-          maxlength="100"
-          [readOnly]="saving() || pendingAccount() !== null"
-          aria-describedby="search-help"
-          [attr.aria-invalid]="searchControl.invalid"
-        />
+          <app-select
+            id="admin-account-status"
+            label="Status"
+            [options]="statusOptions"
+            [value]="selectedStatus()"
+            [disabled]="saving() || pendingAccount() !== null"
+            (valueChange)="onStatusChange($event)"
+          />
 
-        <app-button
+          <app-button
+            type="button"
+            class="clear-filter-action"
+            [class.clear-filter-inactive]="!searchControl.value.trim() && !selectedStatus()"
+            variant="clear"
+            [disabled]="!searchControl.value.trim() && !selectedStatus() || saving() || pendingAccount() !== null"
+            (clicked)="clearFilters()"
+          >Clear filters</app-button>
+        </div>
 
-          type="submit"
-          [disabled]="
-            loading() ||
-            saving() ||
-            pendingAccount() !== null ||
-            searchControl.invalid ||
-            (inputQuery().length> 0 &&
-              inputQuery().length < 3)
-          "
-        >
-          Search
-        </app-button>
-        <app-button type="button" class="clear-filter-action"
-          [class.clear-filter-inactive]="!searchControl.value.trim()"
-          variant="clear"
-          [disabled]="!searchControl.value.trim() || saving() || pendingAccount() !== null"
-          (clicked)="searchControl.setValue('')">Clear filters</app-button>
-      </div>
-
-      <p id="search-help" class="help-text">
-        Search by name, email or account ID to manage access.
-      </p>
-
-      @if (searchControl.invalid && searchControl.touched) {
-        <p class="error" role="alert">
-          Use no more than 100 characters.
+        <p id="search-help" class="help-text">
+          Search by name, email or account ID (3 or more characters), or narrow by account status.
         </p>
-      }
-    </form></app-card>
+
+        @if (inputQuery().length > 0 && inputQuery().length < 3) {
+          <p id="search-minimum" class="search-guidance" role="status">
+            Type 3 or more characters to search the full account directory.
+          </p>
+        }
+
+        @if (searchControl.invalid && searchControl.touched) {
+          <p class="error" role="alert">Use no more than 100 characters.</p>
+        }
+      </form>
+    </app-card>
 
     <div aria-live="polite" aria-atomic="true">
       @if (message()) {
@@ -274,11 +274,9 @@
       [hidden]="loading() || !!searchError()"
      [padding]="'default'">
       <div class="results-header">
-        <h2 id="accounts-title">
-          Administrator Accounts
-        </h2>
+        <h2 id="accounts-title">{{ selectedStatus() || inputQuery().length >= 3 ? 'Matching accounts' : 'Administrator accounts' }}</h2>
 
-        <span>
+        <span role="status" aria-live="polite">
           {{ filteredAccounts().length }} shown /
           {{ totalAccounts() }} matching accounts
         </span>
