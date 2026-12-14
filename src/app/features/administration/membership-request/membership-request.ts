@@ -3,10 +3,15 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { OrganizationsService, PublicOrganization } from '../organizations/organizations.service';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { AppCard } from '../../../shared/components/card/card';
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
 @Component({
   selector: 'app-membership-request',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AppButton, AppCard, PageHeader, AppSelect],
   templateUrl: './membership-request.html',
   styleUrl: './membership-request.scss',
 })
@@ -19,6 +24,22 @@ export class MembershipRequest implements OnInit {
   readonly success = signal('');
   organizationId: string | null = null;
   professionalRole = '';
+  readonly roleOptions: SelectOption[] = [
+    { value: '', label: 'Select role' },
+    { value: 'doctor', label: 'Doctor' },
+    { value: 'pharmacist', label: 'Pharmacist' },
+    { value: 'lab_staff', label: 'Lab staff' },
+  ];
+  get organizationOptions(): SelectOption[] {
+    return [
+      { value: '', label: 'Select an active organization' },
+      ...this.organizations().map((org) => ({
+        value: org.id,
+        label: org.name,
+        description: `${org.type} · Reference ${org.id.slice(0, 8).toUpperCase()}`,
+      })),
+    ];
+  }
   private requestVersion = 0;
 
   ngOnInit(): void {

@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
 import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -16,7 +18,7 @@ function localDateTime(date: Date): string {
 @Component({
   selector: 'app-measurement-form',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AppButton, AppSelect],
   templateUrl: './measurement-form.html',
   styleUrl: './measurement-form.scss',
 })
@@ -34,6 +36,19 @@ export class MeasurementForm {
   weightUnit: 'kg' | 'lb' = 'kg';
   glucoseUnit: 'mg/dL' | 'mmol/L' = 'mg/dL';
   readonly error = signal('');
+  readonly kindOptions: SelectOption[] = [
+    { value: 'weight', label: 'Weight' },
+    { value: 'blood_pressure', label: 'Blood pressure' },
+    { value: 'glucose', label: 'Blood glucose' },
+  ];
+  readonly weightUnitOptions: SelectOption[] = [
+    { value: 'kg', label: 'Kilograms (kg)' },
+    { value: 'lb', label: 'Pounds (lb)' },
+  ];
+  readonly glucoseUnitOptions: SelectOption[] = [
+    { value: 'mg/dL', label: 'mg/dL' },
+    { value: 'mmol/L', label: 'mmol/L' },
+  ];
   readonly today = computed(() => localDateTime(new Date()));
 
   constructor() {

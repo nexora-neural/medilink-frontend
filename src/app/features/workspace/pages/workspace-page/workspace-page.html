@@ -2,14 +2,10 @@
   <app-patient-dashboard />
 } @else {
   <section class="page-heading">
-    <div>
-      <span class="eyebrow">{{ activeRole() }} workspace</span>
-      <h1>{{ title }}</h1>
-      <p>{{ description }}</p>
-    </div>
+    <app-page-header [eyebrow]="activeRole() + ' workspace'" [title]="title" [subtitle]="description" />
   </section>
   <div class="preview-grid">
-    <section class="panel state-panel" aria-labelledby="states-heading">
+    <app-card class="panel state-panel" aria-labelledby="states-heading" [padding]="'default'">
       <div class="panel-heading">
         <div>
           <h2 id="states-heading">Loading, error and empty states</h2>
@@ -17,27 +13,27 @@
         </div>
       </div>
       <div class="state-picker" aria-label="Choose a UI state">
-        <button
+        <app-button
           type="button"
           [class.selected]="selectedState === 'loading'"
-          (click)="selectedState = 'loading'"
-        >
+          (clicked)="selectedState = 'loading'"
+         [variant]="'primary'">
           Loading
-        </button>
-        <button
+        </app-button>
+        <app-button
           type="button"
           [class.selected]="selectedState === 'error'"
-          (click)="selectedState = 'error'"
-        >
+          (clicked)="selectedState = 'error'"
+         [variant]="'primary'">
           Error
-        </button>
-        <button
+        </app-button>
+        <app-button
           type="button"
           [class.selected]="selectedState === 'empty'"
-          (click)="selectedState = 'empty'"
-        >
+          (clicked)="selectedState = 'empty'"
+         [variant]="'primary'">
           Empty
-        </button>
+        </app-button>
       </div>
       <app-ui-state
         [kind]="selectedState"
@@ -58,8 +54,8 @@
         [actionLabel]="selectedState === 'error' ? 'Try again' : ''"
         (action)="selectedState = 'empty'"
       />
-    </section>
-    <section class="panel form-panel" aria-labelledby="controls-heading">
+    </app-card>
+    <app-card class="panel form-panel" aria-labelledby="controls-heading" [padding]="'default'">
       <div class="panel-heading">
         <div>
           <h2 id="controls-heading">Reusable form controls</h2>
@@ -76,21 +72,15 @@
         >
           <input id="display-name" type="text" formControlName="displayName" autocomplete="off" />
         </ml-form-field>
-        <ml-form-field fieldId="category" label="Category">
-          <select id="category" formControlName="category">
-            <option value="General">General</option>
-            <option value="Medication">Medication</option>
-            <option value="Health record">Health record</option>
-          </select>
-        </ml-form-field>
+        <app-select id="category" label="Category" [options]="categoryOptions" formControlName="category" />
         <ml-form-field fieldId="note" label="Note" hint="Optional sample text; it is not saved.">
           <textarea id="note" rows="3" formControlName="note"></textarea>
         </ml-form-field>
         @if (formMessage) {
           <p class="form-message" role="status">{{ formMessage }}</p>
         }
-        <button class="primary-button" type="submit">Preview form</button>
+        <app-button  type="submit" [variant]="'primary'">Preview form</app-button>
       </form>
-    </section>
+    </app-card>
   </div>
 }

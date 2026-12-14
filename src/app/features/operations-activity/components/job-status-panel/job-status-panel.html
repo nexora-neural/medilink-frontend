@@ -1,10 +1,10 @@
 <h2>Background jobs</h2>
 @for (job of jobs(); track job.id) {
-  <div class="record">
+  <app-card class="record" [padding]="'compact'">
     <div>
       <strong>{{ job.name }}</strong>
       <small
-        >{{ job.id }} · {{ job.status }} · Attempts {{ job.attempts }}
+        >{{ job.id | shortReference:'JOB' }} · {{ job.status }} · Attempts {{ job.attempts }}
         @if (job.maxAttempts) {
           /{{ job.maxAttempts }}
         }
@@ -13,15 +13,16 @@
         <small>{{ job.errorCode }}</small>
       }
     </div>
-    <button
+    <app-button
       type="button"
       [disabled]="busy() || !job.retryable || selectedId() !== null"
-      [attr.aria-label]="'Retry ' + job.name"
-      (click)="prepare(job)"
+      [ariaLabel]="'Retry ' + job.name"
+      (clicked)="prepare(job)"
+      variant="outline"
     >
       Retry
-    </button>
-  </div>
+    </app-button>
+  </app-card>
   @if (job.maxAttempts && job.attempts >= job.maxAttempts) {
     <p class="hint">Retry limit reached.</p>
   }
@@ -48,8 +49,8 @@
       }
       <p class="hint">The background worker processes accepted retries.</p>
       <div class="actions">
-        <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
-        <button type="submit" [disabled]="busy()">Confirm retry</button>
+        <app-button type="button" [disabled]="busy()" (clicked)="cancel()" variant="secondary">Cancel</app-button>
+        <app-button type="submit" [disabled]="busy()" variant="primary">Confirm retry</app-button>
       </div>
     </form>
   }

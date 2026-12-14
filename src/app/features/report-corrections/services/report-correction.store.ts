@@ -504,6 +504,34 @@ export class ReportCorrectionStore implements OnDestroy {
       }
     }
   }
+
+  async downloadReport(report: LabReport): Promise<void> {
+    if (!this.permitted || this.pending || !report.documentId || report.status === 'Withdrawn') return;
+    const current = this.guard();
+    this.pending = true;
+    this.setMessage('');
+    try {
+      const blob = await this.api.download(report.documentId);
+      if (!current()) return;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      this.ownedUrls.add(url);
+      link.href = url;
+      link.download = `report-${report.id}`;
+      link.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        this.ownedUrls.delete(url);
+      }, 1000);
+    } catch (error) {
+      if (current()) this.setMessage(this.describe(error), 'error');
+    } finally {
+      if (current()) {
+        this.pending = false;
+        this.touch();
+      }
+    }
+  }
   canLeave(): boolean {
     if (this.pending) return false;
     return (

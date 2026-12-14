@@ -7,26 +7,37 @@ import {
   inject,
   OnInit,
   signal,
-  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UiState } from '../../../shared/components/ui-state/ui-state';
 import {
   ProfessionalApplication,
   ProfessionalApplicationsService,
 } from './professional-applications.service';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppCard } from '../../../shared/components/card/card';
+import { AppPagination } from '../../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-professional-applications',
-  imports: [RouterLink, UiState],
+  imports: [ShortReferencePipe, RouterLink, UiState, AppButton, PageHeader, AppBadge, AppCard, AppPagination, AppSelect],
   templateUrl: './professional-applications.html',
   styleUrl: './professional-applications.scss',
 })
 export class ProfessionalApplications implements OnInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly service = inject(ProfessionalApplicationsService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
+  readonly workspaceLabel = computed(() =>
+    this.router.url.startsWith('/super-admin') ? 'SUPER ADMIN WORKSPACE' : 'ADMIN WORKSPACE',
+  );
 
   private readonly applications = signal<readonly ProfessionalApplication[]>([]);
 
@@ -50,6 +61,14 @@ export class ProfessionalApplications implements OnInit {
     'Rejected',
     'Information requested',
     'Suspended',
+  ];
+  protected readonly roleOptions: SelectOption[] = [
+    { value: '', label: 'All roles' },
+    ...this.roles.map((role) => ({ value: role, label: role })),
+  ];
+  protected readonly statusOptions: SelectOption[] = [
+    { value: '', label: 'All statuses' },
+    ...this.statuses.map((status) => ({ value: status, label: status })),
   ];
 
   protected readonly visibleApplications = computed(() => {
@@ -82,7 +101,11 @@ export class ProfessionalApplications implements OnInit {
   });
 
   constructor() {
-    afterNextRender(() => this.heading().nativeElement.focus());
+    afterNextRender(() => this.focusHeading());
+  }
+
+  private focusHeading(): void {
+    this.host.nativeElement.querySelector<HTMLElement>('app-page-header h1')?.focus();
   }
 
   ngOnInit(): void {
@@ -100,6 +123,14 @@ export class ProfessionalApplications implements OnInit {
     this.currentPage.set(1);
 
     this.searchQuery.set(value.length >= 3 ? value : '');
+  }
+
+  protected clearFilters(): void {
+    this.query.set('');
+    this.searchQuery.set('');
+    this.selectedRole.set('');
+    this.selectedStatus.set('');
+    this.currentPage.set(1);
   }
 
   protected previousPage(): void {

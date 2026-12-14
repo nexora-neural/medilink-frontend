@@ -1,11 +1,13 @@
+import { AppButton } from '../../../../shared/components/button/button';
 import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { MeasurementRecord, readingText } from '../../models/measurement.model';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-correction-history',
   standalone: true,
-  imports: [DatePipe],
+  imports: [ShortReferencePipe, DatePipe, AppButton],
   templateUrl: './correction-history.html',
   styleUrl: './correction-history.scss',
 })

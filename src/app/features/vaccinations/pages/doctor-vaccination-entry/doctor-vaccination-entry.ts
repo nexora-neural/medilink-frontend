@@ -41,9 +41,15 @@ function getLocalDateString(): string {
   return `${year}-${month}-${day}`;
 }
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-doctor-vaccination-entry',
   standalone: true,
+  imports: [AppButton, AppCard, AppBadge, PageHeader, AppSelect],
   templateUrl: './doctor-vaccination-entry.html',
   styleUrl: './doctor-vaccination-entry.scss',
 })
@@ -59,6 +65,14 @@ export class DoctorVaccinationEntry implements OnInit {
   readonly doctorUserId = signal<string | null>(null);
 
   readonly patients = signal<ConsultationPatient[]>([]);
+  readonly patientOptions = computed<SelectOption[]>(() => [
+    { value: '', label: this.patients().length ? 'Select a patient' : 'No patients available in your queue' },
+    ...this.patients().map((patient) => ({
+      value: patient.id,
+      label: patient.name,
+      description: `Patient reference ${patient.referenceNumber}`,
+    })),
+  ]);
   readonly selectedPatientId = signal('');
 
   readonly selectedPatient = computed(

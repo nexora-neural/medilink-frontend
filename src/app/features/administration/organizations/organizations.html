@@ -3,15 +3,7 @@
   class="organizations-page"
   aria-labelledby="organizations-title"
 >
-  <div class="heading">
-    <h1 id="organizations-title">
-      Organizations and memberships
-    </h1>
-
-    <p>
-      Review organization registrations and current status.
-    </p>
-  </div>
+  <app-page-header eyebrow="Super Admin workspace" title="Organizations and memberships" subtitle="Review organization registrations and current status." headingId="organizations-title" />
 
   <section
     class="list-panel"
@@ -26,13 +18,9 @@
       <div class="message error" role="alert">
         <p>{{ error() }}</p>
 
-        <button
-          type="button"
-          class="retry"
-          (click)="loadOrganizations()"
-        >
+        <app-button class="retry" variant="primary" (clicked)="loadOrganizations()">
           Try again
-        </button>
+        </app-button>
       </div>
     } @else {
       <form
@@ -56,7 +44,7 @@
                 aria-describedby="organization-search-help"
               />
 
-              <button
+              <app-button
                 class="search-button"
                 type="submit"
                 [disabled]="
@@ -65,51 +53,34 @@
                 "
               >
                 Search
-              </button>
+              </app-button>
             </div>
           </div>
 
           <div class="filter-field">
-            <label for="organization-type">
-              Organization type
-            </label>
-
-            <select
-              #typeSelect
+            <app-select
               id="organization-type"
+              label="Organization type"
+              [options]="typeOptions()"
               [value]="selectedType()"
-              (change)="onTypeChange(typeSelect.value)"
-            >
-              <option value="">All types</option>
-
-              @for (type of organizationTypes(); track type) {
-                <option [value]="type">
-                  {{ typeLabel(type) }}
-                </option>
-              }
-            </select>
+              (valueChange)="onTypeChange($event)"
+            />
           </div>
 
           <div class="filter-field">
-            <label for="organization-status">
-              Status
-            </label>
-
-            <select
-              #statusSelect
+            <app-select
               id="organization-status"
+              label="Status"
+              [options]="statusOptions"
               [value]="selectedStatus()"
-              (change)="onStatusChange(statusSelect.value)"
-            >
-              <option value="">All statuses</option>
-
-              @for (status of statuses; track status) {
-                <option [value]="status">
-                  {{ statusLabel(status) }}
-                </option>
-              }
-            </select>
+              (valueChange)="onStatusChange($event)"
+            />
           </div>
+
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!query().trim() && !selectedType() && !selectedStatus()"
+            variant="clear" [disabled]="!query().trim() && !selectedType() && !selectedStatus()"
+            (clicked)="clearFilters()">Clear filters</app-button>
         </div>
 
         <p
@@ -181,36 +152,16 @@
   @if (
     !loading() &&
     !error() &&
-    filteredOrganizations().length > 0
+    filteredOrganizations().length > 0 &&
+    totalPages() > 1
     ) {
-    <div
-      class="pagination"
-      role="group"
-      aria-label="Organization pagination"
-    >
-      <button
-        class="pagination-button previous-button"
-        type="button"
-        [disabled]="currentPage() <= 1"
-        (click)="previousPage()"
-      >
-        <span aria-hidden="true">‹</span>
-        Previous
-      </button>
-
-      <span class="pagination-info" aria-live="polite">
-        Page {{ currentPage() }} of {{ totalPages() }}
-      </span>
-
-      <button
-        class="pagination-button next-button"
-        type="button"
-        [disabled]="currentPage() >= totalPages()"
-        (click)="nextPage()"
-      >
-        Next
-        <span aria-hidden="true">›</span>
-      </button>
-    </div>
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[pageSize]"
+      ariaLabel="Organization pages"
+      (pageChange)="currentPage.set($event)"
+    />
   }
 </section>

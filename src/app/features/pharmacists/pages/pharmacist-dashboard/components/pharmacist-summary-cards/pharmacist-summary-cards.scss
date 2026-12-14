@@ -40,9 +40,11 @@
   margin-top: auto;
 }
 .stat.accent {
-  background: linear-gradient(135deg, #dff4ff, #b9e6f9);
+  background: var(--ml-dashboard-hero-gradient);
   border-color: transparent;
+  color: #fff;
 }
+.stat.accent span, .stat.accent strong, .stat.accent small { color: #fff; }
 .verified {
   color: #2b936e;
 }

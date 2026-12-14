@@ -1,18 +1,11 @@
 <section aria-labelledby="applications-title">
-  <header class="heading">
-    <p class="workspace-label">ADMIN WORKSPACE</p>
-    <h1 #heading id="applications-title" tabindex="-1">
-      Professional applications
-    </h1>
+  <app-page-header [eyebrow]="workspaceLabel()" title="Professional applications" subtitle="Review doctor, pharmacist and lab staff applications." headingId="applications-title" />
 
-    <p>Review doctor, pharmacist and lab staff applications.</p>
-  </header>
-
-  <section
+  <app-card
     class="panel"
     aria-label="Application queue"
     [attr.aria-busy]="state() === 'loading'"
-  >
+   [padding]="'default'">
     @switch (state()) {
       @case ('loading') {
         <app-ui-state
@@ -56,7 +49,7 @@
                   aria-describedby="application-search-help"
                 />
 
-                <button
+                <app-button
                   class="search-button"
                   type="submit"
                   [disabled]="
@@ -65,59 +58,36 @@
                   "
                 >
                   Search
-                </button>
+                </app-button>
               </div>
             </div>
 
             <!-- Role dropdown -->
             <div class="filter-field">
-              <label for="application-role">
-                Role
-              </label>
-
-              <select
-                #roleFilter
+              <app-select
                 id="application-role"
+                label="Role"
+                [options]="roleOptions"
                 [value]="selectedRole()"
-                (change)="
-                  selectedRole.set(roleFilter.value);
-                  currentPage.set(1)
-                "
-              >
-                <option value="">All roles</option>
-
-                @for (role of roles; track role) {
-                  <option [value]="role">
-                    {{ role }}
-                  </option>
-                }
-              </select>
+                (valueChange)="selectedRole.set($event); currentPage.set(1)"
+              />
             </div>
 
             <!-- Status dropdown -->
             <div class="filter-field">
-              <label for="application-status">
-                Status
-              </label>
-
-              <select
-                #statusFilter
+              <app-select
                 id="application-status"
+                label="Status"
+                [options]="statusOptions"
                 [value]="selectedStatus()"
-                (change)="
-                  selectedStatus.set(statusFilter.value);
-                  currentPage.set(1)
-                "
-              >
-                <option value="">All statuses</option>
-
-                @for (status of statuses; track status) {
-                  <option [value]="status">
-                    {{ status }}
-                  </option>
-                }
-              </select>
+                (valueChange)="selectedStatus.set($event); currentPage.set(1)"
+              />
             </div>
+
+            <app-button type="button" class="clear-filter-action"
+              [class.clear-filter-inactive]="!query().trim() && !selectedRole() && !selectedStatus()"
+              variant="clear" [disabled]="!query().trim() && !selectedRole() && !selectedStatus()"
+              (clicked)="clearFilters()">Clear filters</app-button>
 
           </div>
 
@@ -147,18 +117,13 @@
                     </strong>
 
                     <small>
-                      {{ application.id }} ·
+                      {{ application.id | shortReference:'APP' }} ·
                       {{ application.role }} ·
                       {{ application.organization }}
                     </small>
                   </span>
 
-                  <span
-                    class="badge"
-                    [attr.data-status]="application.status"
-                  >
-                    {{ application.status }}
-                  </span>
+                  <app-badge [variant]="application.status === 'Approved' ? 'success' : application.status === 'Pending' ? 'warning' : application.status === 'Rejected' ? 'danger' : 'neutral'" [label]="application.status" [icon]="application.status === 'Approved' ? 'check_circle' : ''" />
 
                   <span aria-hidden="true">↗</span>
                 </a>
@@ -182,38 +147,16 @@
         }
       }
     }
-  </section>
+  </app-card>
 
   @if (state() === 'ready' && visibleApplications().length > 0) {
-    <div
-      class="pagination"
-      role="group"
-      aria-label="Application pagination"
-    >
-      <button
-        class="pagination-button previous-button"
-        type="button"
-        [disabled]="currentPage() <= 1"
-        (click)="previousPage()"
-      >
-        <span aria-hidden="true">‹</span>
-        Previous
-      </button>
-
-      <span class="pagination-info" aria-live="polite">
-        Page {{ currentPage() }} ·
-        {{ visibleApplications().length }} items
-      </span>
-
-      <button
-        class="pagination-button next-button"
-        type="button"
-        [disabled]="currentPage() >= totalPages()"
-        (click)="nextPage()"
-      >
-        Next
-        <span aria-hidden="true">›</span>
-      </button>
-    </div>
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[pageSize]"
+      ariaLabel="Application pages"
+      (pageChange)="currentPage.set($event)"
+    />
   }
 </section>

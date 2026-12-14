@@ -1,5 +1,5 @@
+import { AppButton } from '../../../../shared/components/button/button';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth.service';
 import { ProfileSummaryCard } from './components/profile-summary-card/profile-summary-card';
 import { PersonalInformationCard } from './components/personal-information-card/personal-information-card';
@@ -19,11 +19,11 @@ export interface PatientDetails {
 @Component({
   selector: 'app-patient-profile',
   imports: [
-    RouterLink,
     ProfileSummaryCard,
     PersonalInformationCard,
     EmergencyContactCard,
     PageHeader,
+    AppButton,
   ],
   templateUrl: './patient-profile.html',
   styleUrl: './patient-profile.scss',

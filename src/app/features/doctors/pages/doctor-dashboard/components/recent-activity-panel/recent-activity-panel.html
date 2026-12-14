@@ -1,4 +1,4 @@
-<section class="panel" aria-labelledby="activity-title" [attr.aria-busy]="loading()">
+<app-card class="panel" aria-labelledby="activity-title" [attr.aria-busy]="loading()" [padding]="'default'">
   <div class="panel-header">
     <div><h2 id="activity-title">Recent activity</h2>
       <p>Recently loaded permitted records</p></div>
@@ -29,4 +29,4 @@
     </ul>
   }
   <p class="consent-note">Patient access is granted explicitly and may expire or be revoked.</p>
-</section>
+</app-card>

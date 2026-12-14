@@ -1,18 +1,12 @@
 <section class="support-page" aria-labelledby="page-title">
-  <header class="page-header">
-    <span class="eyebrow">{{ workspaceLabel() }}</span>
-
-    <h1 id="page-title">Account support</h1>
-
-    <p>Find an account and manage its account status.</p>
-  </header>
+  <app-page-header [eyebrow]="workspaceLabel()" title="Account support" subtitle="Find an account and manage its account status." headingId="page-title" />
 
   <p class="demo-notice">
     Account status changes are saved to the backend.
     Enter a reason and confirm each change.
   </p>
 
-  <form
+  <app-card [padding]="'default'"><form
     class="search-panel"
     (submit)="$event.preventDefault(); search()"
   >
@@ -32,20 +26,25 @@
         aria-describedby="search-help"
       />
 
-      <button
-        class="primary-button"
+      <app-button
+
         type="submit"
         [disabled]="
           loading() ||
           saving() ||
           pendingAccount() !== null ||
           searchControl.invalid ||
-          (inputQuery().length > 0 &&
+          (inputQuery().length> 0 &&
             inputQuery().length < 3)
         "
       >
         Search
-      </button>
+      </app-button>
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="!searchControl.value.trim()"
+        variant="clear"
+        [disabled]="!searchControl.value.trim() || saving() || pendingAccount() !== null"
+        (clicked)="searchControl.setValue('')">Clear filters</app-button>
     </div>
 
     <p id="search-help" class="help-text">
@@ -58,7 +57,7 @@
         Use no more than 100 characters.
       </p>
     }
-  </form>
+  </form></app-card>
 
   <div aria-live="polite" aria-atomic="true">
     @if (message()) {
@@ -129,24 +128,24 @@
       }
 
       <div class="confirmation-actions">
-        <button
+        <app-button
           cdkFocusInitial
-          class="secondary-button"
-          type="button"
-          [disabled]="saving()"
-          (click)="cancelChange()"
-        >
-          Cancel
-        </button>
 
-        <button
-          class="primary-button"
           type="button"
           [disabled]="saving()"
-          (click)="confirmChange()"
-        >
+          (clicked)="cancelChange()"
+         [variant]="'secondary'">
+          Cancel
+        </app-button>
+
+        <app-button
+
+          type="button"
+          [disabled]="saving()"
+          (clicked)="confirmChange()"
+         [variant]="'primary'">
           {{ saving() ? 'Saving...' : 'Confirm' }}
-        </button>
+        </app-button>
       </div>
     </section>
   }
@@ -184,14 +183,14 @@
     </div>
 
     @for (account of filteredAccounts(); track account.id) {
-      <article class="account-card">
+      <app-card class="account-card" [padding]="'default'">
         <div class="account-details">
           <h3>{{ account.name }}</h3>
 
           <p>{{ account.email }}</p>
 
           <p class="account-meta">
-            {{ account.id }} · {{ account.role }}
+            {{ account.id | shortReference:'USR' }} · {{ account.role }}
           </p>
         </div>
 
@@ -204,7 +203,7 @@
         </span>
 
         @if (statusAction(account.status) !== null) {
-          <button
+          <app-button
             class="account-action"
             type="button"
             [disabled]="
@@ -217,23 +216,23 @@
                 ? 'Suspend '
                 : 'Reactivate ') + account.name
             "
-            (click)="requestChange(account)"
-          >
+            (clicked)="requestChange(account)"
+           [variant]="'primary'">
             {{ account.status === 'active'
             ? 'Suspend'
             : 'Reactivate' }}
-          </button>
+          </app-button>
         } @else {
-    <button
-      class="secondary-button unavailable-action"
+    <app-button
+      class="unavailable-action"
       type="button"
-      disabled
+      [disabled]="true"
       [attr.aria-label]="'Suspend unavailable for ' + account.name"
-    >
+     [variant]="'secondary'">
       Suspend
-    </button>
+    </app-button>
   }
-      </article>
+      </app-card>
     } @empty {
       <div class="empty-state" role="status">
         @if (searched()) {
@@ -257,46 +256,17 @@
     searched() &&
     !loading() &&
     !searchError() &&
-    totalAccounts() > 0
+    totalAccounts() > 0 &&
+    totalPages > 1
     ) {
-    <nav
-      class="pagination"
-      aria-label="Account search pages"
-    >
-      <button
-        class="pagination-button previous-button"
-        type="button"
-        [disabled]="
-          loading() ||
-          saving() ||
-          pendingAccount() !== null ||
-          currentPage() <= 1
-        "
-        (click)="search(currentPage() - 1)"
-      >
-        <span aria-hidden="true">‹</span>
-        Previous
-      </button>
-
-      <span class="pagination-info" aria-live="polite">
-        Page {{ currentPage() }} ·
-        {{ totalAccounts() }} items
-      </span>
-
-      <button
-        class="pagination-button next-button"
-        type="button"
-        [disabled]="
-          loading() ||
-          saving() ||
-          pendingAccount() !== null ||
-          currentPage() * pageSize >= totalAccounts()
-        "
-        (click)="search(currentPage() + 1)"
-      >
-        Next
-        <span aria-hidden="true">›</span>
-      </button>
-    </nav>
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[pageSize]"
+      [disabled]="loading() || saving() || pendingAccount() !== null"
+      ariaLabel="Account search pages"
+      (pageChange)="search($event)"
+    />
   }
 </section>

@@ -13,13 +13,14 @@ import {
   signal,
 } from '@angular/core';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
+import { AppBadge } from '../../../../shared/components/badge/badge';
 import { DoseOccurrence, DoseOccurrenceFilter } from '../../models/dose-occurrence.model';
 import { DoseOccurrencesStore } from '../../services/dose-occurrences.store';
 
 @Component({
   selector: 'app-dose-occurrences',
   standalone: true,
-  imports: [CommonModule, UiState],
+  imports: [CommonModule, UiState, AppBadge],
   templateUrl: './dose-occurrences.html',
   styleUrl: './dose-occurrences.scss',
   providers: [DoseOccurrencesStore],

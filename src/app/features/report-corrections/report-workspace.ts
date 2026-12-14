@@ -1,3 +1,4 @@
+import { AppButton } from '../../shared/components/button/button';
 import {
   Component,
   OnDestroy,
@@ -13,10 +14,11 @@ import { ActiveOrganizationService } from '../../core/context/active-organizatio
 import { ReportCorrectionStore } from './services/report-correction.store';
 import { ReportListPage } from './pages/report-list-page/report-list-page';
 import { ReportDetailPage } from './pages/report-detail-page/report-detail-page';
+import { UiState } from '../../shared/components/ui-state/ui-state';
 @Component({
   selector: 'app-report-workspace',
   standalone: true,
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, AppButton, UiState],
   host: { class: 'ml128-report-workspace' },
   templateUrl: './report-workspace.html',
   styleUrls: ['./styles/report-base.scss', './styles/report-content.scss'],

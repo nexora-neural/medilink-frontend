@@ -17,10 +17,16 @@ interface SupportAccount {
   status: AccountStatus;
 }
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../shared/components/card/card';
+import { AppPagination } from '../../../shared/components/pagination/app-pagination';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-account-support',
   standalone: true,
-  imports: [ReactiveFormsModule, UiState, A11yModule],
+  imports: [ShortReferencePipe, ReactiveFormsModule, UiState, A11yModule, AppButton, PageHeader, AppCard, AppPagination],
   templateUrl: './account-support.html',
   styleUrl: './account-support.scss',
 })
@@ -40,6 +46,9 @@ export class AccountSupport implements OnInit {
   readonly totalAccounts = signal(0);
   readonly currentPage = signal(1);
   readonly pageSize = 20;
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalAccounts() / this.pageSize));
+  }
   readonly searched = signal(false);
   readonly inputQuery = signal('');
 

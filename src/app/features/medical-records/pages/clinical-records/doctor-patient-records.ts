@@ -18,9 +18,14 @@ type State =
   | { kind: 'ready'; history: RecordPage; allergy: AllergyStatus };
 
 /** The queue's direct patient route stays read-only, independently of writable history. */
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-doctor-patient-records',
-  imports: [DatePipe, RouterLink, UiState],
+  imports: [ShortReferencePipe, DatePipe, RouterLink, UiState, PageHeader, AppCard, AppBadge, AppPagination],
   templateUrl: './doctor-patient-records.html',
   styleUrl: './clinical-records.scss',
 })
@@ -103,6 +108,9 @@ export class DoctorPatientRecords {
     )
       return;
     this.page.set({ patient: this.request().patient, value });
+  }
+  pageCount(total: number, pageSize: number): number {
+    return Math.max(1, Math.ceil(total / pageSize));
   }
   private failure(error: unknown): 'denied' | 'expired' | 'error' {
     if (error instanceof HttpErrorResponse) {

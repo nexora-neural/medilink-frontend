@@ -48,66 +48,49 @@
 
     @if (organizationContext.availableMemberships().length > 0) {
       <div class="organization-switch">
-        <label for="active-organization">{{ activeRole === 'Lab Staff' ? 'Active laboratory' : 'Active organization' }}</label>
-        <select
+        <app-select
           id="active-organization"
-          [ngModel]="organizationContext.activeOrganizationId() ?? ''"
-          (ngModelChange)="selectOrganization($event)"
-        >
-          <option value="">Select an organization</option>
-          @for (membership of organizationContext.availableMemberships(); track membership.id) {
-            <option [value]="membership.organization_id">
-              {{
-                activeRole === 'Lab Staff'
-                  ? organizationNames()[membership.organization_id] || 'Organization name unavailable'
-                  : membership.organization_id
-              }}
-            </option>
-          }
-        </select>
+          [label]="activeRole === 'Lab Staff' ? 'Active laboratory' : 'Active organization'"
+          [options]="organizationOptions"
+          [value]="organizationContext.activeOrganizationId() ?? ''"
+          [searchable]="organizationContext.availableMemberships().length > 5"
+          searchPlaceholder="Search organizations"
+          (valueChange)="selectOrganization($event)"
+        />
       </div>
     }
   </div>
 
-  @if (activeRole === 'Patient') {
+  @if (hasAccountLinks) {
     <div class="profile-dropdown-divider" role="separator"></div>
     <a
       class="profile-dropdown-item"
       role="menuitem"
-      routerLink="/workspace/patient/profile"
+      [routerLink]="accountPath('profile')"
       (click)="closeMenu.emit()"
     >
       <span class="material-symbols-outlined" aria-hidden="true">person</span>
       <span>My profile</span>
     </a>
+    @if (hasNotificationsLink) {
+      <a
+        class="profile-dropdown-item"
+        role="menuitem"
+        [routerLink]="notificationsPath"
+        (click)="closeMenu.emit()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+        <span>Notifications</span>
+      </a>
+    }
     <a
       class="profile-dropdown-item"
       role="menuitem"
-      routerLink="/workspace/patient/notifications"
-      (click)="closeMenu.emit()"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-      <span>Notifications</span>
-    </a>
-    <a
-      class="profile-dropdown-item"
-      role="menuitem"
-      routerLink="/workspace/patient/settings"
+      [routerLink]="accountPath('settings')"
       (click)="closeMenu.emit()"
     >
       <span class="material-symbols-outlined" aria-hidden="true">settings</span>
       <span>Settings</span>
-    </a>
-  } @else if (activeRole === 'Doctor') {
-    <div class="profile-dropdown-divider" role="separator"></div>
-    <a
-      class="profile-dropdown-item"
-      role="menuitem"
-      routerLink="/workspace/doctor/notifications"
-      (click)="closeMenu.emit()"
-    >
-      <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-      <span>Notifications</span>
     </a>
   }
 

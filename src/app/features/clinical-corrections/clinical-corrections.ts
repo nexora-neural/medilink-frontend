@@ -37,10 +37,15 @@ interface Page<T> {
   page_size: number;
 }
 
+import { AppButton } from '../../shared/components/button/button';
+import { PageHeader } from '../../shared/components/page-header/page-header';
+import { AppCard } from '../../shared/components/card/card';
+import { AppSelect, SelectOption } from '../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-clinical-corrections',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [ShortReferencePipe, DatePipe, FormsModule, RouterLink, AppButton, PageHeader, AppCard, AppSelect],
   templateUrl: './clinical-corrections.html',
   styleUrl: './clinical-corrections.scss',
 })
@@ -52,6 +57,15 @@ export class ClinicalCorrections {
 
   get mode(): 'request' | 'decision' | 'correction' | 'history' {
     return this.route.snapshot.data['mode'];
+  }
+
+  get pageTitle(): string {
+    switch (this.mode) {
+      case 'request': return 'Request a correction';
+      case 'decision': return 'Review correction requests';
+      case 'correction': return 'Correct a record';
+      default: return 'Version history';
+    }
   }
 
   recordId = this.route.snapshot.queryParamMap?.get('record') ?? '';
@@ -108,6 +122,28 @@ export class ClinicalCorrections {
           `${item.title} ${item.type} ${item.description ?? ''}`.toLowerCase().includes(term)),
     );
   }
+
+  get recordTypeOptions(): SelectOption[] {
+    return [{ value: '', label: 'All record types' }, ...this.recordTypes.map((type) => ({ value: type, label: type }))];
+  }
+
+  get recordOptions(): SelectOption[] {
+    return [
+      { value: '', label: 'Select a clinical record' },
+      ...this.filteredPatientRecords.map((item) => ({
+        value: item.id,
+        label: item.title,
+        description: `${item.type} · ${new Date(item.recorded_at).toLocaleDateString()} · #${item.id.slice(0, 8)}`,
+      })),
+    ];
+  }
+
+  readonly decisionOptions: SelectOption[] = [
+    { value: '', label: 'Select a decision' },
+    { value: 'accepted', label: 'Accept' },
+    { value: 'rejected', label: 'Reject' },
+    { value: 'resolved', label: 'Resolve' },
+  ];
 
   private async loadAvailableRecords(): Promise<void> {
     const patientId = this.roles.activeRole() === 'Patient' ? this.roles.activeAccountId() : null;

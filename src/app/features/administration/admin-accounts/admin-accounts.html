@@ -1,14 +1,6 @@
 
 <section class="admin-page" aria-labelledby="page-title">
-  <header>
-    <p class="eyebrow">Super Admin</p>
-
-    <h1 id="page-title">
-      Admin Accounts and Permissions
-    </h1>
-
-    <p>Manage administrator access and permissions.</p>
-  </header>
+  <app-page-header eyebrow="Super Admin" title="Admin Accounts and Permissions" subtitle="Manage administrator access and permissions." headingId="page-title" />
 
   @if (canManage()) {
     <p class="notice">
@@ -17,11 +9,11 @@
       Admin access does not grant clinical access.
     </p>
 
-    <section
+    <app-card
       class="summary-cards"
       aria-label="Admin account summary"
-    >
-      <article class="summary-card">
+     [padding]="'default'">
+      <app-card class="summary-card" [padding]="'default'">
         <span>Total Admins</span>
 
         <strong>
@@ -29,9 +21,9 @@
         </strong>
 
         <small>Total administrator accounts</small>
-      </article>
+      </app-card>
 
-      <article class="summary-card">
+      <app-card class="summary-card" [padding]="'default'">
         <span>Active Admins</span>
 
         <strong>
@@ -39,16 +31,16 @@
         </strong>
 
         <small>Active administrator accounts</small>
-      </article>
+      </app-card>
 
-      <article class="summary-card">
+      <app-card class="summary-card" [padding]="'default'">
         <span>Revoked Access</span>
 
         <strong>{{ revokedAdmins() }}</strong>
 
         <small>Revoked during this page session</small>
-      </article>
-    </section>
+      </app-card>
+    </app-card>
 
     @if (summaryError()) {
       <p class="error" role="alert">
@@ -56,8 +48,8 @@
       </p>
     }
 
-    <form
-      class="panel search-panel"
+    <app-card class="panel search-panel" [padding]="'default'"><form
+      class="search-panel"
       (submit)="$event.preventDefault(); search()"
     >
       <label for="admin-search">
@@ -76,20 +68,25 @@
           [attr.aria-invalid]="searchControl.invalid"
         />
 
-        <button
-          class="primary"
+        <app-button
+
           type="submit"
           [disabled]="
             loading() ||
             saving() ||
             pendingAccount() !== null ||
             searchControl.invalid ||
-            (inputQuery().length > 0 &&
+            (inputQuery().length> 0 &&
               inputQuery().length < 3)
           "
         >
           Search
-        </button>
+        </app-button>
+        <app-button type="button" class="clear-filter-action"
+          [class.clear-filter-inactive]="!searchControl.value.trim()"
+          variant="clear"
+          [disabled]="!searchControl.value.trim() || saving() || pendingAccount() !== null"
+          (clicked)="searchControl.setValue('')">Clear filters</app-button>
       </div>
 
       <p id="search-help" class="help-text">
@@ -101,7 +98,7 @@
           Use no more than 100 characters.
         </p>
       }
-    </form>
+    </form></app-card>
 
     <div aria-live="polite" aria-atomic="true">
       @if (message()) {
@@ -131,15 +128,15 @@
               !
             </span>
 
-            <button
+            <app-button
               type="button"
               class="modal-close"
               aria-label="Close confirmation"
               [disabled]="saving()"
-              (click)="cancelChange()"
-            >
+              (clicked)="cancelChange()"
+             [variant]="'primary'">
               ×
-            </button>
+            </app-button>
           </div>
 
           <h2 id="confirm-title">
@@ -226,21 +223,21 @@
           }
 
           <div class="actions">
-            <button
+            <app-button
               type="button"
               cdkFocusInitial
               [disabled]="saving()"
-              (click)="cancelChange()"
-            >
+              (clicked)="cancelChange()"
+             [variant]="'primary'">
               Cancel
-            </button>
+            </app-button>
 
-            <button
-              class="primary"
+            <app-button
+
               type="button"
               [disabled]="saving()"
-              (click)="confirmChange()"
-            >
+              (clicked)="confirmChange()"
+             [variant]="'primary'">
               {{
                 saving()
                   ? 'Saving...'
@@ -248,7 +245,7 @@
                     ? 'Revoke Admin Access'
                     : 'Grant Admin Access'
               }}
-            </button>
+            </app-button>
           </div>
         </section>
       </div>
@@ -272,11 +269,11 @@
       />
     }
 
-    <section
+    <app-card
       class="panel"
       aria-labelledby="accounts-title"
       [hidden]="loading() || !!searchError()"
-    >
+     [padding]="'default'">
       <div class="results-header">
         <h2 id="accounts-title">
           Administrator Accounts
@@ -299,23 +296,15 @@
             <p>{{ account.email }}</p>
 
             <p class="help-text">
-              {{ account.id }}
+              {{ account.id | shortReference:'USR' }}
             </p>
           </div>
 
-          <span class="badge">
-            {{
-              account.isAdmin === true
-                ? 'Admin assigned'
-                : account.isAdmin === false
-                  ? 'No Admin assignment'
-                  : 'Admin assignment unavailable'
-            }}
-          </span>
+          <app-badge [variant]="account.isAdmin === true ? 'success' : account.isAdmin === false ? 'neutral' : 'warning'" [label]="account.isAdmin === true ? 'Admin assigned' : account.isAdmin === false ? 'No Admin assignment' : 'Admin assignment unavailable'" />
 
           <div class="actions">
             @if (canChange(account, 'appoint')) {
-              <button
+              <app-button
                 type="button"
                 [disabled]="
                   loading() ||
@@ -325,13 +314,13 @@
                 [attr.aria-label]="
                   'Appoint ' + account.name + ' as Admin'
                 "
-                (click)="requestChange(account, 'appoint')"
-              >
+                (clicked)="requestChange(account, 'appoint')"
+               [variant]="'primary'">
                 Appoint Admin
-              </button>
+              </app-button>
 
             } @else if (canChange(account, 'revoke')) {
-              <button
+              <app-button
                 class="revoke-admin-button"
                 type="button"
                 [disabled]="
@@ -342,10 +331,10 @@
                 [attr.aria-label]="
       'Revoke Admin access from ' + account.name
     "
-                (click)="requestChange(account, 'revoke')"
-              >
+                (clicked)="requestChange(account, 'revoke')"
+               [variant]="'danger'">
                 Revoke Admin
-              </button>
+              </app-button>
 
             } @else {
               <span class="help-text">
@@ -368,57 +357,25 @@
         </div>
       }
 
-      @if (searched() && query()) {
-        <nav
-          class="actions pagination"
-          aria-label="Account search pages"
-        >
-          <button
-            class="pagination-button previous-button"
-            type="button"
-            [disabled]="
-              loading() ||
-              saving() ||
-              pendingAccount() !== null ||
-              currentPage() <= 1
-            "
-            (click)="search(currentPage() - 1)"
-          >
-            <span aria-hidden="true">‹</span>
-            Previous
-          </button>
-
-          <span
-            class="pagination-info"
-            aria-live="polite"
-          >
-            Page {{ currentPage() }}
-          </span>
-
-          <button
-            class="pagination-button next-button"
-            type="button"
-            [disabled]="
-              loading() ||
-              saving() ||
-              pendingAccount() !== null ||
-              currentPage() * pageSize >= totalAccounts()
-            "
-            (click)="search(currentPage() + 1)"
-          >
-            Next
-            <span aria-hidden="true">›</span>
-          </button>
-        </nav>
+      @if (searched() && query() && totalPages > 1) {
+        <app-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages"
+          [pageSize]="pageSize"
+          [pageSizeOptions]="[pageSize]"
+          [disabled]="loading() || saving() || pendingAccount() !== null"
+          ariaLabel="Account search pages"
+          (pageChange)="search($event)"
+        />
       }
-    </section>
+    </app-card>
   } @else {
-    <section class="panel" role="alert">
+    <app-card class="panel" role="alert" [padding]="'default'">
       <h2>Access restricted</h2>
 
       <p>
         Only Super Admin can manage Admin accounts.
       </p>
-    </section>
+    </app-card>
   }
 </section>

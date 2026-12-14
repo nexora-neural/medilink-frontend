@@ -1,6 +1,10 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
 import { DatePipe, isPlatformBrowser } from '@angular/common';
 import {
   Component,
+  computed,
   ElementRef,
   OnDestroy,
   PLATFORM_ID,
@@ -19,6 +23,10 @@ import {
 import { DoctorIdentityService } from '../../../doctor-identity/doctor-identity.service';
 import { QrCameraScanner } from '../../../doctor-identity/qr-camera-scanner';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppTabs } from '../../../../shared/components/tabs/tabs';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { UiState } from '../../../../shared/components/ui-state/ui-state';
 
 type ReviewStatus = 'empty' | 'loading' | 'ready' | 'error';
 const DOCTOR_REFERENCE_MAX_LENGTH = 256;
@@ -27,10 +35,11 @@ type GrantCategoryCode = GrantCategory;
 type GrantDuration = '24h' | '7d' | '30d';
 type GrantStatus = 'active' | 'expired' | 'revoked';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-patient-doctor-access',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, PageHeader],
+  imports: [ShortReferencePipe, DatePipe, ReactiveFormsModule, PageHeader, AppButton, AppCard, AppBadge, AppTabs, AppPagination, AppSelect, UiState],
   templateUrl: './patient-doctor-access.html',
   styleUrl: './patient-doctor-access.scss',
 })
@@ -140,6 +149,35 @@ export class PatientDoctorAccess implements OnDestroy {
 
   readonly grantsView = signal<'loading' | 'ready' | 'error'>('loading');
   readonly grants = signal<AccessGrant[]>([]);
+  readonly activeTab = signal<'grants' | 'grant'>('grant');
+  readonly grantSearch = signal('');
+  readonly grantStatusFilter = signal('all');
+  readonly grantPage = signal(1);
+  readonly grantPageSize = 10;
+  readonly grantFilterOptions: SelectOption[] = [
+    { value: 'all', label: 'All statuses' },
+    { value: 'active', label: 'Active' },
+    { value: 'expired', label: 'Expired' },
+    { value: 'revoked', label: 'Revoked' },
+  ];
+  readonly accessTabs = [
+    { id: 'grants', label: 'Active & Past Grants' },
+    { id: 'grant', label: 'Grant Doctor Access' },
+  ];
+  readonly filteredGrants = computed(() => {
+    const query = this.grantSearch().trim().toLocaleLowerCase();
+    return this.grants().filter((item) => {
+      const status = this.grantStatus(item);
+      const searchable = `${this.grantDoctor(item)} ${item.grant.professional_user_id} ${item.grant.organization_id ?? ''}`.toLocaleLowerCase();
+      return (this.grantStatusFilter() === 'all' || status === this.grantStatusFilter()) &&
+        (!query || searchable.includes(query));
+    });
+  });
+  readonly grantPages = computed(() => Math.max(1, Math.ceil(this.filteredGrants().length / this.grantPageSize)));
+  readonly visibleGrants = computed(() => {
+    const start = (Math.min(this.grantPage(), this.grantPages()) - 1) * this.grantPageSize;
+    return this.filteredGrants().slice(start, start + this.grantPageSize);
+  });
   readonly grantsError = signal('');
   readonly grantInProgress = signal(false);
   readonly grantSuccess = signal('');
@@ -287,7 +325,7 @@ export class PatientDoctorAccess implements OnDestroy {
     const doctor = this.resolvedDoctor();
     return doctor?.user_id === item.grant.professional_user_id
       ? doctor.display_name
-      : `Doctor (${item.grant.professional_user_id})`;
+      : `Doctor #${item.grant.professional_user_id.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}`;
   }
   private errorMessage(error: unknown, fallback: string): string {
     if (!(error instanceof HttpErrorResponse)) return fallback;

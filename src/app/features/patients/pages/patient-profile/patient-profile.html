@@ -1,17 +1,17 @@
 <section class="patient-profile-page">
   <app-page-header eyebrow="Your account" [title]="isEditing ? 'Edit profile' : 'My profile'" subtitle="Your personal and contact information.">
     @if (patient() && !loading() && !loadError() && !isEditing) {
-      <button
+      <app-button
         class="edit-profile-btn"
         page-header-action
         type="button"
-        (click)="editProfile()"
-      >
+        (clicked)="editProfile()"
+       [variant]="'primary'">
         <span class="material-symbols-outlined" aria-hidden="true">
           edit
         </span>
         Edit profile
-      </button>
+      </app-button>
     }
   </app-page-header>
 
@@ -21,9 +21,9 @@
     <section role="alert">
       <p>{{ loadError() }}</p>
 
-      <button type="button" (click)="loadProfile()">
+      <app-button type="button" (clicked)="loadProfile()" [variant]="'primary'">
         Try again
-      </button>
+      </app-button>
     </section>
   } @else if (patient(); as details) {
   @if (saveError()) {
@@ -48,14 +48,5 @@
     @if (emergencyContact(); as contact) {
       <app-emergency-contact-card [contact]="contact" />
     }
-    <section class="profile-settings-link" aria-labelledby="profile-notif-heading">
-      <div>
-        <h2 id="profile-notif-heading">Notification settings</h2>
-        <p>Manage your notification preferences in Settings &rarr; Notifications.</p>
-      </div>
-      <a class="settings-link-btn" routerLink="/workspace/patient/settings">
-        Open Settings &rarr; Notifications
-      </a>
-    </section>
 }
 </section>

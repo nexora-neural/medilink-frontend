@@ -7,7 +7,7 @@
   />
 
   @if (data.permitted() && createdToken(); as token) {
-    <section class="panel" aria-labelledby="created-token-title">
+    <app-card class="panel" aria-labelledby="created-token-title" [padding]="'default'">
       <h2 id="created-token-title">Request created</h2>
 
       <p id="token-help">
@@ -28,19 +28,19 @@
             autocomplete="off"
             spellcheck="false"
           />
-          <button type="button" class="secondary-button" (click)="copyToken()">
+          <app-button type="button"  (clicked)="copyToken()" [variant]="'secondary'">
             {{ copiedToken() ? 'Copied!' : 'Copy code' }}
-          </button>
+          </app-button>
         </div>
       </div>
-    </section>
+    </app-card>
   }
 
   @if (!data.permitted() || data.state() === 'denied') {
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <h2>Access unavailable</h2>
       <p>Sign in with an authorized patient account to view upload requests.</p>
-    </section>
+    </app-card>
   } @else if (data.state() === 'loading') {
     <app-ui-state
       kind="loading"
@@ -56,27 +56,23 @@
       (action)="data.load()"
     />
   } @else {
-    <section class="panel" aria-labelledby="live-laboratories-title">
+    <app-card class="panel" aria-labelledby="live-laboratories-title" [padding]="'default'">
       <h2 id="live-laboratories-title">Create a lab upload request</h2>
 
-      <form (submit)="$event.preventDefault(); createRequest()">
+      <form class="request-create-form" (submit)="$event.preventDefault(); createRequest()">
         <div class="field">
-          <label for="live-laboratory">Laboratory *</label>
-          <input id="laboratory-search" type="search" [value]="labSearch()" (input)="labSearch.set($any($event.target).value)" placeholder="Search available laboratories" aria-label="Search laboratories" />
-
-          <select
+          <app-select
             id="live-laboratory"
+            label="Laboratory *"
+            [options]="laboratoryOptions()"
             [formControl]="labControl"
-            required
-            [attr.aria-invalid]="labControl.touched && labControl.invalid"
+            [required]="true"
+            [searchable]="true"
+            searchPlaceholder="Search laboratories"
+            [ariaInvalid]="labControl.touched && labControl.invalid"
+            ariaDescribedBy="request-scope-help lab-choice-help"
             [disabled]="data.laboratories().length === 0"
-          >
-            <option value="">Select a laboratory</option>
-
-            @for (lab of visibleLaboratories(); track lab.id) {
-              <option [value]="lab.id">{{ lab.name }}</option>
-            }
-          </select>
+          />
           @if (data.laboratories().length === 0) { <small>No active laboratories are available.</small> }
         </div>
 
@@ -85,24 +81,24 @@
         }
 
         <div class="form-actions">
-          <button
-            class="primary-button"
+          <app-button
+
             type="submit"
             [disabled]="!canCreate() || data.laboratories().length === 0"
-          >
+           [variant]="'primary'">
             {{ creating() ? 'Creating request…' : 'Create request' }}
-          </button>
+          </app-button>
         </div>
       </form>
 
-    </section>
+    </app-card>
 
     @if (revokeError()) {
       <p class="error-message" role="alert">{{ revokeError() }}</p>
     }
 
     @if (selectedRevoke(); as request) {
-      <section class="panel confirmation-panel" aria-labelledby="live-revoke-title">
+      <app-card class="panel confirmation-panel" aria-labelledby="live-revoke-title" [padding]="'default'">
         <h2 id="live-revoke-title">Revoke this request?</h2>
 
         <p>This will stop this request from being used for a report upload.</p>
@@ -129,45 +125,63 @@
           </div>
 
           <div class="button-row form-actions">
-            <button
-              class="secondary-button"
+            <app-button
+
               type="button"
               [disabled]="revoking()"
-              (click)="cancelRevoke()"
-            >
+              (clicked)="cancelRevoke()"
+             [variant]="'secondary'">
               Cancel
-            </button>
+            </app-button>
 
-            <button class="danger-button" type="submit" [disabled]="revoking()">
+            <app-button class="danger-button" type="submit" [disabled]="revoking()" [variant]="'danger'">
               {{ revoking() ? 'Revoking…' : 'Confirm revoke' }}
-            </button>
+            </app-button>
           </div>
         </form>
-      </section>
+      </app-card>
     }
 
-    <section class="panel" aria-labelledby="live-history-title">
+    <app-card class="panel" aria-labelledby="live-history-title" [padding]="'default'">
+      <app-tabs [tabs]="requestTabs()" [selected]="requestTab()" label="Upload request status"
+        (selectedChange)="requestTab.set($event === 'history' ? 'history' : 'active'); data.requestPage() !== 1 && changeRequestPage(1)" />
+      <div class="request-filter-row" role="search" aria-label="Filter upload requests">
+        <label for="request-search">Search lab or request
+          <input id="request-search" type="search" placeholder="Laboratory or reference"
+            [value]="requestSearch()" (input)="requestSearch.set($any($event.target).value); data.requestPage() !== 1 && changeRequestPage(1)" />
+        </label>
+        <app-select id="request-status" label="Status" [options]="requestStatusOptions"
+          [value]="requestStatus()" (valueChange)="requestStatus.set($event); data.requestPage() !== 1 && changeRequestPage(1)" />
+        <app-date-picker id="request-created-date" label="Created date" [ngModel]="createdDate()"
+          (ngModelChange)="createdDate.set($event); data.requestPage() !== 1 && changeRequestPage(1)" />
+        <app-button type="button" class="clear-filter-action" [class.clear-filter-inactive]="!requestSearch().trim() && requestStatus() === 'all' && !createdDate() && requestTab() === 'active'"
+          variant="clear"
+          [disabled]="!requestSearch().trim() && requestStatus() === 'all' && !createdDate() && requestTab() === 'active'"
+          (clicked)="clearRequestFilters()">Clear filters</app-button>
+      </div>
       <div class="section-heading">
         <h2 id="live-history-title">Your requests</h2>
         <span>{{ data.requestTotal() }} total</span>
       </div>
 
-      @if (data.requests().length === 0) {
+      @if (visibleRequests().length === 0) {
         <app-ui-state
           kind="empty"
-          title="No upload requests on this page"
-          description="Your saved upload requests will appear here."
+          [title]="data.requestTotal() === 0 ? 'No upload requests yet' : 'No matching requests'"
+          [description]="data.requestTotal() === 0 ? 'Your saved upload requests will appear here.' : 'Adjust or clear your search and filters.'"
         />
       } @else {
         <ul class="request-list">
-          @for (request of data.requests(); track request.id) {
+          @for (request of visibleRequests(); track request.id) {
             <li>
               <article class="request-card">
                 <header class="request-heading">
                   <h3>{{ labName(request.laboratory_id) }}</h3>
-                  <span class="status-badge">
-                    {{ statusLabels[request.status] }}
-                  </span>
+                  <app-badge
+                    [variant]="request.status === 'active' ? 'success' : request.status === 'revoked' ? 'danger' : 'neutral'"
+                    [icon]="request.status === 'active' ? 'check_circle' : ''"
+                    [label]="statusLabels[request.status]"
+                  />
                 </header>
 
                 <dl class="request-metadata">
@@ -178,18 +192,18 @@
 
                   <div>
                     <dt>Created at</dt>
-                    <dd>{{ request.created_at | date: 'medium' }}</dd>
+                    <dd>{{ request.created_at | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}</dd>
                   </div>
 
                   <div>
                     <dt>Expires at</dt>
-                    <dd>{{ request.expires_at | date: 'medium' }}</dd>
+                    <dd>{{ request.expires_at | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}</dd>
                   </div>
 
                   @if (request.used_at) {
                     <div>
                       <dt>Used at</dt>
-                      <dd>{{ request.used_at | date: 'medium' }}</dd>
+                      <dd>{{ request.used_at | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}</dd>
                     </div>
                   }
                 </dl>
@@ -200,14 +214,14 @@
                 </p>
 
                 @if (request.status === 'active' && !request.used_at) {
-                  <button
-                    class="secondary-button"
+                  <app-button
+
                     type="button"
                     [disabled]="creating() || revoking() || pendingRevokeId() !== null"
-                    (click)="requestRevoke(request.id)"
-                  >
+                    (clicked)="requestRevoke(request.id)"
+                   [variant]="'secondary'">
                     Revoke request
-                  </button>
+                  </app-button>
                 }
               </article>
             </li>
@@ -215,27 +229,17 @@
         </ul>
       }
 
-      <div class="button-row form-actions">
-        <button
-          class="secondary-button"
-          type="button"
-          [disabled]="data.requestPage() <= 1"
-          (click)="changeRequestPage(-1)"
-        >
-          Previous requests
-        </button>
-
-        <span>Page {{ data.requestPage() }}</span>
-
-        <button
-          class="secondary-button"
-          type="button"
-          [disabled]="data.requestPage() * 20 >= data.requestTotal()"
-          (click)="changeRequestPage(1)"
-        >
-          Next requests
-        </button>
-      </div>
-    </section>
+      @if (requestPages > 1) {
+        <app-pagination
+          [currentPage]="data.requestPage()"
+          [totalPages]="requestPages"
+          [pageSize]="requestPageSize"
+          [pageSizeOptions]="[requestPageSize]"
+          [disabled]="creating() || revoking() || pendingRevokeId() !== null"
+          ariaLabel="Upload request pages"
+          (pageChange)="changeRequestPage($event)"
+        />
+      }
+    </app-card>
   }
 </section>

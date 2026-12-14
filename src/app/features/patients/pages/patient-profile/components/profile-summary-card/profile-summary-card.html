@@ -1,9 +1,9 @@
 
-<aside class="profile-summary-card">
+<app-card class="profile-summary-card" [padding]="'default'">
   <div class="profile-avatar" role="img" [attr.aria-label]="profile().name + ' initials'">{{ initials }}</div>
 
   <h2>{{ profile().name }}</h2>
-  <p class="account-label">Patient account</p>
+  <p class="account-label"><app-badge [variant]="'info'" [label]="role()" /> account</p>
 
   <div class="profile-divider"></div>
 
@@ -20,4 +20,4 @@
     </span>
     <span>{{ profile().phone || 'Not provided' }}</span>
   </div>
-</aside>
+</app-card>

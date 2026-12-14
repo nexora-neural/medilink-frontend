@@ -4,19 +4,19 @@
       <h1>Consultation Workspace</h1>
       <p>{{ data.patientName }}</p>
     </div>
-    <button type="button" class="close-button" (click)="dialog.close()">
+    <app-button type="button" class="close-button" (clicked)="dialog.close()" [variant]="'primary'">
       <span class="material-symbols-outlined" aria-hidden="true">close</span> Close
-    </button>
+    </app-button>
   </header>
   <nav aria-label="Consultation sections">
     @for (section of sections; track section.label) {
-      <button
+      <app-button
         type="button"
         [attr.aria-pressed]="selected() === section"
-        (click)="selected.set(section); content.scrollTop = 0"
-      >
+        (clicked)="selected.set(section); content.scrollTop = 0"
+       [variant]="'primary'">
         {{ section.label }}
-      </button>
+      </app-button>
     }
   </nav>
   <section #content class="consultation-content" tabindex="0" [attr.aria-label]="selected().label">

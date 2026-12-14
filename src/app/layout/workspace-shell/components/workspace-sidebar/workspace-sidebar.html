@@ -4,6 +4,9 @@
   [class.doctor-dashboard-sidebar]="isDoctorWorkspace"
   aria-label="Main navigation"
 >
+    @if (menuOpen) {
+      <button type="button" class="sidebar-close" aria-label="Close navigation" (click)="closeMenu.emit()">×</button>
+    }
   <a
     class="brand"
     routerLink="/workspace"
@@ -76,10 +79,10 @@
   </nav>
   </div>
 
-  @if (activeRole === 'Patient') {
+  @if (activeRole !== 'Super Admin') {
     <div class="sidebar-bottom" aria-label="Account links">
       <a
-        routerLink="/workspace/patient/profile"
+        [routerLink]="accountPath('profile')"
         routerLinkActive="active"
         (click)="closeMenu.emit()"
       >
@@ -87,7 +90,7 @@
         <span>My profile</span>
       </a>
       <a
-        routerLink="/workspace/patient/settings"
+        [routerLink]="accountPath('settings')"
         routerLinkActive="active"
         (click)="closeMenu.emit()"
       >

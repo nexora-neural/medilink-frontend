@@ -1,24 +1,13 @@
 
 @let view = state();
 
-<div class="heading">
-  <div>
-    <div class="eyebrow">SUPER ADMIN WORKSPACE</div>
-    <h1>Platform overview</h1>
-    <p>Review your operational workload and activity.</p>
-  </div>
-
+<app-page-header eyebrow="Super Admin workspace" title="Platform overview" subtitle="Review your operational workload and activity.">
   @if (view.kind === 'ready' || view.kind === 'loading') {
-    <button
-      class="refresh-button"
-      type="button"
-      [disabled]="view.kind === 'loading'"
-      (click)="refresh()"
-    >
-      Refresh
-    </button>
+    <app-button page-header-action [variant]="'outline'" [disabled]="view.kind === 'loading'" (clicked)="refresh()">
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh
+    </app-button>
   }
-</div>
+</app-page-header>
 
 @if (view.kind === 'loading') {
   <app-ui-state
@@ -76,7 +65,7 @@
   </div>
 
   <div class="grid">
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <div class="panel-header">
         <h2>Organizations awaiting review</h2>
 
@@ -104,18 +93,16 @@
             <small>{{ organization.type | titlecase }}</small>
           </span>
 
-          <span class="badge">
-            {{ organization.status | titlecase }}
-          </span>
+          <app-badge [variant]="organization.status === 'active' ? 'success' : organization.status === 'pending' ? 'warning' : organization.status === 'rejected' || organization.status === 'suspended' ? 'danger' : 'neutral'" [label]="organization.status | titlecase" [icon]="organization.status === 'active' ? 'check_circle' : ''" />
         </a>
       } @empty {
         <p class="empty">
           No organizations awaiting review.
         </p>
       }
-    </section>
+    </app-card>
 
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <h2>Recent administrative activity</h2>
 
       @for (item of view.data.activity; track item.id) {
@@ -128,9 +115,9 @@
           No recent administrative activity to display.
         </p>
       }
-    </section>
+    </app-card>
 
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <div class="panel-header">
         <h2>Operations</h2>
 
@@ -158,9 +145,9 @@
           }}
         </strong>
       </p>
-    </section>
+    </app-card>
 
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <div class="panel-header">
         <h2>Integration clients</h2>
 
@@ -175,6 +162,6 @@
       <p>
         Review laboratory connections and submission outcomes.
       </p>
-    </section>
+    </app-card>
   </div>
 }

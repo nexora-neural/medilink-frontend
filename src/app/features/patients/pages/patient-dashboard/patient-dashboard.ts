@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import {
   Component,
   ElementRef,
@@ -9,7 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { NgIf } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import { PatientDashboardApiService } from './patient-dashboard-api.service';
@@ -53,11 +55,14 @@ const TIMELINE_CARD_WIDTH = 250;
     PatientOnboardingChecklist,
     PatientScheduleQuickActions,
     PatientQrGrantModal,
+    AppButton,
+    AppCard,
   ],
   templateUrl: './patient-dashboard.html',
   styleUrls: ['./patient-dashboard.scss', './patient-dashboard-timeline.scss'],
 })
 export class PatientDashboard implements OnDestroy {
+  private readonly router = inject(Router);
   private readonly api = inject(PatientDashboardApiService);
   private readonly pendingTasks = inject(PendingTasks);
   @ViewChild('timelineScroll') private timelineScrollRef?: ElementRef<HTMLElement>;
@@ -71,6 +76,8 @@ export class PatientDashboard implements OnDestroy {
   readonly recordingDoseId = signal<string | null>(null);
   readonly doseError = signal<string | null>(null);
   readonly qrModalOpen = signal(false);
+  readonly dismissedNextDoseId = signal<string | null>(null);
+  readonly timelineViewportWidth = signal(700);
 
   constructor() {
     void this.refresh();
@@ -220,6 +227,14 @@ export class PatientDashboard implements OnDestroy {
     this.qrModalOpen.set(true);
   }
 
+  openMedications(): void {
+    void this.router.navigateByUrl('/workspace/patient/medications');
+  }
+
+  dismissNextDose(occurrenceId: string): void {
+    this.dismissedNextDoseId.set(occurrenceId);
+  }
+
   closeQrModal(): void {
     this.qrModalOpen.set(false);
   }
@@ -280,6 +295,9 @@ export class PatientDashboard implements OnDestroy {
   private centerTimelineOnNow(): void {
     const el = this.timelineScrollRef?.nativeElement;
     if (!el) return;
+    if (el.clientWidth > 0 && el.clientWidth !== this.timelineViewportWidth()) {
+      this.timelineViewportWidth.set(el.clientWidth);
+    }
     const maxScroll = el.scrollWidth - el.clientWidth;
     if (maxScroll <= 0) return;
     const markerPosition = (el.scrollWidth * this.nowTimelinePosition) / 100;
@@ -383,7 +401,7 @@ export class PatientDashboard implements OnDestroy {
   }
 
   get timelineCanvasWidth(): number {
-    return Math.max(1400, (this.timelineScrollRef?.nativeElement.clientWidth ?? 700) * 2);
+    return Math.max(1400, this.timelineViewportWidth() * 2);
   }
 
   get timelineCanvasHeight(): number {

@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { AppButton } from '../button/button';
 
 export interface DownloadDocument {
   id: string;
@@ -7,7 +8,7 @@ export interface DownloadDocument {
 
 @Component({
   selector: 'app-document-download',
-  imports: [],
+  imports: [AppButton],
   templateUrl: './document-download.html',
   styleUrl: './document-download.scss',
 })

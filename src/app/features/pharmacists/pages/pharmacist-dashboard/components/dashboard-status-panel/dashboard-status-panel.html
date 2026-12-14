@@ -1,4 +1,4 @@
-<section class="panel" role="alert">
+<app-card class="panel" role="alert" [padding]="'default'">
   @switch (state()) {
     @case ('denied') {
       <h2>Dashboard unavailable</h2>
@@ -15,7 +15,7 @@
     @default {
       <h2>Unable to load dashboard</h2>
       <p>Your pharmacy activity could not be loaded. Please try again.</p>
-      <button type="button" (click)="retryRequested.emit()">Try again</button>
+      <app-button type="button" (clicked)="retryRequested.emit()">Try again</app-button>
     }
   }
-</section>
+</app-card>

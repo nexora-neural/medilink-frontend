@@ -1,12 +1,13 @@
 <section class="access-page">
   <app-page-header eyebrow="Privacy and access" title="Doctor access" subtitle="Scan a doctor's QR code or enter the reference manually to review their identity.">
-    <button class="secondary-button" type="button" page-header-action (click)="loadGrants()" [disabled]="grantsView() === 'loading'">
-      Refresh
-    </button>
   </app-page-header>
 
+  <app-tabs [tabs]="accessTabs" [selected]="activeTab()" label="Doctor access sections"
+    (selectedChange)="activeTab.set($event === 'grant' ? 'grant' : 'grants')" />
+
+  @if (activeTab() === 'grant') {
   <section class="access-grid">
-    <article class="scanner-card">
+    <app-card class="scanner-card" [padding]="'default'">
       <div class="section-heading">
         <h2>Scan doctor QR code</h2>
         <p>Use your device camera to scan the doctor's QR code.</p>
@@ -73,38 +74,38 @@
           cameraStatus() === 'error' ||
           cameraStatus() === 'unsupported'
         ) {
-          <button
+          <app-button
             type="button"
-            class="primary-button"
-            (click)="startCamera()"
+
+            (clicked)="startCamera()"
             [disabled]="cameraStartInProgress()"
-          >
+           [variant]="'primary'">
             <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
             Scan Doctor QR
-          </button>
+          </app-button>
         }
 
         @if (cameraStatus() === 'requesting') {
-          <button type="button" class="primary-button" disabled>Requesting camera...</button>
+          <app-button type="button"  [disabled]="true" [variant]="'primary'">Requesting camera...</app-button>
 
-          <button type="button" class="secondary-button" (click)="stopCamera()">Cancel</button>
+          <app-button type="button"  (clicked)="stopCamera()" [variant]="'secondary'">Cancel</app-button>
         }
 
         @if (cameraStatus() === 'scanning') {
-          <button type="button" class="secondary-button" (click)="stopCamera()">
+          <app-button type="button"  (clicked)="stopCamera()" [variant]="'secondary'">
             Stop scanning
-          </button>
+          </app-button>
         }
 
         @if (cameraStatus() === 'found') {
-          <button type="button" class="secondary-button" (click)="clearCode()">
+          <app-button type="button"  (clicked)="clearCode()" [variant]="'secondary'">
             Clear captured code
-          </button>
+          </app-button>
         }
       </div>
-    </article>
+    </app-card>
 
-    <article class="manual-card">
+    <app-card class="manual-card" [padding]="'default'">
       <div class="section-heading">
         <h2>Enter doctor reference</h2>
         <p>You can enter the reference manually if scanning is unavailable.</p>
@@ -138,14 +139,14 @@
           </p>
         }
 
-        <button type="submit" class="primary-button" [disabled]="reviewStatus() === 'loading'">
+        <app-button type="submit"  [disabled]="reviewStatus() === 'loading'" [variant]="'primary'">
           {{ reviewStatus() === 'loading' ? 'Reviewing…' : 'Review reference' }}
-        </button>
+        </app-button>
       </form>
-    </article>
+    </app-card>
   </section>
 
-  <section class="review-card" aria-labelledby="review-heading">
+  <app-card class="review-card" aria-labelledby="review-heading" [padding]="'default'">
     <div class="section-heading">
       <h2 id="review-heading">Doctor identity review</h2>
       <p>Review the identity information before any access decision.</p>
@@ -217,18 +218,18 @@
     }
 
     @if (reviewStatus() !== 'empty') {
-      <button type="button" class="secondary-button" (click)="clearCode()">
+      <app-button type="button"  (clicked)="clearCode()" [variant]="'secondary'">
         Clear and start again
-      </button>
+      </app-button>
     }
 
     <p class="verification-notice">
       Identity is resolved by the server using the current doctor record. Reviewing a QR does not
       grant access; access grants are handled separately.
     </p>
-  </section>
+  </app-card>
 
-  <section class="review-card grant-card" aria-labelledby="grant-heading">
+  <app-card class="review-card grant-card" aria-labelledby="grant-heading" [padding]="'default'">
     <div class="section-heading">
       <h2 id="grant-heading">Choose doctor access</h2>
       <p>Choose what this verified doctor may access and confirm before granting permission.</p>
@@ -316,7 +317,7 @@
         </p>
       }
 
-      <button type="submit" class="primary-button">Review access choices</button>
+      <app-button type="submit" [disabled]="reviewStatus() !== 'ready' || !resolvedDoctor() || resolvedDoctor()?.verification_status !== 'approved'" [variant]="'primary'">Review access choices</app-button>
     </form>
     @if (grantSummary(); as summary) {
       <section class="grant-summary" aria-labelledby="grant-summary-heading">
@@ -328,7 +329,7 @@
 
         <dl>
           <dt>Verified doctor reference</dt>
-          <dd>{{ summary.reference }}</dd>
+          <dd>{{ summary.reference | shortReference:'REQ' }}</dd>
 
           <dt>Selected record categories</dt>
           <dd>
@@ -350,18 +351,20 @@
           <p class="error-message" role="alert">{{ grantCreateError() }}</p>
         }
 
-        <button
+        <app-button
           type="button"
-          class="primary-button"
-          (click)="createGrant()"
+
+          (clicked)="createGrant()"
           [disabled]="grantInProgress()"
-        >
+         [variant]="'primary'">
           {{ grantInProgress() ? 'Saving access…' : 'Confirm and grant access' }}
-        </button>
+        </app-button>
       </section>
     }
-  </section>
-  <section class="review-card grants-list" aria-labelledby="grants-heading">
+  </app-card>
+  }
+  @if (activeTab() === 'grants') {
+  <app-card class="review-card grants-list" aria-labelledby="grants-heading" [padding]="'default'">
     <div class="section-heading">
       <h2 id="grants-heading">Doctor access grants</h2>
       @if (grantSuccess()) {
@@ -370,38 +373,52 @@
       <p>Grants saved for your account. Active grants end at expiry or when you revoke them.</p>
     </div>
 
+    <div class="grant-list-filters" role="search" aria-label="Filter doctor access grants">
+      <label for="grant-search">Search doctor or organization
+        <input id="grant-search" type="search" placeholder="Doctor name or reference"
+          [value]="grantSearch()" (input)="grantSearch.set($any($event.target).value); grantPage.set(1)" />
+      </label>
+      <app-select id="grant-status-filter" label="Status" [options]="grantFilterOptions"
+        [value]="grantStatusFilter()" (valueChange)="grantStatusFilter.set($event); grantPage.set(1)" />
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="!grantSearch().trim() && grantStatusFilter() === 'all'"
+        variant="clear" [disabled]="!grantSearch().trim() && grantStatusFilter() === 'all'"
+        (clicked)="grantSearch.set(''); grantStatusFilter.set('all'); grantPage.set(1)">Clear filters</app-button>
+    </div>
+
 
     <div [attr.aria-busy]="grantsView() === 'loading'">
       <p role="status" aria-atomic="true">
         @if (grantsView() === 'loading') {
-          Loading access grants…
+          <app-ui-state kind="loading" title="Loading access grants" description="Please wait while your grants are loaded." />
         }
       </p>
 
       @if (grantsView() === 'error') {
         <p class="error-message" role="alert">{{ grantsError() }}</p>
-        <button type="button" class="secondary-button" (click)="loadGrants()">
+        <app-button type="button"  (clicked)="loadGrants()" [variant]="'secondary'">
           Retry loading grants
-        </button>
+        </app-button>
       }
 
       @if (grantsView() === 'ready') {
         <h3>Saved active grants</h3>
         <p role="status" aria-atomic="true">{{ revokeMessage() }}</p>
 
-        @if (!grants().some(isActiveGrant)) {
+        @if (!visibleGrants().some(isActiveGrant)) {
           <p>No active grants.</p>
         }
 
-        @for (item of grants(); track item.grant.id) {
+        @if (visibleGrants().length === 0) { <p>No matching access grants.</p> }
+        @for (item of visibleGrants(); track item.grant.id) {
           @let grant = item.grant;
           @if (grantStatus(item) === 'active') {
             <article class="grant-item">
               <h4>{{ grantDoctor(item) }}</h4>
               @if (grant.organization_id) {
-                <p>Organization: {{ grant.organization_id }}</p>
+                <p>Organization: {{ grant.organization_id | shortReference:'ORG' }}</p>
               }
-              <p><strong>Status:</strong> Active</p>
+              <p><strong>Status:</strong> <app-badge variant="success" icon="check_circle" label="Active" /></p>
 
               <ul>
                 @for (category of item.categories; track category) {
@@ -416,7 +433,7 @@
               <p>
                 <strong>Expires:</strong>
                 <time [attr.datetime]="grant.expires_at">
-                  {{ grant.expires_at | date: 'medium' }}
+                  {{ grant.expires_at | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}
                 </time>
               </p>
               @if (pendingRevokeId() === grant.id) {
@@ -438,29 +455,29 @@
                   }
 
                   <div class="camera-actions">
-                    <button
+                    <app-button
                       type="button"
-                      class="primary-button"
-                      (click)="confirmRevoke(grant.id)"
-                      [disabled]="revokeInProgress()"
-                    >
-                      Confirm revoke
-                    </button>
 
-                    <button type="button" class="secondary-button" (click)="cancelRevoke()">
+                      (clicked)="confirmRevoke(grant.id)"
+                      [disabled]="revokeInProgress()"
+                     [variant]="'primary'">
+                      Confirm revoke
+                    </app-button>
+
+                    <app-button type="button"  (clicked)="cancelRevoke()" [variant]="'secondary'">
                       Cancel
-                    </button>
+                    </app-button>
                   </div>
                 </div>
               } @else {
-                <button
+                <app-button
                   type="button"
-                  class="secondary-button"
-                  [attr.aria-label]="'Revoke access for ' + grantDoctor(item)"
-                  (click)="requestRevoke(grant.id)"
-                >
+
+                  [ariaLabel]="'Revoke access for ' + grantDoctor(item)"
+                  (clicked)="requestRevoke(grant.id)"
+                 [variant]="'secondary'">
                   Revoke access
-                </button>
+                </app-button>
               }
             </article>
           }
@@ -469,17 +486,17 @@
         <details class="grant-history">
           <summary>Review expired and revoked grants</summary>
 
-          @for (item of grants(); track item.grant.id) {
+          @for (item of visibleGrants(); track item.grant.id) {
             @let grant = item.grant;
             @if (grantStatus(item) !== 'active') {
               <article class="grant-item">
                 <h4>{{ grantDoctor(item) }}</h4>
                 @if (grant.organization_id) {
-                  <p>Organization: {{ grant.organization_id }}</p>
+                  <p>Organization: {{ grant.organization_id | shortReference:'ORG' }}</p>
                 }
                 <p>
                   <strong>Status:</strong>
-                  {{ grantStatus(item) }}
+                  <app-badge [variant]="grantStatus(item) === 'revoked' ? 'danger' : 'neutral'" [label]="grantStatus(item) === 'expired' ? 'Expired' : 'Revoked'" />
                 </p>
 
                 <ul>
@@ -495,7 +512,7 @@
                 <p>
                   <strong>Expires:</strong>
                   <time [attr.datetime]="grant.expires_at">
-                    {{ grant.expires_at | date: 'medium' }}
+                    {{ grant.expires_at | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}
                   </time>
                 </p>
               </article>
@@ -504,5 +521,11 @@
         </details>
       }
     </div>
-  </section>
+    @if (grantsView() === 'ready' && filteredGrants().length > 0) {
+      <app-pagination [currentPage]="grantPage()" [totalPages]="grantPages()" [pageSize]="grantPageSize"
+        [pageSizeOptions]="[grantPageSize]" [totalItems]="filteredGrants().length"
+        ariaLabel="Doctor access grant pages" (pageChange)="grantPage.set($event)" />
+    }
+  </app-card>
+  }
 </section>

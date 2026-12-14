@@ -30,9 +30,15 @@ import {
 import { IntegrationClientsApiService } from './integration-clients-api.service';
 import { INTEGRATION_CLIENTS } from './integration-clients.store';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-integration-clients',
-  imports: [A11yModule, DatePipe, ReactiveFormsModule, RouterLink, RouterLinkActive, UiState],
+  imports: [ShortReferencePipe, A11yModule, DatePipe, ReactiveFormsModule, RouterLink, RouterLinkActive, UiState, AppButton, PageHeader, AppBadge, AppSelect],
   providers: [
     IntegrationClientsApiService,
     { provide: INTEGRATION_CLIENTS, useExisting: IntegrationClientsApiService },
@@ -68,6 +74,18 @@ export class IntegrationClients implements OnInit, OnDestroy {
   readonly explain = outcomeExplanation;
   readonly statuses: ClientStatus[] = ['pending', 'active', 'suspended', 'revoked', 'expired'];
   readonly outcomeStatuses = ['received', 'processing', 'accepted', 'rejected', 'failed'];
+  readonly clientStatusOptions: SelectOption[] = [
+    { value: '', label: 'All clients' },
+    ...this.statuses.map((status) => ({ value: status, label: status.replace(/\b\w/g, (letter) => letter.toUpperCase()) })),
+  ];
+  readonly outcomeOptions: SelectOption[] = [
+    { value: '', label: 'All outcomes' },
+    ...this.outcomeStatuses.map((status) => ({ value: status, label: status.replace(/\b\w/g, (letter) => letter.toUpperCase()) })),
+  ];
+  readonly labOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Select an approved laboratory' },
+    ...this.labs().map((lab) => ({ value: lab.id, label: lab.name, description: `Reference #${lab.id.slice(0, 8)}` })),
+  ]);
   readonly filtered = computed(() =>
     this.clients().filter(
       (client) =>
@@ -77,6 +95,18 @@ export class IntegrationClients implements OnInit, OnDestroy {
           .includes(this.query().trim().toLowerCase()),
     ),
   );
+
+  setClientFilter(value: string): void {
+    if (value === '' || this.statuses.includes(value as ClientStatus)) {
+      this.filter.set(value as ClientStatus | '');
+    }
+  }
+
+  clearFilters(): void {
+    this.query.set('');
+    this.filter.set('');
+    this.outcomeFilter.set('');
+  }
   readonly visibleOutcomes = computed(() =>
     this.submissions().filter(
       (item) =>

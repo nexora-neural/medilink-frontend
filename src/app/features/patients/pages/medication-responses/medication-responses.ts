@@ -1,3 +1,7 @@
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppSelect, type SelectOption } from '../../../../shared/components/select/app-select';
 import { A11yModule } from '@angular/cdk/a11y';
 import {
   ChangeDetectorRef,
@@ -17,6 +21,7 @@ import { ActiveRoleService } from '../../../../core/context/active-role.service'
 import { ActivatedRoute, Router } from '@angular/router';
 import { MedicineSchedule } from '../../../medicine-schedule/pages/medicine-schedule/medicine-schedule';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppTabs } from '../../../../shared/components/tabs/tabs';
 import { MedicationHistory } from './medication-history';
 import {
   PATIENT_TIME_ZONE,
@@ -34,10 +39,23 @@ import {
   orderResponses,
 } from './medication-responses-api.service';
 
+type TodayFilter = 'all' | 'awaiting' | 'taken' | 'skipped' | 'upcoming';
+
 @Component({
   selector: 'app-medication-responses',
   standalone: true,
-  imports: [A11yModule, FormsModule, MedicineSchedule, MedicationHistory, PageHeader],
+  imports: [
+    A11yModule,
+    FormsModule,
+    MedicineSchedule,
+    MedicationHistory,
+    PageHeader,
+    AppButton,
+    AppCard,
+    AppBadge,
+    AppSelect,
+    AppTabs,
+  ],
   templateUrl: './medication-responses.html',
   styleUrls: ['./medication-responses.scss', './medication-response-detail.scss'],
 })
@@ -48,23 +66,39 @@ export class MedicationResponses implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly cdr = inject(ChangeDetectorRef);
-  @ViewChild('historyTab') historyTab?: ElementRef<HTMLButtonElement>;
+  @ViewChild(AppTabs) medicationTabsComponent?: AppTabs;
+  @ViewChild('todaySearchInput') todaySearchInput?: ElementRef<HTMLInputElement>;
   @ViewChild('scheduleHeading') scheduleHeading?: ElementRef<HTMLElement>;
   @ViewChild('viewHeading') viewHeading?: ElementRef<HTMLElement>;
-  @ViewChildren('scheduleAction') scheduleActions?: QueryList<ElementRef<HTMLButtonElement>>;
+  @ViewChildren('scheduleAction', { read: ElementRef })
+  scheduleActions?: QueryList<ElementRef<HTMLElement>>;
 
   private generation = 0;
   private patientId = '';
   private routeResponseId: string | null = null;
   private openerElement: HTMLElement | null = null;
   private pendingFocus: 'view' | 'schedule' | 'schedule-heading' | null = null;
+  private clearRestoredSearchFocus = false;
+  private initialLoad = true;
   private scheduleOrigin: 'response' | 'history' = 'response';
   state: 'loading' | 'ready' | 'empty' | 'error' = 'loading';
   view: 'schedule' | 'form' | 'history' = 'schedule';
   activeTab: 'today' | 'history' | 'active-schedules' = 'today';
-  historyRange: '30days' | 'all' = '30days';
+  readonly medicationTabs = [
+    { id: 'today', label: 'Today' },
+    { id: 'history', label: 'History' },
+    { id: 'active-schedules', label: 'Active Schedules' },
+  ];
+  historyRange: '30days' | 'all' = 'all';
   todaySearch = '';
-  todayFilter: 'all' | 'awaiting' | 'taken' | 'skipped' | 'upcoming' = 'all';
+  todayFilter: TodayFilter = 'all';
+  readonly todayFilterOptions: readonly SelectOption[] = [
+    { value: 'all', label: 'All doses' },
+    { value: 'awaiting', label: 'Awaiting response' },
+    { value: 'taken', label: 'Taken' },
+    { value: 'skipped', label: 'Skipped' },
+    { value: 'upcoming', label: 'Upcoming' },
+  ];
   selectedSnoozeId: string | null = null;
   snoozeBusyId: string | null = null;
   snoozeMessage = '';
@@ -122,20 +156,32 @@ export class MedicationResponses implements OnInit {
       this.pendingFocus = null;
     } else if (this.pendingFocus === 'schedule' && this.selected) {
       const opener = this.openerElement?.isConnected ? this.openerElement : null;
-      const action = this.scheduleActions?.find(
-        ({ nativeElement }) =>
-          nativeElement.dataset['occurrence'] === this.selected?.id &&
-          nativeElement.dataset['action'] === this.scheduleOrigin,
-      );
+      const action = this.scheduleActions?.find(({ nativeElement }) => {
+        const button = nativeElement.querySelector<HTMLButtonElement>('button') ?? nativeElement;
+        return (
+          button.dataset['occurrence'] === this.selected?.id &&
+          button.dataset['action'] === this.scheduleOrigin
+        );
+      });
+      const actionButton = action?.nativeElement.querySelector<HTMLButtonElement>('button');
       const target =
         opener ??
-        action?.nativeElement ??
-        (this.activeTab === 'history' ? this.historyTab?.nativeElement : undefined) ??
+        actionButton ??
+        (this.activeTab === 'history' ? this.medicationTabsComponent : undefined) ??
         this.scheduleHeading?.nativeElement;
       if (target) {
-        target.focus();
+        if (target instanceof AppTabs) target.focusTab('history');
+        else target.focus();
         this.pendingFocus = null;
         this.openerElement = null;
+      }
+    }
+
+    if (this.clearRestoredSearchFocus) {
+      this.clearRestoredSearchFocus = false;
+      const searchInput = this.todaySearchInput?.nativeElement;
+      if (searchInput && searchInput.ownerDocument.activeElement === searchInput) {
+        searchInput.blur();
       }
     }
   }
@@ -161,6 +207,12 @@ export class MedicationResponses implements OnInit {
 
   get reportedCount(): number {
     return this.todayOccurrences.filter((item) => this.hasResponse(item)).length;
+  }
+
+  setTodayFilter(value: string): void {
+    if (this.todayFilterOptions.some((option) => option.value === value)) {
+      this.todayFilter = value as TodayFilter;
+    }
   }
 
   get todayOccurrences(): ResponseOccurrence[] {
@@ -303,7 +355,8 @@ export class MedicationResponses implements OnInit {
     return Date.parse(item.scheduledFor) <= Date.now() ? 'Overdue' : 'Upcoming';
   }
 
-  selectTab(tab: 'today' | 'history' | 'active-schedules'): void {
+  selectTab(tab: string): void {
+    if (tab !== 'today' && tab !== 'history' && tab !== 'active-schedules') return;
     this.activeTab = tab;
     this.selectedSnoozeId = null;
     this.snoozeMessage = '';
@@ -369,7 +422,7 @@ export class MedicationResponses implements OnInit {
     }
   }
 
-  async load(): Promise<void> {
+  async load(focusHeading = false): Promise<void> {
     if (this.saving || this.opening) return;
     const generation = ++this.generation;
     this.clear();
@@ -381,7 +434,11 @@ export class MedicationResponses implements OnInit {
       this.patientId = snapshot.patientId;
       this.occurrences = snapshot.occurrences;
       this.state = this.occurrences.length ? 'ready' : 'empty';
-      this.pendingFocus = 'schedule-heading';
+      if (focusHeading) this.pendingFocus = 'schedule-heading';
+      if (this.initialLoad) {
+        this.initialLoad = false;
+        this.clearRestoredSearchFocus = !focusHeading;
+      }
       if (this.routeResponseId) void this.openFromRoute(this.routeResponseId);
     } catch (cause) {
       if (generation !== this.generation) return;
@@ -393,7 +450,7 @@ export class MedicationResponses implements OnInit {
   }
 
   retry(): void {
-    void this.load();
+    void this.load(true);
   }
 
   canRespond(item: ResponseOccurrence): boolean {

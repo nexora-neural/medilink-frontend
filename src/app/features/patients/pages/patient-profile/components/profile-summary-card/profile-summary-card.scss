@@ -5,10 +5,7 @@
 }
 
 .profile-summary-card {
-  padding: 26px 20px;
-  background: #ffffff;
-  border: 1px solid #e8eff4;
-  border-radius: 12px;
+  display: block;
   box-sizing: border-box;
 }
 
@@ -67,7 +64,6 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     column-gap: 14px;
-    padding: 20px;
   }
 
   .profile-avatar {

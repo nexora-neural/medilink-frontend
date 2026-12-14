@@ -97,4 +97,8 @@ export class WorkspaceSidebar {
   get isDoctorWorkspace(): boolean {
     return this.activeRole === 'Doctor';
   }
+
+  accountPath(page: 'profile' | 'settings'): string {
+    return `/workspace/${page}`;
+  }
 }

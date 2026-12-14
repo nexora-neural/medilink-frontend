@@ -50,6 +50,6 @@ describe('Organizations', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       'Organizations could not be loaded. Please try again.',
     );
-    expect((fixture.nativeElement as HTMLElement).querySelector('button.retry')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-button.retry button')).not.toBeNull();
   });
 });

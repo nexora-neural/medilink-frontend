@@ -5,16 +5,16 @@
     [subtitle]="lab ? 'Upload a report for a matching patient request.' : 'Upload and view your own reports.'"
     headingId="reports-title"
   >
-    <button
-      class="secondary-button"
+    <app-button
       type="button"
       page-header-action
-      (click)="lab ? refreshReports() : load()"
+      (clicked)="lab ? refreshReports() : load()"
       [disabled]="loading() || busy() || !permitted()"
+      variant="outline"
     >
       <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-      {{ lab ? (loading() ? 'Refreshing reports…' : 'Refresh reports') : 'Refresh' }}
-    </button>
+      Refresh
+    </app-button>
   </app-page-header>
   @if (lab && refreshMessage()) {
     <p role="status">{{ refreshMessage() }}</p>
@@ -37,7 +37,7 @@
       <p class="feedback-message" role="status">{{ message() }}</p>
     }
 
-    <article class="upload-panel">
+    <app-card class="upload-panel" [padding]="'default'">
       <div class="section-heading">
         <h2 [class.lab-upload-heading]="lab">Upload report</h2>
       </div>
@@ -63,9 +63,9 @@
             <input maxlength="256" [ngModel]="token" (ngModelChange)="changeToken($event)" />
           </label>
 
-          <button class="primary-button find-button" type="button" (click)="resolve()">
+          <app-button class="find-button" type="button" (clicked)="resolve()" variant="primary">
             Find request
-          </button>
+          </app-button>
 
           @if (resolved(); as request) {
             <section class="patient-confirmation" aria-labelledby="patient-confirmation-title">
@@ -73,7 +73,7 @@
               <dl>
                 <div><dt>Patient</dt><dd>{{ request.patient.display_name }}</dd></div>
                 <div><dt>Date of birth</dt><dd>{{ request.patient.date_of_birth || 'Unavailable' }}</dd></div>
-                <div><dt>Laboratory ID</dt><dd>{{ request.laboratory_id }}</dd></div>
+                <div><dt>Laboratory ID</dt><dd>{{ request.laboratory_id | shortReference:'LAB' }}</dd></div>
                 <div><dt>Request expires</dt><dd>{{ request.expires_at | date: 'medium' }}</dd></div>
               </dl>
               <label class="confirmation-checkbox">
@@ -130,9 +130,9 @@
         </fieldset>
 
         <div class="form-actions">
-          <button class="primary-button" type="submit" [disabled]="busy() || denied()">
+          <app-button type="submit" [disabled]="busy() || denied()" variant="primary">
             {{ busy() ? 'Please wait...' : locked() ? 'Retry same upload' : 'Upload report' }}
-          </button>
+          </app-button>
         </div>
 
         @if (locked()) {
@@ -142,13 +142,13 @@
           </p>
         }
       </form>
-    </article>
+    </app-card>
 
     <section class="reports-section" aria-labelledby="saved-reports-title">
       <div class="section-heading">
         <div>
           <h2 id="saved-reports-title" [class.lab-upload-heading]="lab">Saved reports</h2>
-          <p>{{ total() }} report(s) available</p>
+          <p>{{ total() }} {{ total() === 1 ? 'report' : 'reports' }} available</p>
         </div>
       </div>
 
@@ -161,7 +161,7 @@
       } @else {
         <div class="reports-list">
           @for (report of reports(); track report.id) {
-            <article class="report-card">
+            <app-card class="report-card" [padding]="'default'">
               <div class="report-icon" aria-hidden="true">FILE</div>
 
               <div class="report-details">
@@ -177,14 +177,14 @@
                 </p>
 
                 @if (report.lab_reference) {
-                  <p>Laboratory reference: {{ report.lab_reference }}</p>
+                  <p>Laboratory reference: {{ report.lab_reference | shortReference:'LAB' }}</p>
                 }
 
                 <p>Source: {{ sourceLabel(report.source) }}</p>
 
                 @if (lab) {
-                  <p>Patient: {{ report.patient_user_id }}</p>
-                  <p>Laboratory: {{ report.laboratory_id }}</p>
+                  <p>Patient: {{ report.patient_user_id | shortReference:'PAT' }}</p>
+                  <p>Laboratory: {{ report.laboratory_id | shortReference:'LAB' }}</p>
                 }
 
                 @if (report.notes) {
@@ -192,66 +192,47 @@
                 }
 
                 <a
-                  class="secondary-button"
+                  class="ml-action-link"
                   [routerLink]="[
                     lab ? '/workspace/lab-staff/reports' : '/workspace/patient/reports',
                     report.id,
                   ]"
                   >Details and history</a
                 >
-                <button
-                  class="secondary-button"
+                <app-button
                   type="button"
-                  (click)="download(report)"
+                  (clicked)="download(report)"
                   [disabled]="busy() || report.status === 'withdrawn'"
+                  variant="secondary"
                 >
                   Download
-                </button>
+                </app-button>
               </div>
 
               <div class="report-status">
-                <span
-                  class="status-badge"
-                  [class.status-active]="report.status === 'active'"
-                  [class.status-superseded]="report.status === 'superseded'"
-                  [class.status-withdrawn]="report.status === 'withdrawn'"
-                >
-                  {{
-                    report.status === 'active'
-                      ? 'Active'
-                      : report.status === 'superseded'
-                        ? 'Superseded'
-                        : 'Withdrawn'
-                  }}
-                </span>
+                <app-badge
+                  [variant]="report.status === 'active' ? 'success' : report.status === 'withdrawn' ? 'danger' : 'neutral'"
+                  [icon]="report.status === 'active' ? 'check_circle' : ''"
+                  [label]="report.status === 'active' ? 'Active' : report.status === 'superseded' ? 'Superseded' : 'Withdrawn'"
+                />
                 <p>Saved {{ report.created_at | date: 'mediumDate' }}</p>
               </div>
-            </article>
+            </app-card>
           }
         </div>
       }
 
-      <nav class="pagination" aria-label="Report pages">
-        <button
-          class="secondary-button"
-          type="button"
-          (click)="load(page() - 1)"
-          [disabled]="page() <= 1 || loading() || busy()"
-        >
-          Previous
-        </button>
-
-        <span>Page {{ page() }} | {{ total() }} reports</span>
-
-        <button
-          class="secondary-button"
-          type="button"
-          (click)="load(page() + 1)"
-          [disabled]="page() * 20 >= total() || loading() || busy()"
-        >
-          Next
-        </button>
-      </nav>
+      @if (totalPages > 1) {
+        <app-pagination
+          [currentPage]="page()"
+          [totalPages]="totalPages"
+          [pageSize]="pageSize"
+          [pageSizeOptions]="[pageSize]"
+          [disabled]="loading() || busy()"
+          ariaLabel="Report pages"
+          (pageChange)="load($event)"
+        />
+      }
     </section>
   }
 </section>

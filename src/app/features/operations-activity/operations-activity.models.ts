@@ -32,6 +32,7 @@ export interface PatientActivity {
   scope: string;
   occurredAt: string;
   targetType?: string;
+  targetId?: string | null;
   outcome?: string;
 }
 export interface Page<T> {

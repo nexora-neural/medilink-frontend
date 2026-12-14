@@ -14,10 +14,16 @@ import {
 } from '../../models/prescription-draft.model';
 import { PrescriptionDraftPreviewStore } from '../../services/prescription-draft-preview.store';
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-prescription-list',
   standalone: true,
-  imports: [DatePipe, RouterLink, PrescriptionLiveList],
+  imports: [ShortReferencePipe, DatePipe, RouterLink, PrescriptionLiveList, AppButton, AppCard, AppBadge, PageHeader, AppSelect],
   templateUrl: './prescription-list.html',
   styleUrl: './prescription-list.scss',
 })
@@ -30,6 +36,15 @@ export class PrescriptionList {
   readonly pageState = signal<PrescriptionPageState>('ready');
   readonly searchTerm = signal('');
   readonly statusFilter = signal('all');
+  readonly statusOptions: SelectOption[] = [
+    { value: 'all', label: 'All statuses' },
+    { value: 'draft', label: 'Draft' },
+    { value: 'active', label: 'Active' },
+    { value: 'superseded', label: 'Superseded' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'cancelled', label: 'Cancelled' },
+    { value: 'discontinued', label: 'Discontinued' },
+  ];
   readonly favorites = computed(() => {
     const doctorId = this.roles.activeAccountId();
     return doctorId ? this.store.listFavorites(doctorId) : [];
@@ -98,8 +113,8 @@ export class PrescriptionList {
     this.searchTerm.set((event.target as HTMLInputElement).value);
   }
 
-  filterStatus(event: Event): void {
-    this.statusFilter.set((event.target as HTMLSelectElement).value);
+  filterStatus(value: string): void {
+    this.statusFilter.set(value);
   }
 
   canEdit(prescription: PrescriptionDraft): boolean {

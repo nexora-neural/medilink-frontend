@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
@@ -34,10 +34,19 @@ interface RecordData {
   consultation: RecordConsultation | null;
 }
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { AppTabs } from '../../../../shared/components/tabs/tabs';
+import { AppDatePicker } from '../../../../shared/components/date-picker/date-picker';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
+import { patientDateKey } from '../../../../shared/utils/patient-time';
 @Component({
   selector: 'app-clinical-records',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, UiState, RouterLink, DoctorPatientRecords, PageHeader],
+  imports: [ShortReferencePipe, DatePipe, FormsModule, ReactiveFormsModule, UiState, RouterLink, DoctorPatientRecords, PageHeader, AppButton, AppCard, AppBadge, AppSelect, AppPagination, AppTabs, AppDatePicker],
   templateUrl: './clinical-records.html',
   styleUrl: './clinical-records.scss',
 })
@@ -61,7 +70,9 @@ export class ClinicalRecords {
     if (name) {
       return name;
     }
-    return entry.source === 'doctor' ? 'Verified doctor' : entry.authorId;
+    return entry.source === 'doctor'
+      ? 'Verified doctor'
+      : `Account #${entry.authorId.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}`;
   }
 
   shortId(id: string): string {
@@ -76,8 +87,50 @@ export class ClinicalRecords {
   readonly labels = CLINICAL_ENTRY_LABELS;
   readonly statusLabels = CLINICAL_STATUS_LABELS;
   readonly sourceLabels = CLINICAL_SOURCE_LABELS;
+  readonly historyTab = signal<'all' | ClinicalEntryKind>('all');
+  readonly historySearch = signal('');
+  readonly historyStatus = signal('all');
+  readonly historySource = signal('all');
+  readonly historyDate = signal('');
+  readonly historyTabs = [
+    { id: 'all', label: 'All' },
+    { id: 'condition', label: 'Conditions' },
+    { id: 'allergy', label: 'Allergies' },
+    { id: 'diagnosis', label: 'Diagnoses' },
+    { id: 'note', label: 'Clinical notes' },
+  ];
+  readonly historyFilterOptions: SelectOption[] = [
+    { value: 'all', label: 'All statuses' },
+    ...Object.entries(CLINICAL_STATUS_LABELS).map(([value, label]) => ({ value, label })),
+  ];
+  readonly historySourceOptions: SelectOption[] = [
+    { value: 'all', label: 'All sources' },
+    ...Object.entries(CLINICAL_SOURCE_LABELS).map(([value, label]) => ({ value, label })),
+  ];
+  readonly filteredHistory = computed(() => {
+    const state = this.state();
+    if (state.kind !== 'ready') return [];
+    const query = this.historySearch().trim().toLocaleLowerCase();
+    return state.data.history.items.filter((entry) =>
+      (this.historyTab() === 'all' || entry.kind === this.historyTab()) &&
+      (this.historyStatus() === 'all' || entry.status === this.historyStatus()) &&
+      (this.historySource() === 'all' || entry.source === this.historySource()) &&
+      (!this.historyDate() || patientDateKey(entry.recordedAt) === this.historyDate()) &&
+      (!query || `${entry.title} ${entry.details ?? ''} ${entry.clinicalCode ?? ''}`.toLocaleLowerCase().includes(query)),
+    );
+  });
+
+  setHistoryTab(id: string): void {
+    if (['all', 'condition', 'allergy', 'diagnosis', 'note'].includes(id)) {
+      this.historyTab.set(id as 'all' | ClinicalEntryKind);
+    }
+  }
   readonly allowedKinds: ClinicalEntryKind[] =
     this.audience === 'patient' ? ['condition', 'allergy'] : ['diagnosis', 'note'];
+  readonly kindOptions: SelectOption[] = this.allowedKinds.map((kind) => ({
+    value: kind,
+    label: CLINICAL_ENTRY_LABELS[kind],
+  }));
 
   readonly account = computed(() => {
     if (this.livePatientRecords) return null;
@@ -105,6 +158,14 @@ export class ClinicalRecords {
     const queue = this.queue();
     return queue?.kind === 'ready' ? queue.data : [];
   });
+  readonly patientSelectOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Select a patient' },
+    ...this.patientOptions().map((patient) => ({
+      value: patient.id,
+      label: patient.name,
+      description: `Patient reference ${patient.id.slice(0, 8).toUpperCase()}`,
+    })),
+  ]);
   private readonly chosenPatient = computed(() => {
     return this.patientOptions().find((patient) => patient.id === this.selection());
   });
@@ -247,6 +308,10 @@ export class ClinicalRecords {
     if (value < 1 || value > Math.ceil(state.data.history.total / state.data.history.pageSize))
       return;
     this.page.set({ patient: request.patient, value });
+  }
+
+  pageCount(total: number, pageSize: number): number {
+    return Math.max(1, Math.ceil(total / pageSize));
   }
 
   openForm(): void {

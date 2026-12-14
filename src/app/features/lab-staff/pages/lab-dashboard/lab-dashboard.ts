@@ -18,6 +18,9 @@ import { ReportApi } from '../../../reports/services/report-api.service';
 import { LabSummaryCards } from './components/lab-summary-cards/lab-summary-cards';
 import { LabUploadRequestsPanel } from './components/lab-upload-requests-panel/lab-upload-requests-panel';
 import { LabRecentReportsPanel } from './components/lab-recent-reports-panel/lab-recent-reports-panel';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import {
   LabDashboardReport,
   LabDashboardState,
@@ -35,7 +38,7 @@ interface DashboardResult {
 @Component({
   selector: 'app-lab-dashboard',
   standalone: true,
-  imports: [RouterLink, LabSummaryCards, LabUploadRequestsPanel, LabRecentReportsPanel],
+  imports: [RouterLink, LabSummaryCards, LabUploadRequestsPanel, LabRecentReportsPanel, AppButton, AppCard, PageHeader],
   templateUrl: './lab-dashboard.html',
   styleUrl: './lab-dashboard.scss',
 })
@@ -87,6 +90,12 @@ export class LabDashboard {
         verification: '',
       },
   );
+
+  pageTitle(): string {
+    if (this.state() === 'denied') return 'Dashboard unavailable';
+    if (this.state() === 'expired') return 'Session expired';
+    return `Welcome, ${this.firstName()}`;
+  }
 
   constructor() {
     effect(() => {

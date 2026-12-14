@@ -1,11 +1,15 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Organization, OrganizationStatus, OrganizationsService } from './organizations.service';
+import { AppButton } from '../../../shared/components/button/button';
 
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppPagination } from '../../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
 @Component({
   selector: 'app-admin-organizations',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, AppButton, PageHeader, AppPagination, AppSelect],
   templateUrl: './organizations.html',
   styleUrl: './organizations.scss',
 })
@@ -27,6 +31,10 @@ export class Organizations implements OnInit {
   readonly organizationTypes = computed(() =>
     [...new Set(this.organizations().map((item) => item.type))].sort(),
   );
+  readonly typeOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'All types' },
+    ...this.organizationTypes().map((type) => ({ value: type, label: this.typeLabel(type) })),
+  ]);
 
   readonly statuses: OrganizationStatus[] = [
     'pending',
@@ -34,6 +42,10 @@ export class Organizations implements OnInit {
     'rejected',
     'suspended',
     'inactive',
+  ];
+  readonly statusOptions: SelectOption[] = [
+    { value: '', label: 'All statuses' },
+    ...this.statuses.map((status) => ({ value: status, label: this.statusLabel(status) })),
   ];
 
   readonly filteredOrganizations = computed(() => {
@@ -103,6 +115,14 @@ export class Organizations implements OnInit {
 
   onStatusChange(value: string): void {
     this.selectedStatus.set(value);
+    this.currentPage.set(1);
+  }
+
+  clearFilters(): void {
+    this.query.set('');
+    this.searchQuery.set('');
+    this.selectedType.set('');
+    this.selectedStatus.set('');
     this.currentPage.set(1);
   }
 

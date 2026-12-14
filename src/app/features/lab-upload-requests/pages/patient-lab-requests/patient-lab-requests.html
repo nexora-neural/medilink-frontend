@@ -1,9 +1,5 @@
 <section class="requests-page" aria-labelledby="requests-title">
-  <header class="page-heading">
-    <p class="eyebrow">Patient workspace</p>
-    <h1 id="requests-title">Lab upload requests</h1>
-    <p>Choose an approved laboratory and create a request for uploading a lab report.</p>
-  </header>
+  <app-page-header eyebrow="Patient workspace" title="Lab upload requests" subtitle="Choose an approved laboratory and create a request for uploading a lab report." headingId="requests-title" />
 
   <p class="preview-notice">
     <strong>Sample preview only.</strong>
@@ -12,10 +8,10 @@
   </p>
 
   @if (!permitted() || pageState() === 'denied') {
-    <section class="panel" aria-labelledby="access-title">
+    <app-card class="panel" aria-labelledby="access-title" [padding]="'default'">
       <h2 id="access-title">Access unavailable</h2>
       <p>This patient workspace is unavailable for the current role or preview state.</p>
-    </section>
+    </app-card>
   } @else if (pageState() === 'loading') {
     <app-ui-state
       kind="loading"
@@ -31,7 +27,7 @@
       (action)="retry()"
     />
   } @else {
-    <section class="panel" aria-labelledby="create-request-title">
+    <app-card class="panel" aria-labelledby="create-request-title" [padding]="'default'">
       <h2 id="create-request-title">Create a sample request</h2>
 
       <p id="request-scope-help" class="help-text">
@@ -41,21 +37,17 @@
 
       <form (submit)="$event.preventDefault(); createRequest()">
         <div class="field">
-          <label for="approved-lab">Approved sample laboratory *</label>
-
-          <select
+          <app-select
             id="approved-lab"
+            label="Approved sample laboratory *"
+            [options]="labOptions"
             [formControl]="labControl"
-            required
-            aria-describedby="request-scope-help lab-choice-help"
-            [attr.aria-invalid]="labControl.touched && !labControl.value"
-          >
-            <option value="">Select a laboratory</option>
-
-            @for (lab of labs; track lab.id) {
-              <option [value]="lab.id">{{ lab.name }}</option>
-            }
-          </select>
+            [required]="true"
+            [searchable]="true"
+            searchPlaceholder="Search laboratories"
+            [ariaInvalid]="labControl.touched && !labControl.value"
+            ariaDescribedBy="request-scope-help lab-choice-help"
+          />
 
           <small id="lab-choice-help">
             Only the approved fictional laboratories listed here are available.
@@ -63,12 +55,12 @@
         </div>
 
         <div class="form-actions">
-          <button class="primary-button" type="submit" [disabled]="pendingRevoke() !== null">
+          <app-button  type="submit" [disabled]="pendingRevoke() !== null" [variant]="'primary'">
             Create sample request
-          </button>
+          </app-button>
         </div>
       </form>
-    </section>
+    </app-card>
 
     @if (message()) {
       <p class="status-message" role="status">{{ message() }}</p>
@@ -79,7 +71,7 @@
     }
 
     @if (selectedRevoke(); as request) {
-      <section class="panel confirmation-panel" aria-labelledby="revoke-title">
+      <app-card class="panel confirmation-panel" aria-labelledby="revoke-title" [padding]="'default'">
         <h2 id="revoke-title">Revoke this sample request?</h2>
 
         <p>
@@ -88,19 +80,19 @@
           as revoked in this preview.
         </p>
 
-        <p class="request-reference">{{ request.reference }}</p>
+        <p class="request-reference">{{ request.reference | shortReference:'REQ' }}</p>
 
         <div class="button-row">
-          <button class="secondary-button" type="button" (click)="cancelRevoke()">Cancel</button>
+          <app-button  type="button" (clicked)="cancelRevoke()" [variant]="'secondary'">Cancel</app-button>
 
-          <button class="danger-button" type="button" (click)="confirmRevoke()">
+          <app-button class="danger-button" type="button" (clicked)="confirmRevoke()" [variant]="'danger'">
             Confirm revoke
-          </button>
+          </app-button>
         </div>
-      </section>
+      </app-card>
     }
 
-    <section class="panel" aria-labelledby="request-list-title">
+    <app-card class="panel" aria-labelledby="request-list-title" [padding]="'default'">
       <div class="section-heading">
         <h2 id="request-list-title">Your sample requests</h2>
 
@@ -120,19 +112,21 @@
         <ul class="request-list">
           @for (request of visibleRequests(); track request.id) {
             <li>
-              <article class="request-card">
+              <app-card class="request-card" [padding]="'default'">
                 <header class="request-heading">
                   <h3>{{ labName(request.labId) }}</h3>
 
-                  <span class="status-badge">
-                    {{ statusLabels[status(request)] }}
-                  </span>
+                  <app-badge
+                    [variant]="status(request) === 'active' ? 'success' : status(request) === 'revoked' ? 'danger' : 'neutral'"
+                    [icon]="status(request) === 'active' ? 'check_circle' : ''"
+                    [label]="statusLabels[status(request)]"
+                  />
                 </header>
 
                 <dl class="request-metadata">
                   <div class="full-width">
                     <dt>Sample request reference</dt>
-                    <dd class="request-reference">{{ request.reference }}</dd>
+                    <dd class="request-reference">{{ request.reference | shortReference:'REQ' }}</dd>
                   </div>
 
                   <div>
@@ -171,21 +165,21 @@
                 </p>
 
                 @if (status(request) === 'active') {
-                  <button
-                    class="secondary-button"
+                  <app-button
+
                     type="button"
                     [disabled]="pendingRevoke() !== null"
-                    [attr.aria-label]="'Revoke sample request for ' + labName(request.labId)"
-                    (click)="requestRevoke(request)"
-                  >
+                    [ariaLabel]="'Revoke sample request for ' + labName(request.labId)"
+                    (clicked)="requestRevoke(request)"
+                   [variant]="'secondary'">
                     Revoke request
-                  </button>
+                  </app-button>
                 }
-              </article>
+              </app-card>
             </li>
           }
         </ul>
       }
-    </section>
+    </app-card>
   }
 </section>

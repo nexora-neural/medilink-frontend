@@ -12,10 +12,14 @@ import { buildCharts, Chart, Point, selectPoints } from './measurement-trend-ser
 
 type PageState = 'ready' | 'loading' | 'empty' | 'denied' | 'expired' | 'error';
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppDatePicker } from '../../../../shared/components/date-picker/date-picker';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
 @Component({
   selector: 'app-measurement-trends',
   standalone: true,
-  imports: [FormsModule, RouterLink, PageHeader],
+  imports: [FormsModule, RouterLink, PageHeader, AppButton, AppCard, AppDatePicker, AppSelect],
   providers: [MeasurementApiService],
   templateUrl: './measurement-trends.html',
   styleUrl: './measurement-trends.scss',
@@ -29,6 +33,14 @@ export class MeasurementTrends {
   });
   readonly doctor = this.route.snapshot.data['audience'] === 'doctor';
   readonly kind = signal<MeasurementKind>('weight');
+  readonly measurementOptions: SelectOption[] = [
+    { value: 'weight', label: 'Weight' },
+    { value: 'blood_pressure', label: 'Blood pressure' },
+    { value: 'glucose', label: 'Blood glucose' },
+  ];
+  setKind(value: string): void {
+    if (value === 'weight' || value === 'blood_pressure' || value === 'glucose') this.kind.set(value);
+  }
   from = '';
   to = '';
   private readonly applied = signal({ from: '', to: '' });
@@ -122,6 +134,11 @@ export class MeasurementTrends {
     this.from = '';
     this.to = '';
     this.applyDates();
+  }
+
+  resetFilters(): void {
+    this.kind.set('weight');
+    this.clearDates();
   }
 
   get records(): Point[] {

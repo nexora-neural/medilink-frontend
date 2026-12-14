@@ -4,12 +4,7 @@
     [title]="greetingPrefix + (data()?.name ? ', ' + data()?.name : '')"
     [subtitle]="data() ? doseHeadline : 'Here’s your care overview for today.'"
     headingId="dashboard-heading"
-  >
-    <a class="primary-link" page-header-action routerLink="/workspace/patient/prescriptions">
-      <span class="material-symbols-outlined" aria-hidden="true">add</span>
-      Add prescription
-    </a>
-  </app-page-header>
+  />
   @if (state() === 'loading') {
     <app-ui-state
       kind="loading"
@@ -22,14 +17,14 @@
       title="Your session has expired"
       description="Sign in again to see your dashboard."
     />
-    <a class="primary-link" routerLink="/login">Sign in</a>
+    <a class="ml-action-link" routerLink="/login">Sign in</a>
   } @else if (state() === 'denied') {
     <app-ui-state
       kind="error"
       title="Dashboard access is unavailable"
       description="Sign in with an authorized patient account."
     />
-    <a class="primary-link" routerLink="/login">Go to sign in</a>
+    <a class="ml-action-link" routerLink="/login">Go to sign in</a>
   } @else if (state() === 'error') {
     <app-ui-state
       kind="error"
@@ -39,6 +34,44 @@
       (action)="refresh()"
     />
   } @else if (data(); as dashboard) {
+    @if (nextDose; as next) {
+      @if (dismissedNextDoseId() !== next.id) {
+        <app-card class="up-next-card" aria-label="Up next medication" [padding]="'default'">
+          <div class="up-next-header">
+            <div class="up-next-heading">
+              <span class="material-symbols-outlined" aria-hidden="true"
+                >notifications_active</span
+              >
+              <span class="up-next-pill">UP NEXT</span>
+              <span class="up-next-time">{{ next.time }}</span>
+            </div>
+            <app-button
+              class="up-next-close"
+              type="button"
+              variant="outline"
+              [ariaLabel]="'Dismiss next dose notification for ' + next.name"
+              (clicked)="dismissNextDose(next.id)"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </app-button>
+          </div>
+          <div class="up-next-body">
+            <div>
+              <strong>{{ next.name }}</strong>
+              <small>{{ next.dose }}</small>
+            </div>
+            <app-patient-schedule-quick-actions
+              [status]="next.status"
+              [medicineName]="next.name"
+              [scheduledTime]="next.time"
+              [eligible]="canRespond(next)"
+              [busy]="recordingDoseId() === next.id"
+              (record)="recordDose(next.id, $event)"
+            />
+          </div>
+        </app-card>
+      }
+    }
     @if (showOnboardingChecklist) {
       <app-patient-onboarding-checklist (dismiss)="dismissOnboarding()" />
     }
@@ -79,7 +112,7 @@
             <p role="status">No doses scheduled today.</p>
           }
         </section>
-        <section class="dash-card activity-card" aria-labelledby="activity-heading">
+        <app-card class="dash-card activity-card" aria-labelledby="activity-heading" [padding]="'default'">
           <div class="dash-card-title">
             <div>
               <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
@@ -136,9 +169,9 @@
               </div>
             }
           </div>
-        </section>
+        </app-card>
       </div>
-      <section class="dash-card schedule-card" aria-labelledby="schedule-heading">
+      <app-card class="dash-card schedule-card" aria-labelledby="schedule-heading" [padding]="'default'">
         <div class="dash-card-title">
           <div>
             <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
@@ -154,50 +187,47 @@
         @if (doseError(); as err) {
           <p class="dose-inline-error" role="alert">{{ err }}</p>
         }
-        @if (nextDose; as next) {
-          <div class="up-next-card" aria-label="Up next medication">
-            <div class="up-next-header">
-              <span class="up-next-pill">UP NEXT · {{ next.time }}</span>
-            </div>
-            <div class="up-next-body">
-              <div>
-                <strong>{{ next.name }}</strong>
-                <small>{{ next.dose }}</small>
+        <div
+          class="schedule-list"
+          role="region"
+          aria-label="Today's medication schedule"
+          tabindex="0"
+        >
+          @if (dashboard.medicines.length === 0) {
+            <p class="dash-empty" role="status">No medicines are scheduled for today.</p>
+          }
+          @for (medicine of dashboard.medicines; track medicine.id) {
+            <div
+              class="schedule-row"
+              role="link"
+              tabindex="0"
+              [attr.aria-label]="
+                'Open medication schedule for ' + medicine.name + ' at ' + medicine.time
+              "
+              (click)="openMedications()"
+              (keydown.enter)="openMedications()"
+            >
+              <div class="schedule-time">{{ medicine.time }}</div>
+              <div class="schedule-line" aria-hidden="true"></div>
+              <div class="schedule-info">
+                <strong [title]="medicine.name">{{ medicine.name }}</strong
+                ><small>{{ medicine.dose }}</small>
               </div>
               <app-patient-schedule-quick-actions
-                [status]="next.status"
-                [medicineName]="next.name"
-                [scheduledTime]="next.time"
-                [eligible]="canRespond(next)"
-                [busy]="recordingDoseId() === next.id"
-                (record)="recordDose(next.id, $event)"
+                (click)="$event.stopPropagation()"
+                (keydown)="$event.stopPropagation()"
+                [status]="medicine.status"
+                [medicineName]="medicine.name"
+                [scheduledTime]="medicine.time"
+                [eligible]="canRespond(medicine)"
+                [busy]="recordingDoseId() === medicine.id"
+                (record)="recordDose(medicine.id, $event)"
               />
             </div>
-          </div>
-        }
-        @if (dashboard.medicines.length === 0) {
-          <p class="dash-empty" role="status">No medicines are scheduled for today.</p>
-        }
-        @for (medicine of dashboard.medicines; track medicine.id) {
-          <div class="schedule-row">
-            <div class="schedule-time">{{ medicine.time }}</div>
-            <div class="schedule-line" aria-hidden="true"></div>
-            <div class="schedule-info">
-              <strong>{{ medicine.name }}</strong
-              ><small>{{ medicine.dose }}</small>
-            </div>
-            <app-patient-schedule-quick-actions
-              [status]="medicine.status"
-              [medicineName]="medicine.name"
-              [scheduledTime]="medicine.time"
-              [eligible]="canRespond(medicine)"
-              [busy]="recordingDoseId() === medicine.id"
-              (record)="recordDose(medicine.id, $event)"
-            />
-          </div>
-        }
-      </section>
-      <section class="dash-card quick-actions-card" aria-labelledby="quick-actions-heading">
+          }
+        </div>
+      </app-card>
+      <app-card class="dash-card quick-actions-card" aria-labelledby="quick-actions-heading" [padding]="'default'">
         <div class="dash-card-title">
           <div>
             <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
@@ -206,7 +236,13 @@
         </div>
         <p class="dash-muted">Common tasks in one tap</p>
         <div class="quick-actions-grid">
-          <button type="button" class="quick-action-btn" (click)="openQrModal()">
+          <app-button
+            type="button"
+            class="quick-action-btn"
+            (clicked)="openQrModal()"
+            [variant]="'outline'"
+            [fullWidth]="true"
+          >
             <span class="material-symbols-outlined" aria-hidden="true">qr_code_scanner</span>
             <span>
               <strong>Scan Doctor QR</strong>
@@ -215,7 +251,7 @@
             <span class="material-symbols-outlined quick-action-arrow" aria-hidden="true"
               >chevron_right</span
             >
-          </button>
+          </app-button>
           <a class="quick-action-btn" routerLink="/workspace/patient/report-uploads">
             <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
             <span>
@@ -257,9 +293,9 @@
             >
           </a>
         </div>
-      </section>
+      </app-card>
     </div>
-    <section class="dash-card timeline-card" aria-labelledby="timeline-heading">
+    <app-card class="dash-card timeline-card" aria-labelledby="timeline-heading" [padding]="'default'">
       <div class="dash-card-title">
         <div>
           <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
@@ -346,7 +382,7 @@
       } @else {
         <p class="dash-empty" role="status">No medicines are scheduled today.</p>
       }
-    </section>
+    </app-card>
     <p class="dash-footnote">
       <span class="material-symbols-outlined" aria-hidden="true">info</span> Taken and skipped are
       patient-reported responses, not confirmation of ingestion.

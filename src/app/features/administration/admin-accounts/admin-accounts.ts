@@ -19,10 +19,17 @@ interface AdminAccount {
   isAdmin: boolean | null;
 }
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppCard } from '../../../shared/components/card/card';
+import { AppPagination } from '../../../shared/components/pagination/app-pagination';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-admin-accounts',
   standalone: true,
-  imports: [ReactiveFormsModule, UiState, A11yModule],
+  imports: [ShortReferencePipe, ReactiveFormsModule, UiState, A11yModule, AppButton, PageHeader, AppBadge, AppCard, AppPagination],
   templateUrl: './admin-accounts.html',
   styleUrl: './admin-accounts.scss',
 })
@@ -67,6 +74,9 @@ export class AdminAccounts implements OnInit {
   readonly currentPage = signal(1);
   readonly totalAccounts = signal(0);
   readonly pageSize = 20;
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalAccounts() / this.pageSize));
+  }
   readonly searched = signal(false);
 
   readonly canManage = computed(() => this.roleContext.activeRole() === 'Super Admin');

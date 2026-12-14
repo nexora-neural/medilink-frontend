@@ -1,10 +1,12 @@
+import { AppButton } from '../../../../../../shared/components/button/button';
+import { AppCard } from '../../../../../../shared/components/card/card';
 import { Component, effect, input, output, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PatientDetails } from '../../patient-profile';
 
 @Component({
   selector: 'app-personal-information-card',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AppButton, AppCard],
   templateUrl: './personal-information-card.html',
   styleUrl: './personal-information-card.scss',
 })

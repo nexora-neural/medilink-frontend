@@ -3,17 +3,7 @@
     eyebrow="Prescription access"
     [title]="audience === 'Patient' ? 'Share a prescription' : 'Claim a prescription'"
     [subtitle]="audience === 'Patient' ? 'Choose who can access one prescription, and stay in control.' : 'Request access using the code provided by your patient.'"
-  >
-    <button
-      class="secondary-button"
-      type="button"
-      page-header-action
-      (click)="load()"
-      [disabled]="busy() || !!modal() || state() === 'loading'"
-    >
-      Refresh
-    </button>
-  </app-page-header>
+  />
   @if (!authorized()) {
     <p role="alert" tabindex="-1" class="error">
       Your {{ audience }} session is unavailable. Return to your workspace and sign in with the
@@ -27,42 +17,36 @@
       <p role="alert" tabindex="-1" class="error">{{ error() }}</p>
     }
     @if (state() === 'loading') {
-      <div class="card" role="status" aria-busy="true">Loading prescription sharing…</div>
+      <app-ui-state kind="loading" title="Loading prescription sharing" description="Please wait while your shares are loaded." />
     } @else if (state() === 'error') {
-      <div class="card">
+      <app-card class="card" [padding]="'default'">
         <h2>Sharing is unavailable</h2>
         <p>Please try again.</p>
-        <button type="button" (click)="load()">Retry</button>
-      </div>
+        <app-button type="button" (clicked)="load()">Retry</app-button>
+      </app-card>
     } @else {
       @if (audience === 'Patient') {
-        <div class="card">
+        <app-tabs [tabs]="patientShareTabs" [selected]="patientTab()" label="Prescription sharing"
+          (selectedChange)="patientTab.set($event === 'history' ? 'history' : 'create'); requestedClaimPage.set(1)" />
+        @if (patientTab() === 'create') {
+        <app-card class="card" [padding]="'default'">
           <h2>Create a share code</h2>
           <p>
             Only active doctor-issued prescriptions are eligible. Patient-added records and drafts
             cannot be shared for pharmacy access.
           </p>
-          <label for="share-prescription">Prescription *</label
-          ><select
+          <app-select
             id="share-prescription"
-            required
+            label="Select an active doctor-issued prescription"
+            [required]="true"
+            [options]="prescriptionOptions()"
             [value]="prescriptionId()"
-            (change)="prescriptionId.set(value($event))"
+            (valueChange)="prescriptionId.set($event)"
             [disabled]="busy() || !!modal()"
-            [attr.aria-invalid]="!prescriptionId()"
-            aria-describedby="share-prescription-help"
-          >
-            <option value="" [selected]="!prescriptionId()">Choose a prescription</option>
-            @for (prescription of data().prescriptions; track prescription.id) {
-              <option
-                [value]="prescription.id"
-                [selected]="prescription.id === prescriptionId()"
-                [disabled]="!canShare(prescription)"
-              >
-                {{ prescription.label }}
-              </option>
-            }
-          </select>
+            [ariaInvalid]="!prescriptionId()"
+            ariaDescribedBy="share-prescription-help"
+            [searchable]="true"
+          />
           <p id="share-prescription-help" class="hint">
             {{
               shareablePrescriptions().length > 0
@@ -74,16 +58,16 @@
             The code expires after 15 minutes and can be claimed once. Access starts only after you
             confirm the pharmacist and pharmacy.
           </p>
-          <button
+          <app-button
             type="button"
-            class="primary"
-            (click)="create($event)"
+
+            (clicked)="create($event)"
             [disabled]="!canCreateShare()"
-            [attr.aria-disabled]="!canCreateShare()"
-          >
+            [ariaDisabled]="!canCreateShare()"
+           [variant]="'primary'">
             {{ busy() ? 'Please wait…' : 'Create code' }}
-          </button>
-        </div>
+          </app-button>
+        </app-card>
         @if (claimedShares().length > 0) {
           <div class="claim-alert" role="alert">
             <div>
@@ -93,36 +77,44 @@
                 confirm prescription access.
               </p>
             </div>
-            <button
+            <app-button
               type="button"
-              class="primary"
-              (click)="open('confirm', claimedShares()[0], $event)"
+
+              (clicked)="open('confirm', claimedShares()[0], $event)"
               [disabled]="busy() || !!modal()"
-            >
+             [variant]="'primary'">
               Review &amp; confirm
-            </button>
+            </app-button>
           </div>
         }
+        }
+        @if (patientTab() === 'history') {
         <div class="list-heading">
           <h2>Your prescription shares</h2>
-          <button type="button" (click)="load()" [disabled]="busy() || !!modal()">Reload</button>
         </div>
-        <label for="share-filter">Filter by status</label
-        ><select
+        <div class="share-filter-row" role="search" aria-label="Filter prescription shares">
+          <label class="share-search" for="share-search">Search medicine, pharmacy or pharmacist
+            <input id="share-search" type="search" [value]="searchText()"
+              (input)="searchText.set($any($event.target).value); requestedClaimPage.set(1)"
+              placeholder="Search shares" />
+          </label>
+        <app-select
           id="share-filter"
+          label="Filter by status"
+          [options]="patientShareFilterOptions"
           [value]="filter()"
-          (change)="filter.set(value($event))"
+          (valueChange)="filter.set($event); requestedClaimPage.set(1)"
           [disabled]="busy() || !!modal()"
-        >
-          <option value="all">All shares</option>
-          <option value="created">Awaiting claim</option>
-          <option value="claimed">Awaiting your confirmation</option>
-          <option value="confirmed">Access confirmed</option>
-          <option value="expired">Expired</option>
-          <option value="revoked">Revoked</option>
-        </select>
+        />
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!searchText().trim() && filter() === 'all'"
+            variant="clear" [disabled]="!searchText().trim() && filter() === 'all'"
+            (clicked)="clearPatientFilters()">Clear filters</app-button>
+        </div>
+        }
       } @else {
-        <form class="card claim-form" (submit)="$event.preventDefault(); claim()" novalidate>
+        <app-card class="card claim-form" [padding]="'default'">
+          <form (submit)="$event.preventDefault(); claim()" novalidate>
           <h2 class="claim-form-heading">
             <span class="material-symbols-outlined" aria-hidden="true">key</span>
             Enter the patient's code
@@ -148,24 +140,22 @@
               <p id="claim-hint" class="hint">Enter the single-use code provided by the patient.</p>
             </div>
             <div class="claim-form-field">
-              <label for="claim-pharmacy">Your active pharmacy membership *</label
-              ><select
+              <app-select
                 id="claim-pharmacy"
+                label="Your active pharmacy membership *"
+                [options]="pharmacyOptions()"
+                [searchable]="true"
                 [value]="organizationId()"
-                (change)="organizationId.set(value($event))"
+                (valueChange)="organizationId.set($event)"
                 [disabled]="busy()"
-              >
-                <option value="">Choose a pharmacy</option>
-                @for (pharmacy of data().pharmacies; track pharmacy.id) {
-                  <option [value]="pharmacy.id">{{ pharmacy.name }}</option>
-                }
-              </select>
+              />
             </div>
           </div>
-          <button type="submit" class="primary" [disabled]="busy()">
+          <app-button type="submit"  [disabled]="busy()" [variant]="'primary'">
             {{ busy() ? 'Claiming…' : 'Claim code' }}
-          </button>
-        </form>
+          </app-button>
+          </form>
+        </app-card>
         <div class="claim-status-heading">
           <div>
             <h2>Claim status</h2>
@@ -173,79 +163,41 @@
               View your prescription claims and their current status.
             </p>
           </div>
-          <button
-            type="button"
-            class="claim-status-refresh"
-            (click)="load()"
-            [disabled]="busy()"
-            aria-label="Refresh claim status"
-            title="Refresh claim status"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M20 11a8 8 0 0 0-14.5-4.5L3 9" />
-              <path d="M3 4v5h5" />
-              <path d="M4 13a8 8 0 0 0 14.5 4.5L21 15" />
-              <path d="M21 20v-5h-5" />
-            </svg>
-          </button>
         </div>
       }
       @if (audience === 'Pharmacist') {
         <div class="claim-filters">
           <div>
-            <label for="verification-filter">Verification status</label>
-            <select
+            <app-select
               id="verification-filter"
+              label="Verification status"
+              [options]="verificationOptions"
               [value]="verificationFilter()"
-              (change)="setClaimFilter('verification', $event)"
+              (valueChange)="setClaimFilter('verification', $event)"
               [disabled]="busy()"
-            >
-              <option value="all">All verification statuses</option>
-              <option value="approved">Approved</option>
-              <option value="pending">Pending</option>
-              <option value="rejected">Rejected</option>
-              <option value="suspended">Suspended</option>
-              <option value="unknown">Not available</option>
-            </select>
+            />
           </div>
 
           <div>
-            <label for="claim-share-filter">Prescription share status</label>
-            <select
+            <app-select
               id="claim-share-filter"
+              label="Prescription share status"
+              [options]="shareStatusOptions"
               [value]="shareStatusFilter()"
-              (change)="setClaimFilter('share', $event)"
+              (valueChange)="setClaimFilter('share', $event)"
               [disabled]="busy()"
-            >
-              <option value="all">All share statuses</option>
-              <option value="created">Awaiting claim</option>
-              <option value="claimed">Awaiting patient confirmation</option>
-              <option value="confirmed">Access confirmed</option>
-              <option value="expired">Expired</option>
-              <option value="revoked">Revoked</option>
-            </select>
+            />
           </div>
         </div>
       }
-      @if (visibleShares().length === 0) {
+      @if ((audience !== 'Patient' || patientTab() === 'history') && visibleShares().length === 0) {
         @if (audience === 'Patient') {
-          <div class="card">
+          <app-card class="card" [padding]="'default'">
             <h3>No shares to display</h3>
             <p>Create a code or choose a different status filter.</p>
-          </div>
+          </app-card>
         } @else {
-          <div class="card claim-empty-state" role="status">
+          <app-card class="card claim-empty-state" role="status" [padding]="'default'">
             <span class="claim-empty-icon" aria-hidden="true">
               <span class="material-symbols-outlined">search_off</span>
             </span>
@@ -256,42 +208,40 @@
             } @else {
               <h3>No matching claims</h3>
               <p>Try changing or clearing your filters.</p>
-              <button
+              <app-button
+                class="clear-filter-action"
+                [class.clear-filter-inactive]="verificationFilter() === 'all' && shareStatusFilter() === 'all'"
+                variant="clear"
                 type="button"
-                (click)="
+                (clicked)="
                   verificationFilter.set('all');
                   shareStatusFilter.set('all');
                   requestedClaimPage.set(1)
                 "
-                [disabled]="busy()"
+                [disabled]="busy() || (verificationFilter() === 'all' && shareStatusFilter() === 'all')"
               >
                 Clear filters
-              </button>
+              </app-button>
             }
-          </div>
+          </app-card>
         }
       }
+      @if (audience !== 'Patient' || patientTab() === 'history') {
       <div class="share-list" [class.pharmacist-share-list]="audience === 'Pharmacist'">
         @for (share of displayedShares(); track share.id) {
-          <article class="card share">
+          <app-card class="card share" [padding]="'default'">
             <div class="list-heading">
               <h3>{{ share.prescriptionLabel }}</h3>
-              <span class="badge" [class.confirmed]="status(share) === 'confirmed'">{{
-                status(share) === 'created'
-                  ? 'Awaiting claim'
-                  : status(share) === 'claimed'
-                    ? 'Awaiting patient confirmation'
-                    : status(share) === 'confirmed'
-                      ? 'Access confirmed'
-                      : status(share) === 'expired'
-                        ? 'Expired'
-                        : 'Revoked'
-              }}</span>
+              <app-badge
+                [variant]="status(share) === 'confirmed' ? 'success' : status(share) === 'created' || status(share) === 'claimed' ? 'warning' : status(share) === 'revoked' ? 'danger' : 'neutral'"
+                [icon]="status(share) === 'confirmed' ? 'check_circle' : ''"
+                [label]="status(share) === 'created' ? 'Awaiting Claim' : status(share) === 'claimed' ? 'Awaiting Patient Confirmation' : status(share) === 'confirmed' ? 'Access Confirmed' : status(share) === 'expired' ? 'Expired' : 'Revoked'"
+              />
             </div>
-            <p class="hint">Share reference: {{ share.id }}</p>
+            <p class="hint">Share reference: {{ share.id | shortReference:'SHR' }}</p>
             @if (status(share) === 'created' || status(share) === 'claimed') {
               <p>
-                Claim/confirmation deadline: {{ share.claimExpiresAt | date: 'medium' }}
+                Claim/confirmation deadline: {{ share.claimExpiresAt | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}
                 <span class="hint">(local time)</span>
               </p>
               <p>No prescription access has been granted.</p>
@@ -306,15 +256,11 @@
                   <dt>Verification</dt>
                   <dd>
                     @if (share.identity.verification || share.identity.registration; as verification) {
-                      <span
-                        class="verification-badge"
-                        [class.verification-approved]="verification.toLowerCase() === 'approved'"
-                        [class.verification-pending]="verification.toLowerCase() === 'pending'"
-                        [class.verification-rejected]="verification.toLowerCase() === 'rejected'"
-                        [class.verification-suspended]="verification.toLowerCase() === 'suspended'"
-                      >
-                        {{ verificationLabel(verification) }}
-                      </span>
+                      <app-badge
+                        [variant]="verification.toLowerCase() === 'approved' ? 'success' : verification.toLowerCase() === 'pending' ? 'warning' : verification.toLowerCase() === 'rejected' || verification.toLowerCase() === 'suspended' ? 'danger' : 'neutral'"
+                        [icon]="verification.toLowerCase() === 'approved' ? 'check_circle' : ''"
+                        [label]="verificationLabel(verification)"
+                      />
                     } @else {
                       {{ share.identity.registration || '—' }}
                     }
@@ -328,7 +274,7 @@
             }
             @if (status(share) === 'confirmed') {
               <p>
-                Prescription-only access ends {{ share.accessExpiresAt | date: 'medium' }} (local
+                Prescription-only access ends {{ share.accessExpiresAt | date: 'MMM d, y, h:mm a':'Asia/Colombo' }} (local
                 time).
               </p>
               <p class="hint">
@@ -346,32 +292,32 @@
             @if (audience === 'Patient') {
               <footer>
                 @if (actionAllowed('confirm', share)) {
-                  <button
+                  <app-button
                     type="button"
-                    class="primary"
-                    (click)="open('confirm', share, $event)"
+
+                    (clicked)="open('confirm', share, $event)"
                     [disabled]="busy() || !!modal()"
-                  >
+                   [variant]="'primary'">
                     Verify pharmacy identity
-                  </button>
+                  </app-button>
                 }
                 @if (actionAllowed('revoke', share)) {
-                  <button
+                  <app-button
                     type="button"
                     class="danger"
-                    (click)="open('revoke', share, $event)"
+                    (clicked)="open('revoke', share, $event)"
                     [disabled]="busy() || !!modal()"
-                  >
+                   [variant]="'danger'">
                     Revoke share
-                  </button>
+                  </app-button>
                 }
               </footer>
             } @else if (status(share) === 'confirmed') {
-              <button type="button" (click)="viewPrescription(share)" [disabled]="busy()">
+              <app-button type="button" (clicked)="viewPrescription(share)" [disabled]="busy()">
                 View prescription
-              </button>
+              </app-button>
               <a
-                class="button-link"
+                class="ml-action-link"
                 routerLink="/workspace/pharmacist/dispensing"
                 [queryParams]="{ shareId: share.id }"
                 fragment="dispense"
@@ -385,7 +331,7 @@
                     <dl class="identity">
                       <div>
                         <dt>Prescription ID</dt>
-                        <dd>{{ prescription.prescription.prescription_id }}</dd>
+                        <dd>{{ prescription.prescription.prescription_id | shortReference:'RX' }}</dd>
                       </div>
                       <div>
                         <dt>Source and status</dt>
@@ -397,7 +343,7 @@
                       </div>
                       <div>
                         <dt>Patient ID</dt>
-                        <dd>{{ prescription.prescription.patient.patient_user_id }}</dd>
+                        <dd>{{ prescription.prescription.patient.patient_user_id | shortReference:'PAT' }}</dd>
                       </div>
                       <div>
                         <dt>Date of birth</dt>
@@ -416,7 +362,7 @@
                       </div>
                       <div>
                         <dt>Prescriber ID</dt>
-                        <dd>{{ prescription.prescription.issuer.user_id }}</dd>
+                        <dd>{{ prescription.prescription.issuer.user_id | shortReference:'USR' }}</dd>
                       </div>
                       <div>
                         <dt>Prescriber verification</dt>
@@ -499,42 +445,28 @@
                 }
               }
             }
-          </article>
+          </app-card>
         }
       </div>
 
-      @if (audience === 'Pharmacist' && totalClaimPages() > 1) {
-        <nav class="claim-pagination" aria-label="Claim status pages">
-          <span class="claim-pagination-count" aria-live="polite">
-            Page {{ currentClaimPage() }} of {{ totalClaimPages() }} ·
-            {{ visibleShares().length }} claims
-          </span>
-
-          <div class="claim-pagination-actions">
-            <button
-              type="button"
-              (click)="changeClaimPage(-1)"
-              [disabled]="busy() || currentClaimPage() <= 1"
-            >
-              Previous
-            </button>
-
-            <button
-              type="button"
-              (click)="changeClaimPage(1)"
-              [disabled]="busy() || currentClaimPage() >= totalClaimPages()"
-            >
-              Next
-            </button>
-          </div>
-        </nav>
+      @if (visibleShares().length > 0) {
+        <app-pagination
+          [currentPage]="currentClaimPage()"
+          [totalPages]="totalClaimPages()"
+          [pageSize]="claimPageSize"
+          [pageSizeOptions]="[claimPageSize]"
+          [disabled]="busy()"
+          ariaLabel="Prescription share pages"
+          (pageChange)="changeClaimPage($event)"
+        />
+      }
       }
     }
   }
 </section>
 @if (modal() && selected(); as share) {
   <div class="backdrop">
-    <section
+    <app-card
       class="dialog card"
       role="dialog"
       aria-modal="true"
@@ -542,8 +474,8 @@
       cdkTrapFocus
       [cdkTrapFocusAutoCapture]="true"
       (keydown.escape)="$event.preventDefault(); $event.stopPropagation(); close()"
-      [attr.aria-busy]="busy()"
-    >
+      [ariaBusy]="busy()"
+     [padding]="'default'">
       <h2 id="sharing-dialog-title" tabindex="0">
         {{
           modal() === 'code'
@@ -563,12 +495,12 @@
         </p>
         <div class="share-code-row">
           <output class="share-code" aria-label="Share code">{{ code() }}</output>
-          <button type="button" class="copy-code-btn" (click)="copyCode()">
+          <app-button type="button" class="copy-code-btn" (clicked)="copyCode()">
             {{ copiedCode() ? 'Copied!' : 'Copy code' }}
-          </button>
+          </app-button>
         </div>
         <p>
-          Valid until {{ share.claimExpiresAt | date: 'medium' }} (local time). Single claim; no
+          Valid until {{ share.claimExpiresAt | date: 'MMM d, y, h:mm a':'Asia/Colombo' }} (local time). Single claim; no
           access until you confirm.
         </p>
       } @else if (modal() === 'confirm') {
@@ -580,7 +512,17 @@
             </div>
             <div>
               <dt>Verification</dt>
-              <dd>{{ verificationLabel(identity.verification || identity.registration) }}</dd>
+              <dd>
+                @if (identity.verification || identity.registration; as verification) {
+                  <app-badge
+                    [variant]="verification.toLowerCase() === 'approved' ? 'success' : verification.toLowerCase() === 'pending' ? 'warning' : verification.toLowerCase() === 'rejected' || verification.toLowerCase() === 'suspended' ? 'danger' : 'neutral'"
+                    [icon]="verification.toLowerCase() === 'approved' ? 'check_circle' : ''"
+                    [label]="'Verification: ' + verificationLabel(verification)"
+                  />
+                } @else {
+                  <app-badge variant="neutral" label="Verification: Not available" />
+                }
+              </dd>
             </div>
             <div>
               <dt>Pharmacy</dt>
@@ -621,21 +563,21 @@
         </p>
       }
       <footer>
-        <button type="button" (click)="close()" [disabled]="busy()">
+        <app-button type="button" (clicked)="close()" [disabled]="busy()">
           {{ modal() === 'code' ? 'Close and clear code' : 'Cancel' }}
-        </button>
+        </app-button>
         @if (modal() !== 'code') {
-          <button
+          <app-button
             type="button"
             [class.primary]="modal() === 'confirm'"
             [class.danger]="modal() === 'revoke'"
-            (click)="submit()"
+            (clicked)="submit()"
             [disabled]="busy()"
           >
             {{ busy() ? 'Updating…' : modal() === 'confirm' ? 'Confirm access' : 'Revoke share' }}
-          </button>
+          </app-button>
         }
       </footer>
-    </section>
+    </app-card>
   </div>
 }

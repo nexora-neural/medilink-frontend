@@ -13,7 +13,7 @@ describe('PatientActivityPage integration', () => {
     });
     page = TestBed.runInInjectionContext(() => new PatientActivityPage());
   });
-  it('renders server activity without inventing doctor names and reloads on refresh', async () => {
+  it('renders server activity with a human-readable actor and reloads the current page', async () => {
     api.activity.mockResolvedValue({
       items: [
         {
@@ -30,7 +30,7 @@ describe('PatientActivityPage integration', () => {
     await page.load(2);
     expect(api.activity).toHaveBeenCalledWith(2);
     expect(page.activities()[0]).toMatchObject({
-      actor: '',
+      actor: 'Laboratory',
       action: 'report.published',
       scope: 'report',
       outcome: 'success',
@@ -65,9 +65,7 @@ describe('PatientActivityPage integration', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelector('app-activity-page-controls')?.textContent).toContain(
-      '44 results',
-    );
+    expect(element.querySelector('app-pagination')).not.toBeNull();
 
     let reject!: (reason: unknown) => void;
     api.activity.mockReturnValue(
@@ -77,18 +75,17 @@ describe('PatientActivityPage integration', () => {
     );
     const loading = fixture.componentInstance.load();
     fixture.detectChanges();
-    expect(element.querySelector('app-activity-page-controls')).toBeNull();
+    expect(element.querySelector('app-pagination')).toBeNull();
 
     reject({ status: 503 });
     await loading;
     fixture.detectChanges();
-    expect(element.querySelector('app-activity-page-controls')).toBeNull();
-    expect(element.textContent).not.toContain('44 results');
+    expect(element.querySelector('app-pagination')).toBeNull();
     expect(element.textContent).toContain('Try again');
 
     api.activity.mockResolvedValue({ items: [], page: 1, page_size: 20, total: 0 });
     await fixture.componentInstance.load();
     fixture.detectChanges();
-    expect(element.querySelector('app-activity-page-controls')?.textContent).toContain('0 results');
+    expect(element.querySelector('app-pagination')).toBeNull();
   });
 });

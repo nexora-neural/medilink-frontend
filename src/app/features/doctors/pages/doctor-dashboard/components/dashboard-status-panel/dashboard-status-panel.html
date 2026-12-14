@@ -4,7 +4,7 @@
     @case ('denied') {
       <h2 id="dashboard-error-title">Permission denied</h2>
       <p>{{ message() || 'Your active role or current patient permissions do not allow this dashboard data.' }}</p>
-      <button class="outline-button" type="button" (click)="retryRequested.emit()">Refresh permissions</button>
+      <app-button type="button" (clicked)="retryRequested.emit()" [variant]="'outline'"><span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh</app-button>
     }
     @case ('expired') {
       <h2 id="dashboard-error-title">Session expired</h2>
@@ -14,7 +14,7 @@
     @default {
       <h2 id="dashboard-error-title">Dashboard unavailable</h2>
       <p>We couldn't load the dashboard. Check your connection and try again.</p>
-      <button class="outline-button" type="button" (click)="retryRequested.emit()">Retry</button>
+      <app-button class="outline-button" type="button" (clicked)="retryRequested.emit()" [variant]="'outline'">Retry</app-button>
     }
   }
 </section>

@@ -1,8 +1,5 @@
 <section class="requests-page" aria-labelledby="resolution-title">
-  <header class="page-heading">
-    <h1 id="resolution-title">Find a lab upload request</h1>
-    <p>Enter a request reference to review its limited upload scope.</p>
-  </header>
+  <app-page-header eyebrow="Laboratory workspace" title="Find upload request" subtitle="Enter a request reference to review its limited upload scope." headingId="resolution-title" />
 
   <p class="preview-notice">
     <strong>Sample preview only.</strong>
@@ -12,10 +9,10 @@
   </p>
 
   @if (!permitted() || pageState() === 'denied') {
-    <section class="panel" aria-labelledby="access-title">
+    <app-card class="panel" aria-labelledby="access-title" [padding]="'default'">
       <h2 id="access-title">Access unavailable</h2>
       <p>This workspace is unavailable for the current role or preview state.</p>
-    </section>
+    </app-card>
   } @else if (pageState() === 'loading') {
     <app-ui-state
       kind="loading"
@@ -31,7 +28,7 @@
       (action)="retry()"
     />
   } @else {
-    <section class="panel" aria-labelledby="reference-form-title">
+    <app-card class="panel" aria-labelledby="reference-form-title" [padding]="'default'">
       <h2 id="reference-form-title">Find a sample request</h2>
 
       <p id="reference-scope-help" class="help-text">
@@ -64,29 +61,29 @@
         </div>
 
         <div class="button-row form-actions">
-          <button class="secondary-button" type="button" (click)="useSampleReference()">
+          <app-button  type="button" (clicked)="useSampleReference()" [variant]="'secondary'">
             Fill sample reference
-          </button>
+          </app-button>
 
-          <button class="primary-button" type="submit">Find sample request</button>
+          <app-button  type="submit" [variant]="'primary'">Find sample request</app-button>
 
-          <button
-            class="secondary-button"
+          <app-button
+
             type="button"
-            (click)="referenceControl.reset(''); clearResult()"
-          >
+            (clicked)="referenceControl.reset(''); clearResult()"
+           [variant]="'secondary'">
             Clear
-          </button>
+          </app-button>
         </div>
       </form>
-    </section>
+    </app-card>
 
     @if (error()) {
       <p class="error-message" role="alert">{{ error() }}</p>
     }
 
     @if (resolved(); as request) {
-      <section class="panel" aria-labelledby="resolved-request-title" role="status">
+      <app-card class="panel" aria-labelledby="resolved-request-title" role="status" [padding]="'default'">
         <h2 id="resolved-request-title">Sample request resolved</h2>
 
         <dl class="request-metadata">
@@ -102,7 +99,7 @@
 
           <div class="full-width">
             <dt>Sample reference</dt>
-            <dd class="request-reference">{{ request.reference }}</dd>
+            <dd class="request-reference">{{ request.reference | shortReference:'REQ' }}</dd>
           </div>
 
           <div>
@@ -121,7 +118,7 @@
         </p>
 
         <p>Actual file upload and backend authorization are not connected in this preview.</p>
-      </section>
+      </app-card>
     } @else if (!error()) {
       @if (searched()) {
         <app-ui-state

@@ -74,14 +74,32 @@ p {
 .card {
   min-width: 0;
   margin: 18px 0;
-  padding: clamp(16px, 3vw, 28px);
-  border: 1px solid #dce5ef;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 4px 20px #122d5006;
 }
 
-.workflow-card > .back {
+.list-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) minmax(180px, 1fr) minmax(180px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid #dce5ed;
+  border-radius: 14px;
+  background: #f8fbfd;
+}
+
+.search-field { display: grid; gap: 6px; margin: 0; color: #23364d; font-size: 13px; font-weight: 650; }
+.search-field input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd7e2; border-radius: 10px; background: #fff; color: #26384c; font: inherit; }
+.search-field input:focus-visible { outline: 3px solid #72b8bd; outline-offset: 2px; }
+.medicine-list { display: grid; gap: 7px; margin: 14px 0 8px; padding-left: 20px; }
+.medicine-list li { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.medicine-list li span { color: #53677d; }
+
+@media (max-width: 760px) {
+  .list-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+.workflow-card > form > .back {
   display: inline-block;
   min-height: 44px;
   padding: 8px 4px;
@@ -479,9 +497,6 @@ h2:focus {
     width: 100%;
   }
 
-  .card {
-    border-radius: 12px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -515,18 +530,4 @@ h2:focus {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-.shortcut-link {
-  padding: 8px 12px;
-  border: 1px solid #d5e2ee;
-  border-radius: 8px;
-  color: #1c5e84;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.primary-shortcut {
-  border-color: #137fac;
-  background: #137fac;
-  color: #fff;
 }

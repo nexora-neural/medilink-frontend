@@ -18,8 +18,14 @@
 }
 
 .metric-blue {
-  background: linear-gradient(125deg, #e5f5ff, #c8edfc);
+  background: var(--ml-dashboard-hero-gradient);
   border-color: transparent;
+}
+
+.metric-blue p,
+.metric-blue strong,
+.metric-blue span {
+  color: #ffffff;
 }
 
 .metric p {

@@ -2,11 +2,7 @@
   <app-prescription-live-list />
 } @else {
   <section class="prescription-page" aria-labelledby="prescription-heading">
-    <header>
-      <p class="eyebrow">Doctor workspace</p>
-      <h1 id="prescription-heading">Prescriptions</h1>
-      <p>View sample prescriptions and edit your draft before review.</p>
-    </header>
+    <app-page-header eyebrow="Doctor workspace" title="Prescriptions" subtitle="View sample prescriptions and edit your draft before review." headingId="prescription-heading" />
 
     <aside class="preview-notice" aria-label="Sample preview information">
       <strong>Sample preview only.</strong>
@@ -15,28 +11,28 @@
     </aside>
 
     @if (!permitted() || pageState() === 'denied') {
-      <section class="panel" aria-labelledby="denied-heading">
+      <app-card class="panel" aria-labelledby="denied-heading" [padding]="'default'">
         <h2 id="denied-heading">Access unavailable</h2>
         <p>Select an available Doctor role to open this workspace.</p>
-      </section>
+      </app-card>
     } @else if (pageState() === 'loading') {
-      <section class="panel" role="status">
+      <app-card class="panel" role="status" [padding]="'default'">
         <h2>Loading prescriptions</h2>
         <p>Please wait while the prescription list loads.</p>
-      </section>
+      </app-card>
     } @else if (pageState() === 'error') {
-      <section class="panel" role="alert">
+      <app-card class="panel" role="alert" [padding]="'default'">
         <h2>Unable to load prescriptions</h2>
         <p>Try loading the sample list again.</p>
-        <button type="button" (click)="retry()">Try again</button>
-      </section>
+        <app-button type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
+      </app-card>
     } @else if (pageState() === 'empty') {
-      <section class="panel empty-state">
+      <app-card class="panel empty-state" [padding]="'default'">
         <h2>No prescriptions yet</h2>
         <p>Prescriptions will appear here when they are available.</p>
-      </section>
+      </app-card>
     } @else {
-      <section class="panel" aria-labelledby="library-heading">
+      <app-card class="panel" aria-labelledby="library-heading" [padding]="'default'">
         <h2 id="library-heading">Your prescription library</h2>
         <p>
           Favourites and templates are scoped to the signed-in doctor account in this local preview.
@@ -47,16 +43,16 @@
             <h3 id="favorite-list-heading">Favourites ({{ favorites().length }})</h3>
             <div class="library-items">
               @for (favorite of favorites(); track favorite.id) {
-                <article class="prescription-card">
+                <app-card class="prescription-card" [padding]="'default'">
                   <strong>{{ favorite.item.medicineName }}</strong>
                   <p>
                     {{ favorite.item.dose }} · {{ favorite.item.route }} ·
                     {{ favorite.item.frequency }}
                   </p>
-                  <button type="button" (click)="removeFavorite(favorite.id)">
+                  <app-button type="button" (clicked)="removeFavorite(favorite.id)" [variant]="'primary'">
                     Remove favourite
-                  </button>
-                </article>
+                  </app-button>
+                </app-card>
               } @empty {
                 <div class="empty-state">
                   <p>No favourites saved yet.</p>
@@ -75,13 +71,13 @@
             <h3 id="template-list-heading">Templates ({{ templates().length }})</h3>
             <div class="library-items">
               @for (template of templates(); track template.id) {
-                <article class="prescription-card">
+                <app-card class="prescription-card" [padding]="'default'">
                   <strong>{{ template.name }}</strong>
                   <p>{{ template.items.length }} editable medicine item(s)</p>
-                  <button type="button" (click)="removeTemplate(template.id)">
+                  <app-button type="button" (clicked)="removeTemplate(template.id)" [variant]="'primary'">
                     Remove template
-                  </button>
-                </article>
+                  </app-button>
+                </app-card>
               } @empty {
                 <div class="empty-state">
                   <p>No templates saved yet.</p>
@@ -96,9 +92,9 @@
             </div>
           </section>
         </div>
-      </section>
+      </app-card>
 
-      <section class="panel" aria-labelledby="list-heading">
+      <app-card class="panel" aria-labelledby="list-heading" [padding]="'default'">
         <h2 id="list-heading">Sample prescriptions</h2>
 
         <div class="filters">
@@ -114,43 +110,42 @@
           </div>
 
           <div class="field">
-            <label for="prescription-status">Status</label>
-            <select
+            <app-select
               id="prescription-status"
+              label="Status"
+              [options]="statusOptions"
               [value]="statusFilter()"
-              (change)="filterStatus($event)"
-            >
-              <option value="all">All statuses</option>
-              <option value="draft">Draft</option>
-              <option value="active">Active</option>
-              <option value="superseded">Superseded</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-              <option value="discontinued">Discontinued</option>
-            </select>
+              (valueChange)="filterStatus($event)"
+            />
           </div>
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!searchTerm().trim() && statusFilter() === 'all'"
+            variant="clear" [disabled]="!searchTerm().trim() && statusFilter() === 'all'"
+            (clicked)="searchTerm.set(''); statusFilter.set('all')">Clear filters</app-button>
         </div>
 
         <p role="status">{{ prescriptions().length }} prescription(s) shown</p>
 
         <div class="prescription-list">
           @for (prescription of prescriptions(); track prescription.id) {
-            <article class="prescription-card">
+            <app-card class="prescription-card" [padding]="'default'">
               <div class="card-heading">
                 <h3>{{ prescription.patientName }}</h3>
-                <span class="badge">
-                  {{ statusLabels[prescription.status] }}
-                </span>
+                <app-badge
+                  [variant]="prescription.status === 'completed' ? 'success' : prescription.status === 'cancelled' || prescription.status === 'discontinued' ? 'danger' : prescription.status === 'active' ? 'info' : 'neutral'"
+                  [icon]="prescription.status === 'completed' ? 'check_circle' : ''"
+                  [label]="statusLabels[prescription.status]"
+                />
               </div>
 
               <dl>
                 <div>
                   <dt>Patient reference</dt>
-                  <dd>{{ prescription.patientReference }}</dd>
+                  <dd>{{ prescription.patientReference | shortReference:'PAT' }}</dd>
                 </div>
                 <div>
                   <dt>Prescription ID</dt>
-                  <dd>{{ prescription.id }}</dd>
+                  <dd>{{ prescription.id | shortReference:'RX' }}</dd>
                 </div>
                 <div>
                   <dt>Medicines</dt>
@@ -185,9 +180,9 @@
                   </a>
                 }
                 @if (canRenew(prescription)) {
-                  <button type="button" (click)="openRenewal(prescription)">
+                  <app-button type="button" (clicked)="openRenewal(prescription)" [variant]="'primary'">
                     Prepare renewal draft
-                  </button>
+                  </app-button>
                 }
               </div>
 
@@ -219,16 +214,16 @@
                     <p id="renewal-error" role="alert">{{ renewalError() }}</p>
                   }
                   <div class="actions">
-                    <button type="button" [disabled]="renewalPending()" (click)="cancelRenewal()">
+                    <app-button type="button" [disabled]="renewalPending()" (clicked)="cancelRenewal()" [variant]="'primary'">
                       Cancel
-                    </button>
-                    <button type="submit" [disabled]="renewalPending() || !renewalReason().trim()">
+                    </app-button>
+                    <app-button type="submit" [disabled]="renewalPending() || !renewalReason().trim()" [variant]="'primary'">
                       {{ renewalPending() ? 'Preparing draft…' : 'Continue to edit draft' }}
-                    </button>
+                    </app-button>
                   </div>
                 </form>
               }
-            </article>
+            </app-card>
           } @empty {
             <div class="empty-state">
               <h3>No matching prescriptions</h3>
@@ -236,7 +231,7 @@
             </div>
           }
         </div>
-      </section>
+      </app-card>
     }
   </section>
 }

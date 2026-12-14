@@ -7,6 +7,7 @@ import { ActiveRole } from './core/context/active-role.service';
 import { AppShell } from './layout/workspace-shell/app-shell';
 import { StatusPage } from './pages/errors/status-page/status-page';
 import { WorkspacePage } from './features/workspace/pages/workspace-page/workspace-page';
+import { WorkspaceAccountPage } from './features/workspace/pages/account-page/account-page';
 import { PublicAuth } from './features/public/auth/auth';
 import { PublicShell } from './features/public/public-shell';
 import { PublicHome } from './features/public/home/home';
@@ -356,6 +357,20 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       {
+        path: 'profile',
+        component: WorkspaceAccountPage,
+        canActivate: [roleGuard],
+        title: 'My profile | MediLink',
+        data: { allowedRoles: ['Patient', 'Doctor', 'Pharmacist', 'Lab Staff', 'Admin'] },
+      },
+      {
+        path: 'settings',
+        component: WorkspaceAccountPage,
+        canActivate: [roleGuard],
+        title: 'Settings | MediLink',
+        data: { allowedRoles: ['Patient', 'Doctor', 'Pharmacist', 'Lab Staff', 'Admin'] },
+      },
+      {
         path: '',
         component: WorkspacePage,
         canActivate: [workspaceHomeGuard],
@@ -372,6 +387,7 @@ export const routes: Routes = [
             (m) => m.DoctorDashboard,
           ),
         canActivate: [roleGuard],
+        title: 'My QR code | MediLink',
         data: {
           allowedRoles: ['Doctor'],
         },
@@ -453,6 +469,7 @@ export const routes: Routes = [
             (module) => module.DoctorQrPage,
           ),
         canActivate: [roleGuard],
+        title: 'My QR code | MediLink',
         data: {
           allowedRoles: ['Doctor'],
         },
@@ -467,6 +484,18 @@ export const routes: Routes = [
         'Notifications',
         'Your notifications will appear here.',
       ),
+      ...(['doctor', 'pharmacist', 'lab-staff'] as const).flatMap((prefix) => {
+        const allowedRoles: ActiveRole[] = prefix === 'doctor' ? ['Doctor'] : prefix === 'pharmacist' ? ['Pharmacist'] : ['Lab Staff'];
+        return (['profile', 'settings'] as const).map((page) => ({
+          path: `${prefix}/${page}`,
+          component: WorkspaceAccountPage,
+          canActivate: [roleGuard],
+          title: `${page === 'profile' ? 'My profile' : 'Settings'} | MediLink`,
+          data: { allowedRoles },
+        }));
+      }),
+      rolePage('pharmacist/notifications', ['Pharmacist'], 'Notifications', 'Your notifications will appear here.'),
+      rolePage('lab-staff/notifications', ['Lab Staff'], 'Notifications', 'Your notifications will appear here.'),
       doctorPreview(
         'doctor/reports',
         'Laboratory reports',
@@ -474,15 +503,8 @@ export const routes: Routes = [
       ),
       {
         path: 'patient/profile',
-        loadComponent: () =>
-          import('./features/patients/pages/patient-profile/patient-profile').then(
-            (m) => m.PatientProfile,
-          ),
-        canActivate: [roleGuard],
-        title: 'My profile | MediLink',
-        data: {
-          allowedRoles: ['Patient'],
-        },
+        redirectTo: '/workspace/profile',
+        pathMatch: 'full',
       },
       {
         path: 'patient/notifications',
@@ -498,15 +520,8 @@ export const routes: Routes = [
       },
       {
         path: 'patient/settings',
-        loadComponent: () =>
-          import('./features/patients/pages/patient-settings/patient-settings').then(
-            (module) => module.PatientSettings,
-          ),
-        canActivate: [roleGuard],
-        title: 'Settings | MediLink',
-        data: {
-          allowedRoles: ['Patient'],
-        },
+        redirectTo: '/workspace/settings',
+        pathMatch: 'full',
       },
       {
         path: 'patient/measurement-trends',
@@ -545,6 +560,7 @@ export const routes: Routes = [
             (m) => m.MembershipRequest,
           ),
         canActivate: [roleGuard],
+        title: 'Request organization membership | MediLink',
         data: {
           allowedRoles: ['Doctor', 'Pharmacist', 'Lab Staff'],
           allowPendingProfessionalApplicant: true,
@@ -603,6 +619,7 @@ export const routes: Routes = [
             (m) => m.AccountSupport,
           ),
         canActivate: [roleGuard],
+        title: 'Account support | MediLink',
         data: {
           allowedRoles: ['Admin', 'Super Admin'],
         },
@@ -640,6 +657,7 @@ export const routes: Routes = [
             (m) => m.ClinicalCorrections,
           ),
         canActivate: [roleGuard],
+        title: 'Correction requests | MediLink',
         data: {
           allowedRoles: ['Doctor'],
           mode: 'decision',
@@ -779,6 +797,7 @@ export const routes: Routes = [
       },
       {
         path: 'organizations',
+        title: 'Organizations and memberships | MediLink',
         loadComponent: () =>
           import('./features/administration/organizations/organizations').then(
             (m) => m.Organizations,

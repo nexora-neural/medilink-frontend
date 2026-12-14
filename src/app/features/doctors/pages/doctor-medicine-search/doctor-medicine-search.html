@@ -1,20 +1,12 @@
 <section class="medicine-page" aria-labelledby="medicine-page-title">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">DOCTOR WORKSPACE</p>
-      <h1 id="medicine-page-title">Medicine catalogue</h1>
-      <p class="subtitle">
-        Search by generic name, brand, strength or dosage form.
-      </p>
-    </div>
-  </header>
+  <app-page-header eyebrow="Doctor workspace" title="Medicine catalogue" subtitle="Search by generic name, brand, strength or dosage form." headingId="medicine-page-title" />
 
   <aside class="preview-notice">
     <span class="material-symbols-outlined" aria-hidden="true">info</span>
     <p>Sample data for catalogue lookup.</p>
   </aside>
 
-  <section class="search-card" aria-labelledby="search-heading">
+  <app-card class="search-card" aria-labelledby="search-heading" [padding]="'default'">
     <div class="section-heading">
       <h2 id="search-heading">Search medicines</h2>
       @if (state() === 'ready' || state() === 'empty') {
@@ -54,14 +46,14 @@
       />
 
       @if (searchTerm()) {
-        <button
+        <app-button
           class="clear-button"
           type="button"
-          aria-label="Clear medicine search"
-          (click)="clearSearch(); searchInput.focus(); openSuggestions()"
-        >
+          ariaLabel="Clear medicine search"
+          (clicked)="clearSearch(); searchInput.focus(); openSuggestions()"
+         [variant]="'primary'">
           <span class="material-symbols-outlined" aria-hidden="true">close</span>
-        </button>
+        </app-button>
       }
     </div>
 
@@ -73,18 +65,18 @@
         aria-label="Medicine suggestions"
       >
         @for (medicine of medicines(); track medicine.id; let i = $index) {
-          <button
+          <app-button
             class="suggestion-item"
             type="button"
-            role="option"
-            tabindex="-1"
-            [id]="'medicine-option-' + i"
-            [attr.aria-selected]="activeIndex() === i"
+            buttonRole="option"
+            [buttonTabIndex]="-1"
+            [buttonId]="'medicine-option-' + i"
+            [ariaSelected]="activeIndex() === i"
             [class.highlighted]="activeIndex() === i"
-            (mousedown)="$event.preventDefault()"
+            (pressed)="$event.preventDefault()"
             (mouseenter)="activeIndex.set(i)"
-            (click)="selectMedicine(medicine)"
-          >
+            (clicked)="selectMedicine(medicine)"
+           [variant]="'primary'">
             <span class="medicine-icon material-symbols-outlined" aria-hidden="true">
               medication
             </span>
@@ -95,11 +87,11 @@
             </span>
 
             <span class="form-label">{{ medicine.form ?? '—' }}</span>
-          </button>
+          </app-button>
         }
       </div>
     }
-  </section>
+  </app-card>
 
   <section class="results-section" aria-labelledby="results-heading">
     <div class="results-heading">
@@ -139,13 +131,13 @@
         <div class="state-panel" role="alert">
           <span class="material-symbols-outlined" aria-hidden="true">error_outline</span>
           <h3>Could not load medicines</h3>
-          <button class="primary-button" type="button" (click)="retry()">Try again</button>
+          <app-button  type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
         </div>
       }
 
       @case ('ready') {
         @if (selectedMedicine(); as medicine) {
-          <article class="medicine-detail-card">
+          <app-card class="medicine-detail-card" [padding]="'default'">
             <div class="detail-header">
               <span class="detail-icon material-symbols-outlined" aria-hidden="true">
                 medication
@@ -185,7 +177,7 @@
               Confirm medicine details and clinical suitability using approved professional
               references.
             </p>
-          </article>
+          </app-card>
         } @else {
           <div class="state-panel initial-state">
             <span class="material-symbols-outlined" aria-hidden="true">medication</span>
@@ -197,27 +189,14 @@
     }
 
     @if (state() === 'ready' && total() > pageSize()) {
-      <nav class="workspace-pagination" aria-label="Medicine search result pages">
-        <button
-          class="primary-button"
-          type="button"
-          [disabled]="page() <= 1"
-          (click)="load(page() - 1); searchInput.focus(); openSuggestions()"
-        >
-          Previous
-        </button>
-
-        <span class="workspace-page-count" role="status">Page {{ page() }} · {{ total() }} results</span>
-
-        <button
-          class="primary-button"
-          type="button"
-          [disabled]="page() * pageSize() >= total()"
-          (click)="load(page() + 1); searchInput.focus(); openSuggestions()"
-        >
-          Next
-        </button>
-      </nav>
+      <app-pagination
+        [currentPage]="page()"
+        [totalPages]="totalPages"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[pageSize()]"
+        ariaLabel="Medicine search result pages"
+        (pageChange)="load($event)"
+      />
     }
   </section>
 </section>

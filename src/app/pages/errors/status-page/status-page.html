@@ -6,6 +6,6 @@
     }}</span>
     <h1 id="status-title">{{ title }}</h1>
     <p>{{ description }}</p>
-    <a class="primary-link" [routerLink]="isSuspended ? '/contact' : '/workspace'">{{ isSuspended ? 'Contact support' : 'Back to workspace' }}</a>
+    <a class="ml-action-link" [routerLink]="isSuspended ? '/contact' : '/workspace'">{{ isSuspended ? 'Contact support' : 'Back to workspace' }}</a>
   </section>
 </main>

@@ -201,3 +201,20 @@ a.button-link {
   max-width: none;
   margin: 0;
 }
+
+.history-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(180px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+@media (max-width: 700px) {
+  .history-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .history-filters app-button {
+    justify-self: end;
+  }
+}

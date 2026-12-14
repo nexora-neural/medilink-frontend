@@ -192,12 +192,14 @@ describe('MedicineSchedule live confirmation workflow', () => {
 
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelectorAll('.medicine-card')).toHaveLength(5);
-    expect(root.querySelector('.status-pill.paused')?.textContent?.trim()).toBe('paused');
-    expect(root.querySelector('.status-pill.draft')?.textContent?.trim()).toBe(
-      'draft prescription',
+    const badgeLabels = Array.from(
+      root.querySelectorAll('app-badge .ml-badge'),
+      (badge) => badge.textContent?.trim(),
     );
+    expect(badgeLabels).toContain('Paused');
+    expect(badgeLabels).toContain('Draft Prescription');
     expect(root.textContent).toContain('Reminder status');
-    expect(root.textContent).toContain('Not set up');
+    expect(root.textContent).toContain('Not Set Up');
     expect(root.textContent).toContain('Unavailable');
   });
 

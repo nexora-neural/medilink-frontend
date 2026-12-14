@@ -1,13 +1,8 @@
 
 <section class="catalogue-page" aria-labelledby="catalogue-title">
-  <header class="page-heading">
-    <div>
-      <h1 id="catalogue-title">Medicine catalogue</h1>
-      <p class="subtitle">Manage sample medicine entries.</p>
-    </div>
-  </header>
+  <app-page-header title="Medicine catalogue" subtitle="Manage sample medicine entries." headingId="catalogue-title" />
 
-  <section class="form-card" aria-labelledby="form-title">
+  <app-card class="form-card" aria-labelledby="form-title" [padding]="'default'">
     <h2 id="form-title">Add a medicine</h2>
 
     @if (successMessage()) {
@@ -46,25 +41,25 @@
       </div>
 
       <div class="form-actions">
-        <button
-          class="secondary-button clear-form-button"
+        <app-button
+          class="clear-form-button"
           type="button"
           [disabled]="saving()"
-          (click)="clearForm()"
-        >
+          (clicked)="clearForm()"
+         [variant]="'secondary'">
           Clear form
-        </button>
+        </app-button>
 
-        <button
-          class="primary-button"
+        <app-button
+
           type="submit"
           [disabled]="saving() || loading() || denied()"
-        >
+         [variant]="'primary'">
           {{ saving() ? 'Saving…' : 'Add medicine' }}
-        </button>
+        </app-button>
       </div>
     </form>
-  </section>
+  </app-card>
 
   <section class="catalogue-section" aria-labelledby="list-title">
     <h2 id="list-title">Catalogue entries</h2>
@@ -76,9 +71,9 @@
         <p>{{ loadError() }}</p>
 
         @if (!denied()) {
-          <button class="primary-button" type="button" (click)="load()">
+          <app-button  type="button" (clicked)="load()" [variant]="'primary'">
             Try again
-          </button>
+          </app-button>
         }
       </div>
     } @else if (result(); as page) {
@@ -112,31 +107,17 @@
         </div>
       }
 
-      <div class="form-actions pagination">
-        <button
-          class="pagination-button previous-button"
-          type="button"
-          [disabled]="saving() || page.page <= 1"
-          (click)="load(page.page - 1)"
-        >
-          <span aria-hidden="true">‹</span>
-          Previous
-        </button>
-
-        <span class="pagination-info">
-    Page {{ page.page }} · {{ page.total }} items
-  </span>
-
-        <button
-          class="pagination-button next-button"
-          type="button"
-          [disabled]="saving() || page.page * page.pageSize >= page.total"
-          (click)="load(page.page + 1)"
-        >
-          Next
-          <span aria-hidden="true">›</span>
-        </button>
-      </div>
+      @if (page.total > page.pageSize) {
+        <app-pagination
+          [currentPage]="page.page"
+          [totalPages]="pageCount(page.total, page.pageSize)"
+          [pageSize]="page.pageSize"
+          [pageSizeOptions]="[page.pageSize]"
+          [disabled]="saving() || loading()"
+          ariaLabel="Medicine catalogue pages"
+          (pageChange)="load($event)"
+        />
+      }
     }
   </section>
 </section>

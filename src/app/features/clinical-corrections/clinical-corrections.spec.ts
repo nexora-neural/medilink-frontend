@@ -152,9 +152,14 @@ describe('ClinicalCorrections', () => {
     expect(fixture.nativeElement.textContent).toContain('Request ID: request-1');
     expect(component.success).toBe('');
 
-    const recordInput: HTMLSelectElement = fixture.nativeElement.querySelector('#record-picker');
-    recordInput.value = 'record-2';
-    recordInput.dispatchEvent(new Event('change'));
+    const recordPicker = fixture.nativeElement.querySelector('#record-picker') as HTMLElement;
+    recordPicker.querySelector<HTMLButtonElement>('.select-trigger')!.click();
+    fixture.detectChanges();
+    const recordTwo = component.recordOptions.find((option) => option.value === 'record-2')!;
+    const recordTwoOption = Array.from(
+      recordPicker.querySelectorAll<HTMLButtonElement>('[role="option"]'),
+    ).find((option) => option.textContent?.includes(recordTwo.label))!;
+    recordTwoOption.click();
     fixture.detectChanges();
 
     expect(component.recordId).toBe('record-2');

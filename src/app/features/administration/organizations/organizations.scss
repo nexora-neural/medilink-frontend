@@ -44,7 +44,7 @@ h1 {
 
 .filter-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 190px 170px;
+  grid-template-columns: minmax(0, 1fr) 190px 170px auto;
   align-items: end;
   gap: 14px;
 }
@@ -297,6 +297,11 @@ select:focus-visible,
     grid-column: 1 / -1;
   }
 
+  .filter-row app-button {
+    grid-column: 2;
+    justify-self: end;
+  }
+
   .list-panel {
     padding: 22px;
   }
@@ -324,6 +329,11 @@ select:focus-visible,
 
   .search-field {
     grid-column: auto;
+  }
+
+  .filter-row app-button {
+    grid-column: 1;
+    justify-self: end;
   }
 
   .organization-row {

@@ -7,41 +7,42 @@ import { ActiveRoleService } from '../../../../core/context/active-role.service'
 import { PrescriptionDetailResponse } from '../../models/prescription-api.model';
 import { PrescriptionApiService } from '../../services/prescription-api.service';
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
 @Component({
   selector: 'app-prescription-live-list',
   standalone: true,
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, AppButton, AppCard, AppBadge, PageHeader, AppPagination],
   template: `
     <section class="prescription-page" aria-labelledby="live-prescription-heading">
-      <header>
-        <p class="eyebrow">Doctor workspace</p>
-        <h1 id="live-prescription-heading">Prescriptions</h1>
-        <p>View prescriptions for the selected patient.</p>
-      </header>
+      <app-page-header eyebrow="Doctor workspace" title="Prescriptions" subtitle="View prescriptions for the selected patient." headingId="live-prescription-heading" />
 
       @if (state() === 'denied') {
-        <section class="panel" role="alert">
+        <app-card class="panel" role="alert" [padding]="'default'">
           <h2>Access unavailable</h2>
           <p>You do not currently have access to these prescriptions.</p>
-        </section>
+        </app-card>
       } @else if (!patientId()) {
-        <section class="panel">
+        <app-card class="panel" [padding]="'default'">
           <h2>Select a patient</h2>
           <p>Open prescriptions from a patient record to view their prescriptions.</p>
-        </section>
+        </app-card>
       } @else if (state() === 'loading') {
-        <section class="panel" role="status">
+        <app-card class="panel" role="status" [padding]="'default'">
           <h2>Loading prescriptions</h2>
           <p>Please wait while the list loads.</p>
-        </section>
+        </app-card>
       } @else if (state() === 'error') {
-        <section class="panel" role="alert">
+        <app-card class="panel" role="alert" [padding]="'default'">
           <h2>Unable to load prescriptions</h2>
           <p>Please try again.</p>
-          <button type="button" (click)="reload()">Try again</button>
-        </section>
+          <app-button type="button" (clicked)="reload()" [variant]="'primary'">Try again</app-button>
+        </app-card>
       } @else {
-        <section class="panel">
+        <app-card class="panel" [padding]="'default'">
           <h2>Patient prescriptions</h2>
           @if (patientId() && consultationId()) {
             <div class="actions">
@@ -62,10 +63,14 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
 
           <div class="prescription-list">
             @for (detail of prescriptions(); track detail.prescription.id) {
-              <article class="prescription-card">
+              <app-card class="prescription-card" [padding]="'default'">
                 <div class="card-heading">
                   <h3>Prescription</h3>
-                  <span class="badge">{{ detail.prescription.status }}</span>
+                  <app-badge
+                    [variant]="detail.prescription.status === 'completed' ? 'success' : detail.prescription.status === 'cancelled' || detail.prescription.status === 'discontinued' ? 'danger' : detail.prescription.status === 'active' ? 'info' : 'neutral'"
+                    [icon]="detail.prescription.status === 'completed' ? 'check_circle' : ''"
+                    [label]="detail.prescription.status"
+                  />
                 </div>
 
                 <dl>
@@ -107,22 +112,16 @@ import { PrescriptionApiService } from '../../services/prescription-api.service'
                     Review evidence
                   </a>
                 }
-              </article>
+              </app-card>
             } @empty {
               <p>No prescriptions are available for this patient.</p>
             }
           </div>
 
-          <nav class="actions workspace-pagination" aria-label="Prescription pages">
-            <button type="button" [disabled]="page() <= 1" (click)="changePage(-1)">
-              Previous
-            </button>
-            <span class="workspace-page-count" role="status">Page {{ page() }}</span>
-            <button type="button" [disabled]="page() * pageSize >= total()" (click)="changePage(1)">
-              Next
-            </button>
-          </nav>
-        </section>
+          <app-pagination [currentPage]="page()" [totalPages]="totalPages" [pageSize]="pageSize"
+            [pageSizeOptions]="[pageSize]" [totalItems]="total()" ariaLabel="Prescription pages"
+            (pageChange)="changePage($event)" />
+        </app-card>
       }
     </section>
   `,
@@ -142,6 +141,7 @@ export class PrescriptionLiveList {
   readonly page = signal(1);
   readonly pageSize = 20;
   readonly total = signal(0);
+  get totalPages(): number { return Math.max(1, Math.ceil(this.total() / this.pageSize)); }
   readonly state = signal<'ready' | 'loading' | 'error' | 'denied'>('ready');
 
   constructor() {
@@ -168,13 +168,8 @@ export class PrescriptionLiveList {
     void this.load(this.patientId(), this.page(), this.roles.activeRole() === 'Doctor');
   }
 
-  changePage(direction: -1 | 1): void {
-    const nextPage = this.page() + direction;
-
-    if (nextPage < 1 || (direction === 1 && this.page() * this.pageSize >= this.total())) {
-      return;
-    }
-
+  changePage(nextPage: number): void {
+    if (nextPage < 1 || nextPage > this.totalPages || nextPage === this.page()) return;
     this.page.set(nextPage);
   }
 

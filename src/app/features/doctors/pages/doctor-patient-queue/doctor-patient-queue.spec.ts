@@ -105,7 +105,7 @@ describe('DoctorPatientQueue', () => {
     });
 
     const counts = (f.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
-      '.queue-stat',
+      'app-button.queue-stat button',
     );
     const results = f.nativeElement.querySelector('#patient-queue-results') as HTMLElement;
     const firstPanel = results.querySelector('.queue-results-panel');
@@ -229,14 +229,14 @@ describe('DoctorPatientQueue', () => {
     endButton.click();
     f.detectChanges();
     expect(api.end).not.toHaveBeenCalled();
-    f.nativeElement.querySelector('.confirmation-actions .secondary-button').click();
+    f.nativeElement.querySelector('.confirmation-actions app-button:first-child button').click();
     f.detectChanges();
     expect(api.end).not.toHaveBeenCalled();
     expect(f.componentInstance.patients()[0].status).toBe('in-consultation');
 
     endButton.click();
     f.detectChanges();
-    f.nativeElement.querySelector('.confirmation-actions .primary-button').click();
+    f.nativeElement.querySelector('.confirmation-actions app-button:last-child button').click();
     await vi.waitFor(() => expect(f.componentInstance.patients()[0].status).toBe('completed'));
     expect(api.end).toHaveBeenCalledWith('c1');
     f.componentInstance.updateFilter('completed');

@@ -71,7 +71,7 @@ describe('PatientSettings', () => {
     medication.dispatchEvent(new Event('change', { bubbles: true }));
     fixture.detectChanges();
 
-    const save = element.querySelector<HTMLButtonElement>('.save-button')!;
+    const save = element.querySelector<HTMLButtonElement>('app-button.save-button button')!;
     expect(save.disabled).toBe(false);
     save.click();
     await fixture.whenStable();
@@ -82,7 +82,7 @@ describe('PatientSettings', () => {
       vaccination_in_app: true,
     });
     expect(element.textContent).toContain('Notification preferences saved to your patient profile');
-    expect(element.querySelector('.save-button')?.textContent).toContain('Save changes');
+    expect(element.querySelector('app-button.save-button')?.textContent).toContain('Save changes');
   });
 
   it('discards edits without making an API write', async () => {

@@ -1,8 +1,10 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { AppButton } from '../button/button';
 export type UiStateKind = 'loading' | 'error' | 'empty';
 @Component({
   selector: 'app-ui-state',
   standalone: true,
+  imports: [AppButton],
   templateUrl: './ui-state.html',
   styleUrl: './ui-state.scss',
 })

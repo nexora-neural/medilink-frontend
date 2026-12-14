@@ -243,7 +243,7 @@ describe('PatientDashboard', () => {
     expect(el.querySelector('a[href="/workspace/patient/prescriptions"]')).not.toBeNull();
     expect(el.querySelector('a[href="/workspace/patient/access"]')).not.toBeNull();
 
-    (el.querySelector('.onboarding-dismiss') as HTMLButtonElement).click();
+    (el.querySelector('app-button.onboarding-dismiss button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelector('.onboarding-card')).toBeNull();
     expect(localStorage.getItem('medilink_patient_onboarding_dismissed_self')).toBe('1');
@@ -299,7 +299,9 @@ describe('PatientDashboard', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.onboarding-card')).toBeNull();
-    const takenBtn = el.querySelector('.dose-quick-taken') as HTMLButtonElement;
+    const takenBtn = el.querySelector(
+      'app-button.dose-quick-taken button',
+    ) as HTMLButtonElement;
     expect(takenBtn).not.toBeNull();
     expect(takenBtn.getAttribute('aria-label')).toBe(
       'Mark Amoxicillin as taken at ' + fixture.componentInstance.data()!.medicines[0].time,
@@ -315,7 +317,7 @@ describe('PatientDashboard', () => {
       expect.objectContaining({ response: 'taken' }),
       expect.any(String),
     );
-    expect(el.querySelector('.dose-status-pill.dose-taken')?.textContent?.trim()).toBe('Taken');
+    expect(el.querySelector('app-badge .ml-badge-success')?.textContent?.trim()).toContain('Taken');
   });
 
   it('shows future doses as upcoming and blocks early response submissions', async () => {
@@ -369,9 +371,7 @@ describe('PatientDashboard', () => {
     expect(
       fixture.componentInstance.canRespond(fixture.componentInstance.data()!.medicines[0]),
     ).toBe(false);
-    expect(el.querySelector('.dose-status-pill.dose-upcoming')?.textContent?.trim()).toBe(
-      'Upcoming',
-    );
+    expect(el.querySelector('app-badge .ml-badge-info')?.textContent?.trim()).toBe('Upcoming');
     expect(el.querySelector('.dose-quick-taken')).toBeNull();
     expect(el.querySelector('.dose-quick-skip')).toBeNull();
     expect(fixture.componentInstance.nextDose?.id).toBe('future-dose');
@@ -422,7 +422,7 @@ describe('PatientDashboard', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const scanBtn = el.querySelector('button.quick-action-btn') as HTMLButtonElement;
+    const scanBtn = el.querySelector('app-button.quick-action-btn button') as HTMLButtonElement;
     scanBtn.click();
     await fixture.whenStable();
     fixture.detectChanges();

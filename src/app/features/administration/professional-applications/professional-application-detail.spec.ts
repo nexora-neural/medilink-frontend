@@ -72,9 +72,12 @@ describe('ProfessionalApplicationDetail', () => {
     };
     service.recordDecision.mockReturnValue(of({ application: approved, detailsReloaded: false }));
     const root = fixture.nativeElement as HTMLElement;
-    const decision = root.querySelector<HTMLSelectElement>('#decision')!;
-    decision.value = 'Approved';
-    decision.dispatchEvent(new Event('change', { bubbles: true }));
+    root.querySelector<HTMLButtonElement>('#decision .select-trigger')!.click();
+    fixture.detectChanges();
+    Array.from(root.querySelectorAll<HTMLButtonElement>('#decision [role="option"]'))
+      .find((option) => option.textContent?.includes('Approve'))!
+      .click();
+    fixture.detectChanges();
     const reason = root.querySelector<HTMLTextAreaElement>('#reason')!;
     reason.value = 'SLMC details manually compared.';
     reason.dispatchEvent(new Event('input', { bubbles: true }));

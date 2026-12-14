@@ -1,3 +1,8 @@
+import { AppButton } from '../../shared/components/button/button';
+import { AppTabs } from '../../shared/components/tabs/tabs';
+import { AppSelect, SelectOption } from '../../shared/components/select/app-select';
+import { AppCard } from '../../shared/components/card/card';
+import { PageHeader } from '../../shared/components/page-header/page-header';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -18,7 +23,7 @@ const nonblank = (control: AbstractControl) =>
 @Component({
   selector: 'app-professional-verification',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, DocumentUpload, DocumentDownload],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, DocumentUpload, DocumentDownload, AppButton, AppCard, PageHeader, AppTabs, AppSelect],
   templateUrl: './professional-verification.html',
   styleUrl: './professional-verification.scss',
 })
@@ -37,6 +42,10 @@ export class ProfessionalVerification implements OnInit {
     { label: 'Pharmacist', value: 'pharmacist' },
     { label: 'Lab Staff', value: 'lab_staff' },
   ] as const;
+  readonly roleOptions: SelectOption[] = [
+    { value: '', label: 'Select your role' },
+    ...this.roles.map((role) => ({ value: role.value, label: role.label })),
+  ];
 
   readonly verificationForm = this.formBuilder.nonNullable.group({
     role: ['', Validators.required],
@@ -65,6 +74,22 @@ export class ProfessionalVerification implements OnInit {
   submitted = false;
   busy = false;
   loading = true;
+
+  readonly verificationTabs = [
+    { id: 'application', label: 'Application' },
+    { id: 'documents', label: 'Documents' },
+    { id: 'status', label: 'Status' },
+  ];
+
+  get activeSectionTab(): string {
+    return this.showStatus ? 'status' : this.showDocuments ? 'documents' : 'application';
+  }
+
+  selectSectionTab(id: string): void {
+    if (id === 'documents') this.viewDocuments();
+    else if (id === 'status') this.viewApplicationStatus();
+    else this.viewApplicationForm();
+  }
   downloadingId = '';
   downloadError = '';
   downloadMessage = '';
@@ -126,6 +151,17 @@ export class ProfessionalVerification implements OnInit {
       default:
         return 'Your application is pending review';
     }
+  }
+
+  get statusDescription(): string {
+    const status = this.application?.status;
+    if (status === 'approved' || status === 'verified') {
+      return 'Your application has been approved. Review your submitted information and documents below.';
+    }
+    if (status === 'under_review' || status === 'pending') {
+      return 'Your application is being reviewed. You cannot submit another application until the review is complete.';
+    }
+    return `Your current application is ${this.statusLabel.toLowerCase()}.`;
   }
 
   onDocumentsChanged(files: File[]): void {

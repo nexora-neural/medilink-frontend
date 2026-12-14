@@ -1,52 +1,32 @@
 <div class="verification-page">
-  <header class="page-heading">
-    <div>
-      <span class="eyebrow">PROFESSIONAL VERIFICATION</span>
-      <h1>Professional verification</h1>
-      <p>Submit your professional information and supporting documents to request verification.</p>
-    </div>
-    <div class="heading-actions">
-    <button type="button" class="secondary-button" (click)="viewApplicationStatus()">
-      <span class="material-symbols-outlined">fact_check</span> Application status
-    </button>
-    <a
-      class="secondary-button"
-      routerLink="/workspace/professional-verification/membership-request"
-    >
-      Request organization membership
-    </a>
-    </div>
-  </header>
+  <app-page-header eyebrow="Professional verification" title="Professional verification" subtitle="Submit your professional information and supporting documents to request verification.">
+    <ng-container page-header-action>
+      <app-button type="button" (clicked)="viewApplicationStatus()" variant="secondary">
+        <span class="material-symbols-outlined" aria-hidden="true">fact_check</span> Application status
+      </app-button>
+      <a routerLink="/workspace/professional-verification/membership-request">
+        Request organization membership
+      </a>
+    </ng-container>
+  </app-page-header>
 
-  <nav class="verification-nav" aria-label="Verification sections">
-    <button
-      type="button"
-      [class.active]="!showStatus && !showDocuments"
-      (click)="viewApplicationForm()"
-    >
-      Application
-    </button>
-    <button type="button" [class.active]="!showStatus && showDocuments" (click)="viewDocuments()">
-      Documents
-    </button>
-    <button type="button" [class.active]="showStatus" (click)="viewApplicationStatus()">
-      Status
-    </button>
-  </nav>
+  <app-tabs [tabs]="verificationTabs" [selected]="activeSectionTab" label="Verification sections"
+    (selectedChange)="selectSectionTab($event)" />
 
   @if (loading) {
-    <section class="verification-card" role="status">
+    <app-card class="verification-card" role="status" [padding]="'default'">
       Loading your verification application…
-    </section>
+    </app-card>
   } @else if (loadError) {
-    <section class="verification-card" aria-labelledby="load-error-heading">
+    <app-card class="verification-card" aria-labelledby="load-error-heading" [padding]="'default'">
       <h2 id="load-error-heading">Unable to load verification</h2>
       <p class="error" role="alert">{{ loadError }}</p>
-      <button type="button" class="primary-button" (click)="loadApplication()">Try again</button>
-    </section>
+      <app-button type="button"  (clicked)="loadApplication()" [variant]="'primary'">Try again</app-button>
+    </app-card>
   } @else if (application && showStatus) {
-    <section class="verification-card status-card">
-      <div class="status-icon" [class.pending]="application.status !== 'suspended'">
+    <app-card class="verification-card status-card" [padding]="'default'">
+      <div class="status-icon" [class.pending]="application.status === 'pending' || application.status === 'under_review'"
+        [class.approved]="application.status === 'approved' || application.status === 'verified'">
         <span class="material-symbols-outlined">fact_check</span>
       </div>
       <span class="eyebrow">APPLICATION STATUS</span>
@@ -85,10 +65,10 @@
           <span>Submitted</span><strong>{{ application.submitted_at | date: 'medium' }}</strong>
         </div>
       </div>
-      <button type="button" class="primary-button" (click)="viewDocuments()">View documents</button>
-    </section>
+      <app-button type="button"  (clicked)="viewDocuments()" [variant]="'primary'">View documents</app-button>
+    </app-card>
   } @else if (application && showDocuments) {
-    <section class="verification-card">
+    <app-card class="verification-card" [padding]="'default'">
       <div class="section-heading">
         <div class="heading-icon"><span class="material-symbols-outlined">description</span></div>
         <div>
@@ -108,9 +88,9 @@
       } @empty {
         <p class="section-description">No evidence documents are attached to this application.</p>
       }
-    </section>
+    </app-card>
   } @else if (application) {
-    <section class="verification-card">
+    <app-card class="verification-card" [padding]="'default'">
       <h2 #formHeading tabindex="-1">
         {{ canSubmitAgain ? 'Application needs an update' : 'Application already submitted' }}
       </h2>
@@ -118,24 +98,22 @@
         {{
           canSubmitAgain
             ? 'You can update your professional information and submit a new application.'
-            : 'Your current application is ' +
-              statusLabel.toLowerCase() +
-              '. You cannot submit another while it is being reviewed.'
+          : statusDescription
         }}
       </p>
       @if (canSubmitAgain) {
-        <button type="button" class="primary-button" (click)="viewApplicationForm()">
+        <app-button type="button"  (clicked)="viewApplicationForm()" [variant]="'primary'">
           Submit an updated application
-        </button>
+        </app-button>
       } @else {
-        <button type="button" class="primary-button" (click)="viewApplicationStatus()">
+        <app-button type="button"  (clicked)="viewApplicationStatus()" [variant]="'primary'">
           View status
-        </button>
+        </app-button>
       }
-    </section>
+    </app-card>
   } @else if (!showStatus) {
     <div class="verification-layout">
-      <section class="verification-card">
+      <app-card class="verification-card" [padding]="'default'">
         <div class="section-heading">
           <div class="heading-icon">
             <span class="material-symbols-outlined">verified_user</span>
@@ -160,21 +138,14 @@
             <div class="form-section">
               <h3>Professional information</h3>
               <div class="form-grid">
-                <label class="field">
-                  <span>Professional role <b>*</b></span>
-                  <select
-                    formControlName="role"
-                    [attr.aria-invalid]="submitted && verificationForm.controls.role.invalid"
-                  >
-                    <option value="">Select your role</option>
-                    @for (role of roles; track role.value) {
-                      <option [value]="role.value">{{ role.label }}</option>
-                    }
-                  </select>
+                <div class="field">
+                  <app-select id="verification-role" label="Professional role *" [options]="roleOptions"
+                    formControlName="role" [required]="true"
+                    [ariaInvalid]="submitted && verificationForm.controls.role.invalid" />
                   @if (submitted && verificationForm.controls.role.invalid) {
                     <small class="error">Please select your professional role.</small>
                   }
-                </label>
+                </div>
                 <label class="field">
                   <span>Registration number <b>*</b></span>
                   <input
@@ -251,21 +222,21 @@
               can only be retrieved by permitted users.
             </p>
             @if (!showDocuments) {
-              <button type="button" class="primary-button" (click)="viewDocuments()">
+              <app-button type="button"  (clicked)="viewDocuments()" [variant]="'primary'">
                 Continue to documents <span class="material-symbols-outlined">arrow_forward</span>
-              </button>
+              </app-button>
             } @else {
-              <button type="button" class="secondary-button" (click)="viewApplicationForm()">
+              <app-button type="button"  (clicked)="viewApplicationForm()" [variant]="'secondary'">
                 Back
-              </button>
-              <button type="submit" class="primary-button" [disabled]="busy">
+              </app-button>
+              <app-button type="submit"  [disabled]="busy" [variant]="'primary'">
                 {{ busy ? 'Submitting…' : submissionError ? 'Try again' : 'Submit application' }}
                 <span class="material-symbols-outlined">arrow_forward</span>
-              </button>
+              </app-button>
             }
           </div>
         </form>
-      </section>
+      </app-card>
       <aside class="help-card">
         <span class="material-symbols-outlined">support_agent</span>
         <h2>Need help?</h2>
@@ -278,16 +249,16 @@
       </aside>
     </div>
   } @else {
-    <section class="verification-card status-card">
+    <app-card class="verification-card status-card" [padding]="'default'">
       <span class="eyebrow">APPLICATION STATUS</span>
       <h2 #statusHeading tabindex="-1">No application submitted yet</h2>
       <p class="status-description">
         You have not submitted a professional verification application. Complete the form to get
         started.
       </p>
-      <button type="button" class="primary-button" (click)="viewApplicationForm()">
+      <app-button type="button"  (clicked)="viewApplicationForm()" [variant]="'primary'">
         Start application <span class="material-symbols-outlined">arrow_forward</span>
-      </button>
-    </section>
+      </app-button>
+    </app-card>
   }
 </div>

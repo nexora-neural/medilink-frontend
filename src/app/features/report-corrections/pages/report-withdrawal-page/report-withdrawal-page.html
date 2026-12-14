@@ -1,8 +1,9 @@
 <a class="back" [routerLink]="[s.base, s.selectedId]">← Report details</a>
+<app-page-header eyebrow="Laboratory workspace" title="Withdraw report" subtitle="Record why this report is no longer current." />
 @if (s.canWithdraw) {
-  <section class="panel form-panel" [attr.aria-busy]="s.pending">
+  <app-card class="panel form-panel" [ariaBusy]="s.pending" [padding]="'default'">
     <div class="eyebrow">WITHDRAW REPORT</div>
-    <h1>Withdraw this report?</h1>
+    <h2>Withdraw this report?</h2>
     <p>The report remains in history with a withdrawn status.</p>
     <fieldset [disabled]="s.pending">
       <app-report-withdrawal-reason
@@ -11,15 +12,15 @@
       />
     </fieldset>
     <div class="actions">
-      <a class="button secondary" [routerLink]="[s.base, s.selectedId]">Cancel</a
-      ><button
-        class="button primary"
+      <a class="ml-action-link" [routerLink]="[s.base, s.selectedId]">Cancel</a
+      ><app-button
+
         type="button"
         [disabled]="s.pending"
-        (click)="s.reviewWithdrawal()"
-      >
+        (clicked)="s.reviewWithdrawal()"
+       [variant]="'primary'">
         Review withdrawal
-      </button>
+      </app-button>
     </div>
     @if (s.showConfirm) {
       <app-report-withdrawal-confirmation
@@ -29,7 +30,7 @@
         (confirmed)="s.withdraw()"
       />
     }
-  </section>
+  </app-card>
 } @else {
   <app-report-empty-state [base]="s.base" />
 }

@@ -47,14 +47,16 @@
             <span>{{ formatSize(file.size) }}</span>
           </div>
 
-          <button
+          <app-button
             type="button"
             [disabled]="disabled()"
-            [attr.aria-label]="'Remove ' + file.name"
-            (click)="removeFile(index)"
+            [ariaLabel]="'Remove ' + file.name"
+            (clicked)="removeFile(index)"
+            variant="secondary"
+            [fullWidth]="true"
           >
             Remove
-          </button>
+          </app-button>
         </li>
       }
     </ul>

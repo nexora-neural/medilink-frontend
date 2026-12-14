@@ -1,22 +1,17 @@
 <app-page-header [eyebrow]="isPatient ? 'Health records' : 'Laboratory workspace'" [title]="isPatient ? 'Medical reports' : 'Uploaded reports'" [subtitle]="isPatient ? 'Find reports shared with you or added by you.' : 'Reports published by ' + s.laboratory + '.'">
-  <button class="secondary-button" type="button" page-header-action (click)="s.loadPage(s.page)" [disabled]="s.loading || s.pending || s.dirty">
-    <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
-    Refresh
-  </button>
-
-  <a *ngIf="isPatient" class="primary-link" page-header-action routerLink="/workspace/patient/report-uploads">
+  <a *ngIf="isPatient" class="ml-action-link" page-header-action routerLink="/workspace/patient/report-uploads">
     Upload / download reports
   </a>
 
   <div *ngIf="!isPatient" class="actions" page-header-action style="margin-top: 0">
-    <a class="button secondary" routerLink="/workspace/lab-staff/report-uploads">
+    <a class="ml-action-link" routerLink="/workspace/lab-staff/report-uploads">
       Upload / download reports
     </a>
-    <a class="button primary" [routerLink]="requestRoute"> + Find request </a>
+    <a class="ml-action-link" [routerLink]="requestRoute"> + Find request </a>
   </div>
 </app-page-header>
 
-<section class="panel">
+<app-card class="panel" [padding]="'default'">
   <div
     class="notice"
     [class.notice-error]="s.messageKind === 'error'"
@@ -24,39 +19,55 @@
     *ngIf="s.message"
   >
     {{ s.message }}
-    <button type="button" (click)="s.setMessage('')" aria-label="Dismiss">×</button>
+    <app-button type="button" (clicked)="s.setMessage('')" ariaLabel="Dismiss">×</app-button>
   </div>
-  <p class="empty" role="status" *ngIf="s.loading">Loading reports...</p>
+  <app-ui-state *ngIf="s.loading" kind="loading" title="Loading reports" description="Please wait while your reports are loaded." />
   <p class="empty" role="alert" *ngIf="!s.loading && s.loadError">{{ s.loadError }}</p>
   <p class="empty" *ngIf="!s.loading && !s.loadError && !s.reports.length">
     {{ isPatient ? 'No reports found.' : 'No reports have been published yet.' }}
   </p>
 
-  <ng-container *ngIf="isPatient; else labReportList">
-    <section class="report-group">
-      <h2>Current reports</h2>
-      <p class="empty" *ngIf="!currentReports.length">No current reports.</p>
-      <button type="button" class="patient-row" *ngFor="let report of currentReports" (click)="select(report.id)">
-        <span class="icon material-symbols-outlined">description</span>
-        <span class="grow"><strong>{{ report.type }}</strong><small>{{ report.date || 'Report date not provided' }}</small></span>
-        <span class="badge green">Published</span>
-        →
-      </button>
-    </section>
-
-    <section class="report-group previous-reports" *ngIf="previousReports.length">
-      <h2>Previous reports</h2>
-      <p class="history-help">Superseded or withdrawn reports remain available for reference.</p>
-      <button type="button" class="patient-row superseded" *ngFor="let report of previousReports" (click)="select(report.id)">
-        <span class="icon material-symbols-outlined">history</span>
-        <span class="grow"><strong>{{ report.type }}</strong><small>{{ report.date || 'Report date not provided' }}</small></span>
-        <span class="badge muted">{{ report.status }}</span>
-        →
-      </button>
-    </section>
-  </ng-container>
-
-  <ng-template #labReportList>
+  @if (isPatient) {
+    <app-tabs [tabs]="tabs()" [selected]="reportTab()" label="Report status"
+      (selectedChange)="reportTab.set($event === 'previous' ? 'previous' : 'current'); clearFilters()" />
+    <div class="report-filters" role="search" aria-label="Filter reports">
+      <label for="patient-report-search">Search reports
+        <input id="patient-report-search" type="search" placeholder="Report title"
+          [value]="searchText()" (input)="searchText.set($any($event.target).value)" />
+      </label>
+      <app-select id="patient-report-status" label="Status" [options]="statusOptions"
+        [value]="statusFilter()" (valueChange)="statusFilter.set($event)" />
+      <app-date-picker id="patient-report-date" label="Report date" [ngModel]="reportDate()"
+        (ngModelChange)="reportDate.set($event)" />
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="!searchText().trim() && statusFilter() === 'all' && !reportDate()"
+        variant="clear"
+        [disabled]="!searchText().trim() && statusFilter() === 'all' && !reportDate()"
+        (clicked)="clearFilters()">Clear filters</app-button>
+    </div>
+    <p class="history-help">Previous reports remain available for reference.</p>
+    @if (!visiblePatientReports.length) {
+      <p class="empty" role="status">No matching reports.</p>
+    } @else {
+      <div class="patient-report-list">
+        @for (report of visiblePatientReports; track report.id) {
+          <article class="patient-row">
+            <span class="icon material-symbols-outlined" aria-hidden="true">{{ report.status === 'Published' ? 'description' : 'history' }}</span>
+            <span class="grow"><strong>{{ report.type }}</strong>
+              <small>{{ report.date ? (report.date | date:'MMM d, y':'UTC') : 'Report date not provided' }}</small></span>
+            <app-badge [variant]="report.status === 'Published' ? 'success' : report.status === 'Withdrawn' ? 'danger' : 'neutral'"
+              [icon]="report.status === 'Published' ? 'check_circle' : ''" [label]="report.status" />
+            <app-badge variant="info" label="Laboratory report" />
+            <div class="report-row-actions">
+              <app-button type="button" variant="outline" (clicked)="select(report.id)">View</app-button>
+              <app-button type="button" variant="secondary" [disabled]="!report.documentId || report.status === 'Withdrawn' || s.pending"
+                [ariaLabel]="'Download ' + report.type" (clicked)="s.downloadReport(report)">Download</app-button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  } @else {
 
   <button
     type="button"
@@ -74,39 +85,29 @@
       </small>
 
       <small *ngIf="!isPatient">
-        {{ report.patient }} · {{ report.reference }} · {{ report.date }}
+        {{ report.patient }} · {{ report.reference | shortReference:'REP' }} · {{ report.date }}
       </small>
     </span>
 
-    <span
-      class="badge"
-      [class.green]="report.status === 'Published'"
-      [class.amber]="report.status !== 'Published'"
-    >
-      {{ report.status }}
-    </span>
+    <app-badge
+      [variant]="report.status === 'Published' ? 'success' : report.status === 'Withdrawn' ? 'danger' : 'warning'"
+      [icon]="report.status === 'Published' ? 'check_circle' : ''"
+      [label]="report.status"
+    />
 
     →
   </button>
-  </ng-template>
-</section>
+  }
+</app-card>
 
-<nav class="actions" aria-label="Report pages">
-  <button
-    class="button secondary"
-    type="button"
-    (click)="s.loadPage(s.page - 1)"
-    [disabled]="s.loading || s.pending || s.page <= 1"
-  >
-    Previous
-  </button>
-  <span>Page {{ s.page }} | {{ s.total }} reports</span>
-  <button
-    class="button secondary"
-    type="button"
-    (click)="s.loadPage(s.page + 1)"
-    [disabled]="s.loading || s.pending || s.page * 20 >= s.total"
-  >
-    Next
-  </button>
-</nav>
+@if (totalPages > 1) {
+  <app-pagination
+    [currentPage]="s.page"
+    [totalPages]="totalPages"
+    [pageSize]="pageSize"
+    [pageSizeOptions]="[pageSize]"
+    [disabled]="s.loading || s.pending"
+    ariaLabel="Report pages"
+    (pageChange)="s.loadPage($event)"
+  />
+}

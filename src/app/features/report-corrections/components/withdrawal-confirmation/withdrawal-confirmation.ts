@@ -1,8 +1,9 @@
+import { AppButton } from '../../../../shared/components/button/button';
 import { Component, input, output } from '@angular/core';
 @Component({
   selector: 'app-report-withdrawal-confirmation',
   standalone: true,
-  imports: [],
+  imports: [AppButton],
   templateUrl: './withdrawal-confirmation.html',
 })
 export class WithdrawalConfirmation {

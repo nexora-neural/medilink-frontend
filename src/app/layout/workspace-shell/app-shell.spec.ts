@@ -59,13 +59,13 @@ describe('AppShell', () => {
     expect(element.querySelector('.breadcrumb-home')?.getAttribute('href')).toBe('/workspace');
     expect(element.querySelector('.user-summary-trigger')?.textContent).toContain('Patient');
     expect(
-      element.querySelector('.sidebar-bottom a[href="/workspace/patient/profile"]')?.textContent,
+      element.querySelector('.sidebar-bottom a[href="/workspace/profile"]')?.textContent,
     ).toContain('My profile');
     expect(
       element.querySelector('.sidebar a[href="/workspace/patient/notifications"]'),
     ).not.toBeNull();
     expect(
-      element.querySelector('.sidebar-bottom a[href="/workspace/patient/settings"]')?.textContent,
+      element.querySelector('.sidebar-bottom a[href="/workspace/settings"]')?.textContent,
     ).toContain('Settings');
     expect(element.querySelector('button.patient-notifications-link')).not.toBeNull();
     expect(element.querySelector('nav[aria-label="Patient navigation"]')).not.toBeNull();
@@ -124,19 +124,19 @@ describe('AppShell', () => {
     );
     expect(labels).toEqual([
       'Overview',
-      'Medicine catalogue',
       'Patients',
+      'Patient records',
+      'Medication summary',
+      'Prescriptions',
+      'Issue prescription (preview)',
+      'Evidence review',
+      'Medicine catalogue',
+      'Correction requests',
+      'Vaccinations',
       'FHIR exports',
       'My QR code',
       'Verification',
       'Notifications',
-      'Patient records',
-      'Medication summary',
-      'Evidence review',
-      'Correction requests',
-      'Prescriptions',
-      'Vaccinations',
-      'Issue prescription (preview)',
     ]);
 
     roles.setActiveRole('Patient');

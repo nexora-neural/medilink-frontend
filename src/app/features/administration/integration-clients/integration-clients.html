@@ -1,23 +1,9 @@
 <section class="integrations" aria-labelledby="integration-title">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">SUPER ADMIN / INTEGRATIONS</p>
-      <h1 id="integration-title">
-        {{ outcomesView ? 'Submission outcomes' : 'Integration clients' }}
-      </h1>
-      <p>Control approved laboratory connections and review operational outcomes.</p>
-    </div>
+  <app-page-header eyebrow="Super Admin / Integrations" [title]="outcomesView ? 'Submission outcomes' : 'Integration clients'" subtitle="Control approved laboratory connections and review operational outcomes." headingId="integration-title">
     @if (canManage() && !outcomesView) {
-      <button
-        class="primary"
-        type="button"
-        [disabled]="state() !== 'ready' || saving()"
-        (click)="open('approve')"
-      >
-        Approve lab client
-      </button>
+      <app-button page-header-action [variant]="'primary'" type="button" [disabled]="state() !== 'ready' || saving()" (clicked)="open('approve')">Approve lab client</app-button>
     }
-  </header>
+  </app-page-header>
   <nav class="tabs" aria-label="Integration views">
     <a
       routerLink="/super-admin/integrations"
@@ -81,28 +67,17 @@
           />
         </label>
         @if (outcomesView) {
-          <label
-            >Status<select
-              [value]="outcomeFilter()"
-              (change)="outcomeFilter.set($any($event.target).value)"
-            >
-              <option value="">All outcomes</option>
-              @for (item of outcomeStatuses; track item) {
-                <option [value]="item">{{ item }}</option>
-              }
-            </select></label
-          >
+          <app-select label="Status" [options]="outcomeOptions" [value]="outcomeFilter()"
+            (valueChange)="outcomeFilter.set($event)" />
         } @else {
-          <label
-            >Status<select [value]="filter()" (change)="filter.set($any($event.target).value)">
-              <option value="">All clients</option>
-              @for (item of statuses; track item) {
-                <option [value]="item">{{ item }}</option>
-              }
-            </select></label
-          >
+          <app-select label="Status" [options]="clientStatusOptions" [value]="filter()"
+            (valueChange)="setClientFilter($event)" />
         }
-        <button type="button" (click)="load()">Reload</button>
+        <app-button type="button" class="clear-filter-action"
+          [class.clear-filter-inactive]="!query().trim() && !(outcomesView ? outcomeFilter() : filter())"
+          variant="clear" [disabled]="!query().trim() && !(outcomesView ? outcomeFilter() : filter())"
+          (clicked)="clearFilters()">Clear filters</app-button>
+        <app-button type="button" (clicked)="load()" [variant]="'primary'">Reload</app-button>
       </div>
       @if (outcomesView) {
         <p class="result-count" role="status">{{ visibleOutcomes().length }} submission outcomes</p>
@@ -135,15 +110,13 @@
                 @for (item of visibleOutcomes(); track item.id) {
                   <tr>
                     <td data-label="Submission ID">
-                      <code>{{ item.id }}</code>
+                      <code>{{ item.id | shortReference }}</code>
                     </td>
                     <td data-label="Client ID">
-                      <code>{{ item.clientId }}</code>
+                      <code>{{ item.clientId | shortReference:'CLI' }}</code>
                     </td>
                     <td data-label="Status">
-                      <span class="badge" [class.good]="item.status === 'accepted'">{{
-                        item.status
-                      }}</span>
+                      <app-badge [variant]="item.status === 'accepted' ? 'success' : 'danger'" [label]="item.status" [icon]="item.status === 'accepted' ? 'check_circle' : ''" />
                     </td>
                     <td data-label="Received">{{ item.receivedAt | date: 'medium' }}</td>
                     <td data-label="Outcome">{{ explain(item.errorCode) }}</td>
@@ -182,7 +155,7 @@
                     <td data-label="Client / organization">
                       <strong>{{ client.name }}</strong
                       ><span class="secondary-text">{{ client.organizationName }}</span
-                      ><code>{{ client.id }}</code>
+                      ><code>{{ client.id | shortReference:'CLI' }}</code>
                     </td>
                     <td data-label="Scope">
                       @if (client.scopes.length) {
@@ -192,43 +165,38 @@
                       }
                     </td>
                     <td data-label="Status">
-                      <span
-                        class="badge"
-                        [class.good]="status(client) === 'active'"
-                        [class.danger-badge]="status(client) === 'revoked'"
-                        >{{ status(client) }}</span
-                      >
+                      <app-badge [variant]="status(client) === 'active' ? 'success' : status(client) === 'revoked' ? 'danger' : 'neutral'" [label]="status(client)" />
                     </td>
                     <td data-label="Expires">{{ client.expiresAt | date: 'medium' }}</td>
                     <td data-label="Actions">
                       <div class="row-actions">
                         @if (canAct(client, 'rotate')) {
-                          <button
+                          <app-button
                             type="button"
                             [attr.aria-label]="'Rotate credential for ' + client.name"
-                            (click)="open('rotate', client)"
-                          >
+                            (clicked)="open('rotate', client)"
+                           [variant]="'primary'">
                             Rotate
-                          </button>
+                          </app-button>
                         }
                         @if (canAct(client, 'suspend')) {
-                          <button
+                          <app-button
                             type="button"
                             [attr.aria-label]="'Suspend ' + client.name"
-                            (click)="open('suspend', client)"
-                          >
+                            (clicked)="open('suspend', client)"
+                           [variant]="'primary'">
                             Suspend
-                          </button>
+                          </app-button>
                         }
                         @if (canAct(client, 'revoke')) {
-                          <button
+                          <app-button
                             class="danger"
                             type="button"
                             [attr.aria-label]="'Revoke ' + client.name"
-                            (click)="open('revoke', client)"
-                          >
+                            (clicked)="open('revoke', client)"
+                           [variant]="'danger'">
                             Revoke
-                          </button>
+                          </app-button>
                         }
                         @if (status(client) === 'revoked') {
                           <span>Access revoked</span>
@@ -281,7 +249,7 @@
           Do not place real credentials in URLs, browser storage, logs or screenshots. Only a hash
           is stored by the backend.
         </p>
-        <button type="button" class="primary" (click)="close()">Close and clear credential</button>
+        <app-button type="button"  (clicked)="close()" [variant]="'primary'">Close and clear credential</app-button>
       } @else {
         <h2 id="dialog-title" tabindex="-1" cdkFocusInitial>
           {{
@@ -320,21 +288,18 @@
         <form [formGroup]="form" (ngSubmit)="confirm()" novalidate>
           <fieldset [disabled]="saving()">
             @if (action === 'approve') {
-              <label for="client-organization">Approved laboratory *</label>
-              <select
+              <app-select
                 id="client-organization"
+                label="Approved laboratory *"
+                [options]="labOptions()"
                 formControlName="organizationId"
-                required
-                [attr.aria-invalid]="
+                [required]="true"
+                [ariaInvalid]="
                   form.controls.organizationId.touched && !form.controls.organizationId.value
                 "
-                aria-describedby="lab-help"
-              >
-                <option value="">Select an approved laboratory</option>
-                @for (lab of labs(); track lab.id) {
-                  <option [value]="lab.id">{{ lab.name }}</option>
-                }
-              </select>
+                ariaDescribedBy="lab-help"
+                [searchable]="true"
+              />
               <small id="lab-help">The laboratory must be active and have verified Lab Staff.</small>
               @if (!labs().length) {
                 <p class="field-error">No approved laboratories are available.</p>
@@ -386,15 +351,15 @@
               >
             }
             <div class="dialog-actions">
-              <button type="button" (click)="close()">Cancel</button
-              ><button
+              <app-button type="button" (clicked)="close()" [variant]="'primary'">Cancel</app-button
+              ><app-button
                 type="submit"
                 [class.danger]="action === 'revoke'"
-                class="primary"
+
                 [disabled]="action === 'approve' && !labs().length"
-              >
+               [variant]="'primary'">
                 {{ saving() ? 'Applying…' : 'Confirm change' }}
-              </button>
+              </app-button>
             </div>
           </fieldset>
         </form>

@@ -1,3 +1,6 @@
+import { AppBadge } from '../../shared/components/badge/badge';
+import { AppButton } from '../../shared/components/button/button';
+import { AppCard } from '../../shared/components/card/card';
 import { A11yModule } from '@angular/cdk/a11y';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
@@ -15,6 +18,10 @@ import {
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../core/context/active-role.service';
 import { PageHeader } from '../../shared/components/page-header/page-header';
+import { AppPagination } from '../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../shared/components/select/app-select';
+import { AppTabs } from '../../shared/components/tabs/tabs';
+import { UiState } from '../../shared/components/ui-state/ui-state';
 import {
   canShare,
   currentStatus,
@@ -25,9 +32,10 @@ import {
 } from './prescription-sharing.models';
 import { PrescriptionSharingApiService } from './prescription-sharing-api.service';
 
+import { ShortReferencePipe } from '../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-prescription-sharing',
-  imports: [A11yModule, DatePipe, RouterLink, PageHeader],
+  imports: [ShortReferencePipe, A11yModule, DatePipe, RouterLink, PageHeader, AppButton, AppCard, AppBadge, AppPagination, AppSelect, AppTabs, UiState],
   providers: [{ provide: PRESCRIPTION_SHARING, useClass: PrescriptionSharingApiService }],
   templateUrl: './prescription-sharing.html',
   styleUrl: './prescription-sharing.scss',
@@ -58,6 +66,8 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   readonly acknowledged = signal(false);
   readonly attempted = signal(false);
   readonly filter = signal('all');
+  readonly patientTab = signal<'create' | 'history'>('create');
+  readonly searchText = signal('');
   readonly modal = signal<'code' | 'confirm' | 'revoke' | null>(null);
   readonly selected = signal<PrescriptionShare | null>(null);
   readonly code = signal('');
@@ -79,11 +89,53 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   readonly canShare = canShare;
   readonly verificationFilter = signal('all');
   readonly shareStatusFilter = signal('all');
+  readonly prescriptionOptions = computed<SelectOption[]>(() =>
+    this.data().prescriptions.map((prescription) => ({
+      value: prescription.id,
+      label: prescription.label,
+      description: this.canShare(prescription) ? 'Active doctor-issued prescription' : 'Not available for pharmacy sharing',
+      disabled: !this.canShare(prescription),
+    })),
+  );
+  readonly pharmacyOptions = computed<SelectOption[]>(() =>
+    this.data().pharmacies.map((pharmacy) => ({
+      value: pharmacy.id,
+      label: pharmacy.name,
+      description: pharmacy.id ? `Reference #${pharmacy.id.slice(0, 8)}` : undefined,
+    })),
+  );
+  readonly patientShareFilterOptions: SelectOption[] = [
+    { value: 'all', label: 'All shares' },
+    { value: 'created', label: 'Awaiting claim' },
+    { value: 'claimed', label: 'Awaiting your confirmation' },
+    { value: 'confirmed', label: 'Access confirmed' },
+    { value: 'expired', label: 'Expired' },
+    { value: 'revoked', label: 'Revoked' },
+  ];
+  readonly verificationOptions: SelectOption[] = [
+    { value: 'all', label: 'All verification statuses' },
+    { value: 'approved', label: 'Approved' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'rejected', label: 'Rejected' },
+    { value: 'suspended', label: 'Suspended' },
+    { value: 'unknown', label: 'Not available' },
+  ];
+  readonly shareStatusOptions: SelectOption[] = [
+    { value: 'all', label: 'All share statuses' },
+    { value: 'created', label: 'Awaiting claim' },
+    { value: 'claimed', label: 'Awaiting patient confirmation' },
+    { value: 'confirmed', label: 'Access confirmed' },
+    { value: 'expired', label: 'Expired' },
+    { value: 'revoked', label: 'Revoked' },
+  ];
 
-  readonly visibleShares = computed(() =>
-    this.data().shares.filter((share) => {
+  readonly visibleShares = computed(() => {
+    const query = this.searchText().trim().toLocaleLowerCase();
+    return this.data().shares.filter((share) => {
       if (this.audience === 'Patient') {
-        return this.filter() === 'all' || this.status(share) === this.filter();
+        const matchesStatus = this.filter() === 'all' || this.status(share) === this.filter();
+        const searchable = `${share.prescriptionLabel} ${share.identity?.name ?? ''} ${share.identity?.pharmacy ?? ''}`.toLocaleLowerCase();
+        return matchesStatus && (!query || searchable.includes(query));
       }
 
       const verification = share.identity?.verification?.trim().toLowerCase() || '';
@@ -97,12 +149,10 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
         this.shareStatusFilter() === 'all' || this.status(share) === this.shareStatusFilter();
 
       return matchesVerification && matchesShareStatus;
-    }),
-  );
+    });
+  });
 
-  setClaimFilter(kind: 'verification' | 'share', event: Event): void {
-    const selected = this.value(event);
-
+  setClaimFilter(kind: 'verification' | 'share', selected: string): void {
     if (kind === 'verification') {
       this.verificationFilter.set(selected);
     } else {
@@ -125,17 +175,23 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
 
   readonly displayedShares = computed(() => {
     const shares = this.visibleShares();
-
-    if (this.audience !== 'Pharmacist') {
-      return shares;
-    }
-
     const start = (this.currentClaimPage() - 1) * this.claimPageSize;
     return shares.slice(start, start + this.claimPageSize);
   });
 
-  changeClaimPage(direction: number): void {
-    const next = this.currentClaimPage() + direction;
+  readonly patientShareTabs = [
+    { id: 'create', label: 'Create share' },
+    { id: 'history', label: 'Share history' },
+  ];
+
+  clearPatientFilters(): void {
+    this.searchText.set('');
+    this.filter.set('all');
+    this.requestedClaimPage.set(1);
+  }
+
+  changeClaimPage(page: number): void {
+    const next = Math.trunc(page);
     this.requestedClaimPage.set(Math.max(1, Math.min(next, this.totalClaimPages())));
     this.displayedPrescription.set(null);
   }
