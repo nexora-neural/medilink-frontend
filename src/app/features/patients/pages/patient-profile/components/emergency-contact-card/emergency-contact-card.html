@@ -1,5 +1,18 @@
 <app-card class="contact-card" aria-labelledby="emergency-contact-title" [padding]="'default'">
-  <h2 id="emergency-contact-title">Emergency contact</h2>
+  <header class="contact-heading">
+    <span class="material-symbols-outlined" aria-hidden="true">emergency</span>
+    <div><h2 id="emergency-contact-title">Emergency contact</h2>
+      <p>Contact someone you trust in an emergency.</p></div>
+  </header>
+
+  @if (!editing()) {
+    <div class="contact-details">
+      <div><span>Contact name</span><strong>{{ contact().name || 'Not provided' }}</strong></div>
+      <div><span>Mobile number</span><strong>{{ contact().phone || 'Not provided' }}</strong></div>
+    </div>
+    @if (message()) { <p role="status">{{ message() }}</p> }
+    <app-button type="button" [variant]="'secondary'" (clicked)="edit()">Edit emergency contact</app-button>
+  } @else {
   <p>Both fields are optional. Clear them and save to remove the contact.</p>
 
   <form [formGroup]="form" (ngSubmit)="save()" novalidate>
@@ -19,7 +32,7 @@
       }
     </div>
 
-    <label for="emergency-phone">Contact phone number</label>
+    <label for="emergency-phone">Mobile number</label>
     <input
       id="emergency-phone"
       type="tel"
@@ -43,8 +56,12 @@
       {{ message() }}
     </div>
 
-    <app-button type="submit" [disabled]="saving()" [variant]="'primary'">
-      {{ saving() ? 'Saving...' : 'Save emergency contact' }}
-    </app-button>
+    <div class="contact-actions">
+      <app-button type="button" [disabled]="saving()" [variant]="'secondary'" (clicked)="cancel()">Cancel</app-button>
+      <app-button type="submit" [disabled]="saving()" [variant]="'primary'">
+        {{ saving() ? 'Saving...' : 'Save changes' }}
+      </app-button>
+    </div>
   </form>
+  }
 </app-card>

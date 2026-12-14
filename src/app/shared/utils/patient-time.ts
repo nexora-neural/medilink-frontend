@@ -20,17 +20,15 @@ export function patientMidnight(dateKey = patientDateKey(new Date()), offsetDays
 }
 
 export function formatPatientTimestamp(value: Date | string): string {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat('en-US', {
     timeZone: PATIENT_TIME_ZONE,
-    day: '2-digit',
     month: 'short',
+    day: 'numeric',
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
-  }).formatToParts(value instanceof Date ? value : new Date(value));
-  const fields = Object.fromEntries(parts.map(({ type, value: part }) => [type, part]));
-  return `${fields['day']} ${fields['month']} ${fields['year']}, ${fields['hour']}:${fields['minute']} ${fields['dayPeriod']}`;
+  }).format(value instanceof Date ? value : new Date(value));
 }
 
 export function patientLocalInputDateTime(value: Date | string): string {

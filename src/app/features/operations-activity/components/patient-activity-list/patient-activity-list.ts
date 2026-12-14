@@ -48,4 +48,9 @@ export class PatientActivityList {
   formatTimestamp(value: string): string {
     return formatPatientTimestamp(value);
   }
+
+  targetReference(id?: string | null): string {
+    if (!id) return '';
+    return `#REC-${id.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}`;
+  }
 }

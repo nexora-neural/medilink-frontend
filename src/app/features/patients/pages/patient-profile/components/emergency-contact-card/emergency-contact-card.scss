@@ -11,6 +11,16 @@
   color: #12304a;
 }
 
+.contact-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.contact-heading > .material-symbols-outlined { color: #1684b4; font-size: 22px; }
+.contact-heading h2 { margin: 0; }
+.contact-heading p { margin: 5px 0 0; color: #6b8191; }
+.contact-details { display: grid; gap: 0; margin: 0 0 14px; }
+.contact-details > div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #e9eff3; }
+.contact-details span { color: #6b8191; font-size: 13px; }
+.contact-details strong { min-width: 0; overflow-wrap: anywhere; text-align: right; }
+.contact-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+
 h2 {
   margin: 0 0 12px;
   font-size: 18px;

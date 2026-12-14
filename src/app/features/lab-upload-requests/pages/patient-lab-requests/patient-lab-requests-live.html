@@ -59,7 +59,7 @@
     <app-card class="panel" aria-labelledby="live-laboratories-title" [padding]="'default'">
       <h2 id="live-laboratories-title">Create a lab upload request</h2>
 
-      <form (submit)="$event.preventDefault(); createRequest()">
+      <form class="request-create-form" (submit)="$event.preventDefault(); createRequest()">
         <div class="field">
           <app-select
             id="live-laboratory"
@@ -143,22 +143,37 @@
     }
 
     <app-card class="panel" aria-labelledby="live-history-title" [padding]="'default'">
+      <app-tabs [tabs]="requestTabs()" [selected]="requestTab()" label="Upload request status"
+        (selectedChange)="requestTab.set($event === 'history' ? 'history' : 'active'); data.requestPage() !== 1 && changeRequestPage(1)" />
+      <div class="request-filter-row" role="search" aria-label="Filter upload requests">
+        <label for="request-search">Search lab or request
+          <input id="request-search" type="search" placeholder="Laboratory or reference"
+            [value]="requestSearch()" (input)="requestSearch.set($any($event.target).value); data.requestPage() !== 1 && changeRequestPage(1)" />
+        </label>
+        <app-select id="request-status" label="Status" [options]="requestStatusOptions"
+          [value]="requestStatus()" (valueChange)="requestStatus.set($event); data.requestPage() !== 1 && changeRequestPage(1)" />
+        <app-date-picker id="request-created-date" label="Created date" [ngModel]="createdDate()"
+          (ngModelChange)="createdDate.set($event); data.requestPage() !== 1 && changeRequestPage(1)" />
+        <app-button type="button" variant="secondary"
+          [disabled]="!requestSearch() && requestStatus() === 'all' && !createdDate() && requestTab() === 'active'"
+          (clicked)="clearRequestFilters()">Clear filters</app-button>
+      </div>
       <div class="section-heading">
         <h2 id="live-history-title">Your requests</h2>
         <span>{{ data.requestTotal() }} total</span>
       </div>
 
-      @if (data.requests().length === 0) {
+      @if (visibleRequests().length === 0) {
         <app-ui-state
           kind="empty"
-          title="No upload requests on this page"
-          description="Your saved upload requests will appear here."
+          [title]="data.requestTotal() === 0 ? 'No upload requests yet' : 'No matching requests'"
+          [description]="data.requestTotal() === 0 ? 'Your saved upload requests will appear here.' : 'Adjust or clear your search and filters.'"
         />
       } @else {
         <ul class="request-list">
-          @for (request of data.requests(); track request.id) {
+          @for (request of visibleRequests(); track request.id) {
             <li>
-              <app-card class="request-card" [padding]="'default'">
+              <article class="request-card">
                 <header class="request-heading">
                   <h3>{{ labName(request.laboratory_id) }}</h3>
                   <app-badge
@@ -176,18 +191,18 @@
 
                   <div>
                     <dt>Created at</dt>
-                    <dd>{{ request.created_at | date: 'medium' }}</dd>
+                    <dd>{{ request.created_at | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}</dd>
                   </div>
 
                   <div>
                     <dt>Expires at</dt>
-                    <dd>{{ request.expires_at | date: 'medium' }}</dd>
+                    <dd>{{ request.expires_at | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}</dd>
                   </div>
 
                   @if (request.used_at) {
                     <div>
                       <dt>Used at</dt>
-                      <dd>{{ request.used_at | date: 'medium' }}</dd>
+                      <dd>{{ request.used_at | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}</dd>
                     </div>
                   }
                 </dl>
@@ -207,7 +222,7 @@
                     Revoke request
                   </app-button>
                 }
-              </app-card>
+              </article>
             </li>
           }
         </ul>

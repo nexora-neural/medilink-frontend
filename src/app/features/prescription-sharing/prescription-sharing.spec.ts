@@ -47,6 +47,8 @@ describe('prescription sharing screens', () => {
   afterEach(() => fixture?.destroy());
   it('labels eligible records and all lifecycle states', async () => {
     await create();
+    page.patientTab.set('history');
+    fixture.detectChanges();
     expect(text()).toContain('Awaiting Patient Confirmation');
     expect(text()).toContain('Access Confirmed');
     expect(text()).toContain('Expired');
@@ -137,6 +139,8 @@ describe('prescription sharing screens', () => {
   });
   it('handles empty and retryable error scenarios', async () => {
     await create();
+    page.patientTab.set('history');
+    fixture.detectChanges();
     vi.spyOn(store, 'load').mockResolvedValueOnce({
       prescriptions: [],
       shares: [],

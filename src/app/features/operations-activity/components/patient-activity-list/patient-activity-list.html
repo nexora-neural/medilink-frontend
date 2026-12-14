@@ -2,7 +2,7 @@
   <div class="item">
     <span class="item-icon material-symbols-outlined" aria-hidden="true">history</span>
     <div class="item-main">
-      <strong>{{ actionLabel(item.action) }}</strong>
+      <strong>{{ actionLabel(item.action) }} · {{ targetTypeLabel(item.targetType || item.scope) }}</strong>
       <div class="activity-meta">
         <app-badge variant="neutral" [label]="targetTypeLabel(item.targetType || item.scope)" />
         <app-badge
@@ -12,6 +12,10 @@
         />
         <time [attr.datetime]="item.occurredAt">{{ formatTimestamp(item.occurredAt) }}</time>
       </div>
+      <small class="activity-context">
+        By {{ item.actor || 'Account' }}
+        @if (targetReference(item.targetId)) { · {{ targetReference(item.targetId) }} }
+      </small>
     </div>
   </div>
 }

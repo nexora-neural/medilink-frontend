@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService, MeResponse } from '../../../../core/auth.service';
 import { ActiveOrganizationService } from '../../../../core/context/active-organization.service';
 import { ActiveRole, ActiveRoleService } from '../../../../core/context/active-role.service';
@@ -9,6 +9,7 @@ import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import {
   EmergencyContact,
   EmergencyContactCard,
@@ -41,7 +42,6 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
 @Component({
   standalone: true,
   imports: [
-    RouterLink,
     PageHeader,
     AppBadge,
     AppButton,
@@ -51,6 +51,7 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
     EmergencyContactCard,
     NotificationPreferencesCard,
     AppSelect,
+    UiState,
   ],
   template: `
     <section class="account-page">
@@ -68,7 +69,7 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
       </app-page-header>
 
       @if (loading()) {
-        <p role="status">Loading your account…</p>
+        <app-ui-state kind="loading" title="Loading your account" description="Please wait while your profile is loaded." />
       } @else if (loadError()) {
         <app-card class="state-card" [padding]="'default'" role="alert">
           <p>{{ loadError() }}</p>
@@ -95,7 +96,7 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
                       <p>{{ organizationName() }}</p>
                     </div>
                   </div>
-                  <a routerLink="/workspace/professional-verification">View professional verification</a>
+                  <app-button type="button" [variant]="'secondary'" [compact]="true" (clicked)="navigate('/workspace/professional-verification')">View professional verification</app-button>
                 </app-card>
               }
             </div>
@@ -110,7 +111,6 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
               />
               @if (role === 'Patient') {
                 <app-emergency-contact-card [contact]="patientEmergencyContact()" />
-                <app-notification-preferences-card [preferences]="patientNotificationPreferences()" />
               } @else {
                 <app-card class="settings-card" [padding]="'default'">
                   <div class="section-heading">
@@ -129,7 +129,7 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
                     <input type="checkbox" [checked]="browserPreferences().email" (change)="setBrowserPreference('email', $event)" />
                   </label>
                   <p class="saved-message" role="status">{{ preferencesMessage() }}</p>
-                  <a routerLink="/workspace/settings#settings-notifications">Manage notification settings</a>
+                  <app-button type="button" [variant]="'secondary'" [compact]="true" (clicked)="navigate('/workspace/settings#settings-notifications')">Manage notification settings</app-button>
                 </app-card>
               }
             </div>
@@ -147,7 +147,7 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
               <div class="account-detail-row"><span>Full name</span><strong>{{ details.name }}</strong></div>
               <div class="account-detail-row"><span>Email</span><strong>{{ details.email || 'Not provided' }}</strong></div>
               <div class="account-detail-row"><span>Active role</span><app-badge [variant]="'info'" [label]="role" /></div>
-              <a routerLink="/workspace/profile">View or edit profile</a>
+              <app-button type="button" [variant]="'secondary'" [compact]="true" (clicked)="navigate('/workspace/profile')">View or edit profile</app-button>
             </app-card>
 
             <app-card id="settings-security" class="settings-card" [padding]="'default'">
@@ -159,20 +159,11 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
                 </div>
               </div>
               <p>Use the secure password reset flow to change your sign-in password.</p>
-              <a routerLink="/forgot">Reset password</a>
+              <app-button type="button" [variant]="'secondary'" [compact]="true" (clicked)="navigate('/forgot')">Reset password</app-button>
             </app-card>
 
             @if (role === 'Patient') {
-              <app-card id="settings-notifications" class="settings-card" [padding]="'default'">
-                <div class="section-heading">
-                  <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-                  <div>
-                    <h2>Notification settings</h2>
-                    <p>Manage supported in-app reminders for your patient profile.</p>
-                  </div>
-                </div>
-                <app-notification-preferences-card [preferences]="patientNotificationPreferences()" />
-              </app-card>
+              <app-notification-preferences-card id="settings-notifications" [preferences]="patientNotificationPreferences()" />
 
               <app-card id="settings-privacy" class="settings-card" [padding]="'default'">
                 <div class="section-heading">
@@ -184,11 +175,11 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
                 </div>
                 <div class="settings-link-row">
                   <div><strong>Doctor access</strong><small>Review access shared with doctors.</small></div>
-                  <a routerLink="/workspace/patient/access">Manage access</a>
+                  <app-button type="button" [variant]="'secondary'" [compact]="true" (clicked)="navigate('/workspace/patient/access')">Manage access</app-button>
                 </div>
                 <div class="settings-link-row">
                   <div><strong>Limited FHIR exports</strong><small>Download supported health resources.</small></div>
-                  <a routerLink="/workspace/fhir-exports">Open FHIR exports</a>
+                  <app-button type="button" [variant]="'secondary'" [compact]="true" (clicked)="navigate('/workspace/fhir-exports')">Open FHIR exports</app-button>
                 </div>
               </app-card>
             } @else {
@@ -247,20 +238,21 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
     .profile-layout { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
     .profile-summary-column, .profile-details-column, .settings-layout { display: grid; gap: 16px; min-width: 0; }
     .settings-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    #settings-display { grid-column: 2; }
     .settings-card, .organization-card, .state-card { color: #173750; }
     .section-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
     .section-heading > div { flex: 1; min-width: 0; }
     .section-heading > .material-symbols-outlined { color: #1684b4; font-size: 22px; }
     h2 { margin: 0; color: #173750; font-size: 17px; }
     .section-heading p { margin: 5px 0 0; color: #6b8191; font-size: 13px; line-height: 1.5; }
-    .settings-card > a, .organization-card > a { color: #126f97; font-size: 13px; font-weight: 650; text-decoration: none; }
     .account-detail-row, .settings-link-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #e9eff3; }
     .account-detail-row > span, .settings-link-row small { color: #6b8191; font-size: 13px; }
     .account-detail-row strong { overflow-wrap: anywhere; text-align: right; }
     .settings-link-row { align-items: flex-start; }
     .settings-link-row > div { display: grid; gap: 4px; }
     .settings-link-row small { line-height: 1.45; }
-    .settings-link-row a { flex: 0 0 auto; color: #126f97; font-size: 13px; font-weight: 650; text-decoration: none; }
+    .settings-link-row app-button { flex: 0 0 auto; }
+    .account-page h2 { letter-spacing: normal; }
     .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-top: 1px solid #e9eff3; cursor: pointer; }
     .toggle-row > span { display: grid; gap: 4px; }
     .toggle-row small { color: #6b8191; line-height: 1.45; }
@@ -333,6 +325,10 @@ export class WorkspaceAccountPage implements OnInit {
 
   get isProfessional(): boolean {
     return PROFESSIONAL_ROLES.includes(this.role);
+  }
+
+  navigate(path: string): void {
+    void this.router.navigateByUrl(path);
   }
 
   async loadProfile(): Promise<void> {

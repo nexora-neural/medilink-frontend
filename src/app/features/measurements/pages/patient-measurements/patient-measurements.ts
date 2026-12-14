@@ -1,6 +1,7 @@
 import { AppButton } from '../../../../shared/components/button/button';
 import { AppCard } from '../../../../shared/components/card/card';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
@@ -9,17 +10,22 @@ import { CorrectionHistory } from '../../components/correction-history/correctio
 import { MeasurementForm } from '../../components/measurement-form/measurement-form';
 import { MeasurementList } from '../../components/measurement-list/measurement-list';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppTabs } from '../../../../shared/components/tabs/tabs';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { AppDatePicker } from '../../../../shared/components/date-picker/date-picker';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
 
 import { MeasurementDraft, MeasurementRecord } from '../../models/measurement.model';
 import { MeasurementApiService } from '../../services/measurement-api.service';
 import { MeasurementStore } from '../../services/measurement-store';
+import { patientDateKey } from '../../../../shared/utils/patient-time';
 
 type PageState = 'ready' | 'loading' | 'empty' | 'error';
 
 @Component({
   selector: 'app-patient-measurements',
   standalone: true,
-  imports: [RouterLink, UiState, CorrectionHistory, MeasurementForm, MeasurementList, PageHeader, AppButton, AppCard],
+  imports: [FormsModule, RouterLink, UiState, CorrectionHistory, MeasurementForm, MeasurementList, PageHeader, AppButton, AppCard, AppTabs, AppSelect, AppDatePicker, AppPagination],
   providers: [MeasurementApiService, MeasurementStore],
   templateUrl: './patient-measurements.html',
   styleUrl: './patient-measurements.scss',
@@ -38,6 +44,36 @@ export class PatientMeasurements implements OnInit {
   readonly correcting = signal<MeasurementRecord | null>(null);
 
   readonly showHistory = signal(false);
+  readonly activeTab = signal<'records' | 'trends' | 'history'>('records');
+  readonly metricFilter = signal('all');
+  readonly recordedDate = signal('');
+  readonly currentPage = signal(1);
+  readonly pageSize = 10;
+  readonly tabs = [
+    { id: 'records', label: 'Records' },
+    { id: 'trends', label: 'Trends' },
+    { id: 'history', label: 'History' },
+  ];
+  readonly metricOptions: SelectOption[] = [
+    { value: 'all', label: 'All metrics' },
+    { value: 'weight', label: 'Weight' },
+    { value: 'glucose', label: 'Blood glucose' },
+    { value: 'blood_pressure', label: 'Blood pressure' },
+  ];
+  readonly filteredMeasurements = computed(() => this.measurements().filter((record) =>
+    (this.metricFilter() === 'all' || record.reading.kind === this.metricFilter()) &&
+    (!this.recordedDate() || patientDateKey(record.recordedAt) === this.recordedDate()),
+  ));
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.filteredMeasurements().length / this.pageSize)));
+  readonly pagedMeasurements = computed(() => {
+    const start = (Math.min(this.currentPage(), this.totalPages()) - 1) * this.pageSize;
+    return this.filteredMeasurements().slice(start, start + this.pageSize);
+  });
+  readonly latestEntry = computed(() => {
+    const value = [...this.measurements()].sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0]?.recordedAt;
+    if (!value) return '—';
+    return new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Colombo', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
+  });
 
   readonly message = signal('');
   readonly error = signal('');
@@ -167,5 +203,11 @@ export class PatientMeasurements implements OnInit {
 
   clearHistory(): void {
     this.showHistory.set(false);
+  }
+
+  clearFilters(): void {
+    this.metricFilter.set('all');
+    this.recordedDate.set('');
+    this.currentPage.set(1);
   }
 }

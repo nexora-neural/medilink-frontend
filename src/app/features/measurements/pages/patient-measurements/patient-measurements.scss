@@ -22,6 +22,25 @@
   background: #fff;
 }
 
+.measurement-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0 22px;
+  padding: 16px;
+  border: 1px solid #dce5ed;
+  border-radius: 14px;
+  background: #f8fbfd;
+}
+
+.trends-link-panel { display: grid; justify-items: start; gap: 8px; padding: 8px 0; }
+.trends-link-panel h2, .trends-link-panel p { margin: 0; }
+
+@media (max-width: 560px) {
+  .measurement-filters { grid-template-columns: minmax(0, 1fr); }
+}
+
 // Page heading
 .page-heading {
   display: flex;

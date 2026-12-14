@@ -38,13 +38,15 @@
         (action)="load()"
       />
     } @else {
-      @if (ocrJobsError()) {
+      <app-tabs [tabs]="prescriptionTabs()" [selected]="activeTab()" label="Prescription sources"
+        (selectedChange)="setActiveTab($event === 'doctor' ? 'doctor' : 'patient')" />
+      @if (activeTab() === 'patient' && ocrJobsError()) {
         <p class="error" role="alert">
           {{ ocrJobsError() }}
           <app-button type="button" (clicked)="load()" [variant]="'primary'">Reload saved jobs</app-button>
         </p>
       }
-      @if (ocrJobs().length > 0) {
+      @if (activeTab() === 'patient' && ocrJobs().length > 0) {
         <section aria-labelledby="ocr-jobs-heading">
           <h3 id="ocr-jobs-heading">Prescription text extraction jobs</h3>
           <p class="hint">
@@ -101,30 +103,48 @@
           </div>
         </section>
       }
-      <app-tabs [tabs]="prescriptionTabs()" [selected]="activeTab()" label="Prescription sources"
-        (selectedChange)="setActiveTab($event === 'doctor' ? 'doctor' : 'patient')" />
-
       @if (activeTab() === 'doctor') {
+        <div class="list-filters" role="search" aria-label="Filter doctor prescriptions">
+          <label class="search-field" for="doctor-prescription-search">
+            <span>Search medicine</span>
+            <input id="doctor-prescription-search" type="search" placeholder="Medicine name"
+              [value]="doctorSearch()" (input)="doctorSearch.set($any($event.target).value); doctorPage.set(1)" />
+          </label>
+          <app-select id="doctor-prescription-status" label="Status" [options]="doctorStatusOptions"
+            [value]="doctorStatus()" (valueChange)="doctorStatus.set($event); doctorPage.set(1)" />
+          <app-date-picker id="doctor-prescription-date" label="Issued date" [ngModel]="doctorDate()"
+            (ngModelChange)="doctorDate.set($event); doctorPage.set(1)"
+            (ngModelChange)="doctorPage.set(1)" />
+          @if (doctorSearch() || doctorStatus() !== 'all' || doctorDate()) {
+            <app-button type="button" variant="secondary" (clicked)="resetDoctorFilters()">Clear filters</app-button>
+          }
+        </div>
         @if (doctorRecords().length === 0) {
           <app-ui-state
             kind="empty"
             title="No doctor-issued prescriptions"
             description="Prescriptions issued by your verified doctors will appear here."
           />
+        } @else if (filteredDoctorRecords().length === 0) {
+          <app-ui-state kind="empty" title="No matching prescriptions" description="Adjust or clear your search and filters." />
         } @else {
           <section aria-labelledby="doctor-prescriptions-heading">
             <h3 id="doctor-prescriptions-heading">Doctor-issued prescriptions</h3>
             <div class="records">
-              @for (doc of doctorRecords(); track doc.prescription.id) {
+              @for (doc of pagedDoctorRecords(); track doc.prescription.id) {
                 <app-card class="card record" [padding]="'default'">
                   <div>
                     <app-badge variant="neutral" label="Doctor-issued" />
                     <app-badge [variant]="doc.prescription.status === 'completed' ? 'success' : doc.prescription.status === 'cancelled' || doc.prescription.status === 'discontinued' ? 'danger' : doc.prescription.status === 'active' ? 'info' : 'neutral'" [icon]="doc.prescription.status === 'completed' ? 'check_circle' : ''" [label]="statusLabel(doc.prescription.status)" />
-                    <h3>{{ doctorMedicinesSummary(doc) }}</h3>
-                    <p>
-                      Issued:
-                      {{ (doc.prescription.issued_at ?? doc.prescription.created_at).slice(0, 10) }}
-                    </p>
+                    <ul class="medicine-list">
+                      @for (item of doc.items; track $index) {
+                        <li><strong>{{ item.medicine_name_snapshot }}</strong>
+                          @if (item.strength) { <span>{{ item.strength }}</span> }
+                          @if (item.dose_text) { <span>{{ item.dose_text }}</span> }
+                        </li>
+                      }
+                    </ul>
+                    <p>Issued {{ formatPrescriptionDate(doc.prescription.issued_at ?? doc.prescription.created_at) }}</p>
                   </div>
                   <div class="record-actions">
                     @if (doc.prescription.status === 'active') {
@@ -143,6 +163,10 @@
                 </app-card>
               }
             </div>
+            <app-pagination [currentPage]="doctorPage()" [totalPages]="doctorPages()"
+              [pageSize]="doctorPageSize" [pageSizeOptions]="[doctorPageSize]"
+              [totalItems]="filteredDoctorRecords().length" ariaLabel="Doctor prescription pages"
+              (pageChange)="doctorPage.set($event)" />
           </section>
         }
       } @else {
@@ -164,12 +188,8 @@
                 <app-badge variant="neutral" label="Patient-added" />
                 <app-badge variant="warning" label="Not Clinically Verified" />
                 <h3>{{ record.prescriber }}</h3>
-                <p>
-                  {{ record.prescribedOn }}
-                  @if (record.status === 'draft') {
-                    · Draft awaiting confirmation
-                  }
-                </p>
+                <p>{{ formatPrescriptionDate(record.prescribedOn) }}</p>
+                @if (record.status === 'draft') { <app-badge variant="warning" label="Draft awaiting confirmation" /> }
                 <p>
                   {{ record.medicines.length }}
                   {{ record.medicines.length === 1 ? 'medicine' : 'medicines' }}

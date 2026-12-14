@@ -1,10 +1,11 @@
 <section class="access-page">
   <app-page-header eyebrow="Privacy and access" title="Doctor access" subtitle="Scan a doctor's QR code or enter the reference manually to review their identity.">
-    <app-button type="button" page-header-action (clicked)="loadGrants()" [disabled]="grantsView() === 'loading'" variant="outline">
-      <span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh
-    </app-button>
   </app-page-header>
 
+  <app-tabs [tabs]="accessTabs" [selected]="activeTab()" label="Doctor access sections"
+    (selectedChange)="activeTab.set($event === 'grant' ? 'grant' : 'grants')" />
+
+  @if (activeTab() === 'grant') {
   <section class="access-grid">
     <app-card class="scanner-card" [padding]="'default'">
       <div class="section-heading">
@@ -316,7 +317,7 @@
         </p>
       }
 
-      <app-button type="submit"  [variant]="'primary'">Review access choices</app-button>
+      <app-button type="submit" [disabled]="reviewStatus() !== 'ready' || !resolvedDoctor() || resolvedDoctor()?.verification_status !== 'approved'" [variant]="'primary'">Review access choices</app-button>
     </form>
     @if (grantSummary(); as summary) {
       <section class="grant-summary" aria-labelledby="grant-summary-heading">
@@ -361,6 +362,8 @@
       </section>
     }
   </app-card>
+  }
+  @if (activeTab() === 'grants') {
   <app-card class="review-card grants-list" aria-labelledby="grants-heading" [padding]="'default'">
     <div class="section-heading">
       <h2 id="grants-heading">Doctor access grants</h2>
@@ -370,11 +373,23 @@
       <p>Grants saved for your account. Active grants end at expiry or when you revoke them.</p>
     </div>
 
+    <div class="grant-list-filters" role="search" aria-label="Filter doctor access grants">
+      <label for="grant-search">Search doctor or organization
+        <input id="grant-search" type="search" placeholder="Doctor name or reference"
+          [value]="grantSearch()" (input)="grantSearch.set($any($event.target).value); grantPage.set(1)" />
+      </label>
+      <app-select id="grant-status-filter" label="Status" [options]="grantFilterOptions"
+        [value]="grantStatusFilter()" (valueChange)="grantStatusFilter.set($event); grantPage.set(1)" />
+      @if (grantSearch() || grantStatusFilter() !== 'all') {
+        <app-button type="button" variant="secondary" (clicked)="grantSearch.set(''); grantStatusFilter.set('all'); grantPage.set(1)">Clear filters</app-button>
+      }
+    </div>
+
 
     <div [attr.aria-busy]="grantsView() === 'loading'">
       <p role="status" aria-atomic="true">
         @if (grantsView() === 'loading') {
-          Loading access grants…
+          <app-ui-state kind="loading" title="Loading access grants" description="Please wait while your grants are loaded." />
         }
       </p>
 
@@ -389,11 +404,12 @@
         <h3>Saved active grants</h3>
         <p role="status" aria-atomic="true">{{ revokeMessage() }}</p>
 
-        @if (!grants().some(isActiveGrant)) {
+        @if (!visibleGrants().some(isActiveGrant)) {
           <p>No active grants.</p>
         }
 
-        @for (item of grants(); track item.grant.id) {
+        @if (visibleGrants().length === 0) { <p>No matching access grants.</p> }
+        @for (item of visibleGrants(); track item.grant.id) {
           @let grant = item.grant;
           @if (grantStatus(item) === 'active') {
             <article class="grant-item">
@@ -416,7 +432,7 @@
               <p>
                 <strong>Expires:</strong>
                 <time [attr.datetime]="grant.expires_at">
-                  {{ grant.expires_at | date: 'medium' }}
+                  {{ grant.expires_at | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}
                 </time>
               </p>
               @if (pendingRevokeId() === grant.id) {
@@ -469,7 +485,7 @@
         <details class="grant-history">
           <summary>Review expired and revoked grants</summary>
 
-          @for (item of grants(); track item.grant.id) {
+          @for (item of visibleGrants(); track item.grant.id) {
             @let grant = item.grant;
             @if (grantStatus(item) !== 'active') {
               <article class="grant-item">
@@ -479,7 +495,7 @@
                 }
                 <p>
                   <strong>Status:</strong>
-                  {{ grantStatus(item) }}
+                  <app-badge [variant]="grantStatus(item) === 'revoked' ? 'danger' : 'neutral'" [label]="grantStatus(item) === 'expired' ? 'Expired' : 'Revoked'" />
                 </p>
 
                 <ul>
@@ -495,7 +511,7 @@
                 <p>
                   <strong>Expires:</strong>
                   <time [attr.datetime]="grant.expires_at">
-                    {{ grant.expires_at | date: 'medium' }}
+                    {{ grant.expires_at | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}
                   </time>
                 </p>
               </article>
@@ -504,5 +520,11 @@
         </details>
       }
     </div>
+    @if (grantsView() === 'ready' && filteredGrants().length > 0) {
+      <app-pagination [currentPage]="grantPage()" [totalPages]="grantPages()" [pageSize]="grantPageSize"
+        [pageSizeOptions]="[grantPageSize]" [totalItems]="filteredGrants().length"
+        ariaLabel="Doctor access grant pages" (pageChange)="grantPage.set($event)" />
+    }
   </app-card>
+  }
 </section>

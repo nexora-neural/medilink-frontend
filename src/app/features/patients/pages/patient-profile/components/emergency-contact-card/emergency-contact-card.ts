@@ -24,6 +24,7 @@ export class EmergencyContactCard {
   readonly saving = signal(false);
   readonly error = signal('');
   readonly message = signal('');
+  readonly editing = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     name: ['', Validators.maxLength(150)],
@@ -35,7 +36,22 @@ export class EmergencyContactCard {
       this.form.reset(this.contact());
       this.error.set('');
       this.message.set('');
+      this.editing.set(false);
     });
+  }
+
+  edit(): void {
+    this.error.set('');
+    this.message.set('');
+    this.form.reset(this.contact());
+    this.editing.set(true);
+  }
+
+  cancel(): void {
+    if (this.saving()) return;
+    this.form.reset(this.contact());
+    this.error.set('');
+    this.editing.set(false);
   }
 
   async save(): Promise<void> {
@@ -65,6 +81,7 @@ export class EmergencyContactCard {
       });
 
       this.message.set('Emergency contact saved.');
+      this.editing.set(false);
     } catch {
       this.error.set('Your emergency contact could not be saved. Please try again.');
     } finally {

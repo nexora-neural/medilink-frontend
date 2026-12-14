@@ -20,6 +20,8 @@ import { ActiveRoleService } from '../../core/context/active-role.service';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { AppPagination } from '../../shared/components/pagination/app-pagination';
 import { AppSelect, SelectOption } from '../../shared/components/select/app-select';
+import { AppTabs } from '../../shared/components/tabs/tabs';
+import { UiState } from '../../shared/components/ui-state/ui-state';
 import {
   canShare,
   currentStatus,
@@ -33,7 +35,7 @@ import { PrescriptionSharingApiService } from './prescription-sharing-api.servic
 import { ShortReferencePipe } from '../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-prescription-sharing',
-  imports: [ShortReferencePipe, A11yModule, DatePipe, RouterLink, PageHeader, AppButton, AppCard, AppBadge, AppPagination, AppSelect],
+  imports: [ShortReferencePipe, A11yModule, DatePipe, RouterLink, PageHeader, AppButton, AppCard, AppBadge, AppPagination, AppSelect, AppTabs, UiState],
   providers: [{ provide: PRESCRIPTION_SHARING, useClass: PrescriptionSharingApiService }],
   templateUrl: './prescription-sharing.html',
   styleUrl: './prescription-sharing.scss',
@@ -64,6 +66,8 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
   readonly acknowledged = signal(false);
   readonly attempted = signal(false);
   readonly filter = signal('all');
+  readonly patientTab = signal<'create' | 'history'>('create');
+  readonly searchText = signal('');
   readonly modal = signal<'code' | 'confirm' | 'revoke' | null>(null);
   readonly selected = signal<PrescriptionShare | null>(null);
   readonly code = signal('');
@@ -125,10 +129,13 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
     { value: 'revoked', label: 'Revoked' },
   ];
 
-  readonly visibleShares = computed(() =>
-    this.data().shares.filter((share) => {
+  readonly visibleShares = computed(() => {
+    const query = this.searchText().trim().toLocaleLowerCase();
+    return this.data().shares.filter((share) => {
       if (this.audience === 'Patient') {
-        return this.filter() === 'all' || this.status(share) === this.filter();
+        const matchesStatus = this.filter() === 'all' || this.status(share) === this.filter();
+        const searchable = `${share.prescriptionLabel} ${share.identity?.name ?? ''} ${share.identity?.pharmacy ?? ''}`.toLocaleLowerCase();
+        return matchesStatus && (!query || searchable.includes(query));
       }
 
       const verification = share.identity?.verification?.trim().toLowerCase() || '';
@@ -142,8 +149,8 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
         this.shareStatusFilter() === 'all' || this.status(share) === this.shareStatusFilter();
 
       return matchesVerification && matchesShareStatus;
-    }),
-  );
+    });
+  });
 
   setClaimFilter(kind: 'verification' | 'share', selected: string): void {
     if (kind === 'verification') {
@@ -168,14 +175,20 @@ export class PrescriptionSharing implements OnInit, OnDestroy {
 
   readonly displayedShares = computed(() => {
     const shares = this.visibleShares();
-
-    if (this.audience !== 'Pharmacist') {
-      return shares;
-    }
-
     const start = (this.currentClaimPage() - 1) * this.claimPageSize;
     return shares.slice(start, start + this.claimPageSize);
   });
+
+  readonly patientShareTabs = [
+    { id: 'create', label: 'Create share' },
+    { id: 'history', label: 'Share history' },
+  ];
+
+  clearPatientFilters(): void {
+    this.searchText.set('');
+    this.filter.set('all');
+    this.requestedClaimPage.set(1);
+  }
 
   changeClaimPage(page: number): void {
     const next = Math.trunc(page);

@@ -539,6 +539,7 @@ describe('PatientDoctorAccess', () => {
   });
 
   it('keeps a server-active grant revocable when the device clock is ahead', async () => {
+    component.activeTab.set('grants');
     vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-25T12:30:00Z'));
     const grant: AccessGrant = {
       grant: {
@@ -575,6 +576,7 @@ describe('PatientDoctorAccess', () => {
   });
 
   it('requires a revoke reason and only reports success after the API confirms', async () => {
+    component.activeTab.set('grants');
     const grant = {
       grant: {
         id: 'grant-1',

@@ -550,6 +550,22 @@ button.claim-status-refresh:hover:not(:disabled) {
   color: #526b7c;
 }
 
+.share-filter-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) minmax(190px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0 20px;
+  padding: 16px;
+  border: 1px solid #dce5ed;
+  border-radius: 14px;
+  background: #f8fbfd;
+}
+.share-search { display: grid; gap: 6px; color: #23364d; font-size: 13px; font-weight: 650; }
+.share-search input { min-height: 44px; min-width: 0; padding: 10px 12px; border: 1px solid #cbd7e2; border-radius: 10px; background: #fff; color: #26384c; font: inherit; }
+.share-search input:focus-visible { outline: 3px solid #72b8bd; outline-offset: 2px; }
+@media (max-width: 640px) { .share-filter-row { grid-template-columns: minmax(0, 1fr); } }
+
 .claim-empty-state button {
   margin-top: 1.1rem;
   border-color: #bdd9e8;

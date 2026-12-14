@@ -3,16 +3,7 @@
     eyebrow="Prescription access"
     [title]="audience === 'Patient' ? 'Share a prescription' : 'Claim a prescription'"
     [subtitle]="audience === 'Patient' ? 'Choose who can access one prescription, and stay in control.' : 'Request access using the code provided by your patient.'"
-  >
-    <app-button
-      type="button"
-      page-header-action
-      (clicked)="load()"
-      [disabled]="busy() || !!modal() || state() === 'loading'"
-     [variant]="'outline'">
-      <span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh
-    </app-button>
-  </app-page-header>
+  />
   @if (!authorized()) {
     <p role="alert" tabindex="-1" class="error">
       Your {{ audience }} session is unavailable. Return to your workspace and sign in with the
@@ -26,7 +17,7 @@
       <p role="alert" tabindex="-1" class="error">{{ error() }}</p>
     }
     @if (state() === 'loading') {
-      <app-card class="card" role="status" aria-busy="true" [padding]="'default'">Loading prescription sharing…</app-card>
+      <app-ui-state kind="loading" title="Loading prescription sharing" description="Please wait while your shares are loaded." />
     } @else if (state() === 'error') {
       <app-card class="card" [padding]="'default'">
         <h2>Sharing is unavailable</h2>
@@ -35,6 +26,9 @@
       </app-card>
     } @else {
       @if (audience === 'Patient') {
+        <app-tabs [tabs]="patientShareTabs" [selected]="patientTab()" label="Prescription sharing"
+          (selectedChange)="patientTab.set($event === 'history' ? 'history' : 'create'); requestedClaimPage.set(1)" />
+        @if (patientTab() === 'create') {
         <app-card class="card" [padding]="'default'">
           <h2>Create a share code</h2>
           <p>
@@ -43,7 +37,7 @@
           </p>
           <app-select
             id="share-prescription"
-            label="Prescription *"
+            label="Select an active doctor-issued prescription"
             [required]="true"
             [options]="prescriptionOptions()"
             [value]="prescriptionId()"
@@ -93,17 +87,29 @@
             </app-button>
           </div>
         }
+        }
+        @if (patientTab() === 'history') {
         <div class="list-heading">
           <h2>Your prescription shares</h2>
         </div>
+        <div class="share-filter-row" role="search" aria-label="Filter prescription shares">
+          <label class="share-search" for="share-search">Search medicine, pharmacy or pharmacist
+            <input id="share-search" type="search" [value]="searchText()"
+              (input)="searchText.set($any($event.target).value); requestedClaimPage.set(1)"
+              placeholder="Search shares" />
+          </label>
         <app-select
           id="share-filter"
           label="Filter by status"
           [options]="patientShareFilterOptions"
           [value]="filter()"
-          (valueChange)="filter.set($event)"
+          (valueChange)="filter.set($event); requestedClaimPage.set(1)"
           [disabled]="busy() || !!modal()"
         />
+          <app-button type="button" variant="secondary" [disabled]="!searchText() && filter() === 'all'"
+            (clicked)="clearPatientFilters()">Clear filters</app-button>
+        </div>
+        }
       } @else {
         <app-card class="card claim-form" [padding]="'default'">
           <form (submit)="$event.preventDefault(); claim()" novalidate>
@@ -182,7 +188,7 @@
           </div>
         </div>
       }
-      @if (visibleShares().length === 0) {
+      @if ((audience !== 'Patient' || patientTab() === 'history') && visibleShares().length === 0) {
         @if (audience === 'Patient') {
           <app-card class="card" [padding]="'default'">
             <h3>No shares to display</h3>
@@ -215,6 +221,7 @@
           </app-card>
         }
       }
+      @if (audience !== 'Patient' || patientTab() === 'history') {
       <div class="share-list" [class.pharmacist-share-list]="audience === 'Pharmacist'">
         @for (share of displayedShares(); track share.id) {
           <app-card class="card share" [padding]="'default'">
@@ -229,7 +236,7 @@
             <p class="hint">Share reference: {{ share.id | shortReference:'SHR' }}</p>
             @if (status(share) === 'created' || status(share) === 'claimed') {
               <p>
-                Claim/confirmation deadline: {{ share.claimExpiresAt | date: 'medium' }}
+                Claim/confirmation deadline: {{ share.claimExpiresAt | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}
                 <span class="hint">(local time)</span>
               </p>
               <p>No prescription access has been granted.</p>
@@ -262,7 +269,7 @@
             }
             @if (status(share) === 'confirmed') {
               <p>
-                Prescription-only access ends {{ share.accessExpiresAt | date: 'medium' }} (local
+                Prescription-only access ends {{ share.accessExpiresAt | date: 'MMM d, y, h:mm a':'Asia/Colombo' }} (local
                 time).
               </p>
               <p class="hint">
@@ -437,16 +444,17 @@
         }
       </div>
 
-      @if (audience === 'Pharmacist' && totalClaimPages() > 1) {
+      @if (visibleShares().length > 0) {
         <app-pagination
           [currentPage]="currentClaimPage()"
           [totalPages]="totalClaimPages()"
           [pageSize]="claimPageSize"
           [pageSizeOptions]="[claimPageSize]"
           [disabled]="busy()"
-          ariaLabel="Prescription claim pages"
+          ariaLabel="Prescription share pages"
           (pageChange)="changeClaimPage($event)"
         />
+      }
       }
     }
   }
@@ -487,7 +495,7 @@
           </app-button>
         </div>
         <p>
-          Valid until {{ share.claimExpiresAt | date: 'medium' }} (local time). Single claim; no
+          Valid until {{ share.claimExpiresAt | date: 'MMM d, y, h:mm a':'Asia/Colombo' }} (local time). Single claim; no
           access until you confirm.
         </p>
       } @else if (modal() === 'confirm') {

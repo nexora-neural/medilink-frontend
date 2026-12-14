@@ -246,3 +246,31 @@
   margin: 0;
   min-width: 0;
 }
+
+.ml128-report-workspace .report-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.4fr) minmax(150px, 1fr) minmax(170px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0 20px;
+  padding: 16px;
+  border: 1px solid #dce5ed;
+  border-radius: 14px;
+  background: #f8fbfd;
+}
+.ml128-report-workspace .report-filters > label { display: grid; gap: 6px; color: #23364d; font-size: 13px; font-weight: 650; }
+.ml128-report-workspace .report-filters input { min-height: 44px; min-width: 0; padding: 10px 12px; border: 1px solid #cbd7e2; border-radius: 10px; background: #fff; font: inherit; }
+.ml128-report-workspace .patient-report-list { display: grid; gap: 8px; }
+.ml128-report-workspace .patient-row { cursor: default; }
+.ml128-report-workspace .report-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ml128-report-workspace .patient-row:focus-visible { outline: 0; }
+@media (max-width: 850px) {
+  .ml128-report-workspace .report-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ml128-report-workspace .patient-row { align-items: flex-start; flex-wrap: wrap; }
+  .ml128-report-workspace .report-row-actions { width: 100%; margin-left: 56px; }
+}
+@media (max-width: 500px) {
+  .ml128-report-workspace .report-filters { grid-template-columns: minmax(0, 1fr); }
+  .ml128-report-workspace .patient-row { gap: 9px; }
+  .ml128-report-workspace .report-row-actions { margin-left: 0; }
+}

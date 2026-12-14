@@ -9,7 +9,7 @@
       subtitle="Review conditions, allergies, diagnoses and clinical notes."
       headingId="records-page-title"
     >
-        @if (account() && view.kind !== 'expired') {
+        @if (audience === 'doctor' && account() && view.kind !== 'expired') {
           <app-button
             type="button"
             page-header-action
@@ -241,6 +241,26 @@
       }
 
       <app-card class="panel" aria-labelledby="history-title" [padding]="'default'">
+        @if (audience === 'patient') {
+          <app-tabs [tabs]="historyTabs" [selected]="historyTab()" label="Medical history categories"
+            (selectedChange)="setHistoryTab($event)" />
+          <div class="history-filters" role="search" aria-label="Filter medical history">
+            <label class="history-search" for="history-search">Search records
+              <input id="history-search" type="search" placeholder="Condition, allergy or details"
+                [value]="historySearch()" (input)="historySearch.set($any($event.target).value)" />
+            </label>
+            <app-select id="history-status" label="Status" [options]="historyFilterOptions"
+              [value]="historyStatus()" (valueChange)="historyStatus.set($event)" />
+            <app-select id="history-source" label="Source" [options]="historySourceOptions"
+              [value]="historySource()" (valueChange)="historySource.set($event)" />
+            <app-date-picker id="history-date" label="Recorded date" [ngModel]="historyDate()"
+              (ngModelChange)="historyDate.set($event)" />
+            @if (historySearch() || historyStatus() !== 'all' || historySource() !== 'all' || historyDate()) {
+              <app-button type="button" variant="secondary"
+                (clicked)="historySearch.set(''); historyStatus.set('all'); historySource.set('all'); historyDate.set('')">Clear filters</app-button>
+            }
+          </div>
+        }
         <div class="section-heading">
           <h2 id="history-title">Recorded history</h2>
           <span>
@@ -249,20 +269,20 @@
           </span>
         </div>
 
-        @if (view.data.history.items.length === 0) {
+        @if (filteredHistory().length === 0) {
           <app-ui-state
             kind="empty"
-            title="No clinical entries yet"
-            description="No entries were returned for this record."
+            [title]="view.data.history.items.length === 0 ? 'No clinical entries yet' : 'No matching records'"
+            [description]="view.data.history.items.length === 0 ? 'No entries were returned for this record.' : 'Adjust or clear your search and filters.'"
             [actionLabel]="canAdd() ? 'Add clinical entry' : ''"
             (action)="openForm()"
           />
         } @else {
           <ul class="entry-list">
-            @for (entry of view.data.history.items; track entry.kind + entry.id) {
+            @for (entry of filteredHistory(); track entry.kind + entry.id) {
               <li>
-                <app-card class="entry-card" [padding]="'default'">
-                  <nav aria-label="Record correction actions">
+                <article class="entry-card">
+                  <nav class="entry-actions" aria-label="Record correction actions">
                     @if (
                       audience === 'patient' &&
                       entry.source === 'doctor' &&
@@ -327,9 +347,8 @@
 
                   <dl class="entry-metadata">
                     <div>
-                      <dt>Source</dt>
                       <dd>
-                        <app-badge variant="info" [label]="'Source: ' + sourceLabels[entry.source]" />
+                        <app-badge variant="info" [label]="sourceLabels[entry.source]" />
                       </dd>
                     </div>
                     <div>
@@ -351,7 +370,7 @@
                       <dt>Recorded at</dt>
                       <dd>
                         <time [attr.datetime]="entry.recordedAt">
-                          {{ entry.recordedAt | date: 'medium' }}
+                          {{ entry.recordedAt | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}
                         </time>
                       </dd>
                     </div>
@@ -360,7 +379,7 @@
                   @if (entry.clinicalCode) {
                     <p class="help-text">Clinical code {{ entry.clinicalCode }}</p>
                   }
-                </app-card>
+                </article>
               </li>
             }
           </ul>
