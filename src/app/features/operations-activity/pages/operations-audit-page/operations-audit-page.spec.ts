@@ -203,15 +203,13 @@ describe('OperationsAuditPage integration', () => {
       expect(section.querySelector('app-activity-page-controls')).toBeNull();
       expect(section.textContent).not.toContain('44 results');
       expect(section.textContent).toContain('Try again');
-      expect(element.querySelectorAll('app-activity-page-controls')).toHaveLength(2);
+      expect(element.querySelectorAll('app-activity-page-controls')).toHaveLength(method === 'jobs' ? 0 : 1);
 
       api[method].mockResolvedValue(empty);
       await reload();
       fixture.detectChanges();
-      expect(section.querySelector('app-activity-page-controls')?.textContent).toContain(
-        '0 results',
-      );
-      expect(element.querySelectorAll('app-activity-page-controls')).toHaveLength(3);
+      expect(section.querySelector('app-activity-page-controls')).toBeNull();
+      expect(element.querySelectorAll('app-activity-page-controls')).toHaveLength(method === 'jobs' ? 0 : 1);
     },
   );
 

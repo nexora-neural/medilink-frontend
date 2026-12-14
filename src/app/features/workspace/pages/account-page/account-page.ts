@@ -129,7 +129,7 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
                     <input type="checkbox" [checked]="browserPreferences().email" (change)="setBrowserPreference('email', $event)" />
                   </label>
                   <p class="saved-message" role="status">{{ preferencesMessage() }}</p>
-                  <app-button type="button" [variant]="'secondary'" [compact]="true" (clicked)="navigate('/workspace/settings#settings-notifications')">Manage notification settings</app-button>
+                  <app-button type="button" [variant]="'secondary'" [compact]="true" (clicked)="navigate(accountPath('settings') + '#settings-notifications')">Manage notification settings</app-button>
                 </app-card>
               }
             </div>
@@ -147,7 +147,7 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
               <div class="account-detail-row"><span>Full name</span><strong>{{ details.name }}</strong></div>
               <div class="account-detail-row"><span>Email</span><strong>{{ details.email || 'Not provided' }}</strong></div>
               <div class="account-detail-row"><span>Active role</span><app-badge [variant]="'info'" [label]="role" /></div>
-              <app-button type="button" [variant]="'secondary'" [compact]="true" (clicked)="navigate('/workspace/profile')">View or edit profile</app-button>
+              <app-button type="button" [variant]="'secondary'" [compact]="true" (clicked)="navigate(accountPath('profile'))">View or edit profile</app-button>
             </app-card>
 
             <app-card id="settings-security" class="settings-card" [padding]="'default'">
@@ -325,6 +325,11 @@ export class WorkspaceAccountPage implements OnInit {
 
   get title(): string {
     return this.page === 'profile' ? 'My profile' : 'Settings';
+  }
+
+  accountPath(page: 'profile' | 'settings'): string {
+    const basePath = this.role === 'Super Admin' ? '/super-admin' : '/workspace';
+    return `${basePath}/${page}`;
   }
 
   get subtitle(): string {

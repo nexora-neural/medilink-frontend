@@ -24,6 +24,8 @@ import { AppCard } from '../../../shared/components/card/card';
 import { AppPagination } from '../../../shared/components/pagination/app-pagination';
 import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
 import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
+import { shortReference } from '../../../shared/utils/short-reference';
+import { matchesAllSearchTerms } from '../../../shared/utils/search-text';
 @Component({
   selector: 'app-professional-applications',
   imports: [ShortReferencePipe, RouterLink, UiState, AppButton, PageHeader, AppBadge, AppCard, AppPagination, AppSelect],
@@ -77,8 +79,16 @@ export class ProfessionalApplications implements OnInit {
     const status = this.selectedStatus();
 
     return this.applications().filter((item) => {
-      const matchesSearch =
-        item.name.toLowerCase().includes(query) || item.id.toLowerCase().includes(query);
+      const matchesSearch = matchesAllSearchTerms(query, [
+        item.name,
+        item.id,
+        shortReference(item.id, 'APP'),
+        item.userId,
+        item.role,
+        item.organization,
+        item.registration,
+        item.status,
+      ]);
 
       const matchesRole = !role || item.role === role;
 
@@ -122,7 +132,7 @@ export class ProfessionalApplications implements OnInit {
 
     this.currentPage.set(1);
 
-    this.searchQuery.set(value.length >= 3 ? value : '');
+    this.searchQuery.set(value);
   }
 
   protected clearFilters(): void {

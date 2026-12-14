@@ -13,7 +13,6 @@ interface SupportAccount {
   id: string;
   name: string;
   email: string;
-  role: string;
   status: AccountStatus;
 }
 
@@ -23,10 +22,13 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { AppCard } from '../../../shared/components/card/card';
 import { AppPagination } from '../../../shared/components/pagination/app-pagination';
 import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
+import { referenceSearchTerm } from '../../../shared/utils/search-text';
 @Component({
   selector: 'app-account-support',
   standalone: true,
-  imports: [ShortReferencePipe, ReactiveFormsModule, UiState, A11yModule, AppButton, PageHeader, AppCard, AppPagination],
+  imports: [ShortReferencePipe, ReactiveFormsModule, UiState, A11yModule, AppButton, AppBadge, PageHeader, AppCard, AppPagination, AppSelect],
   templateUrl: './account-support.html',
   styleUrl: './account-support.scss',
 })
@@ -39,6 +41,10 @@ export class AccountSupport implements OnInit {
     this.roles.activeRole() === 'Super Admin' ? 'SUPER ADMIN WORKSPACE' : 'ADMIN WORKSPACE',
   );
 
+  displayRole(role: string): string {
+    return role.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+
   private timer: ReturnType<typeof setTimeout> | undefined;
   private requestVersion = 0;
   private destroyed = false;
@@ -46,6 +52,14 @@ export class AccountSupport implements OnInit {
   readonly totalAccounts = signal(0);
   readonly currentPage = signal(1);
   readonly pageSize = 20;
+  readonly selectedStatus = signal<AccountStatus | ''>('');
+  readonly statusOptions: SelectOption[] = [
+    { value: '', label: 'All statuses' },
+    { value: 'active', label: 'Active' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'suspended', label: 'Suspended' },
+    { value: 'disabled', label: 'Disabled' },
+  ];
   get totalPages(): number {
     return Math.max(1, Math.ceil(this.totalAccounts() / this.pageSize));
   }
@@ -99,7 +113,6 @@ export class AccountSupport implements OnInit {
 
       if (searchValue.length < 3) {
         this.query.set('');
-
         void this.search();
 
         return;
@@ -137,7 +150,7 @@ export class AccountSupport implements OnInit {
     if (page === 1) {
       this.inputQuery.set(searchValue);
 
-      this.query.set(searchValue.length >= 3 ? searchValue : '');
+      this.query.set(searchValue.length >= 3 ? referenceSearchTerm(searchValue, 'USR') : '');
     }
 
     const version = ++this.requestVersion;
@@ -169,7 +182,10 @@ export class AccountSupport implements OnInit {
   }
 
   protected async loadAccounts(version = this.requestVersion): Promise<SupportAccount[]> {
-    const result = await this.api.searchUsers(this.query(), this.currentPage());
+    const status = this.selectedStatus();
+    const result = status
+      ? await this.api.searchUsers(this.query(), this.currentPage(), status)
+      : await this.api.searchUsers(this.query(), this.currentPage());
 
     if (version !== this.requestVersion || this.destroyed) {
       return [];
@@ -182,9 +198,27 @@ export class AccountSupport implements OnInit {
       id: user.id,
       name: user.display_name,
       email: user.email ?? 'Email not provided',
-      role: 'Role information is not included in this search',
       status: user.status,
     }));
+  }
+
+  onStatusChange(value: string): void {
+    if (this.saving() || this.pendingAccount()) return;
+    this.selectedStatus.set(
+      this.statusOptions.some((option) => option.value === value)
+        ? (value as AccountStatus | '')
+        : '',
+    );
+    this.currentPage.set(1);
+    void this.search(1);
+  }
+
+  clearFilters(): void {
+    if (this.saving() || this.pendingAccount()) return;
+    const hasQuery = !!this.searchControl.value;
+    this.selectedStatus.set('');
+    if (hasQuery) this.searchControl.setValue('');
+    else void this.search(1);
   }
 
   statusAction(status: AccountStatus): 'suspended' | 'active' | null {
@@ -270,18 +304,22 @@ export class AccountSupport implements OnInit {
         return;
       }
 
+      const leavesActiveFilter = !!this.selectedStatus() && this.selectedStatus() !== updated.status;
       this.accounts.update((accounts) =>
-        accounts.map((item) =>
-          item.id === updated.id
-            ? {
-                ...item,
-                name: updated.display_name,
-                email: updated.email ?? 'Email not provided',
-                status: updated.status,
-              }
-            : item,
-        ),
+        accounts.flatMap((item) => {
+          if (item.id !== updated.id) return [item];
+          if (leavesActiveFilter) return [];
+          return [{
+            ...item,
+            name: updated.display_name,
+            email: updated.email ?? 'Email not provided',
+            status: updated.status,
+          }];
+        }),
       );
+      if (leavesActiveFilter) {
+        this.totalAccounts.update((total) => Math.max(0, total - 1));
+      }
 
       this.pendingAccount.set(null);
       this.reasonControl.reset('');

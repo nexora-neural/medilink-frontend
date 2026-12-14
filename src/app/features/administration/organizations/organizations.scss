@@ -19,7 +19,7 @@ h1 {
   font-size: clamp(24px, 2.3vw, 31px);
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.5px;
+  letter-spacing: normal;
 }
 
 .heading p {
@@ -64,9 +64,8 @@ h1 {
 }
 
 .search-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: block;
+  width: 100%;
 }
 
 .search-row input,
@@ -89,23 +88,6 @@ h1 {
 
 .filter-field select {
   cursor: pointer;
-}
-
-.search-button {
-  flex-shrink: 0;
-  height: 46px;
-  padding: 10px 20px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: #122d50;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.search-button:hover:not(:disabled) {
-  background: #125988;
 }
 
 .search-help {
@@ -252,12 +234,6 @@ h1 {
   color: #647c8e;
   cursor: not-allowed;
 }
-
-.search-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 
 .message {
   padding: 24px;

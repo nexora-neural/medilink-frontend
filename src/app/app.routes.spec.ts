@@ -513,6 +513,10 @@ describe('workspace routing', () => {
     vi.mocked(auth.restoreSession).mockImplementation(async () => roles.roles().length > 0);
 
     const harness = await RouterTestingHarness.create('/super-admin/dashboard');
+    const profile = harness.routeNativeElement?.querySelector<HTMLButtonElement>('.profile-button');
+    expect(profile).not.toBeNull();
+    profile!.click();
+    harness.fixture.detectChanges();
     const logoutButton = harness.routeNativeElement?.querySelector<HTMLButtonElement>(
       'button[aria-label="Log out"]',
     );

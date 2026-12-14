@@ -40,6 +40,22 @@ h1 {
   margin-bottom: 18px;
 }
 
+.date-filter-row {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.date-filter-row app-date-picker {
+  flex: 1 1 220px;
+  max-width: 280px;
+  min-width: 0;
+}
+
+.privileged-audit h1 { letter-spacing: normal; }
+
 .preview {
   margin: 0 0 16px;
   color: #8195a6;
@@ -145,6 +161,10 @@ input {
     margin-bottom: 20px;
   }
 
+  .audit-panel {
+    margin-top: 24px;
+  }
+
   /* Summary cards */
 
   .summary-cards {
@@ -224,35 +244,29 @@ input {
   /* Filter form */
 
   .filter-form {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(16rem, 1.1fr) minmax(12rem, 1fr) minmax(12rem, 1fr) auto;
+    align-items: end;
     width: 100%;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
 
-.filter-form > app-button.clear-filter-action {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 8px;
-}
+  .action-filter {
+    width: 100%;
+    min-width: 0;
+  }
 
-  .filter-form label {
+  .action-filter label {
     display: block;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
     color: #28485f;
     font-size: 13px;
     font-weight: 600;
   }
 
-  .filter-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  .action-filter input {
+    display: block;
     width: 100%;
-  }
-
-  .filter-row input {
-    flex: 1;
-    width: 0;
     min-width: 0;
     min-height: 46px;
     margin: 0;
@@ -264,24 +278,44 @@ input {
     font: inherit;
   }
 
-  .filter-row input::placeholder {
+  .action-filter input::placeholder {
     color: #647c8e;
   }
 
-  .filter-row input:focus {
+  .action-filter input:focus {
     border-color: #2085b1;
     box-shadow: 0 0 0 3px rgba(32, 133, 177, 0.12);
     outline: none;
   }
 
-  .filter-row input:focus-visible {
+  .action-filter input:focus-visible {
     outline: none;
+  }
+
+  .date-filter-row {
+    display: contents;
+  }
+
+  .date-filter-row app-date-picker {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .date-filter-row > app-button.clear-filter-action {
+    display: flex;
+    align-self: end;
+    margin: 0;
+  }
+
+  .field-error {
+    grid-column: 1 / -1;
+    margin: 8px 0 0;
   }
 
   /* Keep refresh secondary while filters remain primary. */
 
-  .refresh-button,
-  .filter-button {
+  .refresh-button {
     flex-shrink: 0;
     min-width: 90px;
   }
@@ -333,12 +367,60 @@ input {
 
 /* Responsive layout */
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .privileged-audit {
     .summary-cards {
       gap: 12px;
     }
 
+    .filter-form {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .date-filter-row {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .action-filter {
+      grid-column: 1 / -1;
+      max-width: 36rem;
+    }
+
+    .date-filter-row > app-button.clear-filter-action {
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
+
+  }
+}
+
+@media (max-width: 560px) {
+  .privileged-audit {
+    .filter-form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .action-filter,
+    .date-filter-row {
+      grid-column: 1 / -1;
+      max-width: none;
+    }
+
+    .date-filter-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .date-filter-row app-date-picker {
+      grid-column: 1;
+    }
+
+    .date-filter-row > app-button.clear-filter-action {
+      grid-column: 1;
+      justify-self: end;
+    }
   }
 }
 
@@ -365,10 +447,6 @@ input {
 
     h1 {
       font-size: 24px;
-    }
-
-    .filter-row {
-      gap: 8px;
     }
 
   }

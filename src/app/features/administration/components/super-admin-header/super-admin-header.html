@@ -1,11 +1,12 @@
 <header class="header">
-  <div class="header-left">
-    <button #menuButton class="mobile-toggle" type="button" (click)="menuToggle.emit(menuButton)"
-      aria-label="Toggle navigation" aria-controls="super-admin-navigation" [attr.aria-expanded]="sidebarOpen()">
-      <span class="material-symbols-outlined" aria-hidden="true">menu</span>
-    </button>
-    <div class="breadcrumb"><span>Super Admin Workspace</span><span class="slash">/</span><span>{{ pageTitle }}</span></div>
-  </div>
+  <button #menuButton class="mobile-toggle" type="button" (click)="menuToggle.emit(menuButton)"
+    aria-label="Toggle navigation" aria-controls="super-admin-navigation" [attr.aria-expanded]="sidebarOpen()">
+    <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+  </button>
+  <a class="mobile-brand" routerLink="/super-admin/dashboard" aria-label="MediLink Super Admin dashboard">
+    <img src="/medilink-logo-horizontal.svg" alt="MediLink" />
+  </a>
+  <div class="breadcrumb"><a routerLink="/super-admin/dashboard">Super Admin Workspace</a><span class="slash">/</span><span>{{ pageTitle }}</span></div>
 
   <div class="header-right">
     <div class="popover-anchor">
@@ -18,11 +19,10 @@
     <div class="popover-anchor">
       <button type="button" class="profile-button" [attr.aria-expanded]="profileOpen" (click)="toggleProfile()">
         <span class="avatar" aria-hidden="true">RF</span>
-        <span class="profile-label"><strong>Ravi Fernando</strong><small>Super Admin account</small></span>
+        <span class="profile-label"><strong>Ravi Fernando</strong><small>Super Admin</small></span>
         <span class="material-symbols-outlined arrow" aria-hidden="true">expand_more</span>
       </button>
-      @if (profileOpen) { <div class="popover"><strong>Ravi Fernando</strong><p>Super Admin account · UI preview</p></div> }
+      @if (profileOpen) { <div class="popover account-menu"><strong>Ravi Fernando</strong><p>Super Admin</p><app-logout-control /></div> }
     </div>
-    <app-logout-control />
   </div>
 </header>

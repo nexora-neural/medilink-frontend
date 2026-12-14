@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ActivityState } from '../../components/activity-state/activity-state';
@@ -11,6 +11,7 @@ import { PageHeader } from '../../../../shared/components/page-header/page-heade
 import { AppCard } from '../../../../shared/components/card/card';
 import { AppDatePicker } from '../../../../shared/components/date-picker/date-picker';
 import { OperationsActivityApiService, mapJob } from '../../operations-activity-api.service';
+import { shortReference } from '../../../../shared/utils/short-reference';
 import {
   AuditEvent,
   BackupEvidence,
@@ -38,7 +39,7 @@ import {
   templateUrl: './operations-audit-page.html',
   styleUrl: './operations-audit-page.scss',
 })
-export class OperationsAuditPage implements OnInit {
+export class OperationsAuditPage implements OnInit, OnDestroy {
   private readonly api = inject(OperationsActivityApiService);
   readonly privileged = inject(ActivatedRoute).snapshot.data['auditAudience'] === 'super-admin';
   readonly summary = signal<OperationalSummary | null>(null);
@@ -71,9 +72,13 @@ export class OperationsAuditPage implements OnInit {
   private appliedTo = '';
   private auditRequest = { page: 1, action: '', from: '', to: '' };
   private auditRequestId = 0;
+  private actionFilterTimer?: ReturnType<typeof setTimeout>;
   private readonly retryKeys = new Map<string, { reason: string; key: string }>();
   ngOnInit(): void {
     void this.refresh();
+  }
+  ngOnDestroy(): void {
+    this.cancelActionFilterTimer();
   }
   async refresh(): Promise<void> {
     if (this.refreshing() || this.retrying()) return;
@@ -99,6 +104,7 @@ export class OperationsAuditPage implements OnInit {
     }
   }
   applyFilter(): void {
+    this.cancelActionFilterTimer();
     if (this.fromDate > this.todayDate || this.toDate > this.todayDate) {
       this.dateError = 'Choose a date up to today.';
       return;
@@ -112,6 +118,18 @@ export class OperationsAuditPage implements OnInit {
     this.appliedFrom = this.fromDate;
     this.appliedTo = this.toDate;
     void this.loadAudit(1, this.appliedAction, this.appliedFrom, this.appliedTo);
+  }
+
+  scheduleActionFilter(): void {
+    this.cancelActionFilterTimer();
+    this.actionFilterTimer = setTimeout(() => this.applyFilter(), 350);
+  }
+
+  private cancelActionFilterTimer(): void {
+    if (this.actionFilterTimer) {
+      clearTimeout(this.actionFilterTimer);
+      this.actionFilterTimer = undefined;
+    }
   }
 
   clearFilters(): void {
@@ -179,12 +197,12 @@ export class OperationsAuditPage implements OnInit {
           id: row.id,
           event: row.action,
           actor: row.actor_user_id
-            ? `User ${row.actor_user_id}`
+            ? `User ${shortReference(row.actor_user_id, 'USR')}`
             : row.actor_client_id
-              ? `Client ${row.actor_client_id}`
+              ? `Client ${shortReference(row.actor_client_id, 'CLI')}`
               : 'System',
           date: new Date(row.created_at).toLocaleString(),
-          reason: `${row.target_type} · ${row.outcome} · Request ${row.request_id}`,
+          reason: `${row.target_type} · Request ${shortReference(row.request_id, 'REQ')}`,
           privileged: false,
           outcome: row.outcome,
         })),

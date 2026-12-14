@@ -1,6 +1,6 @@
 
 <section class="catalogue-page" aria-labelledby="catalogue-title">
-  <app-page-header title="Medicine catalogue" subtitle="Manage sample medicine entries." headingId="catalogue-title" />
+  <app-page-header eyebrow="SUPER ADMIN WORKSPACE" title="Medicine catalogue" subtitle="Manage sample medicine entries." headingId="catalogue-title" />
 
   <app-card class="form-card" aria-labelledby="form-title" [padding]="'default'">
     <h2 id="form-title">Add a medicine</h2>
@@ -35,8 +35,9 @@
         </div>
 
         <div class="field">
-          <label for="dosage-form">Dosage form</label>
-          <input id="dosage-form" formControlName="dosageForm" maxlength="100" />
+          <app-select id="dosage-form" label="Dosage form" [options]="dosageFormOptions"
+            [value]="form.controls.dosageForm.value"
+            (valueChange)="form.controls.dosageForm.setValue($event)" />
         </div>
       </div>
 
@@ -99,7 +100,8 @@
                   <td data-label="Brand">{{ medicine.brand ?? '—' }}</td>
                   <td data-label="Strength">{{ medicine.strength ?? '—' }}</td>
                   <td data-label="Dosage form">{{ medicine.form ?? '—' }}</td>
-                  <td data-label="Data label">{{ medicine.isSample ? 'Sample data' : '—' }}</td>
+                  <td data-label="Data label"><app-badge [variant]="medicine.isSample ? 'info' : 'neutral'"
+                    [label]="medicine.isSample ? 'Sample data' : '—'" /></td>
                 </tr>
               }
             </tbody>
