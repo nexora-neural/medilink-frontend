@@ -68,31 +68,27 @@
     [padding]="'default'"
   >
     <form class="filter-form" (ngSubmit)="applyFilter()">
-      <label for="audit-action">Action</label>
-
-      <div class="filter-row">
+      <div class="action-filter">
+        <label for="audit-action">Action</label>
         <input
           id="audit-action"
           name="action"
+          type="search"
           [(ngModel)]="actionFilter"
+          (ngModelChange)="scheduleActionFilter()"
           maxlength="200"
           placeholder="All actions"
-          [disabled]="auditState() === 'loading'"
         />
-
-        <app-button class="filter-button" type="submit" [disabled]="auditState() === 'loading'" [variant]="'primary'">
-          Filter
-        </app-button>
       </div>
       <div class="date-filter-row">
-        <app-date-picker id="audit-from" name="fromDate" label="From date" [(ngModel)]="fromDate" [max]="todayDate" />
-        <app-date-picker id="audit-to" name="toDate" label="To date" [(ngModel)]="toDate" [max]="todayDate" />
+        <app-date-picker id="audit-from" name="fromDate" label="From date" [(ngModel)]="fromDate" (ngModelChange)="applyFilter()" [max]="todayDate" />
+        <app-date-picker id="audit-to" name="toDate" label="To date" [(ngModel)]="toDate" (ngModelChange)="applyFilter()" [max]="todayDate" />
+        <app-button type="button" class="clear-filter-action"
+          [class.clear-filter-inactive]="!actionFilter.trim() && !fromDate && !toDate"
+          variant="clear"
+          [disabled]="!actionFilter.trim() && !fromDate && !toDate"
+          (clicked)="clearFilters()">Clear filters</app-button>
       </div>
-      <app-button type="button" class="clear-filter-action"
-        [class.clear-filter-inactive]="!actionFilter.trim() && !fromDate && !toDate"
-        variant="clear"
-        [disabled]="!actionFilter.trim() && !fromDate && !toDate"
-        (clicked)="clearFilters()">Clear filters</app-button>
       @if (dateError) { <p class="field-error" role="alert">{{ dateError }}</p> }
     </form>
 
