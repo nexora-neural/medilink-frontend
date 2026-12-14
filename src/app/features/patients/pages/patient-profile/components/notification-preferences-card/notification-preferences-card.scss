@@ -15,6 +15,37 @@ h2 {
   margin-top: 0;
 }
 
+.preferences-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.preferences-heading > .material-symbols-outlined {
+  color: #1684b4;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.preferences-heading > div {
+  min-width: 0;
+}
+
+.preferences-heading h2 {
+  margin: 0;
+  color: #173750;
+  font-size: 17px;
+  letter-spacing: normal;
+}
+
+.preferences-heading p {
+  margin: 5px 0 0;
+  color: #6b8191;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 form {
   display: grid;
   gap: 16px;

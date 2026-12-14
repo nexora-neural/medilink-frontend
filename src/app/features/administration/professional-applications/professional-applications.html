@@ -84,6 +84,11 @@
               />
             </div>
 
+            <app-button type="button" class="clear-filter-action"
+              [class.clear-filter-inactive]="!query().trim() && !selectedRole() && !selectedStatus()"
+              variant="clear" [disabled]="!query().trim() && !selectedRole() && !selectedStatus()"
+              (clicked)="clearFilters()">Clear filters</app-button>
+
           </div>
 
           <p

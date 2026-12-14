@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger' | 'clear';
 
 @Component({
   selector: 'app-button',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.clear-button-host]': "variant() === 'clear'",
+  },
   template: `
     <button
       [type]="type()"
@@ -34,6 +37,10 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
   styles: `
     :host {
       display: inline-block;
+    }
+    :host(.clear-button-host) {
+      display: flex;
+      justify-content: flex-end;
     }
     .ml-btn {
       display: inline-flex;
@@ -104,6 +111,30 @@ export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'danger';
     }
     .ml-btn-danger:hover:not(:disabled) {
       background: #b91c1c;
+    }
+    .ml-btn-clear {
+      min-height: 40px;
+      padding: 8px 10px;
+      border-color: transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: #91a3af;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: right;
+    }
+    .ml-btn-clear:not(:disabled) {
+      color: #167fac;
+    }
+    .ml-btn-clear:hover:not(:disabled) {
+      border-color: #d5e7ef;
+      background: #eef6fa;
+      color: #122d50;
+    }
+    .ml-btn-clear:disabled {
+      opacity: 1;
+      color: #91a3af;
+      cursor: not-allowed;
     }
   `,
 })

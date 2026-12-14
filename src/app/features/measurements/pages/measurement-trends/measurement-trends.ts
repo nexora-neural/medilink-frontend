@@ -136,6 +136,11 @@ export class MeasurementTrends {
     this.applyDates();
   }
 
+  resetFilters(): void {
+    this.kind.set('weight');
+    this.clearDates();
+  }
+
   get records(): Point[] {
     return this.view().points;
   }

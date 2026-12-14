@@ -10,9 +10,10 @@
     [value]="eventFilter()" (valueChange)="eventFilter.set($event)" />
   <app-date-picker id="activity-date" label="Activity date" [ngModel]="activityDate()"
     (ngModelChange)="activityDate.set($event)" />
-  @if (searchText() || eventFilter() !== 'all' || activityDate()) {
-    <app-button type="button" variant="secondary" (clicked)="searchText.set(''); eventFilter.set('all'); activityDate.set('')">Clear filters</app-button>
-  }
+  <app-button type="button" class="clear-filter-action"
+    [class.clear-filter-inactive]="!searchText().trim() && eventFilter() === 'all' && !activityDate()"
+    variant="clear" [disabled]="!searchText().trim() && eventFilter() === 'all' && !activityDate()"
+    (clicked)="searchText.set(''); eventFilter.set('all'); activityDate.set('')">Clear filters</app-button>
 </div>
 <app-card class="panel" aria-label="Your record activity" [ariaBusy]="state() === 'loading'" [padding]="'default'">
   @if (error()) {

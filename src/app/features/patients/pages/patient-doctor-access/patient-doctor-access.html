@@ -380,9 +380,10 @@
       </label>
       <app-select id="grant-status-filter" label="Status" [options]="grantFilterOptions"
         [value]="grantStatusFilter()" (valueChange)="grantStatusFilter.set($event); grantPage.set(1)" />
-      @if (grantSearch() || grantStatusFilter() !== 'all') {
-        <app-button type="button" variant="secondary" (clicked)="grantSearch.set(''); grantStatusFilter.set('all'); grantPage.set(1)">Clear filters</app-button>
-      }
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="!grantSearch().trim() && grantStatusFilter() === 'all'"
+        variant="clear" [disabled]="!grantSearch().trim() && grantStatusFilter() === 'all'"
+        (clicked)="grantSearch.set(''); grantStatusFilter.set('all'); grantPage.set(1)">Clear filters</app-button>
     </div>
 
 

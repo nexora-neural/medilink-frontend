@@ -40,6 +40,11 @@
       >
         Search
       </app-button>
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="!searchControl.value.trim()"
+        variant="clear"
+        [disabled]="!searchControl.value.trim() || saving() || pendingAccount() !== null"
+        (clicked)="searchControl.setValue('')">Clear filters</app-button>
     </div>
 
     <p id="search-help" class="help-text">

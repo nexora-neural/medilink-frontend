@@ -56,13 +56,9 @@
       [value]="sort"
       (valueChange)="setSort($event)"
     />
-    @if (hasActiveFilters) {
-      <button type="button" class="clear-filter-action" (click)="resetFilters()">
-        Clear filters
-      </button>
-    } @else {
-      <span class="clear-filter-inactive" aria-disabled="true">Clear filters</span>
-    }
+    <app-button type="button" class="clear-filter-action"
+      [class.clear-filter-inactive]="!hasActiveFilters" variant="clear"
+      [disabled]="!hasActiveFilters" (clicked)="resetFilters()">Clear filters</app-button>
   </div>
 
   @if (!rows.length) {

@@ -114,6 +114,14 @@ export class OperationsAuditPage implements OnInit {
     void this.loadAudit(1, this.appliedAction, this.appliedFrom, this.appliedTo);
   }
 
+  clearFilters(): void {
+    this.actionFilter = '';
+    this.fromDate = '';
+    this.toDate = '';
+    this.dateError = '';
+    this.applyFilter();
+  }
+
   get todayDate(): string {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit',

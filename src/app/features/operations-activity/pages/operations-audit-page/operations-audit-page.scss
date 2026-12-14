@@ -229,6 +229,12 @@ input {
     margin-bottom: 20px;
   }
 
+.filter-form > app-button.clear-filter-action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
   .filter-form label {
     display: block;
     margin-bottom: 10px;

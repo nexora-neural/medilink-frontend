@@ -166,6 +166,7 @@ label {
 .search-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -184,6 +185,7 @@ textarea {
 
 .search-row input {
   width: 0;
+  flex: 1 1 180px;
 }
 
 .search-row input::placeholder {

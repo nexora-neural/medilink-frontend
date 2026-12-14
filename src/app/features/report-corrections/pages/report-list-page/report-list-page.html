@@ -39,8 +39,10 @@
         [value]="statusFilter()" (valueChange)="statusFilter.set($event)" />
       <app-date-picker id="patient-report-date" label="Report date" [ngModel]="reportDate()"
         (ngModelChange)="reportDate.set($event)" />
-      <app-button type="button" variant="secondary"
-        [disabled]="!searchText() && statusFilter() === 'all' && !reportDate()"
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="!searchText().trim() && statusFilter() === 'all' && !reportDate()"
+        variant="clear"
+        [disabled]="!searchText().trim() && statusFilter() === 'all' && !reportDate()"
         (clicked)="clearFilters()">Clear filters</app-button>
     </div>
     <p class="history-help">Previous reports remain available for reference.</p>

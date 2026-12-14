@@ -20,6 +20,7 @@ export class NotificationPreferencesCard {
   private readonly fb = inject(FormBuilder);
 
   readonly preferences = input.required<NotificationPreferences>();
+  readonly showHeadingIcon = input(false);
 
   readonly saving = signal(false);
   readonly error = signal('');

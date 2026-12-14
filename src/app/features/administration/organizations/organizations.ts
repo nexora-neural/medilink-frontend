@@ -118,6 +118,14 @@ export class Organizations implements OnInit {
     this.currentPage.set(1);
   }
 
+  clearFilters(): void {
+    this.query.set('');
+    this.searchQuery.set('');
+    this.selectedType.set('');
+    this.selectedStatus.set('');
+    this.currentPage.set(1);
+  }
+
   previousPage(): void {
     if (this.currentPage() > 1) {
       this.currentPage.update((page) => page - 1);

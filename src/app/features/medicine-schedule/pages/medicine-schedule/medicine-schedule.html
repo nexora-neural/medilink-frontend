@@ -134,13 +134,9 @@
           [value]="prescriptionFilter()"
           (valueChange)="setPrescriptionFilter($event)"
         />
-        @if (hasActiveFilters()) {
-          <button type="button" class="clear-filter-action" (click)="clearFilters()">
-            Clear filters
-          </button>
-        } @else {
-          <span class="clear-filter-inactive" aria-disabled="true">Clear filters</span>
-        }
+        <app-button type="button" class="clear-filter-action"
+          [class.clear-filter-inactive]="!hasActiveFilters()" variant="clear"
+          [disabled]="!hasActiveFilters()" (clicked)="clearFilters()">Clear filters</app-button>
       </div>
 
       @if (filteredPrescriptionGroups().length === 0) {

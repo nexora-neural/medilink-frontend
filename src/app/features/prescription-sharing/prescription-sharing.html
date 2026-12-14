@@ -106,7 +106,9 @@
           (valueChange)="filter.set($event); requestedClaimPage.set(1)"
           [disabled]="busy() || !!modal()"
         />
-          <app-button type="button" variant="secondary" [disabled]="!searchText() && filter() === 'all'"
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!searchText().trim() && filter() === 'all'"
+            variant="clear" [disabled]="!searchText().trim() && filter() === 'all'"
             (clicked)="clearPatientFilters()">Clear filters</app-button>
         </div>
         }
@@ -207,13 +209,16 @@
               <h3>No matching claims</h3>
               <p>Try changing or clearing your filters.</p>
               <app-button
+                class="clear-filter-action"
+                [class.clear-filter-inactive]="verificationFilter() === 'all' && shareStatusFilter() === 'all'"
+                variant="clear"
                 type="button"
                 (clicked)="
                   verificationFilter.set('all');
                   shareStatusFilter.set('all');
                   requestedClaimPage.set(1)
                 "
-                [disabled]="busy()"
+                [disabled]="busy() || (verificationFilter() === 'all' && shareStatusFilter() === 'all')"
               >
                 Clear filters
               </app-button>

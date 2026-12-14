@@ -58,6 +58,9 @@ h3 {
   color: var(--muted);
   line-height: 1.5;
 }
+app-tabs {
+  margin-bottom: 8px;
+}
 .medication-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -220,7 +223,7 @@ h3 {
 }
 .list-tools {
   display: grid;
-  grid-template-columns: minmax(220px, 1.5fr) minmax(170px, 0.8fr);
+  grid-template-columns: minmax(220px, 1.5fr) minmax(170px, 0.8fr) auto;
   align-items: end;
   gap: 12px;
   margin-bottom: 16px;
@@ -562,6 +565,10 @@ dd {
   .list-tools {
     grid-template-columns: minmax(0, 1fr) minmax(130px, 0.8fr);
     gap: 10px;
+  }
+  .list-tools app-button {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
   .cards {
     grid-template-columns: 1fr;

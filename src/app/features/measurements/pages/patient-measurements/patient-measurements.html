@@ -71,7 +71,9 @@
         [value]="metricFilter()" (valueChange)="metricFilter.set($event); currentPage.set(1)" />
       <app-date-picker id="measurement-recorded-date" label="Recorded date" [ngModel]="recordedDate()"
         (ngModelChange)="recordedDate.set($event); currentPage.set(1)" />
-      <app-button type="button" variant="secondary" [disabled]="metricFilter() === 'all' && !recordedDate()"
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="metricFilter() === 'all' && !recordedDate()"
+        variant="clear" [disabled]="metricFilter() === 'all' && !recordedDate()"
         (clicked)="clearFilters()">Clear filters</app-button>
     </div>
 

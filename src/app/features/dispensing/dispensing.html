@@ -47,6 +47,10 @@
             <label>Search history <input type="search" [(ngModel)]="historySearch" (ngModelChange)="historyPage = 1" placeholder="Prescription or event reference" /></label>
             <app-select label="Event status" [options]="historyFilterOptions" [value]="historyFilter"
               (valueChange)="setHistoryFilter($event)" />
+            <app-button type="button" class="clear-filter-action"
+              [class.clear-filter-inactive]="!historySearch.trim() && historyFilter === 'all'"
+              variant="clear" [disabled]="!historySearch.trim() && historyFilter === 'all'"
+              (clicked)="historySearch = ''; historyFilter = 'all'; historyPage = 1">Clear filters</app-button>
           </div>
           @for (event of displayedHistory; track event.id) {
             <article class="record">

@@ -163,7 +163,11 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
             </app-card>
 
             @if (role === 'Patient') {
-              <app-notification-preferences-card id="settings-notifications" [preferences]="patientNotificationPreferences()" />
+              <app-notification-preferences-card
+                id="settings-notifications"
+                [preferences]="patientNotificationPreferences()"
+                [showHeadingIcon]="true"
+              />
 
               <app-card id="settings-privacy" class="settings-card" [padding]="'default'">
                 <div class="section-heading">
@@ -211,21 +215,25 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
                   <p>Choose display preferences saved for this browser.</p>
                 </div>
               </div>
-              <app-select
-                id="account-timezone"
-                label="Timezone"
-                [options]="timezoneOptions"
-                [value]="timezone()"
-                (valueChange)="setTimezone($event)"
-              />
-              <app-select
-                id="account-density"
-                label="Display density"
-                [options]="densityOptions"
-                [value]="displayDensity()"
-                (valueChange)="setDisplayDensity($event)"
-              />
-              <p class="saved-message" role="status">{{ displayMessage() }}</p>
+              <div class="display-settings-controls">
+                <app-select
+                  id="account-timezone"
+                  label="Timezone"
+                  [options]="timezoneOptions"
+                  [value]="timezone()"
+                  (valueChange)="setTimezone($event)"
+                />
+                <app-select
+                  id="account-density"
+                  label="Display density"
+                  [options]="densityOptions"
+                  [value]="displayDensity()"
+                  (valueChange)="setDisplayDensity($event)"
+                />
+              </div>
+              @if (displayMessage()) {
+                <p class="saved-message" role="status">{{ displayMessage() }}</p>
+              }
             </app-card>
           </div>
         }
@@ -237,8 +245,10 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
     .account-page { width: 100%; max-width: 70rem; margin: 0 auto; padding: 8px 0 40px; box-sizing: border-box; }
     .profile-layout { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); gap: 16px; align-items: start; }
     .profile-summary-column, .profile-details-column, .settings-layout { display: grid; gap: 16px; min-width: 0; }
-    .settings-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-    #settings-display { grid-column: 2; }
+    .settings-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+    #settings-display { grid-column: 1 / -1; }
+    #settings-notifications { margin-top: 0; }
+    .display-settings-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
     .settings-card, .organization-card, .state-card { color: #173750; }
     .section-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
     .section-heading > div { flex: 1; min-width: 0; }
@@ -259,7 +269,7 @@ const PROFESSIONAL_ROLES: ActiveRole[] = ['Doctor', 'Pharmacist', 'Lab Staff'];
     .toggle-row input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: #1684b4; }
     .saved-message { min-height: 1.25em; color: #557082; font-size: 12px; }
     .error-message { color: #b42318; }
-    @media (max-width: 760px) { .profile-layout, .settings-layout { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 760px) { .profile-layout, .settings-layout { grid-template-columns: minmax(0, 1fr); } #settings-display { grid-column: auto; } .display-settings-controls { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 420px) { .account-page { padding: 0 0 24px; } .account-detail-row, .settings-link-row { align-items: flex-start; flex-direction: column; } .account-detail-row strong { text-align: left; } }
   `],
 })

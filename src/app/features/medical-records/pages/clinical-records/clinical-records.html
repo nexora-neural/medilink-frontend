@@ -255,10 +255,11 @@
               [value]="historySource()" (valueChange)="historySource.set($event)" />
             <app-date-picker id="history-date" label="Recorded date" [ngModel]="historyDate()"
               (ngModelChange)="historyDate.set($event)" />
-            @if (historySearch() || historyStatus() !== 'all' || historySource() !== 'all' || historyDate()) {
-              <app-button type="button" variant="secondary"
-                (clicked)="historySearch.set(''); historyStatus.set('all'); historySource.set('all'); historyDate.set('')">Clear filters</app-button>
-            }
+            <app-button type="button" class="clear-filter-action"
+              [class.clear-filter-inactive]="!historySearch().trim() && historyStatus() === 'all' && historySource() === 'all' && !historyDate()"
+              variant="clear"
+              [disabled]="!historySearch().trim() && historyStatus() === 'all' && historySource() === 'all' && !historyDate()"
+              (clicked)="historySearch.set(''); historyStatus.set('all'); historySource.set('all'); historyDate.set('')">Clear filters</app-button>
           </div>
         }
         <div class="section-heading">

@@ -58,6 +58,10 @@
             />
           </div>
         </label>
+        <app-button type="button" class="clear-filter-action"
+          [class.clear-filter-inactive]="!searchTerm().trim() && selectedFilter() === 'all'"
+          variant="clear" [disabled]="!searchTerm().trim() && selectedFilter() === 'all'"
+          (clicked)="updateSearch(''); updateFilter('all')">Clear filters</app-button>
       </div>
     </app-card>
 

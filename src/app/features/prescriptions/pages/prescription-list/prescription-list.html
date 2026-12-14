@@ -118,6 +118,10 @@
               (valueChange)="filterStatus($event)"
             />
           </div>
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!searchTerm().trim() && statusFilter() === 'all'"
+            variant="clear" [disabled]="!searchTerm().trim() && statusFilter() === 'all'"
+            (clicked)="searchTerm.set(''); statusFilter.set('all')">Clear filters</app-button>
         </div>
 
         <p role="status">{{ prescriptions().length }} prescription(s) shown</p>

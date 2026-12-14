@@ -40,8 +40,10 @@
         [value]="sourceFilter()" (valueChange)="sourceFilter.set($event); currentPage.set(1)" />
       <app-date-picker id="vaccination-date" label="Administered date" [ngModel]="administeredDate()"
         (ngModelChange)="administeredDate.set($event); currentPage.set(1)" />
-      <app-button type="button" variant="secondary"
-        [disabled]="!searchText() && sourceFilter() === 'all' && !administeredDate()"
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="!searchText().trim() && sourceFilter() === 'all' && !administeredDate()"
+        variant="clear"
+        [disabled]="!searchText().trim() && sourceFilter() === 'all' && !administeredDate()"
         (clicked)="clearFilters()">Clear filters</app-button>
     </div>
     @if (activeTab() === 'current') {

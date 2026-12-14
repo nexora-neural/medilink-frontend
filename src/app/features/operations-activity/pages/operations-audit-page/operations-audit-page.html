@@ -88,6 +88,11 @@
         <app-date-picker id="audit-from" name="fromDate" label="From date" [(ngModel)]="fromDate" [max]="todayDate" />
         <app-date-picker id="audit-to" name="toDate" label="To date" [(ngModel)]="toDate" [max]="todayDate" />
       </div>
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="!actionFilter.trim() && !fromDate && !toDate"
+        variant="clear"
+        [disabled]="!actionFilter.trim() && !fromDate && !toDate"
+        (clicked)="clearFilters()">Clear filters</app-button>
       @if (dateError) { <p class="field-error" role="alert">{{ dateError }}</p> }
     </form>
 

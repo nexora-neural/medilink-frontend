@@ -38,13 +38,10 @@
         Apply dates
       </app-button>
 
-      <app-button
-
-        type="button"
-        (clicked)="clearDates()"
-       [variant]="'secondary'">
-        Clear
-      </app-button>
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="kind() === 'weight' && !from && !to"
+        variant="clear" [disabled]="kind() === 'weight' && !from && !to"
+        (clicked)="resetFilters()">Clear filters</app-button>
     </div>
 
     @if (validation) {

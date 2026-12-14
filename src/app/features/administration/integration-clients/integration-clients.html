@@ -73,6 +73,10 @@
           <app-select label="Status" [options]="clientStatusOptions" [value]="filter()"
             (valueChange)="setClientFilter($event)" />
         }
+        <app-button type="button" class="clear-filter-action"
+          [class.clear-filter-inactive]="!query().trim() && !(outcomesView ? outcomeFilter() : filter())"
+          variant="clear" [disabled]="!query().trim() && !(outcomesView ? outcomeFilter() : filter())"
+          (clicked)="clearFilters()">Clear filters</app-button>
         <app-button type="button" (clicked)="load()" [variant]="'primary'">Reload</app-button>
       </div>
       @if (outcomesView) {

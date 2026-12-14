@@ -17,6 +17,10 @@
         (ngModelChange)="selectPatientRecord($event)"
         [disabled]="recordsLoading || availableRecords.length === 0"
       />
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="!recordSearch.trim() && !recordTypeFilter"
+        variant="clear" [disabled]="recordsLoading || (!recordSearch.trim() && !recordTypeFilter)"
+        (clicked)="recordSearch = ''; recordTypeFilter = ''">Clear filters</app-button>
       @if (recordsLoading) { <p class="field-hint" role="status">Loading your clinical records…</p> }
       @if (recordsError) { <p class="field-error" role="alert">{{ recordsError }}</p> }
       @if (!recordsLoading && !recordsError && availableRecords.length === 0) { <p class="field-hint">No clinical records are available to select.</p> }

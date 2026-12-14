@@ -154,8 +154,9 @@
           [value]="requestStatus()" (valueChange)="requestStatus.set($event); data.requestPage() !== 1 && changeRequestPage(1)" />
         <app-date-picker id="request-created-date" label="Created date" [ngModel]="createdDate()"
           (ngModelChange)="createdDate.set($event); data.requestPage() !== 1 && changeRequestPage(1)" />
-        <app-button type="button" variant="secondary"
-          [disabled]="!requestSearch() && requestStatus() === 'all' && !createdDate() && requestTab() === 'active'"
+        <app-button type="button" class="clear-filter-action" [class.clear-filter-inactive]="!requestSearch().trim() && requestStatus() === 'all' && !createdDate() && requestTab() === 'active'"
+          variant="clear"
+          [disabled]="!requestSearch().trim() && requestStatus() === 'all' && !createdDate() && requestTab() === 'active'"
           (clicked)="clearRequestFilters()">Clear filters</app-button>
       </div>
       <div class="section-heading">

@@ -120,33 +120,6 @@ h1 {
 .clear-filter-action,
 .clear-filter-inactive {
   justify-self: end;
-  min-height: 40px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  padding: 8px 10px;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  text-align: right;
-}
-
-.clear-filter-action {
-  color: #176b98;
-  cursor: pointer;
-}
-
-.clear-filter-action:hover {
-  border-color: #d5e7ef;
-  background: #eef6fa;
-}
-
-.clear-filter-inactive {
-  display: inline-flex;
-  align-items: center;
-  color: #91a3af;
-  cursor: default;
-  user-select: none;
 }
 
 .filtered-count {

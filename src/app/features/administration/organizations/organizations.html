@@ -76,6 +76,11 @@
               (valueChange)="onStatusChange($event)"
             />
           </div>
+
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!query().trim() && !selectedType() && !selectedStatus()"
+            variant="clear" [disabled]="!query().trim() && !selectedType() && !selectedStatus()"
+            (clicked)="clearFilters()">Clear filters</app-button>
         </div>
 
         <p

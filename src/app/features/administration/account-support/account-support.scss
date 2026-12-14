@@ -390,6 +390,11 @@ button:focus-visible {
 @media (max-width: 480px) {
   .search-row {
     gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .search-row input {
+    flex: 1 1 100%;
   }
 
   .search-row .primary-button {

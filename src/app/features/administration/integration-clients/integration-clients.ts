@@ -101,6 +101,12 @@ export class IntegrationClients implements OnInit, OnDestroy {
       this.filter.set(value as ClientStatus | '');
     }
   }
+
+  clearFilters(): void {
+    this.query.set('');
+    this.filter.set('');
+    this.outcomeFilter.set('');
+  }
   readonly visibleOutcomes = computed(() =>
     this.submissions().filter(
       (item) =>

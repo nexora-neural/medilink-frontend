@@ -115,9 +115,10 @@
           <app-date-picker id="doctor-prescription-date" label="Issued date" [ngModel]="doctorDate()"
             (ngModelChange)="doctorDate.set($event); doctorPage.set(1)"
             (ngModelChange)="doctorPage.set(1)" />
-          @if (doctorSearch() || doctorStatus() !== 'all' || doctorDate()) {
-            <app-button type="button" variant="secondary" (clicked)="resetDoctorFilters()">Clear filters</app-button>
-          }
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!doctorSearch().trim() && doctorStatus() === 'all' && !doctorDate()"
+            variant="clear" [disabled]="!doctorSearch().trim() && doctorStatus() === 'all' && !doctorDate()"
+            (clicked)="resetDoctorFilters()">Clear filters</app-button>
         </div>
         @if (doctorRecords().length === 0) {
           <app-ui-state

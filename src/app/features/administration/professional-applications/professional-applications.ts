@@ -125,6 +125,14 @@ export class ProfessionalApplications implements OnInit {
     this.searchQuery.set(value.length >= 3 ? value : '');
   }
 
+  protected clearFilters(): void {
+    this.query.set('');
+    this.searchQuery.set('');
+    this.selectedRole.set('');
+    this.selectedStatus.set('');
+    this.currentPage.set(1);
+  }
+
   protected previousPage(): void {
     if (this.currentPage() > 1) {
       this.currentPage.update((page) => page - 1);

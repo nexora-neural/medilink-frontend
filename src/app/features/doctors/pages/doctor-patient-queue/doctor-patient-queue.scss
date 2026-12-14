@@ -135,7 +135,8 @@
 /* Search and filter */
 .queue-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
   gap: 0.85rem;
 }
 
@@ -557,6 +558,9 @@
 
   .queue-controls {
     grid-template-columns: 1fr;
+  }
+  .queue-controls app-button {
+    justify-self: end;
   }
 
   .patient-top {

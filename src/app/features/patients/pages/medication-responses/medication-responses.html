@@ -129,6 +129,10 @@
             [value]="todayFilter"
             (valueChange)="setTodayFilter($event)"
           />
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!todaySearch.trim() && todayFilter === 'all'"
+            variant="clear" [disabled]="!todaySearch.trim() && todayFilter === 'all'"
+            (clicked)="todaySearch = ''; setTodayFilter('all')">Clear filters</app-button>
         </div>
 
         @if (!todayOccurrences.length) {
