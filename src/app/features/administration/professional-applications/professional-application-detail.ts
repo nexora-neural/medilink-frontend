@@ -7,7 +7,6 @@ import {
   inject,
   OnInit,
   signal,
-  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -22,19 +21,32 @@ import {
   ProfessionalApplicationsService,
 } from './professional-applications.service';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppCard } from '../../../shared/components/card/card';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-professional-application-detail',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, UiState],
+  imports: [ShortReferencePipe, DatePipe, ReactiveFormsModule, RouterLink, UiState, AppButton, PageHeader, AppBadge, AppCard, AppSelect],
   templateUrl: './professional-application-detail.html',
   styleUrl: './professional-application-detail.scss',
 })
 export class ProfessionalApplicationDetail implements OnInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly service = inject(ProfessionalApplicationsService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
   private readonly retry = new Subject<void>();
   protected readonly decisions = applicationDecisions;
+  protected readonly decisionOptions: SelectOption[] = [
+    { value: '', label: 'Select a decision' },
+    { value: applicationDecisions[0], label: 'Approve' },
+    { value: applicationDecisions[1], label: 'Reject' },
+    { value: applicationDecisions[2], label: 'Request more information' },
+  ];
   protected readonly canReview = canReview;
   protected readonly application = signal<ProfessionalApplication | null>(null);
   protected readonly state = signal<'loading' | 'ready' | 'error'>('loading');
@@ -61,7 +73,11 @@ export class ProfessionalApplicationDetail implements OnInit {
   });
 
   constructor() {
-    afterNextRender(() => this.heading().nativeElement.focus());
+    afterNextRender(() => this.focusHeading());
+  }
+
+  private focusHeading(): void {
+    this.host.nativeElement.querySelector<HTMLElement>('app-page-header h1')?.focus();
   }
 
   ngOnInit(): void {
@@ -143,7 +159,7 @@ export class ProfessionalApplicationDetail implements OnInit {
           this.saving.set(false);
           this.saved.set(true);
           this.detailsReloadError.set(!detailsReloaded);
-          this.heading().nativeElement.focus();
+          this.focusHeading();
         },
         error: () => {
           this.saving.set(false);

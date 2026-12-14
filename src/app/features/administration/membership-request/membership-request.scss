@@ -8,11 +8,28 @@
 }
 
 .back {
-  display: inline-block;
-  color: #347eb6;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  border: 1px solid #d7e7ef;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #28779b;
   margin-bottom: 22px;
   text-decoration: none;
   font-size: 14px;
+  font-weight: 700;
+}
+
+.back:hover {
+  background: #eff8fc;
+  border-color: #a9d5e8;
+}
+
+.back:focus-visible {
+  outline: 3px solid #72b8eb;
+  outline-offset: 2px;
 }
 
 h1 {

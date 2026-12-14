@@ -3,13 +3,16 @@ import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { from } from 'rxjs';
+import { AppButton } from '../../../shared/components/button/button';
 import { AdminDashboardData, AdminDashboardService } from './admin-dashboard.service';
 
 type DashboardState = 'loading' | 'ready' | 'forbidden' | 'expired' | 'error';
 
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../shared/components/card/card';
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, AppButton, PageHeader, AppCard],
   templateUrl: './admin-dashboard.html',
   styleUrl: './admin-dashboard.scss',
 })

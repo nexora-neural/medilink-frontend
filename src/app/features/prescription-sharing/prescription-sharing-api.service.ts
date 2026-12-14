@@ -72,20 +72,43 @@ export class PrescriptionSharingApiService implements PrescriptionSharingPort {
         collect((page) => this.prescriptions.list(account, page, 100)),
         shares,
       ]);
+      const dateFmt = new Intl.DateTimeFormat('en-GB', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+      const labelById = new Map<string, string>();
+      const prescriptions = records.flatMap(({ prescription: rx, items }) => {
+        const meds = items
+          .map((item) => [item.medicine_name_snapshot, item.strength].filter(Boolean).join(' '))
+          .filter(Boolean)
+          .join(', ');
+        const dateValue = rx.issued_at ?? rx.created_at;
+        const formattedDate =
+          dateValue && !Number.isNaN(Date.parse(dateValue))
+            ? dateFmt.format(new Date(dateValue))
+            : '';
+        const humanLabel = meds
+          ? `${meds}${formattedDate ? ` (${formattedDate})` : ''} · #${rx.id.slice(0, 8)}`
+          : this.label(rx.id);
+        labelById.set(rx.id, humanLabel);
+
+        return rx.source === 'doctor' && rx.status === 'active'
+          ? [
+              {
+                id: rx.id,
+                label: humanLabel,
+                source: 'doctor' as const,
+                status: 'active' as const,
+              },
+            ]
+          : [];
+      });
       return {
-        prescriptions: records.flatMap(({ prescription: rx }) =>
-          rx.source === 'doctor' && rx.status === 'active'
-            ? [
-                {
-                  id: rx.id,
-                  label: this.label(rx.id),
-                  source: 'doctor' as const,
-                  status: 'active' as const,
-                },
-              ]
-            : [],
+        prescriptions,
+        shares: history.map(({ share, pharmacist }) =>
+          this.map(share, pharmacist, labelById.get(share.prescription_id)),
         ),
-        shares: history.map(({ share, pharmacist }) => this.map(share, pharmacist)),
         pharmacies: [],
       };
     }
@@ -150,11 +173,15 @@ export class PrescriptionSharingApiService implements PrescriptionSharingPort {
     return `Doctor-issued prescription · ${id.slice(0, 8)}`;
   }
 
-  private map(row: ShareRow, pharmacist: ShareDetail['pharmacist']): PrescriptionShare {
+  private map(
+    row: ShareRow,
+    pharmacist: ShareDetail['pharmacist'],
+    customLabel?: string,
+  ): PrescriptionShare {
     return {
       id: row.id,
       prescriptionId: row.prescription_id,
-      prescriptionLabel: this.label(row.prescription_id),
+      prescriptionLabel: customLabel ?? this.label(row.prescription_id),
       status: row.status,
       createdAt: row.created_at,
       claimExpiresAt: row.claim_expires_at,

@@ -1,3 +1,4 @@
+import { AppButton } from '../../../../shared/components/button/button';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { AuthService } from '../../../../core/auth.service';
 import { ProfileSummaryCard } from './components/profile-summary-card/profile-summary-card';
@@ -6,10 +7,8 @@ import {
   EmergencyContact,
   EmergencyContactCard,
 } from './components/emergency-contact-card/emergency-contact-card';
-import {
-  NotificationPreferences,
-  NotificationPreferencesCard,
-} from './components/notification-preferences-card/notification-preferences-card';
+import { NotificationPreferences } from './components/notification-preferences-card/notification-preferences-card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 
 export interface PatientDetails {
   name: string;
@@ -23,7 +22,8 @@ export interface PatientDetails {
     ProfileSummaryCard,
     PersonalInformationCard,
     EmergencyContactCard,
-    NotificationPreferencesCard,
+    PageHeader,
+    AppButton,
   ],
   templateUrl: './patient-profile.html',
   styleUrl: './patient-profile.scss',

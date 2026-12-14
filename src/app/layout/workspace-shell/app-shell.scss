@@ -9,34 +9,56 @@
   background: #f6f9fc;
 }
 
+.app-layout.doctor-workspace {
+  min-height: 100dvh;
+  color: var(--doctor-ink);
+  background: var(--doctor-background);
+}
+
+.main-shell.doctor-dashboard-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.content.doctor-workspace-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #a8c5d6 transparent;
+  padding: clamp(1rem, 3vw, 2.25rem) clamp(0.8rem, 3vw, 2.25rem) 4rem;
+}
+
 .main-shell {
   min-width: 0;
   min-height: 100vh;
   margin-left: 15rem;
 }
 
-
 .content {
-  width: min(100%, 89.375rem);
+  width: 100%;
   min-width: 0;
-  max-width: 100%;
+  max-width: var(--ml-workspace-max-width);
   box-sizing: border-box;
   margin: 0 auto;
-  padding: 2.25rem 2.4rem 4rem;
+  padding: 2rem 2.25rem 3rem;
+  font-family: var(--ml-font-family);
 }
-
 
 .patient-bottom-nav {
   display: none;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 1024px) {
   .main-shell {
     margin-left: 0;
   }
 
   .content {
-    padding: 1.5rem 1rem 6rem;
+    padding: 1rem 1rem 6rem;
   }
 
   .patient-bottom-nav {
@@ -65,7 +87,7 @@
     background: transparent;
     color: #8799a7;
     font: inherit;
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     text-decoration: none;
   }
 
@@ -83,24 +105,34 @@
   }
 }
 
-/* Match main content offset to Doctor sidebar */
-
-@media (min-width: 1101px) {
-  .main-shell.doctor-dashboard-main {
-    margin-left: 260px;
-  }
+.content :is(h1, h2, h3) {
+  font-family: var(--ml-font-family);
 }
 
-@media (min-width: 701px) and (max-width: 1100px) {
-  .main-shell.doctor-dashboard-main {
-    margin-left: 240px;
-  }
+.content h1 {
+  font-size: clamp(1.5rem, 2.5vw, var(--ml-page-title-size));
+  font-weight: 700;
+  line-height: 1.25;
 }
 
-@media (max-width: 700px) {
-  .main-shell.doctor-dashboard-main {
-    margin-left: 0;
-  }
+.content h2 {
+  font-size: var(--ml-section-title-size);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.content h3 {
+  font-size: var(--ml-card-title-size);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.content :is(.eyebrow, .page-eyebrow, .badge, .status-badge, .status-pill, .source-badge, small) {
+  font-size: max(var(--ml-min-text-size), 0.75rem);
+}
+
+.content :is(a, button) {
+  font-family: var(--ml-font-family);
 }
 
 .app-layout:has(app-lab-dashboard) {
@@ -121,6 +153,17 @@
   }
 
   .content:has(> app-lab-dashboard) {
+    padding: 28px 20px 100px;
+  }
+}
+
+/* Pharmacist page alignment */
+.pharmacist-workspace .content {
+  padding: 36px 38px 80px;
+}
+
+@media (max-width: 850px) {
+  .pharmacist-workspace .content {
     padding: 28px 20px 100px;
   }
 }

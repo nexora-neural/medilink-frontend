@@ -1,6 +1,15 @@
+import { AppBadge } from '../../shared/components/badge/badge';
+import { AppTabs } from '../../shared/components/tabs/tabs';
+import { AppSelect, SelectOption } from '../../shared/components/select/app-select';
+import { AppDatePicker } from '../../shared/components/date-picker/date-picker';
+import { AppPagination } from '../../shared/components/pagination/app-pagination';
+import { AppButton } from '../../shared/components/button/button';
+import { AppCard } from '../../shared/components/card/card';
+import { PageHeader } from '../../shared/components/page-header/page-header';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
+  computed,
   ElementRef,
   inject,
   OnDestroy,
@@ -9,7 +18,7 @@ import {
   signal,
 } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 import { DocumentUpload } from '../../shared/components/document-upload/document-upload';
@@ -22,6 +31,7 @@ import {
   PrescriptionQuantityUnit,
   PrescriptionDraft,
 } from './patient-prescriptions.store';
+import { PrescriptionDetailResponse } from '../prescriptions/models/prescription-api.model';
 
 type PrescriptionView =
   | 'list'
@@ -83,21 +93,63 @@ const prescriptionTypes: Record<string, string> = {
 
 @Component({
   selector: 'app-patient-prescriptions',
-  imports: [ReactiveFormsModule, RouterLink, DocumentUpload, UiState],
+  imports: [FormsModule, ReactiveFormsModule, RouterLink, DocumentUpload, UiState, AppButton, AppCard, PageHeader, AppBadge, AppTabs, AppSelect, AppDatePicker, AppPagination],
   templateUrl: './patient-prescriptions.html',
   styleUrl: './patient-prescriptions.scss',
 })
 export class PatientPrescriptions implements OnInit, OnDestroy {
   readonly maxOcrAttempts = 3;
+  jobStatusLabel(status: string): string {
+    return status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
   readonly maxInstructionsLength = MAX_INSTRUCTIONS_LENGTH;
   private readonly sanitizer = inject(DomSanitizer);
   private readonly router = inject(Router);
   private originalObjectUrl = '';
   private readonly store = inject(PatientPrescriptionsStore);
+
+  statusLabel(status: string): string {
+    return status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly tasks = inject(PendingTasks);
   private attempt: SaveAttempt = {};
   readonly records = signal<PatientPrescription[]>([]);
+  readonly doctorRecords = signal<PrescriptionDetailResponse[]>([]);
+  readonly activeTab = signal<'doctor' | 'patient'>('patient');
+  readonly doctorSearch = signal('');
+  readonly doctorStatus = signal('all');
+  readonly doctorDate = signal('');
+  readonly doctorPage = signal(1);
+  readonly doctorPageSize = 10;
+  readonly doctorStatusOptions: SelectOption[] = [
+    { value: 'all', label: 'All statuses' },
+    { value: 'active', label: 'Active' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'cancelled', label: 'Cancelled' },
+    { value: 'discontinued', label: 'Discontinued' },
+  ];
+  readonly filteredDoctorRecords = computed(() => {
+    const query = this.doctorSearch().trim().toLocaleLowerCase();
+    return this.doctorRecords().filter((record) => {
+      const status = record.prescription.status.toLocaleLowerCase();
+      const issueDate = (record.prescription.issued_at ?? record.prescription.created_at).slice(0, 10);
+      const medicineText = record.items.map((item) => [item.medicine_name_snapshot, item.strength, item.dose_text].filter(Boolean).join(' ')).join(' ').toLocaleLowerCase();
+      return (!query || medicineText.includes(query)) &&
+        (this.doctorStatus() === 'all' || status === this.doctorStatus()) &&
+        (!this.doctorDate() || issueDate === this.doctorDate());
+    });
+  });
+  readonly doctorPages = computed(() => Math.max(1, Math.ceil(this.filteredDoctorRecords().length / this.doctorPageSize)));
+  readonly pagedDoctorRecords = computed(() => {
+    const page = Math.min(this.doctorPage(), this.doctorPages());
+    const start = (page - 1) * this.doctorPageSize;
+    return this.filteredDoctorRecords().slice(start, start + this.doctorPageSize);
+  });
+  readonly prescriptionTabs = computed(() => [
+    { id: 'doctor', label: `Doctor Prescriptions (${this.doctorRecords().length})` },
+    { id: 'patient', label: `Added by Me (${this.records().length})` },
+  ]);
   readonly ocrJobs = signal<PrescriptionOcrJob[]>([]);
   readonly ocrJobsError = signal('');
   readonly activeOcrJob = signal<PrescriptionOcrJob | null>(null);
@@ -116,6 +168,12 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly message = signal('');
   readonly quantityUnits: PrescriptionQuantityUnit[] = ['tablet', 'capsule', 'mL'];
+  readonly quantityUnitOptions: SelectOption[] = [
+    { value: '', label: 'Not specified' },
+    { value: 'tablet', label: 'Tablet' },
+    { value: 'capsule', label: 'Capsule' },
+    { value: 'mL', label: 'mL' },
+  ];
   private ocrGeneration = 0;
   private loadGeneration = 0;
   private destroyed = false;
@@ -208,17 +266,29 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
     const generation = ++this.loadGeneration;
     const finish = this.tasks.add();
     this.records.set([]);
+    this.doctorRecords.set([]);
     this.ocrJobs.set([]);
     this.ocrJobsError.set('');
     this.state.set('loading');
     try {
-      const [records, jobs] = await Promise.allSettled([
+      const [records, doctorRecords, jobs] = await Promise.allSettled([
         this.store.list(),
+        this.store.listDoctorIssued?.() ?? Promise.resolve([]),
         this.store.listOcrJobs(),
       ]);
       if (generation !== this.loadGeneration || this.destroyed) return;
+      if (doctorRecords.status === 'fulfilled') {
+        this.doctorRecords.set(doctorRecords.value);
+      }
       if (records.status === 'fulfilled') {
         this.records.set(records.value);
+        if (
+          records.value.length === 0 &&
+          doctorRecords.status === 'fulfilled' &&
+          doctorRecords.value.length > 0
+        ) {
+          this.activeTab.set('doctor');
+        }
         this.state.set('ready');
       } else {
         this.state.set(
@@ -239,6 +309,31 @@ export class PatientPrescriptions implements OnInit, OnDestroy {
       finish();
     }
   }
+  setActiveTab(tab: 'doctor' | 'patient'): void {
+    this.activeTab.set(tab);
+  }
+
+  resetDoctorFilters(): void {
+    this.doctorSearch.set('');
+    this.doctorStatus.set('all');
+    this.doctorDate.set('');
+    this.doctorPage.set(1);
+  }
+
+  formatPrescriptionDate(value: string): string {
+    const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
+    return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(date);
+  }
+
+  doctorMedicinesSummary(record: PrescriptionDetailResponse): string {
+    if (!record.items.length) return 'No medicine items listed';
+    return record.items
+      .map((item) =>
+        [item.medicine_name_snapshot, item.strength, item.dose_text].filter(Boolean).join(' · '),
+      )
+      .join(', ');
+  }
+
   private navigate(view: PrescriptionView): void {
     if (view !== 'ocr-processing') this.ocrGeneration++;
     this.view.set(view);

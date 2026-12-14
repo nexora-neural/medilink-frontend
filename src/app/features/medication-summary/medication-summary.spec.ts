@@ -21,6 +21,24 @@ const data: Adherence = {
       medicine: 'Stored medicine',
       response: 'taken',
     },
+    {
+      id: 'dose-2',
+      scheduled_for: '2026-02-01T08:00:00Z',
+      medicine: 'Newer medicine',
+      response: 'skipped',
+    },
+    {
+      id: 'dose-3',
+      scheduled_for: '2026-01-10T08:00:00Z',
+      medicine: 'Stored medicine',
+      response: 'unreported',
+    },
+    {
+      id: 'dose-4',
+      scheduled_for: '2025-12-20T08:00:00Z',
+      medicine: 'Stored medicine',
+      response: 'taken',
+    },
   ],
 };
 const setup = async (doctor = false, patient = '') => {
@@ -95,27 +113,98 @@ const setup = async (doctor = false, patient = '') => {
 
 describe('ML-214 live medication summary', () => {
   beforeEach(() => TestBed.resetTestingModule());
-  it('loads the signed-in patient and shows server totals and patient-reported label', async () => {
+  it('loads the last 12 months on entry and shows the patient-reported summary', async () => {
     const t = await setup();
     await t.settle();
-    expect(t.api.adherence).toHaveBeenCalledWith('patient-1', t.component.start, t.component.end);
+    expect(t.api.adherence).toHaveBeenCalledWith(
+      'patient-1',
+      t.component.period.start,
+      t.component.period.end,
+    );
     expect(t.content()).toContain('50%');
     expect(t.content()).toContain('2 of 4 eligible doses');
     expect(t.content()).toContain('Patient-reported adherence');
     expect(t.content()).toContain('Stored medicine');
     expect(t.content()).not.toContain('sample data');
+    expect(t.content()).not.toContain('Apply filters');
     expect(t.api.dispensing).not.toHaveBeenCalled();
   });
-  it('rejects invalid dates without loading a new period', async () => {
+  it('rejects invalid filter dates without loading another data set', async () => {
     const t = await setup();
     await t.settle();
     t.api.adherence.mockClear();
-    t.component.start = '2026-01-10';
-    t.component.end = '2026-01-01';
-    t.component.apply();
+    t.component.setFilterStart('2026-01-10');
+    t.component.setFilterEnd('2026-01-01');
     await t.settle();
-    expect(t.content()).toContain('Enter a valid date range');
+    expect(t.content()).toContain('Choose dates within the loaded history');
     expect(t.api.adherence).not.toHaveBeenCalled();
+  });
+  it('filters loaded records locally and keeps the newest dose first', async () => {
+    const t = await setup();
+    await t.settle();
+    t.api.adherence.mockClear();
+    expect(t.fixture.nativeElement.querySelector('.clear-filter-inactive')).not.toBeNull();
+
+    const rows = t.fixture.nativeElement.querySelectorAll('.records li') as NodeListOf<HTMLElement>;
+    expect(rows[0].textContent).toContain('Newer medicine');
+    expect(rows[1].textContent).toContain('Jan 10, 2026');
+
+    t.component.setFilterResponse('skipped');
+    t.component.setFilterMedicine('Newer medicine');
+    await t.settle();
+
+    expect(t.api.adherence).not.toHaveBeenCalled();
+    expect(t.content()).toContain('1 matching loaded dose records');
+    expect(t.fixture.nativeElement.querySelector('.clear-filter-action')).not.toBeNull();
+    expect(t.content()).toContain('Newer medicine');
+    expect(t.content()).not.toContain('Stored medicine');
+  });
+  it('paginates the filtered dose log and resets to page one when filters change', async () => {
+    const t = await setup();
+    const doses = Array.from({ length: 12 }, (_, index) => ({
+      id: `page-dose-${index + 1}`,
+      scheduled_for: `2026-02-${String(index + 1).padStart(2, '0')}T08:00:00Z`,
+      medicine: 'Pagination medicine',
+      response: index % 2 === 0 ? ('taken' as const) : ('skipped' as const),
+    }));
+    t.api.adherence.mockResolvedValue({
+      ...data,
+      taken: 6,
+      skipped: 6,
+      unreported: 0,
+      eligible: 12,
+      percentage: 50,
+      doses,
+    });
+    await t.settle();
+
+    const root = t.fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.records li')).toHaveLength(10);
+    const next = root.querySelector<HTMLButtonElement>('[aria-label="Next page"]')!;
+    next.click();
+    await t.settle();
+    expect(t.component.dosePage()).toBe(2);
+    expect(root.querySelectorAll('.records li')).toHaveLength(2);
+
+    t.component.setFilterResponse('skipped');
+    await t.settle();
+    expect(t.component.dosePage()).toBe(1);
+    expect(root.querySelectorAll('.records li')).toHaveLength(6);
+    expect(t.api.adherence).toHaveBeenCalledTimes(1);
+  });
+  it('resets local filters without making another request', async () => {
+    const t = await setup();
+    await t.settle();
+    t.api.adherence.mockClear();
+    t.component.setFilterResponse('skipped');
+    await t.settle();
+    t.component.resetFilters();
+    await t.settle();
+
+    expect(t.api.adherence).not.toHaveBeenCalled();
+    expect(t.component.filtersActive()).toBe(false);
+    expect(t.fixture.nativeElement.querySelector('.clear-filter-inactive')).not.toBeNull();
+    expect(t.fixture.nativeElement.querySelectorAll('.records li')).toHaveLength(4);
   });
   it('rejects an incomplete adherence response and offers retry (ML219-43)', async () => {
     const t = await setup();
@@ -176,7 +265,11 @@ describe('ML-214 live medication summary', () => {
   it('restores an authorized doctor patient selection and shows dispensing', async () => {
     const t = await setup(true, 'patient-2');
     await t.settle();
-    expect(t.api.adherence).toHaveBeenCalledWith('patient-2', t.component.start, t.component.end);
+    expect(t.api.adherence).toHaveBeenCalledWith(
+      'patient-2',
+      t.component.period.start,
+      t.component.period.end,
+    );
     expect(t.content()).toContain('Dispensing summary');
     expect(t.content()).toContain('10 tablet');
     expect(t.content()).toContain('50%');

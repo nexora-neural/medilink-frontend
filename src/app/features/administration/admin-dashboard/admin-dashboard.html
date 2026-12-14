@@ -1,10 +1,9 @@
 <section class="admin-dashboard" aria-labelledby="admin-dashboard-title" [attr.aria-busy]="state() === 'loading'">
-  <header class="dashboard-heading">
-    <p class="eyebrow">ADMIN WORKSPACE</p>
-    <h1 id="admin-dashboard-title">Admin dashboard</h1>
-    <p>Delegated review and operational information.</p>
-    <button class="primary-button refresh-button" type="button" (click)="load()" [disabled]="state() === 'loading'">Refresh dashboard</button>
-  </header>
+  <app-page-header eyebrow="Admin workspace" title="Admin dashboard" subtitle="Delegated review and operational information." headingId="admin-dashboard-title">
+    <app-button page-header-action [variant]="'outline'" [disabled]="state() === 'loading'" (clicked)="load()">
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh
+    </app-button>
+  </app-page-header>
 
   @if (state() === 'loading') {
     <div class="dashboard-state" role="status"><h2>Loading dashboard</h2><p>Retrieving authorized administrative information.</p></div>
@@ -13,39 +12,39 @@
   } @else if (state() === 'expired') {
     <div class="dashboard-state" role="alert"><h2>Session expired</h2><p>Sign in again to view the dashboard.</p><a routerLink="/login">Go to sign in</a></div>
   } @else if (state() === 'error') {
-    <div class="dashboard-state" role="alert"><h2>Dashboard unavailable</h2><p>Administrative information could not be loaded.</p><button class="primary-button" type="button" (click)="load()">Try again</button></div>
+    <div class="dashboard-state" role="alert"><h2>Dashboard unavailable</h2><p>Administrative information could not be loaded.</p><app-button variant="primary" (clicked)="load()">Try again</app-button></div>
   } @else {
     <div class="dashboard-grid">
-      <section class="dashboard-card review-card" aria-labelledby="pending-reviews-title">
+      <app-card class="dashboard-card review-card" aria-labelledby="pending-reviews-title" [padding]="'default'">
         <header class="card-heading"><span class="card-icon material-symbols-outlined" aria-hidden="true">fact_check</span><div><h2 id="pending-reviews-title">Pending professional applications</h2><p>Current counts from the verification review queue.</p></div></header>
         <div class="pending-total"><span class="count">{{ pendingCount() }}</span><span>Pending applications</span></div>
         <ul class="review-list">@for (summary of reviewSummaries(); track summary.role) { <li><span>{{ summary.role }}</span><strong>{{ summary.pendingCount }}</strong></li> }</ul>
         <p class="card-note">Application and evidence details are shown only in the delegated review workspace.</p>
-        <a class="primary-button" routerLink="/workspace/admin/applications">Review applications</a>
-      </section>
+        <a class="ml-action-link" routerLink="/workspace/admin/applications">Review applications</a>
+      </app-card>
 
-      <section class="dashboard-card" aria-labelledby="operational-status-title">
+      <app-card class="dashboard-card" aria-labelledby="operational-status-title" [padding]="'default'">
         <header class="card-heading"><span class="card-icon material-symbols-outlined" aria-hidden="true">monitor_heart</span><div><h2 id="operational-status-title">Operations</h2><p>Authorized service summary from the server.</p></div></header>
         <dl class="summary-list"><div><dt>Active organizations</dt><dd>{{ data()?.summary?.active_organizations }}</dd></div><div><dt>Failed jobs</dt><dd>{{ data()?.summary?.failed_jobs }}</dd></div><div><dt>Last backup</dt><dd>{{ lastBackup() ? (lastBackup() | date:'medium') : 'No backup recorded' }}</dd></div></dl>
-        <a routerLink="/workspace/admin/reminder-health">View reminder worker health</a>
-      </section>
+        <a class="ml-action-link" routerLink="/workspace/admin/reminder-health">View reminder worker health</a>
+      </app-card>
 
-      <section class="dashboard-card" aria-labelledby="jobs-title">
+      <app-card class="dashboard-card" aria-labelledby="jobs-title" [padding]="'default'">
         <header class="card-heading"><span class="card-icon material-symbols-outlined" aria-hidden="true">error</span><div><h2 id="jobs-title">Failed background jobs</h2><p>Safe job summaries; internal traces are not displayed.</p></div></header>
         @if (failedJobs().length) { <ul class="data-list">@for (job of failedJobs(); track job.id) { <li><strong>{{ job.job_type }}</strong><span>{{ job.status }} · {{ job.attempt_count }} attempts</span><small>{{ job.error_code || 'No error code' }}</small></li> }</ul> } @else { <p>No failed jobs.</p> }
-      </section>
+      </app-card>
 
-      <section class="dashboard-card" aria-labelledby="backups-title">
+      <app-card class="dashboard-card" aria-labelledby="backups-title" [padding]="'default'">
         <header class="card-heading"><span class="card-icon material-symbols-outlined" aria-hidden="true">backup</span><div><h2 id="backups-title">Backup evidence</h2><p>Recent backup and restore-check metadata.</p></div></header>
         @if (backups().length) { <ul class="data-list">@for (backup of backups(); track backup.id) { <li><strong>{{ backup.status }}</strong><span>Restore check: {{ backup.restore_check_status }}</span><small>{{ backup.finished_at ? (backup.finished_at | date:'medium') : (backup.started_at | date:'medium') }}</small></li> }</ul> } @else { <p>No backup records returned.</p> }
-      </section>
+      </app-card>
 
-      <section class="dashboard-card" aria-labelledby="audit-title">
+      <app-card class="dashboard-card" aria-labelledby="audit-title" [padding]="'default'">
         <header class="card-heading"><span class="card-icon material-symbols-outlined" aria-hidden="true">history</span><div><h2 id="audit-title">Recent audit activity</h2><p>Delegated audit event summaries.</p></div></header>
         @if (auditEvents().length) { <ul class="data-list">@for (event of auditEvents(); track event.id) { <li><strong>{{ event.action }}</strong><span>{{ event.target_type }} · {{ event.outcome }}</span><small>{{ event.created_at | date:'medium' }}</small></li> }</ul> } @else { <p>No audit events returned.</p> }
-      </section>
+      </app-card>
 
-      <section class="dashboard-card" aria-labelledby="account-support-title"><header class="card-heading"><span class="card-icon material-symbols-outlined" aria-hidden="true">support_agent</span><div><h2 id="account-support-title">Account support</h2><p>Open the delegated account support workspace.</p></div></header><p>Account support does not grant access to clinical records.</p><a class="primary-button" routerLink="/workspace/admin/account-support">Open account support</a></section>
+      <app-card class="dashboard-card" aria-labelledby="account-support-title" [padding]="'default'"><header class="card-heading"><span class="card-icon material-symbols-outlined" aria-hidden="true">support_agent</span><div><h2 id="account-support-title">Account support</h2><p>Open the delegated account support workspace.</p></div></header><p>Account support does not grant access to clinical records.</p><a class="ml-action-link" routerLink="/workspace/admin/account-support">Open account support</a></app-card>
     </div>
   }
 </section>

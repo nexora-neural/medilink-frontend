@@ -124,7 +124,7 @@ describe('SuperAdminDashboard', () => {
   it('refreshes data and displays empty results', async () => {
     await settle();
     pendingTotal = 0;
-    (fixture.nativeElement.querySelector('.heading button') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('app-page-header button') as HTMLButtonElement).click();
     await settle();
     expect(getAuthorized).toHaveBeenCalledTimes(30);
     expect(text()).toContain('No organizations awaiting review');

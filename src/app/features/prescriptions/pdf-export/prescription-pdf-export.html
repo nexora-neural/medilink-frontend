@@ -1,19 +1,9 @@
-<main class="export-page" aria-labelledby="export-heading">
-  <header class="page-heading">
-    <p class="eyebrow">Doctor workspace / prescription record</p>
-    <h1 id="export-heading">Export prescription PDF</h1>
-    <p>Review the saved prescription details before downloading its current PDF.</p>
-    @if (record(); as exportRecord) {
-      <a
-        [routerLink]="['/workspace/doctor/prescriptions', exportRecord.prescription.id]"
-        [queryParams]="{ consultationId: consultationId }"
-      >
-        Back to prescription details
-      </a>
-    } @else {
-      <a routerLink="/workspace/doctor/prescriptions">Back to prescriptions</a>
-    }
-  </header>
+<section class="export-page" aria-labelledby="export-heading">
+  <app-page-header eyebrow="Doctor workspace / prescription record" title="Export prescription PDF" subtitle="Review the saved prescription details before downloading its current PDF." headingId="export-heading">
+      @if (record(); as exportRecord) {
+        <a page-header-action [routerLink]="['/workspace/doctor/prescriptions', exportRecord.prescription.id]" [queryParams]="{ consultationId: consultationId }">Back to prescription details</a>
+      } @else { <a page-header-action routerLink="/workspace/doctor/prescriptions">Back to prescriptions</a> }
+    </app-page-header>
 
   <aside class="security-note" aria-label="Private export information">
     The PDF is generated from the saved prescription when requested. The server rechecks access for
@@ -21,38 +11,38 @@
   </aside>
 
   @if (!permitted() || state() === 'denied') {
-    <section class="panel state-panel" aria-labelledby="denied-heading">
+    <app-card class="panel state-panel" aria-labelledby="denied-heading" [padding]="'default'">
       <h2 id="denied-heading">Export access unavailable</h2>
       <p>You do not currently have access to this prescription.</p>
-    </section>
+    </app-card>
   } @else if (state() === 'loading') {
-    <section class="panel state-panel" role="status" aria-live="polite" aria-busy="true">
+    <app-card class="panel state-panel" role="status" aria-live="polite" aria-busy="true" [padding]="'default'">
       <h2>Loading prescription</h2>
       <p>Checking the saved record and current version.</p>
-    </section>
+    </app-card>
   } @else if (state() === 'error') {
-    <section class="panel state-panel" role="alert">
+    <app-card class="panel state-panel" role="alert" [padding]="'default'">
       <h2>Unable to load this prescription</h2>
       <p>No PDF was downloaded. The prescription could not be loaded.</p>
-      <button type="button" class="button primary" (click)="retry()">Try again</button>
-    </section>
+      <app-button type="button"  (clicked)="retry()" [variant]="'primary'">Try again</app-button>
+    </app-card>
   } @else if (state() === 'empty' || !record()) {
-    <section class="panel state-panel" aria-labelledby="empty-heading">
+    <app-card class="panel state-panel" aria-labelledby="empty-heading" [padding]="'default'">
       <h2 id="empty-heading">Prescription unavailable</h2>
       <p>No accessible prescription was found for this reference.</p>
-      <a class="button secondary" routerLink="/workspace/doctor/prescriptions">
+      <a class="ml-action-link" routerLink="/workspace/doctor/prescriptions">
         View prescriptions
       </a>
-    </section>
+    </app-card>
   } @else if (record(); as exportRecord) {
     <div class="export-layout">
-      <section class="panel preview-card" aria-labelledby="preview-heading">
+      <app-card class="panel preview-card" aria-labelledby="preview-heading" [padding]="'default'">
         <div class="preview-toolbar">
           <div>
             <p class="eyebrow">Saved prescription</p>
             <h2 id="preview-heading" #previewHeading tabindex="-1">Prescription details</h2>
           </div>
-          <span class="badge">Version {{ exportRecord.prescription.version }}</span>
+          <app-badge variant="neutral" [label]="'Version ' + exportRecord.prescription.version" />
         </div>
 
         @if (problems().length) {
@@ -71,15 +61,15 @@
           <dl class="metadata-grid">
             <div>
               <dt>Prescription ID</dt>
-              <dd>{{ exportRecord.prescription.id }}</dd>
+              <dd>{{ exportRecord.prescription.id | shortReference:'RX' }}</dd>
             </div>
             <div>
               <dt>Patient reference</dt>
-              <dd>{{ exportRecord.prescription.patient_user_id }}</dd>
+              <dd>{{ exportRecord.prescription.patient_user_id | shortReference:'PAT' }}</dd>
             </div>
             <div>
               <dt>Consultation reference</dt>
-              <dd>{{ exportRecord.prescription.consultation_id || 'Not recorded' }}</dd>
+              <dd>{{ (exportRecord.prescription.consultation_id || 'Not recorded') | shortReference:'VIS' }}</dd>
             </div>
             <div>
               <dt>Source</dt>
@@ -137,11 +127,11 @@
             </div>
             <div>
               <dt>Previous prescription</dt>
-              <dd>{{ exportRecord.prescription.previous_prescription_id || 'None' }}</dd>
+              <dd>{{ (exportRecord.prescription.previous_prescription_id || 'None') | shortReference:'RX' }}</dd>
             </div>
             <div>
               <dt>Source document</dt>
-              <dd>{{ exportRecord.prescription.original_document_id || 'None' }}</dd>
+              <dd>{{ (exportRecord.prescription.original_document_id || 'None') | shortReference:'DOC' }}</dd>
             </div>
             <div>
               <dt>Status reason</dt>
@@ -161,17 +151,15 @@
         <section class="document-section" aria-labelledby="items-heading">
           <h3 id="items-heading">Prescribed items</h3>
           @for (item of exportRecord.items; track item.id; let index = $index) {
-            <article class="medicine-card">
+            <app-card class="medicine-card" [padding]="'default'">
               <div class="medicine-heading">
                 <h4>Item {{ index + 1 }} · {{ item.medicine_name_snapshot }}</h4>
-                <span class="badge" [class.warning-badge]="item.is_prn">
-                  {{ item.is_prn ? 'As needed (PRN)' : 'Scheduled' }}
-                </span>
+                <app-badge [variant]="item.is_prn ? 'warning' : 'info'" [label]="item.is_prn ? 'As needed (PRN)' : 'Scheduled'" />
               </div>
               <dl class="medicine-grid">
                 <div>
                   <dt>Medicine ID</dt>
-                  <dd>{{ item.medicine_id || 'Not recorded' }}</dd>
+                  <dd>{{ (item.medicine_id || 'Not recorded') | shortReference:'MED' }}</dd>
                 </div>
                 <div>
                   <dt>Dose</dt>
@@ -222,7 +210,7 @@
                   <dd>{{ item.created_at | date: 'medium' }}</dd>
                 </div>
               </dl>
-            </article>
+            </app-card>
           } @empty {
             <p class="inline-empty">No prescription items are available.</p>
           }
@@ -231,12 +219,12 @@
         <section class="document-section" aria-labelledby="history-heading">
           <h3 id="history-heading">Review history</h3>
           @for (review of exportRecord.reviews; track review.id) {
-            <article class="medicine-card">
+            <app-card class="medicine-card" [padding]="'default'">
               <h4>{{ review.outcome }}</h4>
-              <p>Reviewer account: {{ review.reviewer_user_id }}</p>
+              <p>Reviewer account: {{ review.reviewer_user_id | shortReference:'USR' }}</p>
               <p>Reviewed at: {{ review.reviewed_at | date: 'medium' }}</p>
               <p>Notes: {{ review.notes || 'None recorded' }}</p>
-            </article>
+            </app-card>
           } @empty {
             <p class="inline-empty">No review history is available.</p>
           }
@@ -245,19 +233,19 @@
         <section class="document-section" aria-labelledby="lifecycle-heading">
           <h3 id="lifecycle-heading">Lifecycle and version history</h3>
           @for (entry of exportRecord.lifecycle_events ?? []; track entry.id) {
-            <article class="medicine-card">
+            <app-card class="medicine-card" [padding]="'default'">
               <h4>{{ entry.action }} · {{ entry.created_at | date: 'medium' }}</h4>
               <p>Status: {{ entry.status }}</p>
               <p>Reason: {{ entry.reason }}</p>
-              <p>Related prescription: {{ entry.related_prescription_id || 'None' }}</p>
-            </article>
+              <p>Related prescription: {{ (entry.related_prescription_id || 'None') | shortReference:'RX' }}</p>
+            </app-card>
           } @empty {
             <p class="inline-empty">No lifecycle changes are recorded for this version.</p>
           }
         </section>
-      </section>
+      </app-card>
 
-      <aside class="panel action-card" aria-labelledby="download-heading">
+      <app-card class="panel action-card" role="region" aria-labelledby="download-heading" [padding]="'default'">
         <p class="eyebrow">PRIVATE DOWNLOAD</p>
         <h2 id="download-heading">Download current version</h2>
         <p>
@@ -270,23 +258,23 @@
         @if (downloadError()) {
           <div class="error-message" role="alert">
             <p>{{ downloadError() }}</p>
-            <button type="button" class="button secondary" (click)="load()">
+            <app-button type="button"  (clicked)="load()" [variant]="'secondary'">
               Reload current version
-            </button>
+            </app-button>
           </div>
         }
 
-        <button
+        <app-button
           type="button"
-          class="button primary download-button"
+          class="download-button"
           [disabled]="!canDownload()"
-          [attr.aria-busy]="downloading()"
-          (click)="downloadPdf()"
-        >
+          [loading]="downloading()"
+          (clicked)="downloadPdf()"
+         [variant]="'primary'">
           {{ downloading() ? 'Preparing PDF…' : 'Download PDF' }}
-        </button>
+        </app-button>
         <p class="fine-print">Only the server-returned PDF file name and content type are used.</p>
-      </aside>
+      </app-card>
     </div>
   }
-</main>
+</section>

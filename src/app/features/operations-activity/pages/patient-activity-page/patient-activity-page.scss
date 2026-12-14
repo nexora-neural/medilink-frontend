@@ -1,13 +1,7 @@
 :host {
   display: block;
   color: #17334f;
-  font-family:
-    Inter,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
+  font-family: inherit;
 }
 
 .page-heading {
@@ -23,7 +17,7 @@ h1 {
   color: #173750;
   font-size: 30px;
   font-weight: 700;
-  letter-spacing: -0.9px;
+  letter-spacing: -0.01em;
 }
 
 .page-heading p {
@@ -59,6 +53,26 @@ h1 {
   outline: 3px solid #167fac;
   outline-offset: 3px;
 }
+
+.activity-filters {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.4fr) minmax(150px, 1fr) minmax(170px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid #dce5ed;
+  border-radius: 14px;
+  background: #f8fbfd;
+}
+.activity-filters label { display: grid; gap: 6px; color: #23364d; font-size: 13px; font-weight: 650; }
+.activity-filters input { min-height: 44px; min-width: 0; padding: 10px 12px; border: 1px solid #cbd7e2; border-radius: 10px; background: #fff; font: inherit; }
+.activity-filters input:focus-visible { outline: 3px solid #72b8bd; outline-offset: 2px; }
+.back-to-access { display: inline-flex; margin: 0 0 12px; }
+.empty-filter { padding: 18px 0; text-align: center; color: #53677d; }
+
+@media (max-width: 850px) { .activity-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .activity-filters { grid-template-columns: minmax(0, 1fr); } }
 
 @media (max-width: 700px) {
   .page-heading {

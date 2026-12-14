@@ -1,4 +1,4 @@
-<section class="panel" aria-labelledby="recent-dispensing-heading" [attr.aria-busy]="loading()">
+<app-card class="panel" aria-labelledby="recent-dispensing-heading" [ariaBusy]="loading()" [padding]="'default'">
   <h2 id="recent-dispensing-heading">Recent dispensing</h2>
   @if (loading()) {
     <p class="empty" role="status">Loading dispensing activity…</p>
@@ -9,7 +9,7 @@
           <strong>{{ event.item }}</strong
           ><small>{{ event.quantity }} {{ event.unit }} · {{ event.date }}</small>
         </div>
-        <span class="badge">{{ event.status }}</span>
+        <app-badge [variant]="event.status === 'completed' ? 'success' : event.status === 'failed' ? 'danger' : 'neutral'" [icon]="event.status === 'completed' ? 'check_circle' : ''" [label]="event.status" />
       </div>
     } @empty {
       <p class="empty">No dispensing activity yet.</p>
@@ -23,4 +23,4 @@
       >Choose prescription share <span aria-hidden="true">→</span></a
     >
   </div>
-</section>
+</app-card>

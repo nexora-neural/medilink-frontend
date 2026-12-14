@@ -5,20 +5,20 @@
 }
 
 .profile-summary-card {
-  padding: 26px 20px;
-  background: #ffffff;
-  border: 1px solid #e8eff4;
-  border-radius: 12px;
+  display: block;
   box-sizing: border-box;
 }
 
 .profile-avatar {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 62px;
   height: 62px;
   border-radius: 50%;
-  object-fit: cover;
   background: #e3f3fb;
+  color: #122d50;
+  font-weight: 700;
 }
 
 .profile-summary-card h2 {
@@ -32,7 +32,7 @@
 .account-label {
   margin: 0;
   color: #91a5b2;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .profile-divider {
@@ -47,7 +47,7 @@
   gap: 9px;
   margin: 13px 0;
   color: #79919f;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -64,7 +64,6 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     column-gap: 14px;
-    padding: 20px;
   }
 
   .profile-avatar {

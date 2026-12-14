@@ -1,4 +1,4 @@
-<section class="panel" aria-labelledby="queue-title" [attr.aria-busy]="loading()">
+<app-card class="panel" aria-labelledby="queue-title" [attr.aria-busy]="loading()" [padding]="'default'">
   <div class="panel-header">
     <div>
       <h2 id="queue-title">Patient queue</h2>
@@ -29,11 +29,11 @@
             ><strong>{{ patient.name }}</strong
             ><small>{{ patient.detail }}</small></span
             >
-            <span class="access-pill">{{ patient.accessLabel }}</span>
+            <app-badge variant="info" [label]="patient.accessLabel" />
             <span class="material-symbols-outlined arrow" aria-hidden="true">north_east</span>
           </a>
         </li>
       }
     </ul>
   }
-</section>
+</app-card>

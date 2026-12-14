@@ -1,6 +1,10 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
 import { DatePipe, isPlatformBrowser } from '@angular/common';
 import {
   Component,
+  computed,
   ElementRef,
   OnDestroy,
   PLATFORM_ID,
@@ -9,7 +13,6 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   AccessGrant,
@@ -18,18 +21,12 @@ import {
   GrantCategory,
 } from './access-grants-api.service';
 import { DoctorIdentityService } from '../../../doctor-identity/doctor-identity.service';
-
-interface DetectedBarcode {
-  rawValue: string;
-}
-
-interface BarcodeDetectorLike {
-  detect(source: HTMLVideoElement): Promise<DetectedBarcode[]>;
-}
-
-type BarcodeDetectorConstructor = new (options?: { formats: string[] }) => BarcodeDetectorLike;
-
-type CameraStatus = 'idle' | 'requesting' | 'scanning' | 'found' | 'unsupported' | 'error';
+import { QrCameraScanner } from '../../../doctor-identity/qr-camera-scanner';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppTabs } from '../../../../shared/components/tabs/tabs';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { UiState } from '../../../../shared/components/ui-state/ui-state';
 
 type ReviewStatus = 'empty' | 'loading' | 'ready' | 'error';
 const DOCTOR_REFERENCE_MAX_LENGTH = 256;
@@ -38,10 +35,11 @@ type GrantCategoryCode = GrantCategory;
 type GrantDuration = '24h' | '7d' | '30d';
 type GrantStatus = 'active' | 'expired' | 'revoked';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-patient-doctor-access',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [ShortReferencePipe, DatePipe, ReactiveFormsModule, PageHeader, AppButton, AppCard, AppBadge, AppTabs, AppPagination, AppSelect, UiState],
   templateUrl: './patient-doctor-access.html',
   styleUrl: './patient-doctor-access.scss',
 })
@@ -151,6 +149,35 @@ export class PatientDoctorAccess implements OnDestroy {
 
   readonly grantsView = signal<'loading' | 'ready' | 'error'>('loading');
   readonly grants = signal<AccessGrant[]>([]);
+  readonly activeTab = signal<'grants' | 'grant'>('grant');
+  readonly grantSearch = signal('');
+  readonly grantStatusFilter = signal('all');
+  readonly grantPage = signal(1);
+  readonly grantPageSize = 10;
+  readonly grantFilterOptions: SelectOption[] = [
+    { value: 'all', label: 'All statuses' },
+    { value: 'active', label: 'Active' },
+    { value: 'expired', label: 'Expired' },
+    { value: 'revoked', label: 'Revoked' },
+  ];
+  readonly accessTabs = [
+    { id: 'grants', label: 'Active & Past Grants' },
+    { id: 'grant', label: 'Grant Doctor Access' },
+  ];
+  readonly filteredGrants = computed(() => {
+    const query = this.grantSearch().trim().toLocaleLowerCase();
+    return this.grants().filter((item) => {
+      const status = this.grantStatus(item);
+      const searchable = `${this.grantDoctor(item)} ${item.grant.professional_user_id} ${item.grant.organization_id ?? ''}`.toLocaleLowerCase();
+      return (this.grantStatusFilter() === 'all' || status === this.grantStatusFilter()) &&
+        (!query || searchable.includes(query));
+    });
+  });
+  readonly grantPages = computed(() => Math.max(1, Math.ceil(this.filteredGrants().length / this.grantPageSize)));
+  readonly visibleGrants = computed(() => {
+    const start = (Math.min(this.grantPage(), this.grantPages()) - 1) * this.grantPageSize;
+    return this.filteredGrants().slice(start, start + this.grantPageSize);
+  });
   readonly grantsError = signal('');
   readonly grantInProgress = signal(false);
   readonly grantSuccess = signal('');
@@ -298,7 +325,7 @@ export class PatientDoctorAccess implements OnDestroy {
     const doctor = this.resolvedDoctor();
     return doctor?.user_id === item.grant.professional_user_id
       ? doctor.display_name
-      : `Doctor (${item.grant.professional_user_id})`;
+      : `Doctor #${item.grant.professional_user_id.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase()}`;
   }
   private errorMessage(error: unknown, fallback: string): string {
     if (!(error instanceof HttpErrorResponse)) return fallback;
@@ -319,21 +346,17 @@ export class PatientDoctorAccess implements OnDestroy {
   }
 
   // Signal-based UI state.
-  readonly cameraStatus = signal<CameraStatus>('idle');
+  private readonly scanner = new QrCameraScanner();
+  readonly cameraStatus = this.scanner.status;
   readonly reviewStatus = signal<ReviewStatus>('empty');
-  readonly cameraMessage = signal('');
+  readonly cameraMessage = this.scanner.message;
   readonly reviewMessage = signal('');
   readonly enteredCode = signal('');
-  readonly cameraStartInProgress = signal(false);
+  readonly cameraStartInProgress = this.scanner.starting;
 
-  private cameraStream?: MediaStream;
-  private detector?: BarcodeDetectorLike;
-  private scanTimer?: ReturnType<typeof setTimeout>;
   readonly resolvedDoctor = signal<DoctorIdentity | null>(null);
   private reviewRequestId = 0;
 
-  private cameraSession = 0;
-  private scanInProgress = false;
   private destroyed = false;
 
   constructor() {
@@ -341,196 +364,17 @@ export class PatientDoctorAccess implements OnDestroy {
   }
 
   async startCamera(): Promise<void> {
-    if (
-      !isPlatformBrowser(this.platformId) ||
-      this.destroyed ||
-      this.cameraStartInProgress() ||
-      this.cameraStatus() === 'scanning'
-    ) {
-      return;
-    }
-
-    this.cameraStartInProgress.set(true);
-    const session = ++this.cameraSession;
-
-    this.cameraMessage.set('');
+    if (!isPlatformBrowser(this.platformId) || this.destroyed) return;
     this.reviewMessage.set('');
-    this.cameraStatus.set('requesting');
-
-    try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        if (this.isCurrentSession(session)) {
-          this.cameraStatus.set('unsupported');
-          this.cameraMessage.set(
-            'Camera access is not available in this browser. Please enter the doctor code manually.',
-          );
-        }
-        return;
-      }
-
-      const detectorConstructor = (
-        globalThis as typeof globalThis & {
-          BarcodeDetector?: BarcodeDetectorConstructor;
-        }
-      ).BarcodeDetector;
-
-      if (!detectorConstructor) {
-        if (this.isCurrentSession(session)) {
-          this.cameraStatus.set('unsupported');
-          this.cameraMessage.set(
-            'QR scanning is not supported in this browser. Please use manual code entry.',
-          );
-        }
-        return;
-      }
-
-      this.detector = new detectorConstructor({
-        formats: ['qr_code'],
-      });
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
-        audio: false,
-      });
-
-      // Stop a stream if the user cancelled while permission was pending.
-      if (!this.isCurrentSession(session)) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-
-      this.cameraStream = stream;
-
-      const video = this.cameraVideo?.nativeElement;
-
-      if (!video) {
-        this.stopCamera();
-
-        if (!this.destroyed) {
-          this.cameraStatus.set('error');
-          this.cameraMessage.set('Unable to initialise the camera preview.');
-        }
-        return;
-      }
-
-      video.srcObject = stream;
-      await video.play();
-
-      if (!this.isCurrentSession(session)) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-
-      this.cameraStatus.set('scanning');
-      this.scanForQr(session);
-    } catch {
-      if (this.isCurrentSession(session)) {
-        this.stopCamera();
-        this.cameraStatus.set('error');
-        this.cameraMessage.set(
-          'Camera permission was denied or the camera could not be opened. You can enter the doctor code manually.',
-        );
-      }
-    } finally {
-      this.cameraStartInProgress.set(false);
-    }
-  }
-
-  private isCurrentSession(session: number): boolean {
-    return !this.destroyed && session === this.cameraSession;
-  }
-
-  private scheduleScan(session: number): void {
-    if (!this.isCurrentSession(session) || this.cameraStatus() !== 'scanning') {
-      return;
-    }
-
-    this.scanTimer = setTimeout(() => {
-      this.scanTimer = undefined;
-      void this.scanForQr(session);
-    }, 300);
-  }
-
-  private async scanForQr(session: number): Promise<void> {
-    if (
-      !this.isCurrentSession(session) ||
-      this.cameraStatus() !== 'scanning' ||
-      !this.detector ||
-      this.scanInProgress
-    ) {
-      return;
-    }
-
-    const video = this.cameraVideo?.nativeElement;
-
-    if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
-      this.scheduleScan(session);
-      return;
-    }
-
-    this.scanInProgress = true;
-    let captured = false;
-
-    try {
-      const codes = await this.detector.detect(video);
-
-      // Ignore results from a cancelled or replaced camera session.
-      if (!this.isCurrentSession(session) || this.cameraStatus() !== 'scanning') {
-        return;
-      }
-
-      const reference = codes[0]?.rawValue.trim();
-
-      if (reference) {
-        captured = true;
-        this.codeForm.controls.doctorCode.setValue(reference);
-        this.onReferenceInput();
-
-        this.stopCamera();
-        this.cameraStatus.set('found');
-        this.reviewCode();
-      }
-    } catch {
-      if (this.isCurrentSession(session)) {
-        this.stopCamera();
-        this.cameraStatus.set('error');
-        this.cameraMessage.set(
-          'The QR code could not be read. Please try again or enter the code manually.',
-        );
-      }
-    } finally {
-      this.scanInProgress = false;
-
-      if (!captured && this.isCurrentSession(session) && this.cameraStatus() === 'scanning') {
-        this.scheduleScan(session);
-      }
-    }
+    await this.scanner.start(this.cameraVideo?.nativeElement, (reference) => {
+      this.codeForm.controls.doctorCode.setValue(reference);
+      this.onReferenceInput();
+      this.reviewCode();
+    });
   }
 
   stopCamera(): void {
-    // Invalidate pending permission and scan operations.
-    this.cameraSession++;
-
-    if (this.scanTimer) {
-      clearTimeout(this.scanTimer);
-      this.scanTimer = undefined;
-    }
-
-    this.cameraStream?.getTracks().forEach((track) => track.stop());
-    this.cameraStream = undefined;
-    this.detector = undefined;
-
-    const video = this.cameraVideo?.nativeElement;
-
-    // Protect SSR/prerendering when media methods are unavailable.
-    if (video && typeof video.pause === 'function') {
-      video.pause();
-      video.srcObject = null;
-    }
-
-    if (!this.destroyed) {
-      this.cameraStatus.set('idle');
-    }
+    this.scanner.stop(this.cameraVideo?.nativeElement);
   }
 
   reviewCode(): void {
@@ -620,6 +464,6 @@ export class PatientDoctorAccess implements OnDestroy {
     this.destroyed = true;
     this.reviewRequestId++;
 
-    this.stopCamera();
+    this.scanner.destroy(this.cameraVideo?.nativeElement);
   }
 }

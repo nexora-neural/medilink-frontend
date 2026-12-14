@@ -4,6 +4,7 @@ import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { ActiveRoleService } from '../../core/context/active-role.service';
 
 interface ClinicalRecord {
   id: string;
@@ -36,23 +37,40 @@ interface Page<T> {
   page_size: number;
 }
 
+import { AppButton } from '../../shared/components/button/button';
+import { PageHeader } from '../../shared/components/page-header/page-header';
+import { AppCard } from '../../shared/components/card/card';
+import { AppSelect, SelectOption } from '../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-clinical-corrections',
   standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink],
+  imports: [ShortReferencePipe, DatePipe, FormsModule, RouterLink, AppButton, PageHeader, AppCard, AppSelect],
   templateUrl: './clinical-corrections.html',
   styleUrl: './clinical-corrections.scss',
 })
 export class ClinicalCorrections {
   private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
+  private readonly roles = inject(ActiveRoleService);
   private readonly changeDetector = inject(ChangeDetectorRef);
 
   get mode(): 'request' | 'decision' | 'correction' | 'history' {
     return this.route.snapshot.data['mode'];
   }
 
+  get pageTitle(): string {
+    switch (this.mode) {
+      case 'request': return 'Request a correction';
+      case 'decision': return 'Review correction requests';
+      case 'correction': return 'Correct a record';
+      default: return 'Version history';
+    }
+  }
+
   recordId = this.route.snapshot.queryParamMap?.get('record') ?? '';
+  recordTypeFilter = '';
+  recordSearch = '';
   reason = '';
   decision = '';
   replacementId = '';
@@ -62,6 +80,9 @@ export class ClinicalCorrections {
   consultationId = '';
 
   record: ClinicalRecord | null = null;
+  availableRecords: ClinicalRecord[] = [];
+  recordsLoading = false;
+  recordsError = '';
   requests: CorrectionRequest[] = [];
   recordHistory: ClinicalRecord[] = [];
   requestId = '';
@@ -78,6 +99,82 @@ export class ClinicalCorrections {
 
   constructor() {
     if (this.recordId && this.mode !== 'request') void this.load();
+    if (this.mode === 'request') void this.loadAvailableRecords();
+  }
+
+  selectPatientRecord(id: string): void {
+    this.recordsError = '';
+    this.recordId = id;
+    this.recordSearch = this.availableRecords.find((item) => item.id === id)?.title ?? '';
+    this.onRecordIdChange();
+  }
+
+  get recordTypes(): string[] {
+    return [...new Set(this.availableRecords.map((item) => item.type))].sort();
+  }
+
+  get filteredPatientRecords(): ClinicalRecord[] {
+    const term = this.recordSearch.trim().toLowerCase();
+    return this.availableRecords.filter(
+      (item) =>
+        (!this.recordTypeFilter || item.type === this.recordTypeFilter) &&
+        (!term ||
+          `${item.title} ${item.type} ${item.description ?? ''}`.toLowerCase().includes(term)),
+    );
+  }
+
+  get recordTypeOptions(): SelectOption[] {
+    return [{ value: '', label: 'All record types' }, ...this.recordTypes.map((type) => ({ value: type, label: type }))];
+  }
+
+  get recordOptions(): SelectOption[] {
+    return [
+      { value: '', label: 'Select a clinical record' },
+      ...this.filteredPatientRecords.map((item) => ({
+        value: item.id,
+        label: item.title,
+        description: `${item.type} · ${new Date(item.recorded_at).toLocaleDateString()} · #${item.id.slice(0, 8)}`,
+      })),
+    ];
+  }
+
+  readonly decisionOptions: SelectOption[] = [
+    { value: '', label: 'Select a decision' },
+    { value: 'accepted', label: 'Accept' },
+    { value: 'rejected', label: 'Reject' },
+    { value: 'resolved', label: 'Resolve' },
+  ];
+
+  private async loadAvailableRecords(): Promise<void> {
+    const patientId = this.roles.activeRole() === 'Patient' ? this.roles.activeAccountId() : null;
+    if (!patientId) {
+      this.recordsError = 'Sign in with your patient account to choose a clinical record.';
+      return;
+    }
+    this.recordsLoading = true;
+    this.recordsError = '';
+    try {
+      this.availableRecords = await this.allPages<ClinicalRecord>(
+        'patients/' + encodeURIComponent(patientId) + '/clinical-records',
+      );
+      if (this.recordId) {
+        const linkedRecord = this.availableRecords.find((item) => item.id === this.recordId);
+        if (linkedRecord) {
+          this.recordTypeFilter = linkedRecord.type;
+          this.recordSearch = linkedRecord.title;
+        } else {
+          this.recordId = '';
+          this.recordsError =
+            'The record linked to this request is unavailable. Choose an available record below.';
+        }
+      }
+    } catch {
+      this.availableRecords = [];
+      this.recordsError = 'Clinical records could not be loaded. Please try again.';
+    } finally {
+      this.recordsLoading = false;
+      this.changeDetector.markForCheck();
+    }
   }
 
   get existingRequest(): CorrectionRequest | null {
@@ -91,6 +188,10 @@ export class ClinicalCorrections {
     this.error = '';
     this.success = '';
   }
+  get selectedRecordAvailable(): boolean {
+    return this.availableRecords.some((item) => item.id === this.recordId);
+  }
+
   get isValid(): boolean {
     if (!this.recordId.trim() || !this.reason.trim() || this.reason.trim().length > 1000)
       return false;
@@ -105,7 +206,7 @@ export class ClinicalCorrections {
 
     if (this.mode === 'correction') return !!this.record && !!this.title.trim();
 
-    return this.mode === 'request';
+    return this.mode === 'request' && this.selectedRecordAvailable;
   }
 
   private message(error: unknown): string {

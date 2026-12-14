@@ -1,11 +1,10 @@
 @let view = state();
-<section class="records-page" aria-labelledby="doctor-records-title">
-  <header class="page-heading">
-    <div>
-      <h1 id="doctor-records-title">Patient clinical records</h1>
-      <p class="subtitle">Review conditions, allergies, diagnoses and clinical notes.</p>
-    </div>
-  </header>
+<section
+  class="records-page"
+  [class.records-page-embedded]="embedded()"
+  aria-labelledby="doctor-records-title"
+>
+  <app-page-header [title]="embedded() ? 'Patient records' : 'Patient clinical records'" subtitle="Review conditions, allergies, diagnoses and clinical notes." headingId="doctor-records-title" />
   @if (account() && view.kind !== 'denied' && view.kind !== 'expired') {
     <nav class="correction-actions" aria-label="Clinical corrections">
       <a routerLink="/workspace/doctor/correction-requests">Correction requests</a
@@ -40,7 +39,7 @@
       (action)="refresh()"
     />
   } @else if (view.kind === 'ready') {
-    <section class="panel">
+    <app-card class="panel" [class.allergy-panel]="embedded()" [padding]="'default'">
       <h2>Allergy status</h2>
       @if (view.allergy === 'allergies-recorded') {
         <p>Allergies recorded. Review the individual entries and their recorded sources.</p>
@@ -49,8 +48,8 @@
       } @else {
         <p>Unknown — allergy information has not been established.</p>
       }
-    </section>
-    <section class="panel">
+    </app-card>
+    <app-card class="panel" [padding]="'default'">
       <div class="section-heading">
         <h2>Recorded history</h2>
         <span>{{ view.history.total }} entries</span>
@@ -65,7 +64,7 @@
         <ul class="entry-list">
           @for (entry of entries(); track entry.kind + entry.id) {
             <li>
-              <article class="entry-card">
+              <app-card class="entry-card" [padding]="'default'">
                 <nav aria-label="Record correction actions">
                   <a
                     routerLink="/workspace/doctor/correction-history"
@@ -97,7 +96,7 @@
                     <span class="entry-kind">{{ labels[entry.kind] }}</span>
                     <h3>{{ entry.title }}</h3>
                   </div>
-                  <span class="status-badge">{{ statuses[entry.status] }}</span>
+                  <app-badge [variant]="entry.status === 'active' ? 'success' : entry.status === 'entered_in_error' ? 'danger' : 'neutral'" [icon]="entry.status === 'active' ? 'check_circle' : ''" [label]="statuses[entry.status]" />
                 </header>
                 @if (entry.details) {
                   <p class="entry-details">{{ entry.details }}</p>
@@ -109,49 +108,46 @@
                   </div>
                   <div>
                     <dt>Author</dt>
-                    <dd>{{ entry.authorId || 'Not provided' }}</dd>
+                    <dd>
+                      {{
+                        entry.authorName ||
+                          (entry.source === 'doctor'
+                            ? 'Doctor name unavailable'
+                            : sources[entry.source])
+                      }}
+                    </dd>
                   </div>
                   <div>
                     <dt>Organization</dt>
-                    <dd>{{ entry.organizationId || 'Not associated with an organization' }}</dd>
+                    <dd>{{ (entry.organizationId || 'Not associated with an organization') | shortReference:'ORG' }}</dd>
                   </div>
                   <div>
                     <dt>Recorded at</dt>
                     <dd>
                       <time [attr.datetime]="entry.recordedAt">{{
-                          entry.recordedAt | date: 'medium'
-                        }}</time>
+                        entry.recordedAt | date: 'medium'
+                      }}</time>
                     </dd>
                   </div>
                 </dl>
                 @if (entry.clinicalCode) {
                   <p class="help-text">Clinical code {{ entry.clinicalCode }}</p>
                 }
-              </article>
+              </app-card>
             </li>
           }
         </ul>
       }
       @if (view.history.total > view.history.pageSize) {
-        <nav class="button-row" aria-label="Clinical history pages">
-          <button
-            type="button"
-            class="secondary-button"
-            [disabled]="view.history.page <= 1"
-            (click)="changePage(view.history.page - 1)"
-          >
-            Previous</button
-          ><span>Page {{ view.history.page }}</span
-        ><button
-          type="button"
-          class="secondary-button"
-          [disabled]="view.history.page * view.history.pageSize >= view.history.total"
-          (click)="changePage(view.history.page + 1)"
-        >
-          Next
-        </button>
-        </nav>
+        <app-pagination
+          [currentPage]="view.history.page"
+          [totalPages]="pageCount(view.history.total, view.history.pageSize)"
+          [pageSize]="view.history.pageSize"
+          [pageSizeOptions]="[view.history.pageSize]"
+          ariaLabel="Clinical history pages"
+          (pageChange)="changePage($event)"
+        />
       }
-    </section>
+    </app-card>
   }
 </section>

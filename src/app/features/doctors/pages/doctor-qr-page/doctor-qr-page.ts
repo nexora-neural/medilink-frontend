@@ -1,15 +1,19 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import {
   DoctorIdentityService,
   DoctorQrResponse,
 } from '../../../doctor-identity/doctor-identity.service';
 import { qrSvgDataUrl } from '../../../doctor-identity/qr-svg';
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-doctor-qr-page',
   standalone: true,
-  imports: [RouterLink],
+  imports: [ShortReferencePipe, AppButton, PageHeader, AppCard, AppBadge],
   templateUrl: './doctor-qr-page.html',
   styleUrl: './doctor-qr-page.scss',
 })

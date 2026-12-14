@@ -1,26 +1,148 @@
-<section class="organizations-page" aria-labelledby="organizations-title">
-  <div class="heading">
-    <h1 id="organizations-title">Organizations and memberships</h1>
-    <p>Review organization registrations and current status.</p>
-  </div>
-  <section class="list-panel" aria-label="Organizations">
+
+<section
+  class="organizations-page"
+  aria-labelledby="organizations-title"
+>
+  <app-page-header eyebrow="Super Admin workspace" title="Organizations and memberships" subtitle="Review organization registrations and current status." headingId="organizations-title" />
+
+  <app-card
+    class="list-panel"
+    aria-label="Organizations"
+    [ariaBusy]="loading()"
+    [padding]="'default'"
+  >
     @if (loading()) {
-      <p class="message" role="status">Loading organizations…</p>
+      <p class="message" role="status">
+        Loading organizations…
+      </p>
     } @else if (error()) {
       <div class="message error" role="alert">
         <p>{{ error() }}</p>
-        <button type="button" class="retry" (click)="loadOrganizations()">Try again</button>
+
+        <app-button class="retry" variant="primary" (clicked)="loadOrganizations()">
+          Try again
+        </app-button>
       </div>
     } @else {
-      @for (organization of organizations(); track organization.id) {
-        <a class="organization-row" [routerLink]="['/super-admin/organizations', organization.id]" [attr.aria-label]="'View ' + organization.name + ' details'">
-          <span class="details"><strong>{{ organization.name }}</strong><small>{{ organization.type }}</small></span>
-          <span class="status" [class.pending]="organization.status === 'pending'" [class.rejected]="organization.status === 'rejected'" [class.suspended]="organization.status === 'suspended'" [class.approved]="organization.status === 'active'">{{ statusLabel(organization.status) }}</span>
+      <form
+        class="search-form"
+        role="search"
+        (submit)="$event.preventDefault(); search()"
+      >
+        <div class="filter-row">
+          <div class="search-field">
+            <label for="organization-search">
+              Search organizations
+            </label>
+
+            <div class="search-row">
+              <input
+                #searchInput
+                id="organization-search"
+                type="search"
+                placeholder="Name, organization ID or registration reference"
+                [value]="query()"
+                (input)="onSearchInput(searchInput.value)"
+                aria-describedby="organization-search-help organization-results-count"
+              />
+            </div>
+          </div>
+
+          <div class="filter-field">
+            <app-select
+              id="organization-type"
+              label="Organization type"
+              [options]="typeOptions()"
+              [value]="selectedType()"
+              (valueChange)="onTypeChange($event)"
+            />
+          </div>
+
+          <div class="filter-field">
+            <app-select
+              id="organization-status"
+              label="Status"
+              [options]="statusOptions"
+              [value]="selectedStatus()"
+              (valueChange)="onStatusChange($event)"
+            />
+          </div>
+
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!query().trim() && !selectedType() && !selectedStatus()"
+            variant="clear" [disabled]="!query().trim() && !selectedType() && !selectedStatus()"
+            (clicked)="clearFilters()">Clear filters</app-button>
+        </div>
+
+        <p
+          id="organization-search-help"
+          class="search-help"
+        >
+          Search by name, ID or registration reference; add words to narrow by type or status.
+        </p>
+      </form>
+
+      <div id="organization-results-count" class="results-count" role="status" aria-live="polite">
+        {{ filteredOrganizations().length }} organization{{ filteredOrganizations().length === 1 ? '' : 's' }}
+      </div>
+
+      @for (
+        organization of paginatedOrganizations();
+        track organization.id
+        ) {
+        <a
+          class="organization-row"
+          [routerLink]="[
+            '/super-admin/organizations',
+            organization.id
+          ]"
+          [attr.aria-label]="
+            'View ' + organization.name + ' details'
+          "
+        >
+          <span class="details">
+            <strong>{{ organization.name }}</strong>
+
+            <small>
+              {{ typeLabel(organization.type) }} · {{ organization.id | shortReference:'ORG' }}
+            </small>
+          </span>
+
+          <app-badge [variant]="statusVariant(organization.status)" [label]="statusLabel(organization.status)" />
+
           <span class="arrow" aria-hidden="true">↗</span>
         </a>
       } @empty {
-        <p class="message">No organization registrations are available.</p>
+        @if (
+          searchQuery() ||
+          selectedType() ||
+          selectedStatus()
+          ) {
+          <p class="message">
+            No matching organizations found.
+          </p>
+        } @else {
+          <p class="message">
+            No organization registrations are available.
+          </p>
+        }
       }
     }
-  </section>
+  </app-card>
+
+  @if (
+    !loading() &&
+    !error() &&
+    filteredOrganizations().length > 0 &&
+    totalPages() > 1
+    ) {
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[pageSize]"
+      ariaLabel="Organization pages"
+      (pageChange)="currentPage.set($event)"
+    />
+  }
 </section>

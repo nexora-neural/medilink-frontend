@@ -25,7 +25,7 @@
     margin: 0;
     font-size: 19px;
     font-weight: 700;
-    letter-spacing: -0.3px;
+    letter-spacing: normal;
   }
   p {
     margin: 8px 0 0;
@@ -71,7 +71,7 @@
   .record small {
     display: block;
     margin-top: 5px;
-    font-size: 11px;
+    font-size: 0.75rem;
     color: #8da0af;
     line-height: 1.5;
   }
@@ -81,7 +81,7 @@
     padding: 7px 10px;
     background: #eef5fa;
     color: #56778d;
-    font-size: 10px;
+    font-size: 0.75rem;
     font-weight: 750;
     white-space: nowrap;
   }

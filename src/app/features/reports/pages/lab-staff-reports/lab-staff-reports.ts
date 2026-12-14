@@ -1,3 +1,7 @@
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,10 +19,11 @@ import { getLabRequestStatus } from '../../../lab-upload-requests/models/lab-upl
 import type { LabReport, LabReportPageState, LabReportStatus } from '../../models/lab-report.model';
 import { LabReportStore } from '../../services/lab-report.store';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-lab-staff-reports',
   standalone: true,
-  imports: [DatePipe, UiState],
+  imports: [ShortReferencePipe, DatePipe, UiState, AppButton, AppCard, PageHeader, AppBadge],
   providers: [LabReportStore],
   templateUrl: './lab-staff-reports.html',
   styleUrl: './lab-staff-reports.scss',

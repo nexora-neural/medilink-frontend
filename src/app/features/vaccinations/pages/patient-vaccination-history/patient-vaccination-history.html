@@ -1,19 +1,14 @@
-﻿
-<div class="vaccination-page">
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">PATIENT HEALTH RECORD</p>
-      <h1>Vaccination History</h1>
-      <p class="subtitle">
-        View your vaccination records and previous corrections.
-      </p>
-    </div>
 
-    <div class="record-count" aria-label="Total vaccination records">
-      <span class="count">{{ total() }}</span>
-      <span class="count-label">Records</span>
-    </div>
-  </header>
+<section class="vaccination-page" aria-labelledby="vaccination-title">
+  <app-page-header
+    eyebrow="Patient health record"
+    title="Vaccination history"
+    subtitle="View your vaccination records and previous corrections."
+    headingId="vaccination-title"
+  />
+
+  <app-tabs [tabs]="tabs()" [selected]="activeTab()" label="Vaccination record views"
+    (selectedChange)="activeTab.set($event === 'history' ? 'history' : 'current'); currentPage.set(1)" />
 
   @if (pageState() === 'loading') {
     <app-ui-state
@@ -36,6 +31,22 @@
       description="Your vaccination records will appear here when they are available."
     />
   } @else {
+    <div class="vaccination-filters" role="search" aria-label="Filter vaccination records">
+      <label for="vaccination-search">Search vaccinations
+        <input id="vaccination-search" type="search" placeholder="Vaccine name or details"
+          [value]="searchText()" (input)="searchText.set($any($event.target).value); currentPage.set(1)" />
+      </label>
+      <app-select id="vaccination-source" label="Source" [options]="sourceOptions"
+        [value]="sourceFilter()" (valueChange)="sourceFilter.set($event); currentPage.set(1)" />
+      <app-date-picker id="vaccination-date" label="Administered date" [ngModel]="administeredDate()"
+        (ngModelChange)="administeredDate.set($event); currentPage.set(1)" />
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="!searchText().trim() && sourceFilter() === 'all' && !administeredDate()"
+        variant="clear"
+        [disabled]="!searchText().trim() && sourceFilter() === 'all' && !administeredDate()"
+        (clicked)="clearFilters()">Clear filters</app-button>
+    </div>
+    @if (activeTab() === 'current') {
     <section class="history-section" aria-labelledby="current-heading">
       <div class="section-heading">
         <div>
@@ -43,12 +54,12 @@
           <p>Your latest vaccination information.</p>
         </div>
 
-        <span class="section-count">{{ vaccinations().length }}</span>
+        <span class="section-count">{{ filteredVaccinationGroups().length }}</span>
       </div>
 
       <div class="record-list">
-        @for (group of vaccinationGroups(); track group.record.id) {
-          <article class="vaccination-card">
+        @for (group of pagedVaccinationGroups(); track group.record.id) {
+          <app-card class="vaccination-card" [padding]="'default'">
             <div class="card-main">
               <div class="vaccine-icon" aria-hidden="true">
                 <span class="material-symbols-outlined">vaccines</span>
@@ -70,7 +81,7 @@
 
                 <div class="record-meta">
                   <span class="source-label">
-                    Source: {{ sourceLabel(group.record.source) }}
+                    <app-badge variant="info" [label]="sourceLabel(group.record.source)" />
                   </span>
 
                   @if (group.record.supersedesId) {
@@ -130,7 +141,7 @@
                     track record.id;
                     let index = $index
                     ) {
-                    <article class="previous-card">
+                    <app-card class="previous-card" [padding]="'default'">
                       <div class="previous-details">
                         <div class="previous-version-heading">
                           <h3>{{ record.vaccineName }}</h3>
@@ -184,14 +195,44 @@
                       </div>
 
                       <span class="archived-label">Previous version</span>
-                    </article>
+                    </app-card>
                   }
                 </div>
               </details>
             }
-          </article>
+          </app-card>
         }
       </div>
+      @if (filteredVaccinationGroups().length > 0) {
+        <app-pagination [currentPage]="currentPage()" [totalPages]="totalPages()" [pageSize]="pageSize"
+          [pageSizeOptions]="[pageSize]" [totalItems]="filteredVaccinationGroups().length"
+          ariaLabel="Vaccination record pages" (pageChange)="currentPage.set($event)" />
+      }
     </section>
+    } @else {
+      @if (filteredPreviousRecords().length === 0) {
+        <app-ui-state kind="empty" title="No correction history" description="Previous vaccination record versions will appear here." />
+      } @else {
+        <section class="history-section" aria-labelledby="correction-history-heading">
+          <div class="section-heading"><h2 id="correction-history-heading">Correction history</h2>
+            <span class="section-count">{{ filteredPreviousRecords().length }}</span></div>
+          <div class="record-list">
+            @for (record of pagedPreviousRecords(); track record.id) {
+              <app-card class="vaccination-card previous-card" [padding]="'default'">
+                <div class="record-details">
+                  <app-badge variant="neutral" label="Previous version" />
+                  <h3>{{ record.vaccineName }}</h3>
+                  <p>Administered {{ formatDate(record.administeredOn) }}</p>
+                  @if (record.correctionReason) { <p><strong>Correction reason:</strong> {{ record.correctionReason }}</p> }
+                </div>
+              </app-card>
+            }
+          </div>
+          <app-pagination [currentPage]="currentPage()" [totalPages]="totalPages()" [pageSize]="pageSize"
+            [pageSizeOptions]="[pageSize]" [totalItems]="filteredPreviousRecords().length"
+            ariaLabel="Vaccination correction history pages" (pageChange)="currentPage.set($event)" />
+        </section>
+      }
+    }
   }
-</div>
+</section>

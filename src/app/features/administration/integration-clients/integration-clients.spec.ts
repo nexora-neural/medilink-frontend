@@ -1,5 +1,5 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { ActiveRoleService } from '../../../core/context/active-role.service';
 import { IntegrationClients } from './integration-clients';
 import { canAct, IntegrationClient, outcomeExplanation } from './integration-clients.models';
@@ -95,9 +95,16 @@ describe('ML-107 integration-client screens', () => {
     expect(text()).not.toContain('Sample preview.');
     expect(text()).toContain('Sample uploader');
     expect(text()).toContain('reports:write');
-    expect(
-      fixture.nativeElement.querySelector('a[href="/super-admin/integrations/submissions"]'),
-    ).not.toBeNull();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    (fixture.nativeElement.querySelector('button[data-tab-id="submissions"]') as HTMLButtonElement).click();
+    expect(navigate).toHaveBeenCalledWith('/super-admin/integrations/submissions');
+  });
+
+  it('navigates from submission outcomes back to clients', async () => {
+    await setup(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    (fixture.nativeElement.querySelector('button[data-tab-id="clients"]') as HTMLButtonElement).click();
+    expect(navigate).toHaveBeenCalledWith('/super-admin/integrations');
   });
 
   it('filters by text and lifecycle status and shows an empty state', async () => {
@@ -335,7 +342,7 @@ describe('ML-107 integration-client screens', () => {
 
   it('supports Escape and restores focus to the invoking control', async () => {
     await setup();
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.page-heading button');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('app-page-header button');
     button.focus();
     button.click();
     fixture.detectChanges();

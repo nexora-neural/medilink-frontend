@@ -1,0 +1,164 @@
+<section class="stats" aria-label="Medication history summary">
+  <app-card class="stat-card" [padding]="'default'">
+    <span class="material-symbols-outlined stat-icon" aria-hidden="true">history</span>
+    <div>
+      <span>Historical doses</span><strong>{{ rows.length }}</strong>
+    </div>
+  </app-card>
+  <app-card class="stat-card" [padding]="'default'">
+    <span class="material-symbols-outlined stat-icon" aria-hidden="true">task_alt</span>
+    <div>
+      <span>Responses recorded</span><strong>{{ reportedCount }}</strong>
+    </div>
+  </app-card>
+  <app-card class="stat-card" [padding]="'default'">
+    <span class="material-symbols-outlined stat-icon" aria-hidden="true">pending_actions</span>
+    <div>
+      <span>No response</span><strong>{{ noResponseCount }}</strong>
+    </div>
+  </app-card>
+</section>
+
+<app-card class="panel" aria-labelledby="history-heading" [padding]="'default'">
+  <header class="section-heading">
+    <div>
+      <h2 id="history-heading">Medication history</h2>
+      <p>Past doses are shown by scheduled date. Responses are patient-reported.</p>
+    </div>
+  </header>
+
+  <div class="history-tools">
+    <label class="search-control">
+      Search medications
+      <input
+        type="search"
+        [(ngModel)]="search"
+        (ngModelChange)="filtersChanged()"
+        placeholder="Search by name or dose"
+        autocomplete="off"
+      />
+    </label>
+    <app-select
+      label="History range"
+      [options]="rangeOptions"
+      [value]="range"
+      (valueChange)="setRange($event)"
+    />
+    <app-select
+      label="Status"
+      [options]="statusOptions"
+      [value]="status"
+      (valueChange)="setStatus($event)"
+    />
+    <app-select
+      label="Sort by"
+      [options]="sortOptions"
+      [value]="sort"
+      (valueChange)="setSort($event)"
+    />
+    <app-button type="button" class="clear-filter-action"
+      [class.clear-filter-inactive]="!hasActiveFilters" variant="clear"
+      [disabled]="!hasActiveFilters" (clicked)="resetFilters()">Clear filters</app-button>
+  </div>
+
+  @if (!rows.length) {
+    <div class="empty-state">
+      <span class="material-symbols-outlined" aria-hidden="true">history</span>
+      <h3>No medication history found</h3>
+      <p>
+        There are no past dose records available for this account.
+      </p>
+    </div>
+  } @else if (!filteredRows.length) {
+    <div class="empty-state compact-empty">
+      <h3>No records match these filters</h3>
+      <p>Change your search or status filter to see more records.</p>
+    </div>
+  } @else {
+    <p class="result-count">
+      Showing {{ showingStart }}–{{ showingEnd }} of {{ filteredRows.length }} matching doses
+    </p>
+    <div class="table-wrap">
+      <table>
+        <caption class="visually-hidden">
+          Medication history, sorted
+          {{
+            sort === 'newest' ? 'newest first' : 'oldest first'
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Medication</th>
+            <th scope="col">Scheduled</th>
+            <th scope="col">Status</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of pageRows; track item.id) {
+            <tr>
+              <th scope="row">
+                <span>{{ item.medicineName }}</span>
+                <small>{{ item.dosage }}</small>
+              </th>
+              <td>{{ formatDoseDateTime(item) }}</td>
+              <td>
+                <app-badge
+                  [variant]="item.status === 'taken' ? 'success' : item.status === 'skipped' ? 'warning' : 'neutral'"
+                  [icon]="item.status === 'taken' ? 'check_circle' : ''"
+                  [label]="statusLabel(item)"
+                />
+              </td>
+              <td>
+                <app-button
+                  type="button"
+
+                  [disabled]="actionsDisabled"
+                  (clicked)="openResponse.emit(item)"
+                 [variant]="'secondary'">
+                  View response history
+                </app-button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="mobile-list" aria-label="Medication history">
+      @for (item of pageRows; track item.id) {
+        <app-card class="mobile-card" [padding]="'default'">
+          <div class="card-top">
+            <div>
+              <h3>{{ item.medicineName }}</h3>
+              <p>{{ item.dosage }}</p>
+            </div>
+            <app-badge
+              [variant]="item.status === 'taken' ? 'success' : item.status === 'skipped' ? 'warning' : 'neutral'"
+              [icon]="item.status === 'taken' ? 'check_circle' : ''"
+              [label]="statusLabel(item)"
+            />
+          </div>
+          <p class="scheduled">{{ formatDoseDateTime(item) }}</p>
+          <app-button
+            type="button"
+
+            [disabled]="actionsDisabled"
+            (clicked)="openResponse.emit(item)"
+           [variant]="'secondary'">
+            View response history
+          </app-button>
+        </app-card>
+      }
+    </div>
+    <app-pagination
+      class="history-pagination"
+      ariaLabel="Medication history pages"
+      [currentPage]="page"
+      [totalPages]="totalPages"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="pageSizeOptions"
+      (pageChange)="setPage($event)"
+      (pageSizeChange)="setPageSize($event)"
+    />
+  }
+</app-card>

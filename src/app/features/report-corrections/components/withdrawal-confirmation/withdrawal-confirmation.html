@@ -6,10 +6,10 @@
 >
   <strong>Confirm withdrawal?</strong>
   <p>Reason: {{ reason() || 'A reason is required.' }}</p>
-  <button class="button secondary" type="button" [disabled]="pending()" (click)="back.emit()">
+  <app-button  type="button" [disabled]="pending()" (clicked)="back.emit()" [variant]="'secondary'">
     Back
-  </button>
-  <button class="button primary" type="button" [disabled]="pending()" (click)="confirmed.emit()">
+  </app-button>
+  <app-button  type="button" [disabled]="pending()" (clicked)="confirmed.emit()" [variant]="'primary'">
     Confirm withdrawal
-  </button>
+  </app-button>
 </div>

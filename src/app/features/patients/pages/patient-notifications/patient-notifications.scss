@@ -20,7 +20,7 @@
 .eyebrow {
   margin: 0 0 0.55rem;
   color: #2488b2;
-  font-size: 0.7rem;
+  font-size: .75rem;
   font-weight: 750;
   letter-spacing: 0.09em;
 }
@@ -51,8 +51,7 @@ h1 {
   gap: 0.55rem;
 }
 
-.secondary-button,
-.mark-read-button {
+.secondary-button {
   display: inline-flex;
   min-height: 2.75rem;
   align-items: center;
@@ -77,21 +76,57 @@ h1 {
   font-size: 1.1rem;
 }
 
-.preview-note {
-  padding: 0.8rem 1rem;
-  border: 1px solid #cfe5f0;
-  border-radius: 0.55rem;
-  background: #f0f8fc;
-  color: #466b80;
-  font-size: 0.78rem;
-  line-height: 1.5;
-}
-
 .notification-card {
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid #e2ebf1;
   border-radius: 0.8rem;
   background: #fff;
+}
+
+.notification-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) minmax(150px, 1fr) minmax(170px, 1fr) auto;
+  align-items: end;
+  gap: 0.9rem;
+  padding: 1rem 1.4rem;
+  border-bottom: 1px solid #edf2f6;
+}
+
+.notification-search {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+  color: #27485e;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.notification-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #bdcfdd;
+  border-radius: 8px;
+  background: #fff;
+  color: #17334f;
+  font: inherit;
+}
+
+.notification-search input:hover {
+  border-color: #2695c2;
+}
+
+.clear-filter-action,
+.clear-filter-inactive {
+  justify-self: end;
+}
+
+.filtered-count {
+  margin: 0;
+  padding: 0.75rem 1.4rem 0;
+  color: #698195;
+  font-size: 0.76rem;
 }
 
 .card-heading {
@@ -117,6 +152,14 @@ h1 {
   font-size: 0.76rem;
 }
 
+.notification-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .notification-list {
   margin: 0;
   padding: 0;
@@ -124,6 +167,11 @@ h1 {
 }
 
 .notification-list li + li {
+  border-top: 1px solid #edf2f6;
+}
+
+.notification-pagination {
+  padding: 1rem 1.4rem 1.4rem;
   border-top: 1px solid #edf2f6;
 }
 
@@ -179,7 +227,7 @@ h1 {
 
 .notification-copy time {
   color: #91a5b2;
-  font-size: 0.72rem;
+  font-size: .75rem;
 }
 
 .new-badge {
@@ -187,18 +235,13 @@ h1 {
   border-radius: 999px;
   background: #eaf7fc;
   color: #1689b6;
-  font-size: 0.65rem;
+  font-size: .75rem;
   font-weight: 700;
 }
 
 .read-label {
   color: #8499a8;
-  font-size: 0.74rem;
-}
-
-.mark-read-button {
-  min-height: 2.35rem;
-  font-size: 0.72rem;
+  font-size: .75rem;
 }
 
 .error-message {
@@ -226,6 +269,17 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+@media (max-width: 900px) {
+  .notification-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .clear-filter-action,
+  .clear-filter-inactive {
+    grid-column: 2;
+  }
+}
+
 @media (max-width: 700px) {
   .page-heading {
     align-items: flex-start;
@@ -246,6 +300,25 @@ a:focus-visible {
     padding: 1rem;
   }
 
+  .notification-filters {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1rem;
+  }
+
+  .notification-pagination {
+    padding: 1rem;
+  }
+
+  .clear-filter-action,
+  .clear-filter-inactive {
+    grid-column: 1;
+  }
+
+  .filtered-count {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
   .notification-row {
     grid-template-columns: 2.5rem minmax(0, 1fr);
     align-items: start;
@@ -258,7 +331,7 @@ a:focus-visible {
     height: 2.35rem;
   }
 
-  .mark-read-button,
+  .notification-row > app-button,
   .read-label {
     grid-column: 2;
     justify-self: start;

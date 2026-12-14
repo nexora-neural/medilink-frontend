@@ -1,8 +1,8 @@
 :host {
   display: block;
+  min-width: 0;
   color: #26465e;
 }
-
 .verification-page {
   width: 100%;
   max-width: 1100px;
@@ -11,6 +11,7 @@
 
 .page-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
@@ -19,7 +20,7 @@
 
 .eyebrow {
   color: #1689ba;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 750;
   letter-spacing: 0.09em;
 }
@@ -182,7 +183,7 @@ h1 {
 
 .error {
   color: #c74747;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -226,7 +227,7 @@ h1 {
 
 .upload-area > span:not(.upload-icon) {
   color: #8b9eaa;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .upload-area input {
@@ -276,7 +277,7 @@ h1 {
 
 .file-details small {
   color: #8b9eaa;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .remove-file {
@@ -311,7 +312,7 @@ h1 {
   gap: 0.4rem;
   margin: 0;
   color: #8296a4;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -387,6 +388,11 @@ h1 {
 .status-icon.pending {
   color: #a66d16;
   background: #fff6e6;
+}
+
+.status-icon.approved {
+  color: #166534;
+  background: #e7f6ec;
 }
 
 .status-card .eyebrow {
@@ -465,7 +471,6 @@ h1 {
     padding: 1.5rem 1rem;
   }
 }
-
 @media (max-width: 420px) {
   .status-summary > div {
     flex-direction: column;

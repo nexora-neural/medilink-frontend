@@ -36,6 +36,7 @@ describe('live report routes', () => {
     created_at: '',
   };
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -98,6 +99,6 @@ describe('live report routes', () => {
     vi.spyOn(TestBed.inject(ReportCorrectionApi), 'get').mockRejectedValue(new Error('offline'));
     const harness = await route('/workspace/lab-staff/reports/saved');
     expect(harness.routeNativeElement?.textContent).toContain('service is unavailable');
-    expect(harness.routeNativeElement?.textContent).toContain('Refresh reports');
+    expect(harness.routeNativeElement?.textContent).toContain('Refresh');
   });
 });

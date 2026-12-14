@@ -36,13 +36,15 @@
 }
 .stat small {
   margin-top: auto;
-  font-size: 11px;
+  font-size: 0.75rem;
   color: #9babb8;
 }
 .accent {
-  background: linear-gradient(135deg, #dff4ff, #b9e6f9);
+  background: var(--ml-dashboard-hero-gradient);
   border-color: transparent;
+  color: #fff;
 }
+.accent span, .accent strong, .accent small { color: #fff; }
 .verified {
   color: #2b936e;
 }

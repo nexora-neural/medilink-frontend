@@ -1,5 +1,4 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, Input, computed, inject, signal } from '@angular/core';
 
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
 import {
@@ -12,22 +11,39 @@ import {
   MedicationScheduleDetail,
   SchedulePrescriptionItem,
 } from '../../models/medicine-schedule.model';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppBadge, BadgeVariant } from '../../../../shared/components/badge/badge';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { AppSelect, type SelectOption } from '../../../../shared/components/select/app-select';
 
 type PageState = 'loading' | 'ready' | 'error' | 'denied';
 type SchedulableStatus = 'active' | 'paused' | 'cancelled';
+type ReminderFilter = 'all' | 'active' | 'paused' | 'awaiting' | 'other';
+type PrescriptionFilter = 'all' | 'active' | 'draft' | 'completed' | 'ended';
 type PendingStatusAction = {
   schedule: MedicationScheduleDetail;
   status: SchedulableStatus;
 };
+type ScheduleGroupKey = 'active' | 'paused' | 'awaiting' | 'other';
+interface ScheduleGroup {
+  key: ScheduleGroupKey;
+  title: string;
+  description: string;
+  items: SchedulePrescriptionItem[];
+  totalItems: number;
+}
 
 @Component({
   selector: 'app-medicine-schedule',
   standalone: true,
-  imports: [DatePipe, UiState],
+  imports: [UiState, PageHeader, AppButton, AppBadge, AppCard, AppSelect, AppPagination],
   templateUrl: './medicine-schedule.html',
   styleUrl: './medicine-schedule.scss',
 })
 export class MedicineSchedule {
+  @Input() embedded = false;
   private readonly api = inject(MedicineScheduleApiService);
 
   readonly pageState = signal<PageState>('loading');
@@ -39,6 +55,26 @@ export class MedicineSchedule {
   readonly editingScheduleIds = signal<string[]>([]);
   readonly pendingStatusAction = signal<PendingStatusAction | null>(null);
   readonly statusReason = signal('');
+  readonly searchQuery = signal('');
+  readonly reminderFilter = signal<ReminderFilter>('all');
+  readonly prescriptionFilter = signal<PrescriptionFilter>('all');
+  readonly page = signal(1);
+  readonly pageSize = signal(6);
+  readonly pageSizeOptions: readonly number[] = [6, 12, 24];
+  readonly reminderFilterOptions: readonly SelectOption[] = [
+    { value: 'all', label: 'All reminder statuses' },
+    { value: 'active', label: 'Active reminders' },
+    { value: 'paused', label: 'Paused reminders' },
+    { value: 'awaiting', label: 'Awaiting confirmation' },
+    { value: 'other', label: 'Other items' },
+  ];
+  readonly prescriptionFilterOptions: readonly SelectOption[] = [
+    { value: 'all', label: 'All prescription statuses' },
+    { value: 'active', label: 'Active' },
+    { value: 'draft', label: 'Draft' },
+    { value: 'completed', label: 'Completed' },
+    { value: 'ended', label: 'Ended' },
+  ];
   readonly savingKeys = signal<string[]>([]);
   readonly timezone = MEDICATION_SCHEDULE_TIMEZONE;
   readonly message = signal('');
@@ -55,11 +91,168 @@ export class MedicineSchedule {
       ).length,
   );
 
+  readonly prescriptionGroups = computed(() => {
+    const groups: ScheduleGroup[] = [
+      {
+        key: 'active',
+        title: 'Active reminders',
+        description: 'Reminder delivery is on for these prescriptions.',
+        items: [],
+        totalItems: 0,
+      },
+      {
+        key: 'paused',
+        title: 'Paused reminders',
+        description: 'Saved reminder times are kept while delivery is paused.',
+        items: [],
+        totalItems: 0,
+      },
+      {
+        key: 'awaiting',
+        title: 'Awaiting confirmation',
+        description: 'Eligible prescriptions that can have a daily reminder schedule set up.',
+        items: [],
+        totalItems: 0,
+      },
+      {
+        key: 'other',
+        title: 'Other prescription items',
+        description: 'Draft, as-needed, unsupported, or ended items remain available for review.',
+        items: [],
+        totalItems: 0,
+      },
+    ];
+
+    for (const item of this.prescriptionItems()) {
+      const schedule = this.currentSchedule(item.item.id);
+      const group =
+        schedule?.schedule.status === 'active'
+          ? groups[0]
+          : schedule?.schedule.status === 'paused'
+            ? groups[1]
+            : this.canStartSchedule(item)
+              ? groups[2]
+              : groups[3];
+      group.items.push(item);
+    }
+
+    return groups.filter((group) => group.items.length > 0);
+  });
+
+  readonly filteredPrescriptionGroups = computed(() => {
+    const query = this.searchQuery().trim().toLocaleLowerCase();
+    const groups = this.prescriptionGroups();
+
+    return groups
+      .filter((group) => this.reminderFilter() === 'all' || group.key === this.reminderFilter())
+      .map((group) => {
+        const groupMatches = `${group.title} ${group.description}`
+          .toLocaleLowerCase()
+          .includes(query);
+        const items = group.items.filter(({ item, prescription }) => {
+          const matchesSearch =
+            !query ||
+            groupMatches ||
+            [
+              item.medicine_name_snapshot,
+              item.dose_text,
+              item.route ?? '',
+              item.frequency,
+              item.instructions ?? '',
+              prescription.status,
+            ].some((value) => value.toLocaleLowerCase().includes(query));
+          return matchesSearch && this.matchesPrescriptionFilter(prescription.status);
+        });
+        return { ...group, items, totalItems: items.length };
+      })
+      .filter((group) => group.items.length > 0);
+  });
+
+  readonly totalFilteredItems = computed(() =>
+    this.filteredPrescriptionGroups().reduce((total, group) => total + group.items.length, 0),
+  );
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.totalFilteredItems() / this.pageSize())),
+  );
+  readonly currentPage = computed(() => Math.min(this.page(), this.totalPages()));
+  readonly paginatedPrescriptionGroups = computed(() => {
+    const groups = this.filteredPrescriptionGroups();
+    let skip = (this.currentPage() - 1) * this.pageSize();
+    let remaining = this.pageSize();
+
+    return groups
+      .map((group) => {
+        const start = Math.min(skip, group.items.length);
+        skip = Math.max(0, skip - group.items.length);
+        const items = group.items.slice(start, start + remaining);
+        remaining -= items.length;
+        return { ...group, items };
+      })
+      .filter((group) => group.items.length > 0);
+  });
+  readonly hasActiveFilters = computed(
+    () =>
+      !!this.searchQuery().trim() ||
+      this.reminderFilter() !== 'all' ||
+      this.prescriptionFilter() !== 'all',
+  );
+
   constructor() {
     void this.load();
   }
 
+  setSearchQuery(value: string): void {
+    this.searchQuery.set(value);
+    this.page.set(1);
+  }
+
+  setReminderFilter(value: string): void {
+    if (this.reminderFilterOptions.some((option) => option.value === value)) {
+      this.reminderFilter.set(value as ReminderFilter);
+      this.page.set(1);
+    }
+  }
+
+  setPrescriptionFilter(value: string): void {
+    if (this.prescriptionFilterOptions.some((option) => option.value === value)) {
+      this.prescriptionFilter.set(value as PrescriptionFilter);
+      this.page.set(1);
+    }
+  }
+
+  clearFilters(): void {
+    this.searchQuery.set('');
+    this.reminderFilter.set('all');
+    this.prescriptionFilter.set('all');
+    this.page.set(1);
+  }
+
+  setPage(page: number): void {
+    this.page.set(Math.min(Math.max(Math.trunc(page), 1), this.totalPages()));
+  }
+
+  setPageSize(value: number): void {
+    if (this.pageSizeOptions.includes(value)) {
+      this.pageSize.set(value);
+      this.page.set(1);
+    }
+  }
+
+  private matchesPrescriptionFilter(status: string): boolean {
+    switch (this.prescriptionFilter()) {
+      case 'all':
+        return true;
+      case 'active':
+      case 'draft':
+      case 'completed':
+        return status === this.prescriptionFilter();
+      case 'ended':
+        return ['cancelled', 'discontinued', 'superseded'].includes(status);
+    }
+  }
+
   async load(): Promise<PageState> {
+    this.page.set(1);
     this.pageState.set('loading');
     this.patientId.set('');
     this.prescriptionItems.set([]);
@@ -104,9 +297,33 @@ export class MedicineSchedule {
     }
   }
 
-  slots(item: SchedulePrescriptionItem): number[] {
+  slots(item: SchedulePrescriptionItem, key?: string): number[] {
     const count = item.requiredDailyTimes;
-    return count === null ? [] : Array.from({ length: count }, (_, index) => index);
+    if (count !== null) {
+      return Array.from({ length: count }, (_, index) => index);
+    }
+    const customLen = this.selectedTimes()[key ?? this.newScheduleKey(item.item.id)]?.length ?? 1;
+    return Array.from({ length: Math.max(1, customLen) }, (_, index) => index);
+  }
+
+  addCustomTime(key: string): void {
+    const defaults = ['08:00', '14:00', '20:00', '22:00', '10:00', '18:00'];
+    this.selectedTimes.update((entries) => {
+      const current = entries[key] ?? ['08:00'];
+      if (current.length >= 6) return entries;
+      const next = defaults.find((t) => !current.includes(t)) ?? '12:00';
+      return { ...entries, [key]: [...current, next] };
+    });
+    this.confirmedTimes.update((entries) => ({ ...entries, [key]: false }));
+  }
+
+  removeCustomTime(key: string, slot: number): void {
+    this.selectedTimes.update((entries) => {
+      const current = entries[key] ?? [];
+      if (current.length <= 1) return entries;
+      return { ...entries, [key]: current.filter((_, idx) => idx !== slot) };
+    });
+    this.confirmedTimes.update((entries) => ({ ...entries, [key]: false }));
   }
 
   currentSchedule(itemId: string): MedicationScheduleDetail | null {
@@ -141,7 +358,7 @@ export class MedicineSchedule {
     return (
       item.prescription.status === 'active' &&
       item.prescription.issued_at !== null &&
-      item.requiredDailyTimes !== null &&
+      !item.item.is_prn &&
       !this.courseEnded(item)
     );
   }
@@ -153,6 +370,46 @@ export class MedicineSchedule {
       .join(', ');
   }
 
+  formatTimestamp(value: string, timezone: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Date unavailable';
+
+    try {
+      return new Intl.DateTimeFormat('en', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: timezone,
+      }).format(date);
+    } catch {
+      return new Intl.DateTimeFormat('en', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(date);
+    }
+  }
+
+  statusClass(status: string): string {
+    if (status === 'active' || status === 'paused' || status === 'draft') return status;
+    return 'inactive';
+  }
+
+  statusVariant(status: string): BadgeVariant {
+    if (status === 'active' || status === 'issued' || status === 'completed') return 'success';
+    if (status === 'paused') return 'warning';
+    if (status === 'draft' || status === 'cancelled') return 'neutral';
+    return 'info';
+  }
+
+  statusIcon(status: string): string {
+    return this.statusVariant(status) === 'success' ? 'check_circle' : '';
+  }
+
+  statusLabel(status: string, suffix = ''): string {
+    const label = status.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+    const titleCaseSuffix = suffix ? suffix.replace(/\b\w/g, (letter) => letter.toUpperCase()) : '';
+    return titleCaseSuffix ? `${label} ${titleCaseSuffix}` : label;
+  }
+
   selectionKey(itemId: string, schedule?: MedicationScheduleDetail | null): string {
     return schedule ? `${itemId}:${schedule.schedule.id}` : this.newScheduleKey(itemId);
   }
@@ -162,7 +419,13 @@ export class MedicineSchedule {
   }
 
   beginReplacement(item: SchedulePrescriptionItem, schedule: MedicationScheduleDetail): void {
-    if (schedule.schedule.status !== 'active' || this.pageState() !== 'ready') return;
+    if (
+      schedule.schedule.status !== 'active' ||
+      this.pageState() !== 'ready' ||
+      !this.canStartSchedule(item)
+    ) {
+      return;
+    }
     const key = this.selectionKey(item.item.id, schedule);
     const selected = schedule.times.map(({ time_of_day }) => time_of_day.slice(0, 5)).sort();
     this.selectedTimes.update((values) => ({ ...values, [key]: selected }));
@@ -279,12 +542,16 @@ export class MedicineSchedule {
 
   canSubmit(item: SchedulePrescriptionItem, key: string): boolean {
     const times = this.selectedTimes()[key] ?? [];
+    const countValid =
+      item.requiredDailyTimes !== null
+        ? times.length === item.requiredDailyTimes
+        : times.length >= 1;
     return (
       this.pageState() === 'ready' &&
       !this.isSaving(key) &&
       this.confirmedTimes()[key] === true &&
-      item.requiredDailyTimes !== null &&
-      times.length === item.requiredDailyTimes &&
+      !item.item.is_prn &&
+      countValid &&
       times.every((value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)) &&
       new Set(times).size === times.length
     );
@@ -299,7 +566,7 @@ export class MedicineSchedule {
     item: SchedulePrescriptionItem,
     schedule: MedicationScheduleDetail,
   ): Promise<void> {
-    if (schedule.schedule.status !== 'active') return;
+    if (schedule.schedule.status !== 'active' || !this.canStartSchedule(item)) return;
     await this.save(item, schedule);
   }
 
@@ -412,19 +679,25 @@ export class MedicineSchedule {
   }
 
   private initialTimes(suggested: string[], count: number | null): string[] {
-    if (count === null) return [];
     const times = suggested.map((time) => time.slice(0, 5));
+    if (count === null) {
+      return times.length ? times : ['08:00'];
+    }
     return times.length === count
       ? times
       : Array.from({ length: count }, (_, index) => times[index] ?? '');
   }
 
   private courseEnded(item: SchedulePrescriptionItem): boolean {
-    if (item.requiredDailyTimes === null) return false;
+    if (item.item.is_prn) return false;
+    const sampleCount = item.requiredDailyTimes ?? 1;
     try {
       buildMedicationScheduleInput(
         item,
-        Array.from({ length: item.requiredDailyTimes }, (_, index) => `${8 + index}:00`),
+        Array.from(
+          { length: sampleCount },
+          (_, index) => `${String(8 + index).padStart(2, '0')}:00`,
+        ),
       );
       return false;
     } catch (cause) {

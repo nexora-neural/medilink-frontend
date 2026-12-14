@@ -1,10 +1,11 @@
 <section aria-labelledby="applications-title">
-  <header class="heading">
-    <h1 #heading id="applications-title" tabindex="-1">Professional applications</h1>
-    <p>Review doctor, pharmacist and lab staff applications.</p>
-  </header>
+  <app-page-header [eyebrow]="workspaceLabel()" title="Professional applications" subtitle="Review doctor, pharmacist and lab staff applications." headingId="applications-title" />
 
-  <section class="panel" aria-label="Application queue" [attr.aria-busy]="state() === 'loading'">
+  <app-card
+    class="panel"
+    aria-label="Application queue"
+    [attr.aria-busy]="state() === 'loading'"
+   [padding]="'default'">
     @switch (state()) {
       @case ('loading') {
         <app-ui-state
@@ -13,6 +14,7 @@
           description="Fetching the review queue."
         />
       }
+
       @case ('error') {
         <app-ui-state
           kind="error"
@@ -22,40 +24,112 @@
           (action)="load()"
         />
       }
+
       @case ('ready') {
-        <label for="application-search">Search applications</label>
-        <input
-          #search
-          id="application-search"
-          type="search"
-          placeholder="Name, application ID, role or organization"
-          [value]="query()"
-          (input)="query.set(search.value)"
-        />
+        <form
+          class="search-form"
+          role="search"
+          (submit)="$event.preventDefault(); search()"
+        >
+          <div class="application-filters">
+
+            <!-- Search field -->
+            <div class="search-field">
+              <label for="application-search">
+                Search applications
+              </label>
+
+              <div class="search-row">
+                <input
+                  #searchInput
+                  id="application-search"
+                  type="search"
+                  placeholder="Name, application ID, registration or workplace"
+                  [value]="query()"
+                  (input)="onSearchInput(searchInput.value)"
+                  aria-describedby="application-search-help application-search-count"
+                />
+              </div>
+            </div>
+
+            <!-- Role dropdown -->
+            <div class="filter-field">
+              <app-select
+                id="application-role"
+                label="Role"
+                [options]="roleOptions"
+                [value]="selectedRole()"
+                (valueChange)="selectedRole.set($event); currentPage.set(1)"
+              />
+            </div>
+
+            <!-- Status dropdown -->
+            <div class="filter-field">
+              <app-select
+                id="application-status"
+                label="Status"
+                [options]="statusOptions"
+                [value]="selectedStatus()"
+                (valueChange)="selectedStatus.set($event); currentPage.set(1)"
+              />
+            </div>
+
+            <app-button type="button" class="clear-filter-action"
+              [class.clear-filter-inactive]="!query().trim() && !selectedRole() && !selectedStatus()"
+              variant="clear" [disabled]="!query().trim() && !selectedRole() && !selectedStatus()"
+              (clicked)="clearFilters()">Clear filters</app-button>
+
+          </div>
+
+          <p
+            id="application-search-help"
+            class="search-help"
+          >
+            Search by applicant, ID, registration or workplace. Add terms to narrow by role or status.
+          </p>
+          <p id="application-search-count" class="search-count" role="status" aria-live="polite">
+            {{ visibleApplications().length }} matching applications
+          </p>
+        </form>
+
         @if (visibleApplications().length) {
           <ul class="queue">
-            @for (application of visibleApplications(); track application.id) {
+            @for (
+              application of paginatedApplications();
+              track application.id
+              ) {
               <li>
-                <a class="queue-row" [routerLink]="[application.id]">
+                <a
+                  class="queue-row"
+                  [routerLink]="[application.id]"
+                >
                   <span class="applicant">
-                    <strong>{{ application.name }}</strong>
-                    <small
-                      >{{ application.id }} · {{ application.role }} ·
-                      {{ application.organization }}</small
-                    >
+                    <strong>
+                      {{ application.name }}
+                    </strong>
+
+                    <small>
+                      {{ application.id | shortReference:'APP' }} ·
+                      {{ application.role }} ·
+                      {{ application.organization }}
+                    </small>
                   </span>
-                  <span class="badge" [attr.data-status]="application.status">{{
-                    application.status
-                  }}</span>
+
+                  <app-badge [variant]="application.status === 'Approved' ? 'success' : application.status === 'Pending' ? 'warning' : application.status === 'Rejected' ? 'danger' : 'neutral'" [label]="application.status" [icon]="application.status === 'Approved' ? 'check_circle' : ''" />
+
                   <span aria-hidden="true">↗</span>
                 </a>
               </li>
             }
           </ul>
-        } @else if (query().trim()) {
+        } @else if (
+          searchQuery() ||
+          selectedRole() ||
+          selectedStatus()
+          ) {
           <app-ui-state
             title="No matching applications"
-            description="Try a different search term."
+            description="Try a different search term or adjust your filters."
           />
         } @else {
           <app-ui-state
@@ -65,5 +139,16 @@
         }
       }
     }
-  </section>
+  </app-card>
+
+  @if (state() === 'ready' && visibleApplications().length > 0) {
+    <app-pagination
+      [currentPage]="currentPage()"
+      [totalPages]="totalPages()"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="[pageSize]"
+      ariaLabel="Application pages"
+      (pageChange)="currentPage.set($event)"
+    />
+  }
 </section>

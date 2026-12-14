@@ -121,6 +121,26 @@ export class PatientPrescriptionsStore {
     }
   }
 
+  async listDoctorIssued(): Promise<PrescriptionDetailResponse[]> {
+    const patient = this.patientId();
+    const records: PrescriptionDetailResponse[] = [];
+    try {
+      for (let page = 1; ; page++) {
+        const result = await this.api.list(patient, page, 100);
+        this.ensurePatient(patient);
+        records.push(
+          ...result.items.filter(
+            ({ prescription }) =>
+              prescription.source === 'doctor' && prescription.patient_user_id === patient,
+          ),
+        );
+        if (!result.items.length || page * result.page_size >= result.total) return records;
+      }
+    } catch {
+      return [];
+    }
+  }
+
   async listOcrJobs(): Promise<PrescriptionOcrJob[]> {
     const patient = this.patientId();
     const jobs: PrescriptionOcrJob[] = [];
@@ -345,12 +365,15 @@ export class PatientPrescriptionsStore {
 
   private async evidenceFingerprint(patient: string, file: File): Promise<string> {
     // Find a pending attempt without storing the file, filename, or patient ID.
-    const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+    const fileBytes = await new Promise<ArrayBuffer>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result as ArrayBuffer);
       reader.onerror = () => reject(new Error('Unable to read the evidence file.'));
       reader.readAsArrayBuffer(file);
     });
+    // Copy into this realm before passing the bytes to WebCrypto. Test runners and
+    // embedded browsers can return an ArrayBuffer from another JavaScript realm.
+    const bytes = new Uint8Array(fileBytes);
     const hex = (digest: ArrayBuffer) =>
       Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
     const contentHash = hex(await crypto.subtle.digest('SHA-256', bytes));

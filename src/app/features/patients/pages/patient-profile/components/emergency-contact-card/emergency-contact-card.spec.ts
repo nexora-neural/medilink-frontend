@@ -46,6 +46,8 @@ describe('EmergencyContactCard', () => {
 
     fixture.detectChanges();
     await fixture.whenStable();
+    component.edit();
+    fixture.detectChanges();
   });
 
   it('displays the loaded contact', () => {
@@ -162,7 +164,11 @@ describe('EmergencyContactCard', () => {
     await pendingSave;
     fixture.detectChanges();
 
-    expect(button.disabled).toBe(false);
-    expect(name.readOnly).toBe(false);
+    expect(component.editing()).toBe(false);
+    expect(fixture.nativeElement.querySelector('#emergency-name')).toBeNull();
+    component.edit();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBe(false);
+    expect(fixture.nativeElement.querySelector('#emergency-name').readOnly).toBe(false);
   });
 });

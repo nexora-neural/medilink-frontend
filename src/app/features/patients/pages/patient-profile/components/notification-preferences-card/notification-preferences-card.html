@@ -1,10 +1,24 @@
-<section class="preferences-card" aria-labelledby="preferences-title">
-  <h2 id="preferences-title">Notification preferences</h2>
-  <p>
-    Choose your in-app notification preferences.
-    Preferences without a saved value appear unchecked.
-    Click Save preferences to apply your choices.
-  </p>
+<app-card class="preferences-card" aria-labelledby="preferences-title" [padding]="'default'">
+  @if (showHeadingIcon()) {
+    <div class="preferences-heading">
+      <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+      <div>
+        <h2 id="preferences-title">Notification preferences</h2>
+        <p>
+          Choose your in-app notification preferences.
+          Preferences without a saved value appear unchecked.
+          Click Save preferences to apply your choices.
+        </p>
+      </div>
+    </div>
+  } @else {
+    <h2 id="preferences-title">Notification preferences</h2>
+    <p>
+      Choose your in-app notification preferences.
+      Preferences without a saved value appear unchecked.
+      Click Save preferences to apply your choices.
+    </p>
+  }
 
   <form [formGroup]="form" (ngSubmit)="save()">
     <label class="preference">
@@ -21,12 +35,12 @@
       <p role="alert">{{ error() }}</p>
     }
 
-    <div role="status">
-      {{ message() }}
-    </div>
+    @if (message()) {
+      <div role="status">{{ message() }}</div>
+    }
 
-    <button type="submit" [disabled]="saving()">
+    <app-button type="submit" [disabled]="saving()" [variant]="'primary'">
       {{ saving() ? 'Saving...' : 'Save preferences' }}
-    </button>
+    </app-button>
   </form>
-</section>
+</app-card>

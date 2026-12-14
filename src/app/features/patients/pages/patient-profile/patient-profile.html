@@ -1,26 +1,19 @@
 <section class="patient-profile-page">
-  <header class="profile-heading">
-    <div class="heading-text">
-      <span class="eyebrow">YOUR ACCOUNT</span>
-
-      <h1>{{ isEditing ? 'Edit profile' : 'My profile' }}</h1>
-
-      <p>Your personal and contact information.</p>
-    </div>
-
+  <app-page-header eyebrow="Your account" [title]="isEditing ? 'Edit profile' : 'My profile'" subtitle="Your personal and contact information.">
     @if (patient() && !loading() && !loadError() && !isEditing) {
-      <button
+      <app-button
         class="edit-profile-btn"
+        page-header-action
         type="button"
-        (click)="editProfile()"
-      >
+        (clicked)="editProfile()"
+       [variant]="'primary'">
         <span class="material-symbols-outlined" aria-hidden="true">
           edit
         </span>
         Edit profile
-      </button>
+      </app-button>
     }
-  </header>
+  </app-page-header>
 
   @if (loading()) {
     <p role="status">Loading your profile...</p>
@@ -28,9 +21,9 @@
     <section role="alert">
       <p>{{ loadError() }}</p>
 
-      <button type="button" (click)="loadProfile()">
+      <app-button type="button" (clicked)="loadProfile()" [variant]="'primary'">
         Try again
-      </button>
+      </app-button>
     </section>
   } @else if (patient(); as details) {
   @if (saveError()) {
@@ -47,7 +40,6 @@
     <app-personal-information-card
       [profile]="details"
       [isEditing]="isEditing"
-      (editRequested)="editProfile()"
       (saveRequested)="saveProfile($event)"
       [saving]="saving()"
       (cancelRequested)="cancelEdit()"
@@ -55,11 +47,6 @@
   </div>
     @if (emergencyContact(); as contact) {
       <app-emergency-contact-card [contact]="contact" />
-    }
-    @if (notificationPreferences(); as preferences) {
-      <app-notification-preferences-card
-        [preferences]="preferences"
-      />
     }
 }
 </section>

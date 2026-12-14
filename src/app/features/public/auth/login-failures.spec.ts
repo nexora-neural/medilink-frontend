@@ -33,4 +33,18 @@ describe('login failure handling', () => {
     expect(fixture.componentInstance.busy).toBe(false);
     expect(fixture.componentInstance.message).toContain('service is unavailable');
   });
+
+  it('shows an error alert banner with support email when a suspended user signs in', async () => {
+    signIn.mockRejectedValue(
+      new HttpErrorResponse({ status: 403, error: { code: 'ACCOUNT_INACTIVE' } }),
+    );
+    const fixture = TestBed.createComponent(AccessFormComponent);
+    fixture.componentInstance.page = 'login';
+    fixture.detectChanges();
+    await fixture.componentInstance.submit({ valid: true } as never);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.messageType).toBe('error');
+    expect(fixture.componentInstance.message).toContain('support@medilink.lk');
+    expect(fixture.nativeElement.querySelector('.error-banner[role="alert"]')).not.toBeNull();
+  });
 });

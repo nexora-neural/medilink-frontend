@@ -1,11 +1,7 @@
 <div class="review-page">
-  <header class="heading">
-    <div>
-      <h1>Review patient evidence</h1>
-      <p>Review a patient-added prescription and record your outcome.</p>
-    </div>
-    <a class="back" routerLink="/workspace/doctor/patients">Patient queue</a>
-  </header>
+  <app-page-header title="Review patient evidence" subtitle="Review a patient-added prescription and record your outcome.">
+    <a page-header-action class="back" routerLink="/workspace/doctor/patients">Patient queue</a>
+  </app-page-header>
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }
@@ -13,24 +9,24 @@
     <p class="success" role="status">{{ message() }}</p>
   }
   @if (state() === 'loading') {
-    <section class="card" role="status"><h2>Loading evidence</h2></section>
+    <app-card class="card" role="status" [padding]="'default'"><h2>Loading evidence</h2></app-card>
   } @else if (state() === 'denied') {
-    <section class="card" role="alert"><h2>Evidence is unavailable for this account</h2></section>
+    <app-card class="card" role="alert" [padding]="'default'"><h2>Evidence is unavailable for this account</h2></app-card>
   } @else if (state() === 'error') {
-    <section class="card" role="alert">
+    <app-card class="card" role="alert" [padding]="'default'">
       <h2>Unable to load evidence</h2>
-      <button type="button" (click)="retry()">Try again</button>
-    </section>
+      <app-button type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
+    </app-card>
   } @else if (record(); as detail) {
-    <section class="card">
+    <app-card class="card" [padding]="'default'">
       <h2>Prescription evidence</h2>
-      <p class="badge">Patient-added · Not clinically verified</p>
-      <p>Patient reference: {{ detail.prescription.patient_user_id }}</p>
+      <app-badge variant="info" label="Patient-added · Not clinically verified" />
+      <p>Patient reference: {{ detail.prescription.patient_user_id | shortReference:'PAT' }}</p>
       <p>Prescriber: {{ detail.prescription.claimed_prescriber || 'Not specified' }}</p>
       @if (detail.prescription.original_document_id) {
-        <button type="button" (click)="downloadEvidence()" [disabled]="downloading()">
+        <app-button type="button" (clicked)="downloadEvidence()" [disabled]="downloading()" [variant]="'primary'">
           Download original evidence
-        </button>
+        </app-button>
       } @else {
         <p>No original document attached.</p>
       }
@@ -49,26 +45,15 @@
           </li>
         }
       </ul>
-    </section>
+    </app-card>
     <div class="grid lower-grid">
       @if (detail.prescription.status === 'active') {
-        <section class="card">
+        <app-card class="card" [padding]="'default'">
           <h2>Record a review</h2>
           <form (ngSubmit)="saveReview()" novalidate>
             <label for="outcome">Review outcome</label>
-            <select
-              id="outcome"
-              name="outcome"
-              [(ngModel)]="outcome"
-              required
-              [disabled]="saving()"
-            >
-              <option value="">Select an outcome</option>
-              <option value="reviewed">Reviewed</option>
-              <option value="approved">Evidence accepted</option>
-              <option value="needs_clarification">Needs clarification</option>
-              <option value="not_accepted">Unable to verify</option>
-            </select>
+            <app-select id="outcome" name="outcome" label="Review outcome" [options]="outcomeOptions"
+              [(ngModel)]="outcome" [required]="true" [ariaInvalid]="!outcome" [disabled]="saving()" />
             <label for="notes">Review notes (optional)</label>
             <textarea
               id="notes"
@@ -78,20 +63,20 @@
               [(ngModel)]="notes"
               [disabled]="saving()"
             ></textarea>
-            <button type="submit" class="primary" [disabled]="saving()">
+            <app-button type="submit"  [disabled]="saving()" [variant]="'primary'">
               {{ saving() ? 'Saving…' : 'Save review' }}
-            </button>
+            </app-button>
           </form>
-        </section>
+        </app-card>
       }
-      <section class="card">
+      <app-card class="card" [padding]="'default'">
         <h2>Review history</h2>
         @for (review of detail.reviews; track review.id) {
           <article class="history">
             <span class="outcome">{{ outcomes[review.outcome] || review.outcome }}</span>
             <dl>
               <dt>Reviewer reference</dt>
-              <dd>{{ review.reviewer_user_id }}</dd>
+              <dd>{{ review.reviewer_user_id | shortReference:'USR' }}</dd>
               <dt>Review date</dt>
               <dd>{{ review.reviewed_at | date: 'medium' }}</dd>
               <dt>Notes</dt>
@@ -101,10 +86,10 @@
         } @empty {
           <p>No reviews yet.</p>
         }
-      </section>
+      </app-card>
     </div>
     @if (detail.reviews.length && detail.prescription.status === 'active' && consultationId()) {
-      <section class="card">
+      <app-card class="card" [padding]="'default'">
         <h2>Doctor order</h2>
         @if (detail.prescription.evidence_prescription_id !== undefined) {
           <a
@@ -121,12 +106,12 @@
         } @else {
           <p>Linked drafts will be available after the backend update.</p>
         }
-      </section>
+      </app-card>
     }
   } @else {
-    <section class="card">
+    <app-card class="card" [padding]="'default'">
       <h2>No patient evidence selected</h2>
       <p>Choose an active patient-added prescription from the patient’s prescriptions list.</p>
-    </section>
+    </app-card>
   }
 </div>

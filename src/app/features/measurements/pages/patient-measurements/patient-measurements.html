@@ -1,19 +1,11 @@
 
 <section class="measurements-page" aria-labelledby="measurements-title">
-  <header class="page-heading">
-    <div>
-      <h1 id="measurements-title">Health measurements</h1>
-
-      <p class="subtitle">Review values, units, dates and recorded source.</p>
-    </div>
-
-    <button class="primary-button" type="button" (click)="add()">
+  <app-page-header eyebrow="Health records" title="Health measurements" subtitle="Review values, units, dates and recorded source." headingId="measurements-title">
+    <app-button  type="button" page-header-action (clicked)="add()" [variant]="'primary'">
       <span class="material-symbols-outlined" aria-hidden="true"> add </span>
       Add measurement
-    </button>
-  </header>
-
-  <p><a routerLink="/workspace/patient/measurement-trends">View measurement trends ↗</a></p>
+    </app-button>
+  </app-page-header>
 
   <p class="preview-notice">
     Your measurements are saved securely and can be reviewed here.
@@ -21,22 +13,23 @@
   </p>
 
   <div class="summary-grid" aria-label="Measurement summary">
-    <div class="summary-card">
+    <app-card class="summary-card" [padding]="'default'">
       <span>Total measurements</span>
       <strong>{{ total() ?? 'Unavailable' }}</strong>
       <small>Recorded entries</small>
-    </div>
+    </app-card>
 
-    <div class="summary-card">
+    <app-card class="summary-card" [padding]="'default'">
       <span>Patient-added</span>
       <strong>{{ patientAdded() ?? 'Unavailable' }}</strong>
       <small>Source shown per entry</small>
-    </div>
+    </app-card>
 
-    <div class="summary-card info-card">
-      <span>Understanding values</span>
-      <p>Measurements are not a diagnosis.</p>
-    </div>
+    <app-card class="summary-card info-card" [padding]="'default'">
+      <span>Latest entry</span>
+      <strong>{{ latestEntry() }}</strong>
+      <small>Most recently recorded measurement</small>
+    </app-card>
   </div>
 
   @if (message()) {
@@ -59,7 +52,11 @@
     />
   }
 
-  <section class="records-panel" aria-labelledby="records-title">
+  <app-tabs [tabs]="tabs" [selected]="activeTab()" label="Measurement sections"
+    (selectedChange)="activeTab.set($event === 'trends' ? 'trends' : $event === 'history' ? 'history' : 'records')" />
+
+  <app-card class="records-panel" role="region" aria-labelledby="records-title" [padding]="'default'">
+    @if (activeTab() === 'records') {
     <div class="records-heading">
       <div>
         <h2 id="records-title">Recorded measurements</h2>
@@ -67,14 +64,17 @@
         <p>Values, units and dates from your records.</p>
       </div>
 
-      <button
-        type="button"
-        class="history-link"
-        [attr.aria-expanded]="showHistory()"
-        (click)="toggleHistory()"
-      >
-        {{ showHistory() ? 'Hide history' : 'View history ↗' }}
-      </button>
+    </div>
+
+    <div class="measurement-filters" role="search" aria-label="Filter measurements">
+      <app-select id="measurement-kind" label="Metric type" [options]="metricOptions"
+        [value]="metricFilter()" (valueChange)="metricFilter.set($event); currentPage.set(1)" />
+      <app-date-picker id="measurement-recorded-date" label="Recorded date" [ngModel]="recordedDate()"
+        (ngModelChange)="recordedDate.set($event); currentPage.set(1)" />
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="metricFilter() === 'all' && !recordedDate()"
+        variant="clear" [disabled]="metricFilter() === 'all' && !recordedDate()"
+        (clicked)="clearFilters()">Clear filters</app-button>
     </div>
 
     @if (pageState() === 'loading') {
@@ -100,19 +100,31 @@
         (action)="add()"
       />
     } @else {
-      <app-measurement-list
-        [measurements]="measurements()"
-        (correctionRequested)="correct($event)"
-      />
+      @if (filteredMeasurements().length === 0) {
+        <app-ui-state kind="empty" title="No matching measurements" description="Adjust or clear your filters." />
+      } @else {
+        <app-measurement-list [measurements]="pagedMeasurements()" (correctionRequested)="correct($event)" />
+        <app-pagination [currentPage]="currentPage()" [totalPages]="totalPages()" [pageSize]="pageSize"
+          [pageSizeOptions]="[pageSize]" [totalItems]="filteredMeasurements().length"
+          ariaLabel="Measurement pages" (pageChange)="currentPage.set($event)" />
+      }
     }
 
 
-    @if (showHistory() && (pageState() === 'ready' || pageState() === 'empty')) {
+    }
+    @if (activeTab() === 'history' && (pageState() === 'ready' || pageState() === 'empty')) {
       <app-correction-history
         [records]="allHistory()"
         (closeRequested)="clearHistory()"
       />
     }
+    @if (activeTab() === 'trends') {
+      <div class="trends-link-panel">
+        <h2>Measurement trends</h2>
+        <p>Compare your readings over time in the trends view.</p>
+        <a class="ml-action-link" routerLink="/workspace/patient/measurement-trends">Open measurement trends →</a>
+      </div>
+    }
 
-  </section>
+  </app-card>
 </section>

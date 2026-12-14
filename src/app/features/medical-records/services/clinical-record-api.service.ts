@@ -22,6 +22,7 @@ interface RecordRead {
   clinical_code: string | null;
   source: ClinicalEntry['source'];
   recorded_by: string;
+  recorded_by_name?: string | null;
   organization_id: string | null;
   status: ClinicalEntry['status'];
   recorded_at: string;
@@ -154,6 +155,23 @@ export class ClinicalRecordApiService {
     });
   }
 
+  async doctorNames(): Promise<Record<string, string>> {
+    try {
+      const grants = await this.auth.getAuthorized<
+        Page<{ doctor?: { user_id: string; display_name: string } }>
+      >('me/access-grants?page=1&page_size=100');
+      const names: Record<string, string> = {};
+      for (const item of grants.items ?? []) {
+        if (item.doctor?.user_id && item.doctor?.display_name) {
+          names[item.doctor.user_id] = item.doctor.display_name;
+        }
+      }
+      return names;
+    } catch {
+      return {};
+    }
+  }
+
   private path(patient: string): string {
     return `patients/${encodeURIComponent(patient)}/clinical-records`;
   }
@@ -177,6 +195,7 @@ export class ClinicalRecordApiService {
       clinicalCode: record.clinical_code,
       source: record.source,
       authorId: record.recorded_by,
+      ...(record.recorded_by_name?.trim() && { authorName: record.recorded_by_name.trim() }),
       organizationId: record.organization_id,
       status: record.status,
       recordedAt: record.recorded_at,

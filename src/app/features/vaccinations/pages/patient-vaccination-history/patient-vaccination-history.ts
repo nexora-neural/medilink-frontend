@@ -1,7 +1,16 @@
-﻿import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../../../core/auth.service';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppTabs } from '../../../../shared/components/tabs/tabs';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { AppDatePicker } from '../../../../shared/components/date-picker/date-picker';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { AppButton } from '../../../../shared/components/button/button';
 
 import { VaccinationRecord } from '../../models/vaccination.model';
 import { VaccinationStore } from '../../services/vaccination-store';
@@ -11,7 +20,7 @@ type PageState = 'ready' | 'loading' | 'empty' | 'error';
 @Component({
   selector: 'app-patient-vaccination-history',
   standalone: true,
-  imports: [UiState],
+  imports: [FormsModule, UiState, PageHeader, AppCard, AppBadge, AppTabs, AppSelect, AppDatePicker, AppPagination, AppButton],
   templateUrl: './patient-vaccination-history.html',
   styleUrl: './patient-vaccination-history.scss',
 })
@@ -50,6 +59,24 @@ export class PatientVaccinationHistory implements OnInit, OnDestroy {
 
   readonly pageState = signal<PageState>('loading');
   readonly error = signal('');
+  readonly activeTab = signal<'current' | 'history'>('current');
+  readonly searchText = signal('');
+  readonly sourceFilter = signal('all');
+  readonly administeredDate = signal('');
+  readonly currentPage = signal(1);
+  readonly pageSize = 10;
+  readonly tabs = computed(() => [
+    { id: 'current', label: `Current records (${this.vaccinations().length})` },
+    { id: 'history', label: `Correction history (${this.previousRecords().length})` },
+  ]);
+  readonly sourceOptions: SelectOption[] = [
+    { value: 'all', label: 'All sources' },
+    { value: 'patient', label: 'Patient-added' },
+    { value: 'doctor', label: 'Doctor-entered' },
+    { value: 'pharmacist', label: 'Pharmacist-entered' },
+    { value: 'lab_staff', label: 'Lab staff' },
+    { value: 'approved_external_system', label: 'External system' },
+  ];
 
   readonly total = computed(() => this.vaccinations().length + this.previousRecords().length);
 
@@ -63,6 +90,32 @@ export class PatientVaccinationHistory implements OnInit, OnDestroy {
       previousVersions: this.store.previousVersionsFor(record.id),
     })),
   );
+  readonly filteredVaccinationGroups = computed(() => {
+    const query = this.searchText().trim().toLocaleLowerCase();
+    return this.vaccinationGroups().filter(({ record }) =>
+      (!query || `${record.vaccineName} ${record.doseDetails ?? ''} ${record.notes ?? ''}`.toLocaleLowerCase().includes(query)) &&
+      (this.sourceFilter() === 'all' || record.source === this.sourceFilter()) &&
+      (!this.administeredDate() || record.administeredOn === this.administeredDate()),
+    );
+  });
+  readonly filteredPreviousRecords = computed(() => {
+    const query = this.searchText().trim().toLocaleLowerCase();
+    return this.previousRecords().filter((record) =>
+      (!query || `${record.vaccineName} ${record.doseDetails ?? ''} ${record.notes ?? ''}`.toLocaleLowerCase().includes(query)) &&
+      (this.sourceFilter() === 'all' || record.source === this.sourceFilter()) &&
+      (!this.administeredDate() || record.administeredOn === this.administeredDate()),
+    );
+  });
+  readonly visibleCount = computed(() => this.activeTab() === 'current' ? this.filteredVaccinationGroups().length : this.filteredPreviousRecords().length);
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.visibleCount() / this.pageSize)));
+  readonly pagedVaccinationGroups = computed(() => {
+    const start = (Math.min(this.currentPage(), this.totalPages()) - 1) * this.pageSize;
+    return this.filteredVaccinationGroups().slice(start, start + this.pageSize);
+  });
+  readonly pagedPreviousRecords = computed(() => {
+    const start = (Math.min(this.currentPage(), this.totalPages()) - 1) * this.pageSize;
+    return this.filteredPreviousRecords().slice(start, start + this.pageSize);
+  });
 
   ngOnInit(): void {
     void this.retry();
@@ -104,7 +157,7 @@ export class PatientVaccinationHistory implements OnInit, OnDestroy {
         return;
       }
 
-      this.pageState.set(this.vaccinations().length > 0 ? 'ready' : 'empty');
+      this.pageState.set(this.total() > 0 ? 'ready' : 'empty');
     } catch (error) {
       if (requestId !== this.requestSequence) {
         return;
@@ -134,6 +187,14 @@ export class PatientVaccinationHistory implements OnInit, OnDestroy {
   }
 
   sourceLabel(source: string): string {
-    return source.replaceAll('_', ' ');
+    if (source === 'patient') return 'Patient-added';
+    return source.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+
+  clearFilters(): void {
+    this.searchText.set('');
+    this.sourceFilter.set('all');
+    this.administeredDate.set('');
+    this.currentPage.set(1);
   }
 }

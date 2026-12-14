@@ -103,6 +103,13 @@ export class MedicationResponsesApiService {
     return saved;
   }
 
+  async snooze(patientId: string, occurrenceId: string, snoozedUntil: string) {
+    await this.requirePatient(patientId);
+    const saved = await this.doses.snooze(patientId, occurrenceId, snoozedUntil);
+    await this.requirePatient(patientId);
+    return saved;
+  }
+
   private async requirePatient(patientId: string): Promise<void> {
     const profile = await this.auth.getOwnProfile();
     if (

@@ -1,12 +1,10 @@
 ﻿
-<div class="vaccination-page">
-  <header class="page-heading">
-    <div>
-      <span class="eyebrow">DOCTOR WORKSPACE</span>
-      <h1>Vaccination Entry</h1>
-      <p>Record and correct a patient's vaccination during an active consultation.</p>
-    </div>
-  </header>
+<div class="vaccination-page" [class.vaccination-page-dialog]="dialogRef && !embedded()" [class.vaccination-page-embedded]="embedded()">
+  @if (!embedded()) {
+    <app-page-header eyebrow="Doctor workspace" title="Vaccination entry" subtitle="Record and correct a patient's vaccination during an active consultation.">
+        @if (dialogRef; as dialog) { <app-button class="dialog-close" page-header-action [variant]="'secondary'" type="button" (clicked)="dialog.close()">Close <span class="material-symbols-outlined" aria-hidden="true">close</span></app-button> }
+      </app-page-header>
+  }
 
   @if (loadingPatients()) {
     <div class="form-message" role="status">
@@ -15,32 +13,29 @@
     </div>
   }
 
-  <section class="vaccination-card patient-card">
+  <app-card class="vaccination-card patient-card" [padding]="'default'">
     <div class="section-heading">
       <div>
         <h2>Patient and consultation</h2>
-        <p>Select the patient currently attending your consultation.</p>
+        @if (!dialogRef) {
+          <p>Select the patient currently attending your consultation.</p>
+        }
       </div>
     </div>
 
-    <label class="field">
-      <span>Select patient</span>
-      <select
-        [value]="selectedPatientId()"
-        (change)="updatePatient($any($event.target).value)"
-        [disabled]="loadingPatients() || patients().length === 0"
-      >
-        @if (patients().length === 0) {
-          <option value="">No patients available in your queue</option>
-        }
-
-        @for (patient of patients(); track patient.id) {
-          <option [value]="patient.id">
-            {{ patient.name }} ({{ patient.referenceNumber }})
-          </option>
-        }
-      </select>
-    </label>
+    @if (!dialogRef) {
+      <div class="field">
+        <app-select
+          id="vaccination-patient"
+          label="Select patient"
+          [options]="patientOptions()"
+          [value]="selectedPatientId()"
+          (valueChange)="updatePatient($event)"
+          [searchable]="true"
+          [disabled]="loadingPatients() || patients().length === 0"
+        />
+      </div>
+    }
 
     @if (selectedPatient(); as patient) {
       <div class="patient-summary">
@@ -51,28 +46,20 @@
 
         <div>
           <span class="summary-label">Consultation permission</span>
-          <span
-            class="status-badge"
-            [class.status-success]="patient.consultationPermission === 'granted'"
-            [class.status-danger]="patient.consultationPermission !== 'granted'"
-          >
-            {{
-              patient.consultationPermission === 'granted'
-                ? 'Granted'
-                : patient.consultationPermission
-            }}
-          </span>
+          <app-badge
+            [variant]="patient.consultationPermission === 'granted' ? 'success' : 'danger'"
+            [icon]="patient.consultationPermission === 'granted' ? 'check_circle' : ''"
+            [label]="patient.consultationPermission === 'granted' ? 'Granted' : 'Not Granted'"
+          />
         </div>
 
         <div>
           <span class="summary-label">Consultation status</span>
-          <span
-            class="status-badge"
-            [class.status-success]="patient.status === 'in-consultation'"
-            [class.status-danger]="patient.status !== 'in-consultation'"
-          >
-            {{ patient.status === 'in-consultation' ? 'In consultation' : patient.status }}
-          </span>
+          <app-badge
+            [variant]="patient.status === 'in-consultation' ? 'success' : patient.status === 'completed' ? 'neutral' : 'warning'"
+            [icon]="patient.status === 'in-consultation' ? 'check_circle' : ''"
+            [label]="patient.status === 'in-consultation' ? 'In Consultation' : patient.status === 'completed' ? 'Completed' : 'Waiting'"
+          />
         </div>
       </div>
     }
@@ -91,9 +78,9 @@
         <p>Consultation requirements satisfied. You can record or correct a vaccination.</p>
       </div>
     }
-  </section>
+  </app-card>
 
-  <section class="vaccination-card form-card">
+  <app-card class="vaccination-card form-card" [padding]="'default'">
     <div class="section-heading">
       <div>
         <h2>
@@ -107,7 +94,7 @@
           }}
         </p>
       </div>
-      <span class="source-label">Source: Doctor</span>
+      <app-badge variant="info" label="Source: Doctor" />
     </div>
 
     @if (error()) {
@@ -202,21 +189,21 @@
 
         <div class="form-actions">
           @if (formMode() === 'correction') {
-            <button
+            <app-button
               type="button"
-              class="secondary-button"
-              (click)="cancelCorrection()"
+
+              (clicked)="cancelCorrection()"
               [disabled]="saving()"
-            >
+             [variant]="'secondary'">
               Cancel
-            </button>
+            </app-button>
           }
 
-          <button
+          <app-button
             type="submit"
-            class="primary-button"
+
             [disabled]="!canRecord() || saving() || loadingPatients()"
-          >
+           [variant]="'primary'">
             @if (saving()) {
               <span class="material-symbols-outlined spinning" aria-hidden="true">
                 progress_activity
@@ -226,13 +213,13 @@
               <span class="material-symbols-outlined" aria-hidden="true">save</span>
               {{ formMode() === 'correction' ? 'Save correction' : 'Save vaccination' }}
             }
-          </button>
+          </app-button>
         </div>
       </div>
     </form>
-  </section>
+  </app-card>
 
-  <section class="vaccination-card records-card">
+  <app-card class="vaccination-card records-card" [padding]="'default'">
     <div class="section-heading">
       <div>
         <h2>Existing vaccination records</h2>
@@ -254,7 +241,7 @@
             <div class="record-details">
               <div class="record-title-row">
                 <h3>{{ record.vaccineName }}</h3>
-                <span class="status-badge status-success">Current version</span>
+                <app-badge variant="success" icon="check_circle" label="Current Version" />
               </div>
 
               <p class="record-date">
@@ -274,20 +261,20 @@
               }
 
               <p class="record-source">
-                Source: {{ sourceLabel(record.source) }}
+                Source: <app-badge variant="info" [label]="sourceLabel(record.source)" />
               </p>
             </div>
 
             @if (canCorrect(record)) {
-              <button
+              <app-button
                 type="button"
-                class="secondary-button correction-button"
-                (click)="startCorrection(record)"
+                class="correction-button"
+                (clicked)="startCorrection(record)"
                 [disabled]="!canRecord() || saving()"
-              >
+               [variant]="'secondary'">
                 <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                 Correct record
-              </button>
+              </app-button>
 
             } @else {
               <span class="field-hint">
@@ -304,5 +291,5 @@
         }
       </div>
     }
-  </section>
+  </app-card>
 </div>

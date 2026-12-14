@@ -1,14 +1,11 @@
 <section class="prescriptions">
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">YOUR HEALTH RECORD</p>
-      <h1>My prescriptions</h1>
-      <p>Keep the prescription details you received in one place.</p>
-    </div>
+  <app-page-header eyebrow="Your health record" title="My prescriptions" subtitle="Keep the prescription details you received in one place.">
     @if (view() === 'list' && state() === 'ready') {
-      <button type="button" class="primary" (click)="add()">+ Add prescription</button>
+      <ng-container page-header-action>
+        <app-button type="button" (clicked)="add()" variant="primary">Add prescription</app-button>
+      </ng-container>
     }
-  </header>
+  </app-page-header>
   <aside class="safety">
     <strong>Patient-added · Not clinically verified</strong>
     <p>
@@ -41,13 +38,15 @@
         (action)="load()"
       />
     } @else {
-      @if (ocrJobsError()) {
+      <app-tabs [tabs]="prescriptionTabs()" [selected]="activeTab()" label="Prescription sources"
+        (selectedChange)="setActiveTab($event === 'doctor' ? 'doctor' : 'patient')" />
+      @if (activeTab() === 'patient' && ocrJobsError()) {
         <p class="error" role="alert">
           {{ ocrJobsError() }}
-          <button type="button" (click)="load()">Reload saved jobs</button>
+          <app-button type="button" (clicked)="load()" [variant]="'primary'">Reload saved jobs</app-button>
         </p>
       }
-      @if (ocrJobs().length > 0) {
+      @if (activeTab() === 'patient' && ocrJobs().length > 0) {
         <section aria-labelledby="ocr-jobs-heading">
           <h3 id="ocr-jobs-heading">Prescription text extraction jobs</h3>
           <p class="hint">
@@ -56,13 +55,15 @@
           </p>
           <div class="records">
             @for (job of ocrJobs(); track job.id) {
-              <article class="card record">
+              <app-card class="card record" [padding]="'default'">
                 <div>
-                  <span class="badge">{{ job.status.replaceAll('_', ' ') }}</span>
-                  <span class="badge warning">Original kept private</span>
+                  <app-badge [variant]="job.status === 'draft_created' ? 'success' : job.status === 'failed' ? 'danger' : 'warning'" [icon]="job.status === 'draft_created' ? 'check_circle' : ''" [label]="jobStatusLabel(job.status)" />
+                  <app-badge variant="warning" label="Original Kept Private" />
                   <h3>Prescription document</h3>
                   <p>OCR attempts: {{ job.attempt_count }}</p>
-                  @if (job.error_code) {
+                  @if (job.status === 'failed') {
+                    <p class="hint">Auto-scan couldn't read this prescription. Please review or enter details manually.</p>
+                  } @else if (job.error_code) {
                     <p class="hint">Latest result: {{ job.error_code.replaceAll('_', ' ') }}</p>
                   }
                   @if (job.status === 'draft_created') {
@@ -71,103 +72,173 @@
                 </div>
                 @if (job.status === 'failed') {
                   <div class="job-actions">
-                    <button type="button" (click)="openOcrJob(job)" [disabled]="ocrInProgress()">
+                    <app-button type="button" (clicked)="openOcrJob(job)" [disabled]="ocrInProgress()" [variant]="'primary'">
                       View job
-                    </button>
+                    </app-button>
                     @if (job.attempt_count < maxOcrAttempts) {
-                      <button
+                      <app-button
                         type="button"
-                        class="primary"
-                        (click)="retryListedOcrJob(job)"
+
+                        (clicked)="retryListedOcrJob(job)"
                         [disabled]="ocrInProgress()"
-                      >
+                       [variant]="'primary'">
                         Retry OCR
-                      </button>
+                      </app-button>
                     } @else {
                       <p class="hint">Retry limit reached. Enter details manually or upload another file.</p>
                     }
                   </div>
                 } @else {
-                  <button
+                  <app-button
                     type="button"
-                    (click)="openOcrJob(job)"
+                    (clicked)="openOcrJob(job)"
                     [disabled]="ocrInProgress()"
-                    [attr.aria-label]="'Open OCR job in status ' + job.status"
-                  >
+                    [ariaLabel]="'Open OCR job in status ' + job.status"
+                   [variant]="'primary'">
                     {{ job.status === 'draft_created' ? 'Open saved draft' : 'Check or review' }}
-                  </button>
+                  </app-button>
                 }
-              </article>
+              </app-card>
             }
           </div>
         </section>
       }
-      @if (records().length === 0 && ocrJobs().length === 0) {
-      <app-ui-state
-        kind="empty"
-        title="No patient-added prescriptions"
-        description="Add details from a prescription you have received."
-        actionLabel="Add prescription"
-        (action)="add()"
-      />
-      } @else if (records().length > 0) {
-      <section aria-labelledby="saved-prescriptions-heading">
-        <h3 id="saved-prescriptions-heading">Saved prescriptions</h3>
-      <div class="records">
-        @for (record of records(); track record.id) {
-          <article class="card record">
-            <div>
-              <span class="badge">Patient-added</span>
-              <span class="badge warning">Not clinically verified</span>
-              <h3>{{ record.prescriber }}</h3>
-              <p>
-                {{ record.prescribedOn }}
-                @if (record.status === 'draft') {
-                  · Draft awaiting confirmation
-                }
-              </p>
-              <p>
-                {{ record.medicines.length }}
-                {{ record.medicines.length === 1 ? 'medicine' : 'medicines' }}
-              </p>
+      @if (activeTab() === 'doctor') {
+        <div class="list-filters" role="search" aria-label="Filter doctor prescriptions">
+          <label class="search-field" for="doctor-prescription-search">
+            <span>Search medicine</span>
+            <input id="doctor-prescription-search" type="search" placeholder="Medicine name"
+              [value]="doctorSearch()" (input)="doctorSearch.set($any($event.target).value); doctorPage.set(1)" />
+          </label>
+          <app-select id="doctor-prescription-status" label="Status" [options]="doctorStatusOptions"
+            [value]="doctorStatus()" (valueChange)="doctorStatus.set($event); doctorPage.set(1)" />
+          <app-date-picker id="doctor-prescription-date" label="Issued date" [ngModel]="doctorDate()"
+            (ngModelChange)="doctorDate.set($event); doctorPage.set(1)"
+            (ngModelChange)="doctorPage.set(1)" />
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!doctorSearch().trim() && doctorStatus() === 'all' && !doctorDate()"
+            variant="clear" [disabled]="!doctorSearch().trim() && doctorStatus() === 'all' && !doctorDate()"
+            (clicked)="resetDoctorFilters()">Clear filters</app-button>
+        </div>
+        @if (doctorRecords().length === 0) {
+          <app-ui-state
+            kind="empty"
+            title="No doctor-issued prescriptions"
+            description="Prescriptions issued by your verified doctors will appear here."
+          />
+        } @else if (filteredDoctorRecords().length === 0) {
+          <app-ui-state kind="empty" title="No matching prescriptions" description="Adjust or clear your search and filters." />
+        } @else {
+          <section aria-labelledby="doctor-prescriptions-heading">
+            <h3 id="doctor-prescriptions-heading">Doctor-issued prescriptions</h3>
+            <div class="records">
+              @for (doc of pagedDoctorRecords(); track doc.prescription.id) {
+                <app-card class="card record" [padding]="'default'">
+                  <div>
+                    <app-badge variant="neutral" label="Doctor-issued" />
+                    <app-badge [variant]="doc.prescription.status === 'completed' ? 'success' : doc.prescription.status === 'cancelled' || doc.prescription.status === 'discontinued' ? 'danger' : doc.prescription.status === 'active' ? 'info' : 'neutral'" [icon]="doc.prescription.status === 'completed' ? 'check_circle' : ''" [label]="statusLabel(doc.prescription.status)" />
+                    <ul class="medicine-list">
+                      @for (item of doc.items; track $index) {
+                        <li><strong>{{ item.medicine_name_snapshot }}</strong>
+                          @if (item.strength) { <span>{{ item.strength }}</span> }
+                          @if (item.dose_text) { <span>{{ item.dose_text }}</span> }
+                        </li>
+                      }
+                    </ul>
+                    <p>Issued {{ formatPrescriptionDate(doc.prescription.issued_at ?? doc.prescription.created_at) }}</p>
+                  </div>
+                  <div class="record-actions">
+                    @if (doc.prescription.status === 'active') {
+                      <a
+                        class="ml-action-link"
+                        routerLink="/workspace/patient/prescription-shares"
+                        [queryParams]="{ prescriptionId: doc.prescription.id }"
+                      >
+                        Share with Pharmacy →
+                      </a>
+                    }
+                    <a class="ml-action-link" routerLink="/workspace/patient/medicine-schedule">
+                      Set Reminder Times →
+                    </a>
+                  </div>
+                </app-card>
+              }
             </div>
-            <button
-              type="button"
-              (click)="details(record)"
-              [attr.aria-label]="'View prescription from ' + record.prescriber"
-            >
-              View details
-            </button>
-          </article>
+            <app-pagination [currentPage]="doctorPage()" [totalPages]="doctorPages()"
+              [pageSize]="doctorPageSize" [pageSizeOptions]="[doctorPageSize]"
+              [totalItems]="filteredDoctorRecords().length" ariaLabel="Doctor prescription pages"
+              (pageChange)="doctorPage.set($event)" />
+          </section>
         }
-      </div>
-      </section>
+      } @else {
+        @if (records().length === 0 && ocrJobs().length === 0) {
+        <app-ui-state
+          kind="empty"
+          title="No patient-added prescriptions"
+          description="Add details from a prescription you have received."
+          actionLabel="Add prescription"
+          (action)="add()"
+        />
+        } @else if (records().length > 0) {
+        <section aria-labelledby="saved-prescriptions-heading">
+          <h3 id="saved-prescriptions-heading">Saved prescriptions</h3>
+        <div class="records">
+          @for (record of records(); track record.id) {
+            <app-card class="card record" [padding]="'default'">
+              <div>
+                <app-badge variant="neutral" label="Patient-added" />
+                <app-badge variant="warning" label="Not Clinically Verified" />
+                <h3>{{ record.prescriber }}</h3>
+                <p>{{ formatPrescriptionDate(record.prescribedOn) }}</p>
+                @if (record.status === 'draft') { <app-badge variant="warning" label="Draft awaiting confirmation" /> }
+                <p>
+                  {{ record.medicines.length }}
+                  {{ record.medicines.length === 1 ? 'medicine' : 'medicines' }}
+                </p>
+              </div>
+              <div class="record-actions">
+                <a class="ml-action-link" routerLink="/workspace/patient/medicine-schedule">
+                  Set Reminder Times →
+                </a>
+                <app-button
+                  type="button"
+                  (clicked)="details(record)"
+                  [ariaLabel]="'View prescription from ' + record.prescriber"
+                 [variant]="'primary'">
+                  View details
+                </app-button>
+              </div>
+            </app-card>
+          }
+        </div>
+        </section>
+        }
       }
     }
   }
   @if (view() === 'intake') {
-    <article class="card workflow-card">
-      <button type="button" class="back" (click)="cancel()">← Back to prescriptions</button>
+    <app-card class="card workflow-card" [padding]="'default'">
+      <app-button type="button" class="back" (clicked)="cancel()" [variant]="'secondary'">← Back to prescriptions</app-button>
       <h2 tabindex="-1">Choose how to add your prescription</h2>
       <p>Use a typed or printed English prescription. Handwriting is not supported.</p>
       <div class="choice-grid">
-        <button type="button" class="choice" (click)="chooseOcrUpload()">
+        <app-button type="button" class="choice" (clicked)="chooseOcrUpload()" [variant]="'secondary'">
           <span class="material-symbols-outlined" aria-hidden="true">document_scanner</span>
           <strong>Upload a prescription</strong>
           <span>Review the original and an editable text draft.</span>
-        </button>
-        <button type="button" class="choice" (click)="startManualEntry()">
+        </app-button>
+        <app-button type="button" class="choice" (clicked)="startManualEntry()" [variant]="'secondary'">
           <span class="material-symbols-outlined" aria-hidden="true">edit_note</span>
           <strong>Enter details manually</strong>
           <span>Continue without text extraction.</span>
-        </button>
+        </app-button>
       </div>
-    </article>
+    </app-card>
   }
 
   @if (view() === 'ocr-upload') {
-    <article class="card workflow-card">
-      <button type="button" class="back" (click)="backToIntake()">← Back</button>
+    <app-card class="card workflow-card" [padding]="'default'">
+      <app-button type="button" class="back" (clicked)="backToIntake()" [variant]="'secondary'">← Back</app-button>
       <h2 tabindex="-1">Upload a prescription</h2>
       <p>Upload one typed or printed English prescription to create a saved OCR job for review.</p>
       <aside class="notice" role="note">
@@ -198,7 +269,7 @@
             <strong>{{ files()[0].name }}</strong>
             <span>{{ originalFileType() || 'Selected evidence' }}</span>
           </div>
-          <button type="button" (click)="removeOcrFile()">Remove file</button>
+          <app-button type="button" (clicked)="removeOcrFile()" [variant]="'primary'">Remove file</app-button>
         </div>
         @if (originalFileType().startsWith('image/') && originalImageUrl()) {
           <img
@@ -215,36 +286,36 @@
         }
       }
       <footer>
-        <button type="button" (click)="useManualEntry()">Enter details manually</button>
-        <button
+        <app-button type="button" (clicked)="useManualEntry()" [variant]="'primary'">Enter details manually</app-button>
+        <app-button
           type="button"
-          class="primary"
-          (click)="startOcr()"
+
+          (clicked)="startOcr()"
           [disabled]="files().length === 0"
-        >
+         [variant]="'primary'">
           Start text extraction
-        </button>
+        </app-button>
       </footer>
-    </article>
+    </app-card>
   }
 
   @if (view() === 'ocr-processing') {
-    <section class="card processing" role="status" aria-live="polite" aria-busy="true">
+    <app-card class="card processing" role="status" aria-live="polite" aria-busy="true" [padding]="'default'">
       <span class="material-symbols-outlined spinner" aria-hidden="true">progress_activity</span>
       <h2 tabindex="-1">Processing prescription</h2>
       <p>
         The local OCR worker is processing the saved job. The original document remains private and
         attached to that job.
       </p>
-      <button type="button" (click)="useManualEntry()" [disabled]="ocrInProgress()">
+      <app-button type="button" (clicked)="useManualEntry()" [disabled]="ocrInProgress()" [variant]="'primary'">
         Enter details manually
-      </button>
-      <button type="button" (click)="cancel()">Return to prescriptions</button>
-    </section>
+      </app-button>
+      <app-button type="button" (clicked)="cancel()" [variant]="'primary'">Return to prescriptions</app-button>
+    </app-card>
   }
 
   @if (view() === 'ocr-error') {
-    <section class="card workflow-card" aria-labelledby="ocr-error-title">
+    <app-card class="card workflow-card" aria-labelledby="ocr-error-title" [padding]="'default'">
       <h2 id="ocr-error-title" tabindex="-1">Text extraction was not completed</h2>
       <p class="error" role="alert">{{ ocrError() }}</p>
       <p>
@@ -276,13 +347,13 @@
         </p>
       }
       <footer>
-        <button type="button" (click)="useManualEntry()">Enter details manually</button>
+        <app-button type="button" (clicked)="useManualEntry()" [variant]="'primary'">Enter details manually</app-button>
         @if (activeOcrJob(); as job) {
           @if (job.status === 'failed') {
             @if (job.attempt_count < maxOcrAttempts) {
-              <button type="button" class="primary" (click)="retryOcr()" [disabled]="ocrInProgress()">
+              <app-button type="button"  (clicked)="retryOcr()" [disabled]="ocrInProgress()" [variant]="'primary'">
                 Retry failed job
-              </button>
+              </app-button>
             } @else {
               @if (job.error_code === 'OCR_ENGINE_UNAVAILABLE') {
                 <p class="hint">
@@ -294,45 +365,46 @@
                   The retry limit has been reached. Enter details manually or upload another file.
                 </p>
               }
-              <button type="button" class="back" (click)="returnToList()">
-                ← Back to prescription list
-              </button>
             }
           } @else if (job.status === 'draft_created') {
-            <button
+            <app-button
               type="button"
-              class="primary"
-              (click)="openOcrJob(job)"
+
+              (clicked)="openOcrJob(job)"
               [disabled]="ocrInProgress()"
-            >
+             [variant]="'primary'">
               Open saved draft
-            </button>
+            </app-button>
           } @else {
-            <button
+            <app-button
               type="button"
-              class="primary"
-              (click)="openOcrJob(job)"
+
+              (clicked)="openOcrJob(job)"
               [disabled]="ocrInProgress()"
-            >
+             [variant]="'primary'">
               Check job status
-            </button>
+            </app-button>
           }
         } @else {
-          <button type="button" class="primary" (click)="retryOcr()" [disabled]="ocrInProgress()">
+          <app-button type="button"  (clicked)="retryOcr()" [disabled]="ocrInProgress()" [variant]="'primary'">
             Retry extraction
-          </button>
+          </app-button>
         }
         @if (activeOcrJob()?.error_code !== 'OCR_ENGINE_UNAVAILABLE') {
-          <button type="button" (click)="backToOcrUpload()">Choose another file</button>
+          <app-button type="button" (clicked)="backToOcrUpload()" [variant]="'primary'">Choose another file</app-button>
         }
+        <app-button type="button" class="back" (clicked)="returnToList()" [variant]="'secondary'">
+          ← Back to prescription list
+        </app-button>
       </footer>
-    </section>
+    </app-card>
   }
 
   @if (view() === 'form' || view() === 'ocr-review') {
-    <form [formGroup]="form" (ngSubmit)="review()" novalidate class="card workflow-card">
+    <app-card class="card workflow-card" [padding]="'default'">
+      <form [formGroup]="form" (ngSubmit)="review()" novalidate>
       @if (view() === 'ocr-review') {
-        <button type="button" class="back" (click)="cancel()">← Back to prescription list</button>
+        <app-button type="button" class="back" (clicked)="cancel()" [variant]="'secondary'">← Back to prescription list</app-button>
         <h2 tabindex="-1">Compare and review the prescription</h2>
         <aside class="notice" role="note">
           OCR provides unverified suggestions from printed English text only. Check every value
@@ -513,13 +585,8 @@
                       />
                     </div>
                     <div>
-                      <label [for]="'quantity-unit-' + i">Quantity unit (optional)</label>
-                      <select [id]="'quantity-unit-' + i" formControlName="quantityUnit">
-                        <option value="">Not specified</option>
-                        @for (unit of quantityUnits; track unit) {
-                          <option [value]="unit">{{ unit }}</option>
-                        }
-                      </select>
+                      <app-select [id]="'quantity-unit-' + i" label="Quantity unit (optional)"
+                        [options]="quantityUnitOptions" formControlName="quantityUnit" />
                     </div>
                     <div class="wide">
                       <label class="confirmation">
@@ -529,20 +596,20 @@
                     </div>
                   }
                 </div>
-                <button
+                <app-button
                   type="button"
-                  (click)="removeMedicine(i)"
+                  (clicked)="removeMedicine(i)"
                   [disabled]="medicines.length === 1"
-                  [attr.aria-label]="'Remove medicine ' + (i + 1)"
-                >
+                  [ariaLabel]="'Remove medicine ' + (i + 1)"
+                 [variant]="'primary'">
                   Remove medicine
-                </button>
+                </app-button>
               </fieldset>
             }
           </div>
-          <button type="button" (click)="addMedicine()" [disabled]="medicines.length >= 20">
+          <app-button type="button" (clicked)="addMedicine()" [disabled]="medicines.length >= 20" [variant]="'primary'">
             + Add another medicine
-          </button>
+          </app-button>
         </div>
       </div>
       @if (view() === 'form') {
@@ -594,20 +661,20 @@
         >
       }
       <footer>
-        <button type="button" (click)="cancel()">Cancel</button
-        ><button type="submit" class="primary">Review details</button>
+        <app-button type="button" (clicked)="cancel()" [variant]="'primary'">Cancel</app-button><app-button type="submit"  [variant]="'primary'">Review details</app-button>
       </footer>
-    </form>
+      </form>
+    </app-card>
   }
   @if (view() === 'review' || view() === 'detail') {
     @let record = view() === 'review' ? draft() : selected();
     @if (record) {
-      <article class="card" [attr.aria-busy]="saving()">
+      <app-card class="card" [ariaBusy]="saving()" [padding]="'default'">
         <h2 tabindex="-1">
           {{ view() === 'review' ? 'Review your prescription' : 'Prescription details' }}
         </h2>
-        <span class="badge">Patient-added</span>
-        <span class="badge warning">Not clinically verified</span>
+        <app-badge variant="neutral" label="Patient-added" />
+        <app-badge variant="warning" label="Not Clinically Verified" />
         <dl class="grid">
           <div>
             <dt>Prescription date</dt>
@@ -676,9 +743,9 @@
         }
         @if (view() === 'detail' && selected()?.status === 'draft') {
           <p>Review these saved details before confirming for personal use.</p>
-          <button class="primary" type="button" (click)="confirmSaved()" [disabled]="saving()">
+          <app-button  type="button" (clicked)="confirmSaved()" [disabled]="saving()" [variant]="'primary'">
             Confirm saved draft
-          </button>
+          </app-button>
         }
         @if (view() === 'review') {
           @if (entrySource() === 'ocr') {
@@ -687,9 +754,7 @@
             <p>Your confirmation does not make this a clinically verified prescription.</p>
           }
           <footer>
-            <button type="button" (click)="edit()" [disabled]="!canEdit()">Back to edit</button
-            ><button type="button" (click)="cancel()" [disabled]="saving()">Cancel</button
-            ><button class="primary" type="button" (click)="save()" [disabled]="saving()">
+            <app-button type="button" (clicked)="edit()" [disabled]="!canEdit()" [variant]="'primary'">Back to edit</app-button><app-button type="button" (clicked)="cancel()" [disabled]="saving()" [variant]="'primary'">Cancel</app-button><app-button  type="button" (clicked)="save()" [disabled]="saving()" [variant]="'primary'">
               {{
                 saving()
                   ? 'Saving…'
@@ -697,19 +762,19 @@
                     ? 'Save reviewed draft'
                     : 'Confirm and add'
               }}
-            </button>
+            </app-button>
           </footer>
         } @else {
           <footer>
-            <button class="navigation-action" type="button" (click)="cancel()">
+            <app-button class="navigation-action" type="button" (clicked)="cancel()" [variant]="'secondary'">
               Back to prescriptions
-            </button>
+            </app-button>
             <a class="navigation-action" routerLink="/workspace/patient/history">
               View medical history
             </a>
           </footer>
         }
-      </article>
+      </app-card>
     }
   }
 </section>

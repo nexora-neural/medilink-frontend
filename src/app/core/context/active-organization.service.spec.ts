@@ -21,6 +21,7 @@ describe('ActiveOrganizationService', () => {
   }
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({});
     roles = TestBed.inject(ActiveRoleService);
     service = TestBed.inject(ActiveOrganizationService);
@@ -51,6 +52,20 @@ describe('ActiveOrganizationService', () => {
     expect(service.activeOrganizationId()).toBeNull();
   });
 
+  it('restores the selected organization after the service is recreated in the same session', () => {
+    service.setAccountMemberships('account-1', [membership()]);
+    service.selectOrganization('organization-1');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const restoredRoles = TestBed.inject(ActiveRoleService);
+    restoredRoles.setAccountRoles('account-1', ['doctor']);
+    const restoredService = TestBed.inject(ActiveOrganizationService);
+    restoredService.setAccountMemberships('account-1', [membership()]);
+
+    expect(restoredService.activeOrganizationId()).toBe('organization-1');
+  });
+
   it('does not expose a selection that does not match the active role', () => {
     service.setAccountMemberships('account-1', [membership()]);
     service.selectOrganization('organization-1');
@@ -79,6 +94,7 @@ describe('ActiveOrganizationService', () => {
 
     expect(service.availableMemberships()).toEqual([]);
     expect(service.activeOrganizationId()).toBeNull();
+    expect(sessionStorage.getItem('medilink.active-organization.account-1.doctor')).toBeNull();
   });
 
   it('clears memberships and selection when the session is cleared', () => {

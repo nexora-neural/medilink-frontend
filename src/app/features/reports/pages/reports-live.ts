@@ -1,9 +1,13 @@
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppButton } from '../../../shared/components/button/button';
+import { AppCard } from '../../../shared/components/card/card';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   computed,
   effect,
   inject,
@@ -19,11 +23,15 @@ import {
   ResolvedUploadRequest,
 } from '../../lab-upload-requests/services/lab-upload-request-api.service';
 import { ReportApi, ReportAttempt, SavedReport } from '../services/report-api.service';
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { OrganizationsService } from '../../administration/organizations/organizations.service';
+import { AppPagination } from '../../../shared/components/pagination/app-pagination';
 
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-reports-live',
   standalone: true,
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [ShortReferencePipe, FormsModule, DatePipe, RouterLink, PageHeader, AppButton, AppCard, AppBadge, AppPagination],
   templateUrl: './reports-live.html',
   styleUrl: './reports-live.scss',
 })
@@ -34,6 +42,10 @@ export class ReportsLive {
   private readonly organizations = inject(ActiveOrganizationService);
   private readonly route = inject(ActivatedRoute);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  readonly laboratoryNames = signal<Record<string, string>>({});
+  readonly laboratoryNamesLoading = signal(false);
+  readonly activeLaboratoryId = this.organizations.activeOrganizationId;
 
   private version = 0;
   private listVersion = 0;
@@ -41,6 +53,10 @@ export class ReportsLive {
   private attempt: ReportAttempt | null = null;
 
   readonly lab = this.route.snapshot.data['reportAudience'] === 'lab';
+  readonly pageSize = 20;
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.total() / this.pageSize));
+  }
 
   readonly permitted = computed(
     () =>
@@ -54,6 +70,7 @@ export class ReportsLive {
   readonly locked = signal(false);
   readonly denied = signal(false);
   readonly listError = signal('');
+  readonly refreshMessage = signal('');
   readonly error = signal('');
   readonly message = signal('');
   readonly resolved = signal<ResolvedUploadRequest | null>(null);
@@ -71,6 +88,18 @@ export class ReportsLive {
   file: File | null = null;
 
   constructor() {
+    if (this.lab) {
+      this.laboratoryNamesLoading.set(true);
+      void this.injector
+        .get(OrganizationsService)
+        .listPublicOrganizations()
+        .then((items) =>
+          this.laboratoryNames.set(Object.fromEntries(items.map((item) => [item.id, item.name]))),
+        )
+        .catch(() => this.laboratoryNames.set({}))
+        .finally(() => this.laboratoryNamesLoading.set(false));
+    }
+
     inject(DestroyRef).onDestroy(() => {
       this.alive = false;
       this.version++;
@@ -92,6 +121,7 @@ export class ReportsLive {
         this.token = '';
         this.error.set('');
         this.message.set('');
+        this.refreshMessage.set('');
         this.denied.set(!this.permitted());
         void this.load(1);
       });
@@ -166,6 +196,21 @@ export class ReportsLive {
       if (current()) this.listError.set(this.describe(error));
     } finally {
       if (current()) this.loading.set(false);
+    }
+  }
+
+  async refreshReports(): Promise<void> {
+    if (!this.permitted() || this.loading() || this.busy()) return;
+
+    const current = this.guard();
+    this.refreshMessage.set('');
+    const expectedVersion = this.listVersion + 1;
+    await this.load();
+
+    if (current() && this.listVersion === expectedVersion) {
+      this.refreshMessage.set(
+        this.listError() ? 'Unable to refresh reports. See the error below.' : 'Reports refreshed.',
+      );
     }
   }
 

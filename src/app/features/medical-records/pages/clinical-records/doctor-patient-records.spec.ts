@@ -22,6 +22,7 @@ describe('doctor queue direct patient records after the ML-74 merge', () => {
         recordedAt: '2026-11-26T00:00:00Z',
         source: 'doctor',
         authorId: 'author-42',
+        authorName: 'Dr. Synthetic Author',
         organizationId: 'org-42',
         status: 'entered_in_error',
       },
@@ -81,7 +82,8 @@ describe('doctor queue direct patient records after the ML-74 merge', () => {
     await create();
     expect(api.list).toHaveBeenCalledWith('patient-42', 1);
     expect(text()).toContain('Server diagnosis');
-    expect(text()).toContain('author-42');
+    expect(text()).toContain('Dr. Synthetic Author');
+    expect(text()).not.toContain('author-42');
     expect(text()).toContain('org-42');
     expect(text()).toContain('Entered in error');
     expect(text()).toContain('Read-only record');

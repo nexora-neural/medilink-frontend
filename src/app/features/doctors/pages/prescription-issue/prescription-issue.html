@@ -1,12 +1,7 @@
 <section class="issue-page">
-  <header class="page-heading">
-    <div>
-      <span class="eyebrow">DOCTOR WORKSPACE</span>
-      <h1>Review &amp; issue prescription</h1>
-      <p>Review every item and warning before confirming this order.</p>
-    </div>
-    <a class="back-link" routerLink="/workspace/doctor/prescriptions">← Back to prescriptions</a>
-  </header>
+  <app-page-header eyebrow="Doctor workspace" title="Review &amp; issue prescription" subtitle="Review every item and warning before confirming this order.">
+    <a page-header-action class="back-link" routerLink="/workspace/doctor/prescriptions">← Back to prescriptions</a>
+  </app-page-header>
   @if (isPreview) {
     <aside class="preview" role="note">
       <strong>Sample preview only.</strong> Synthetic data only. Confirming changes this local
@@ -14,29 +9,29 @@
     </aside>
   }
   @if (!permitted() || state() === 'denied') {
-    <section class="panel" role="alert">
+    <app-card class="panel" role="alert" [padding]="'default'">
       <h2>Doctor access required</h2>
       <p>Switch to an authorized Doctor account to view this screen.</p>
-    </section>
+    </app-card>
   } @else if (state() === 'loading') {
-    <section class="panel" role="status" aria-busy="true">Loading prescription review…</section>
+    <app-card class="panel" role="status" aria-busy="true" [padding]="'default'">Loading prescription review…</app-card>
   } @else if (state() === 'error') {
-    <section class="panel" role="alert">
+    <app-card class="panel" role="alert" [padding]="'default'">
       <h2>Unable to load prescription</h2>
       <p>Please try again.</p>
-      <button (click)="load()">Retry</button>
-    </section>
+      <app-button (clicked)="load()" [variant]="'primary'">Retry</app-button>
+    </app-card>
   } @else if (state() === 'empty') {
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <h2>No prescription found</h2>
       <p>Select a draft from the prescription workspace.</p>
       <a routerLink="/workspace/doctor/prescriptions">Return to prescriptions</a>
-    </section>
+    </app-card>
   } @else if (review(); as order) {
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <div class="section-heading">
         <h2>Prescription summary</h2>
-        <span class="badge">{{ statusLabel(order.status) }}</span>
+        <app-badge [variant]="order.status === 'active' ? 'success' : order.status === 'cancelled' || order.status === 'discontinued' ? 'danger' : 'neutral'" [icon]="order.status === 'active' ? 'check_circle' : ''" [label]="statusLabel(order.status)" />
       </div>
       <dl class="summary">
         @if (isPreview) {
@@ -47,7 +42,7 @@
         }
         <div>
           <dt>Patient reference</dt>
-          <dd>{{ order.patientReference }}</dd>
+          <dd>{{ order.patientReference | shortReference:'PAT' }}</dd>
         </div>
         <div>
           <dt>Source</dt>
@@ -55,11 +50,11 @@
         </div>
         <div>
           <dt>Prescription</dt>
-          <dd>{{ order.id }}</dd>
+          <dd>{{ order.id | shortReference:'RX' }}</dd>
         </div>
         <div>
           <dt>Consultation</dt>
-          <dd>{{ order.consultationId || 'Unavailable' }}</dd>
+          <dd>{{ (order.consultationId || 'Unavailable') | shortReference:'VIS' }}</dd>
         </div>
         <div>
           <dt>Start date</dt>
@@ -90,8 +85,8 @@
           </dd>
         </div>
       </dl>
-    </section>
-    <section class="panel warnings" aria-labelledby="warnings-title">
+    </app-card>
+    <app-card class="panel warnings" aria-labelledby="warnings-title" [padding]="'default'">
       <h2 id="warnings-title">Warnings &amp; clinical review</h2>
       <ul>
         @for (warning of order.warnings; track $index) {
@@ -99,21 +94,21 @@
         }
       </ul>
       <p>This screen does not provide an allergy or interaction clearance.</p>
-    </section>
+    </app-card>
     @if (order.status === 'draft' && problems().length) {
-      <section class="panel errors" role="alert">
+      <app-card class="panel errors" role="alert" [padding]="'default'">
         <h2>Issuance blocked</h2>
         <ul>
           @for (problem of problems(); track $index) {
             <li>{{ problem }}</li>
           }
         </ul>
-      </section>
+      </app-card>
     }
     <section aria-labelledby="items-title">
       <h2 id="items-title">Prescription items ({{ order.items.length }})</h2>
       @for (item of order.items; track $index; let i = $index) {
-        <article class="panel item">
+        <app-card class="panel item" [padding]="'default'">
           <h3>{{ i + 1 }}. {{ item.medicineName || 'Missing medicine name' }}</h3>
           <dl class="item-fields">
             <div>
@@ -161,14 +156,16 @@
               />I reviewed item {{ i + 1 }}: {{ item.medicineName }}</label
             >
           }
-        </article>
+        </app-card>
       } @empty {
-        <p class="panel">No medication items. Return to the draft to add items.</p>
+        <app-card class="panel" role="status" [padding]="'default'">
+          <p>No medication items. Return to the draft to add items.</p>
+        </app-card>
       }
     </section>
     <p role="status" aria-live="polite">{{ message() }}</p>
     @if (order.status === 'draft') {
-      <section class="panel issue-actions">
+      <app-card class="panel issue-actions" [padding]="'default'">
         <label class="check"
           ><input
             type="checkbox"
@@ -182,15 +179,15 @@
           Review every item and acknowledge the warnings. All validation and permission checks must
           pass.
         </p>
-        <button
-          class="primary"
+        <app-button
+
           [disabled]="!canIssue()"
           aria-describedby="issue-help"
-          (click)="openConfirmation()"
-        >
+          (clicked)="openConfirmation()"
+         [variant]="'primary'">
           Review issue confirmation
-        </button>
-      </section>
+        </app-button>
+      </app-card>
     }
   }
   @if (dialog()) {
@@ -223,12 +220,12 @@
         }
         <div class="buttons">
           @if (!isPreview && actionError()) {
-            <button [disabled]="saving()" (click)="load()">Reload prescription</button>
+            <app-button [disabled]="saving()" (clicked)="load()" [variant]="'primary'">Reload prescription</app-button>
           }
-          <button [disabled]="saving()" (click)="closeConfirmation()">Cancel</button
-          ><button class="primary" [disabled]="!canIssue()" (click)="confirmIssue()">
+          <app-button [disabled]="saving()" (clicked)="closeConfirmation()" [variant]="'primary'">Cancel</app-button
+          ><app-button  [disabled]="!canIssue()" (clicked)="confirmIssue()" [variant]="'primary'">
             {{ saving() ? 'Issuing…' : isPreview ? 'Confirm sample issue' : 'Confirm issue' }}
-          </button>
+          </app-button>
         </div>
       </section>
     </div>

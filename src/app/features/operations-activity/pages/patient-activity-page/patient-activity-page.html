@@ -1,27 +1,36 @@
-<div class="page-heading">
-  <div>
-    <h1>Access history</h1>
-    <p>Your record and sharing activity.</p>
-  </div>
-  <button type="button" [disabled]="state() === 'loading'" (click)="load()">Refresh</button>
+<app-page-header eyebrow="Privacy and access" title="Access history" subtitle="Your record and sharing activity.">
+</app-page-header>
+<a class="ml-action-link back-to-access" routerLink="/workspace/patient/access">← Back to access</a>
+<div class="activity-filters" role="search" aria-label="Filter access history">
+  <label for="activity-search">Search access history
+    <input id="activity-search" type="search" placeholder="Event or record"
+      [value]="searchText()" (input)="searchText.set($any($event.target).value)" />
+  </label>
+  <app-select id="activity-event" label="Event" [options]="eventOptions"
+    [value]="eventFilter()" (valueChange)="eventFilter.set($event)" />
+  <app-date-picker id="activity-date" label="Activity date" [ngModel]="activityDate()"
+    (ngModelChange)="activityDate.set($event)" />
+  <app-button type="button" class="clear-filter-action"
+    [class.clear-filter-inactive]="!searchText().trim() && eventFilter() === 'all' && !activityDate()"
+    variant="clear" [disabled]="!searchText().trim() && eventFilter() === 'all' && !activityDate()"
+    (clicked)="searchText.set(''); eventFilter.set('all'); activityDate.set('')">Clear filters</app-button>
 </div>
-<section class="panel" aria-label="Your record activity" [attr.aria-busy]="state() === 'loading'">
+<app-card class="panel" aria-label="Your record activity" [ariaBusy]="state() === 'loading'" [padding]="'default'">
   @if (error()) {
     <p role="alert">{{ error() }}</p>
   }
   @if (state() === 'ready') {
-    <app-patient-activity-list [activities]="activities()" />
+    @if (visibleActivities().length > 0) {
+      <app-patient-activity-list [activities]="visibleActivities()" />
+    } @else {
+      <p class="empty-filter" role="status">No activity matches these filters.</p>
+    }
   } @else {
     <app-activity-state [state]="state()" emptyText="No record activity." (retry)="load()" />
   }
-  @if (state() === 'ready' || state() === 'empty') {
-    <app-activity-page-controls
-      label="Your activity pages"
-      [page]="page()"
-      [total]="total()"
-      [busy]="state() === 'loading'"
-      (changePage)="load($event)"
-    />
+  @if ((state() === 'ready' || state() === 'empty') && totalPages() > 1) {
+    <app-pagination [currentPage]="page()" [totalPages]="totalPages()" [pageSize]="pageSize()"
+      [pageSizeOptions]="[pageSize()]" [totalItems]="total()" [disabled]="state() === 'loading'"
+      ariaLabel="Your activity pages" (pageChange)="load($event)" />
   }
-  <a routerLink="/workspace/patient/access">← Back to access</a>
-</section>
+</app-card>

@@ -1,59 +1,54 @@
 <section class="prescription-page" aria-labelledby="live-editor-heading">
-  <header>
-    <p class="eyebrow">Doctor workspace</p>
-    <h1 id="live-editor-heading">
-      {{ creating() ? 'Create prescription draft' : 'Edit prescription draft' }}
-    </h1>
-  </header>
+  <app-page-header eyebrow="Doctor workspace" [title]="creating() ? 'Create prescription draft' : 'Edit prescription draft'" headingId="live-editor-heading" />
 
   @if (state() === 'loading') {
-    <section class="panel" role="status">
+    <app-card class="panel" role="status" [padding]="'default'">
       <h2>Loading draft</h2>
-    </section>
+    </app-card>
   } @else if (state() === 'denied') {
-    <section class="panel" role="alert">
+    <app-card class="panel" role="alert" [padding]="'default'">
       <h2>Access unavailable</h2>
-    </section>
+    </app-card>
   } @else if (state() === 'missing') {
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <h2>Draft unavailable</h2>
-    </section>
+    </app-card>
   } @else if (state() === 'readonly') {
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       <h2>This prescription is read-only</h2>
       <p>Only the owner doctor can edit an unissued doctor-source draft.</p>
-    </section>
+    </app-card>
   } @else if (state() === 'error') {
-    <section class="panel" role="alert">
+    <app-card class="panel" role="alert" [padding]="'default'">
       <h2>Unable to load draft</h2>
-      <button type="button" (click)="reload()">Try again</button>
-    </section>
+      <app-button type="button" (clicked)="reload()" [variant]="'primary'">Try again</app-button>
+    </app-card>
   } @else if (deleted()) {
-    <section class="panel" role="status">
+    <app-card class="panel" role="status" [padding]="'default'">
       <h2>Draft deleted</h2>
       <p>The prescription draft was deleted successfully.</p>
-    </section>
+    </app-card>
   } @else if (state() === 'ready') {
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       @if (creating()) {
         <h2>New prescription draft</h2>
-        <p>Patient reference: {{ newPatientId() }}</p>
-        <p>Consultation reference: {{ newConsultationId() }}</p>
+        <p>Patient reference: {{ newPatientId() | shortReference:'PAT' }}</p>
+        <p>Consultation reference: {{ newConsultationId() | shortReference:'VIS' }}</p>
       } @else if (detail(); as result) {
         <h2>Prescription draft</h2>
-        <p>Patient reference: {{ result.prescription.patient_user_id }}</p>
+        <p>Patient reference: {{ result.prescription.patient_user_id | shortReference:'PAT' }}</p>
         <p>Version: {{ result.prescription.version }}</p>
       }
-    </section>
+    </app-card>
     @if (!creating()) {
       @if (detail()?.prescription?.previous_prescription_id) {
-        <section class="panel">
+        <app-card class="panel" [padding]="'default'">
           <a [routerLink]="['/workspace/doctor/prescriptions', detail()?.prescription?.id]">
             View linked draft details
           </a>
-        </section>
+        </app-card>
       } @else {
-        <section class="panel" aria-labelledby="delete-draft-heading">
+        <app-card class="panel" aria-labelledby="delete-draft-heading" [padding]="'default'">
           <h2 id="delete-draft-heading">Delete draft</h2>
 
           @if (deleteRequested()) {
@@ -63,64 +58,64 @@
             </p>
 
             <div class="actions">
-              <button type="button" [disabled]="saving()" (click)="deleteRequested.set(false)">
+              <app-button type="button" [disabled]="saving()" (clicked)="deleteRequested.set(false)" [variant]="'primary'">
                 Keep draft
-              </button>
+              </app-button>
 
-              <button
+              <app-button
                 type="button"
                 [disabled]="saving() || needsReload()"
-                (click)="confirmDelete()"
-              >
+                (clicked)="confirmDelete()"
+               [variant]="'primary'">
                 {{ saving() ? 'Deleting...' : 'Yes, delete draft' }}
-              </button>
+              </app-button>
             </div>
           } @else {
-            <button
+            <app-button
               type="button"
               [disabled]="saving() || needsReload()"
-              (click)="deleteRequested.set(true)"
-            >
+              (clicked)="deleteRequested.set(true)"
+             [variant]="'primary'">
               Delete draft
-            </button>
+            </app-button>
           }
-        </section>
+        </app-card>
       }
     }
 
     @if (errors().length > 0) {
-      <section class="panel" role="alert">
+      <app-card class="panel" role="alert" [padding]="'default'">
         <h2>Check the draft</h2>
         <ul>
           @for (error of errors(); track error) {
             <li>{{ error }}</li>
           }
         </ul>
-      </section>
+      </app-card>
     }
 
     @if (saveMessage()) {
-      <section class="panel" role="status">
+      <app-card class="panel" role="status" [padding]="'default'">
         <p>{{ saveMessage() }}</p>
-      </section>
+      </app-card>
     }
 
     @if (needsReload()) {
-      <section class="panel">
+      <app-card class="panel" [padding]="'default'">
         @if (creating()) {
           <p>
             Check the patient prescription list for the saved draft before creating another one.
           </p>
-          <button type="button" (click)="reload()">Check prescription list</button>
+          <app-button type="button" (clicked)="reload()" [variant]="'primary'">Check prescription list</app-button>
         } @else {
           <p>Reloading will replace the form with the latest saved draft.</p>
-          <button type="button" (click)="reload()">Reload draft</button>
+          <app-button type="button" (clicked)="reload()" [variant]="'primary'">Reload draft</app-button>
         }
-      </section>
+      </app-card>
     }
 
     @if (review(); as summary) {
-      <section class="panel" aria-labelledby="live-review-heading">
+      <app-card class="panel" aria-labelledby="live-review-heading" [padding]="'default'">
         <h2 id="live-review-heading">Review draft</h2>
 
         <p>
@@ -130,7 +125,7 @@
 
         <div class="prescription-list">
           @for (item of summary.items; track $index) {
-            <article class="prescription-card">
+            <app-card class="prescription-card" [padding]="'default'">
               <h3>{{ $index + 1 }}. {{ item.medicine_name_snapshot }}</h3>
 
               <dl>
@@ -180,25 +175,25 @@
                   </dd>
                 </div>
               </dl>
-            </article>
+            </app-card>
           } @empty {
             <p>No medicine items in this draft.</p>
           }
         </div>
 
         <div class="actions">
-          <button type="button" [disabled]="saving()" (click)="backToEditing()">
+          <app-button type="button" [disabled]="saving()" (clicked)="backToEditing()" [variant]="'primary'">
             Back to editing
-          </button>
+          </app-button>
 
-          <button type="button" [disabled]="saving() || needsReload()" (click)="saveDraft()">
+          <app-button type="button" [disabled]="saving() || needsReload()" (clicked)="saveDraft()" [variant]="'primary'">
             {{ saving() ? 'Saving...' : 'Save draft' }}
-          </button>
+          </app-button>
         </div>
-      </section>
+      </app-card>
     }
     @if (!review() && !deleteRequested()) {
-      <section class="panel" aria-labelledby="library-heading">
+      <app-card class="panel" aria-labelledby="library-heading" [padding]="'default'">
         <h2 id="library-heading">Favourites and templates</h2>
         @if (libraryError()) {
           <p role="alert">{{ libraryError() }}</p>
@@ -206,20 +201,20 @@
         @if (libraryNotice()) {
           <p role="status">{{ libraryNotice() }}</p>
         }
-        <button type="button" [disabled]="libraryBusy() || saving() || needsReload()" (click)="loadLibrary()">
+        <app-button type="button" [disabled]="libraryBusy() || saving() || needsReload()" (clicked)="loadLibrary()" [variant]="'primary'">
           {{ libraryBusy() ? 'Working…' : 'Load saved favourites and templates' }}
-        </button>
+        </app-button>
         @if (libraryTotal() === 0) {
           <p>No saved favourites or templates.</p>
         }
         @for (entry of library(); track entry.id) {
-          <div class="panel">
+          <app-card class="panel" [padding]="'default'">
             <h3>{{ entry.name }}</h3>
             <p>{{ entry.template_type === 'favourite' ? 'Favourite' : 'Template' }} · {{ entry.items.length }} medicine(s)</p>
             <div class="actions">
-              <button type="button" [disabled]="libraryBusy()" (click)="addLibraryEntry(entry)">Add medicines to draft</button>
-              <button type="button" [disabled]="libraryBusy()" (click)="selectLibraryEdit(entry)">Edit saved entry</button>
-              <button type="button" [disabled]="libraryBusy()" (click)="selectLibraryArchive(entry)">Archive</button>
+              <app-button type="button" [disabled]="libraryBusy()" (clicked)="addLibraryEntry(entry)" [variant]="'primary'">Add medicines to draft</app-button>
+              <app-button type="button" [disabled]="libraryBusy()" (clicked)="selectLibraryEdit(entry)" [variant]="'primary'">Edit saved entry</app-button>
+              <app-button type="button" [disabled]="libraryBusy()" (clicked)="selectLibraryArchive(entry)" [variant]="'primary'">Archive</app-button>
             </div>
             @if (libraryArchive()?.id === entry.id) {
               <div class="field">
@@ -227,18 +222,22 @@
                 <input id="library-archive-reason" [formControl]="archiveReason" maxlength="1000" />
               </div>
               <div class="actions">
-                <button type="button" [disabled]="libraryBusy()" (click)="selectLibraryArchive(null)">Keep entry</button>
-                <button type="button" [disabled]="libraryBusy() || !archiveReason.value.trim()" (click)="archiveLibraryEntry()">Confirm archive</button>
+                <app-button type="button" [disabled]="libraryBusy()" (clicked)="selectLibraryArchive(null)" [variant]="'primary'">Keep entry</app-button>
+                <app-button type="button" [disabled]="libraryBusy() || !archiveReason.value.trim()" (clicked)="archiveLibraryEntry()" [variant]="'primary'">Confirm archive</app-button>
               </div>
             }
-          </div>
+          </app-card>
         }
         @if ((libraryTotal() ?? 0) > 20) {
-          <div class="actions">
-            <button type="button" [disabled]="libraryBusy() || libraryPage() === 1" (click)="loadLibrary(libraryPage() - 1)">Previous page</button>
-            <span>Page {{ libraryPage() }}</span>
-            <button type="button" [disabled]="libraryBusy() || libraryPage() * 20 >= (libraryTotal() ?? 0)" (click)="loadLibrary(libraryPage() + 1)">Next page</button>
-          </div>
+          <app-pagination
+            [currentPage]="libraryPage()"
+            [totalPages]="libraryPages"
+            [pageSize]="libraryPageSize"
+            [pageSizeOptions]="[libraryPageSize]"
+            [disabled]="libraryBusy()"
+            ariaLabel="Prescription library pages"
+            (pageChange)="loadLibrary($event)"
+          />
         }
         <div class="field">
           <label for="library-name">{{ libraryEdit() ? 'Edit saved entry name' : 'New saved entry name' }}</label>
@@ -246,18 +245,18 @@
         </div>
         <div class="actions">
           @if (libraryEdit(); as entry) {
-            <button type="button" [disabled]="libraryBusy()" (click)="selectLibraryEdit(null)">Cancel edit</button>
-            <button type="button" [disabled]="libraryBusy() || !libraryName.value.trim()" (click)="saveLibraryEntry()">Save name</button>
+            <app-button type="button" [disabled]="libraryBusy()" (clicked)="selectLibraryEdit(null)" [variant]="'primary'">Cancel edit</app-button>
+            <app-button type="button" [disabled]="libraryBusy() || !libraryName.value.trim()" (clicked)="saveLibraryEntry()" [variant]="'primary'">Save name</app-button>
             @if (entry.template_type === 'template') {
-              <button type="button" [disabled]="libraryBusy() || !libraryName.value.trim() || !form.controls.items.length" (click)="saveLibraryEntry('template')">Replace template with current medicines</button>
+              <app-button type="button" [disabled]="libraryBusy() || !libraryName.value.trim() || !form.controls.items.length" (clicked)="saveLibraryEntry('template')" [variant]="'primary'">Replace template with current medicines</app-button>
             }
           } @else {
-            <button type="button" [disabled]="libraryBusy() || !libraryName.value.trim() || !form.controls.items.length" (click)="saveLibraryEntry('template')">Save current medicines as template</button>
+            <app-button type="button" [disabled]="libraryBusy() || !libraryName.value.trim() || !form.controls.items.length" (clicked)="saveLibraryEntry('template')" [variant]="'primary'">Save current medicines as template</app-button>
           }
         </div>
-      </section>
+      </app-card>
       <form [formGroup]="form" (submit)="$event.preventDefault()" novalidate>
-        <section class="panel">
+        <app-card class="panel" [padding]="'default'">
           <h2>Prescription dates</h2>
 
           <div class="filters">
@@ -271,15 +270,15 @@
               <input id="live-end" type="date" formControlName="ends_on" />
             </div>
           </div>
-        </section>
+        </app-card>
 
-        <section class="panel">
+        <app-card class="panel" [padding]="'default'">
           <h2>Medicines</h2>
           <p>Fields marked * are required.</p>
 
           <div formArrayName="items" class="prescription-list">
             @for (group of form.controls.items.controls; track group; let i = $index) {
-              <fieldset [formGroupName]="i" class="prescription-card">
+              <fieldset [formGroupName]="i" class="prescription-card"><app-card [padding]="'default'">
                 <legend>Medicine {{ i + 1 }}</legend>
 
                 <div class="medicine-fields">
@@ -324,13 +323,8 @@
                   </div>
 
                   <div class="field">
-                    <label [for]="'live-unit-' + i">Quantity unit</label>
-                    <select [id]="'live-unit-' + i" formControlName="quantity_unit">
-                      <option value="">Not supplied</option>
-                      <option value="tablet">tablet</option>
-                      <option value="capsule">capsule</option>
-                      <option value="mL">mL</option>
-                    </select>
+                    <app-select [id]="'live-unit-' + i" label="Quantity unit" [options]="quantityUnitOptions"
+                      formControlName="quantity_unit" />
                   </div>
 
                   <div class="field instructions-field">
@@ -378,34 +372,34 @@
                   }
                 </div>
 
-                <button
+                <app-button
                   type="button"
-                  (click)="removeMedicine(i)"
-                  [attr.aria-label]="'Remove medicine ' + (i + 1)"
-                >
+                  (clicked)="removeMedicine(i)"
+                  [ariaLabel]="'Remove medicine ' + (i + 1)"
+                 [variant]="'primary'">
                   Remove medicine
-                </button>
+                </app-button>
                 @if (libraryEdit()?.template_type !== 'template') {
-                  <button type="button" [disabled]="libraryBusy() || !libraryName.value.trim()" (click)="saveLibraryEntry('favourite', i)">
+                  <app-button type="button" [disabled]="libraryBusy() || !libraryName.value.trim()" (clicked)="saveLibraryEntry('favourite', i)" [variant]="'primary'">
                     {{ libraryEdit() ? 'Replace favourite with this medicine' : 'Save medicine as favourite' }}
-                  </button>
+                  </app-button>
                 }
-              </fieldset>
+              </app-card></fieldset>
             } @empty {
               <p>No medicines added.</p>
             }
           </div>
 
           <div class="actions">
-            <button type="button" [disabled]="needsReload()" (click)="addMedicine()">
+            <app-button type="button" [disabled]="needsReload()" (clicked)="addMedicine()" [variant]="'primary'">
               Add medicine
-            </button>
+            </app-button>
 
-            <button type="button" [disabled]="needsReload()" (click)="reviewDraft()">
+            <app-button type="button" [disabled]="needsReload()" (clicked)="reviewDraft()" [variant]="'primary'">
               Review draft
-            </button>
+            </app-button>
           </div>
-        </section>
+        </app-card>
       </form>
     }
   }

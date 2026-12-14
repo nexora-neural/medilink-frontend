@@ -80,22 +80,11 @@ describe('PatientDoctorAccess', () => {
     // Initial rendering only. Subsequent UI updates must happen automatically.
     fixture.detectChanges();
 
-    const video = fixture.nativeElement.querySelector('video') as HTMLVideoElement;
-
-    Object.defineProperty(video, 'play', {
-      configurable: true,
-      value: vi.fn().mockResolvedValue(undefined),
-    });
-
-    Object.defineProperty(video, 'pause', {
-      configurable: true,
-      value: vi.fn(),
-    });
-
-    Object.defineProperty(video, 'readyState', {
-      configurable: true,
-      value: HTMLMediaElement.HAVE_CURRENT_DATA,
-    });
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+    vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(
+      HTMLMediaElement.HAVE_CURRENT_DATA,
+    );
   });
 
   afterEach(() => {
@@ -109,6 +98,7 @@ describe('PatientDoctorAccess', () => {
     }
 
     vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -118,11 +108,8 @@ describe('PatientDoctorAccess', () => {
     expect(getScreenText()).toContain('No doctor reference entered');
   });
 
-  it('navigates back to the workspace dashboard', () => {
-    const dashboardLink = fixture!.nativeElement.querySelector('.back-link') as HTMLAnchorElement;
-
-    expect(dashboardLink.getAttribute('routerLink')).toBe('/workspace');
-    expect(dashboardLink.textContent).toContain('Back to dashboard');
+  it('labels the doctor access page for navigation', () => {
+    expect(fixture!.nativeElement.querySelector('h1')?.textContent).toContain('Doctor access');
   });
 
   it('shows a validation error when the manual reference is empty', async () => {
@@ -552,6 +539,7 @@ describe('PatientDoctorAccess', () => {
   });
 
   it('keeps a server-active grant revocable when the device clock is ahead', async () => {
+    component.activeTab.set('grants');
     vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-25T12:30:00Z'));
     const grant: AccessGrant = {
       grant: {
@@ -588,6 +576,7 @@ describe('PatientDoctorAccess', () => {
   });
 
   it('requires a revoke reason and only reports success after the API confirms', async () => {
+    component.activeTab.set('grants');
     const grant = {
       grant: {
         id: 'grant-1',

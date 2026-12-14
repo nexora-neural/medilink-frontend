@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
@@ -18,13 +18,19 @@ type State =
   | { kind: 'ready'; history: RecordPage; allergy: AllergyStatus };
 
 /** The queue's direct patient route stays read-only, independently of writable history. */
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-doctor-patient-records',
-  imports: [DatePipe, RouterLink, UiState],
+  imports: [ShortReferencePipe, DatePipe, RouterLink, UiState, PageHeader, AppCard, AppBadge, AppPagination],
   templateUrl: './doctor-patient-records.html',
   styleUrl: './clinical-records.scss',
 })
 export class DoctorPatientRecords {
+  readonly embedded = input(false);
   private readonly route = inject(ActivatedRoute);
   private readonly roles = inject(ActiveRoleService);
   private readonly api = inject(ClinicalRecordApiService);
@@ -102,6 +108,9 @@ export class DoctorPatientRecords {
     )
       return;
     this.page.set({ patient: this.request().patient, value });
+  }
+  pageCount(total: number, pageSize: number): number {
+    return Math.max(1, Math.ceil(total / pageSize));
   }
   private failure(error: unknown): 'denied' | 'expired' | 'error' {
     if (error instanceof HttpErrorResponse) {

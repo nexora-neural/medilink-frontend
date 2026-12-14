@@ -1,44 +1,45 @@
 <section class="request-page">
   <a routerLink="/workspace/professional-verification" class="back">← Back to professional verification</a>
-  <div class="heading">
-    <h1>Request organization membership</h1>
-    <p>Select an active organization and request professional membership.</p>
-  </div>
-  <div class="panel">
+  <app-page-header eyebrow="Professional verification" title="Request organization membership" subtitle="Select an active organization and request professional membership." />
+  <app-card class="panel" [padding]="'default'">
     @if (loading()) {
       <p role="status">Loading active organizations…</p>
     } @else if (error() && !organizations().length) {
       <p class="error" role="alert">{{ error() }}</p>
-      <button type="button" (click)="retryLoad()">Try again</button>
+      <app-button type="button" (clicked)="retryLoad()" [variant]="'primary'">Try again</app-button>
     } @else {
       <form (ngSubmit)="submit()">
         <div class="form-group">
-          <label for="organization">Organization <span>*</span></label>
-          <select id="organization" name="organizationId" [(ngModel)]="organizationId" required>
-            <option [ngValue]="null">Select an active organization</option>
-            @for (org of organizations(); track org.id) {
-              <option [ngValue]="org.id">{{ org.name }} — {{ org.type }}</option>
-            }
-          </select>
+          <app-select
+            id="organization"
+            name="organizationId"
+            label="Organization *"
+            [(ngModel)]="organizationId"
+            [options]="organizationOptions"
+            [searchable]="true"
+            searchPlaceholder="Search organizations"
+            [required]="true"
+          />
         </div>
         <div class="form-group">
-          <label for="role">Professional role <span>*</span></label>
-          <select id="role" name="role" [(ngModel)]="professionalRole" required>
-            <option value="">Select role</option>
-            <option value="doctor">Doctor</option>
-            <option value="pharmacist">Pharmacist</option>
-            <option value="lab_staff">Lab staff</option>
-          </select>
+          <app-select
+            id="role"
+            name="role"
+            label="Professional role *"
+            [(ngModel)]="professionalRole"
+            [options]="roleOptions"
+            [required]="true"
+          />
         </div>
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         @if (success()) { <p class="success" role="status">{{ success() }}</p> }
         <div class="actions">
-          <button type="submit" [disabled]="submitting()">
+          <app-button type="submit" [disabled]="submitting()" [variant]="'primary'">
             {{ submitting() ? 'Submitting…' : 'Submit membership request' }}
-          </button>
+          </app-button>
           <a routerLink="/workspace/professional-verification">Cancel</a>
         </div>
       </form>
     }
-  </div>
+  </app-card>
 </section>

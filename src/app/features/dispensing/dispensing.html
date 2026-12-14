@@ -1,17 +1,14 @@
-<main class="dispensing" [attr.aria-busy]="busy">
-  <nav class="actions" aria-label="Dispensing workflow">
-    <a class="button-link" routerLink="/workspace/pharmacist/prescription-shares">
-      Prescription shares
-    </a>
-    @if (page !== 'history') {
-      <button type="button" (click)="go('history')" [disabled]="busy">Dispensing history</button>
-    }
+<section class="dispensing" [attr.aria-busy]="busy">
+  <app-page-header eyebrow="Pharmacy workspace" [title]="pageTitle()" headingId="dispensing-heading" />
+  <div class="actions" aria-label="Dispensing workflow">
+    <app-tabs [tabs]="workflowTabs" [selected]="selectedWorkflowTab" label="Pharmacy workflow"
+      [disabled]="busy" (selectedChange)="selectWorkflowTab($event)" />
     @if (shareId && page !== 'prescription') {
-      <button type="button" (click)="go('prescription')" [disabled]="busy || !!pending">
+      <app-button type="button" (clicked)="go('prescription')" [disabled]="busy || !!pending">
         Prescription details
-      </button>
+      </app-button>
     }
-  </nav>
+  </div>
 
   @if (message) {
     <p class="notice" role="status">{{ message }}</p>
@@ -22,31 +19,40 @@
   @if (busy) {
     <p role="status">Saving…</p>
   } @else if (pending) {
-    <button type="button" class="primary" (click)="submitPending()">Retry save</button>
+    <app-button type="button"  (clicked)="submitPending()" [variant]="'primary'">Retry save</app-button>
   }
 
   @if (!authorized) {
-    <section class="panel">
-      <h1 tabindex="-1">Dispensing access denied</h1>
+    <app-card class="panel" [padding]="'default'">
+      <h2>Dispensing access denied</h2>
       <p>Open the pharmacist workspace to continue.</p>
-    </section>
+    </app-card>
   } @else if (page === 'history') {
-    <section class="panel">
-      <h1 tabindex="-1">Dispensing history</h1>
+    <app-card class="panel" [padding]="'default'">
+      <h2>Dispensing history</h2>
       @switch (historyState) {
         @case ('loading') {
           <p role="status">Loading history…</p>
         }
         @case ('denied') {
           <p role="alert">History requires an active pharmacy membership.</p>
-          <button type="button" (click)="loadHistory()">Check again</button>
+          <app-button type="button" (clicked)="loadHistory()">Check again</app-button>
         }
         @case ('error') {
           <p role="alert">Unable to load history. Please try again.</p>
-          <button type="button" (click)="loadHistory()">Retry history</button>
+          <app-button type="button" (clicked)="loadHistory()">Retry history</app-button>
         }
         @case ('ready') {
-          @for (event of history; track event.id) {
+          <div class="history-filters">
+            <label>Search history <input type="search" [(ngModel)]="historySearch" (ngModelChange)="historyPage = 1" placeholder="Prescription or event reference" /></label>
+            <app-select label="Event status" [options]="historyFilterOptions" [value]="historyFilter"
+              (valueChange)="setHistoryFilter($event)" />
+            <app-button type="button" class="clear-filter-action"
+              [class.clear-filter-inactive]="!historySearch.trim() && historyFilter === 'all'"
+              variant="clear" [disabled]="!historySearch.trim() && historyFilter === 'all'"
+              (clicked)="historySearch = ''; historyFilter = 'all'; historyPage = 1">Clear filters</app-button>
+          </div>
+          @for (event of displayedHistory; track event.id) {
             <article class="record">
               <div class="grow">
                 <strong>
@@ -56,10 +62,10 @@
                     event.reversal_of_id ? 'Reversal' : canReverse(event) ? 'Recorded' : 'Reversed'
                   }}
                 </strong>
-                <small>Prescription {{ event.prescription_reference }}</small>
-                <small>Event {{ event.id }}</small>
+                <small>Prescription {{ event.prescription_reference | shortReference:'RX' }}</small>
+                <small>Event {{ event.id | shortReference:'DSP' }}</small>
                 @if (event.reversal_of_id) {
-                  <small>Reverses event {{ event.reversal_of_id }}</small>
+                  <small>Reverses event {{ event.reversal_of_id | shortReference:'DSP' }}</small>
                   @if (event.reason) {
                     <small>Reason for reversal</small>
                     <span>{{ event.reason }}</span>
@@ -69,32 +75,38 @@
                   @for (item of event.items; track item.id) {
                     <li>
                       {{ item.quantity }} {{ item.quantity_unit }} · Item
-                      {{ item.prescription_item_id }}
+                      {{ item.prescription_item_id | shortReference:'ITEM' }}
                     </li>
                   }
                 </ul>
               </div>
               @if (canReverse(event)) {
-                <button type="button" (click)="selectReversal(event)" [disabled]="!!pending">
+                <app-button type="button" (clicked)="selectReversal(event)" [disabled]="!!pending">
                   Reverse event
-                </button>
+                </app-button>
               }
             </article>
           } @empty {
-            <p class="empty">No dispensing events have been recorded.</p>
+            <p class="empty">No dispensing events match these filters.</p>
+          }
+          @if (visibleHistory.length > 0) {
+            <app-pagination [currentPage]="historyPage" [totalPages]="historyPages"
+              [pageSize]="historyPageSize" [pageSizeOptions]="historyPageSizes"
+              [totalItems]="visibleHistory.length" ariaLabel="Dispensing history pages"
+              (pageChange)="historyPage = $event" (pageSizeChange)="setHistoryPageSize($event)" />
           }
         }
       }
-    </section>
+    </app-card>
   } @else if (page === 'reversal') {
-    <section class="panel form-panel">
+    <app-card class="panel form-panel" [padding]="'default'">
       @if (selected; as event) {
-        <h1 tabindex="-1">Review reversal</h1>
+        <h2>Review reversal</h2>
         <p>This restores every quantity in the event and keeps the original in history.</p>
         <ul>
           @for (item of event.items; track item.id) {
             <li>
-              {{ item.quantity }} {{ item.quantity_unit }} · Item {{ item.prescription_item_id }}
+              {{ item.quantity }} {{ item.quantity_unit }} · Item {{ item.prescription_item_id | shortReference:'ITEM' }}
             </li>
           }
         </ul>
@@ -108,38 +120,38 @@
             required
           ></textarea>
         </label>
-        <button type="button" class="primary" (click)="reverse()" [disabled]="!!pending">
+        <app-button type="button"  (clicked)="reverse()" [disabled]="!!pending" [variant]="'primary'">
           Confirm reversal
-        </button>
+        </app-button>
       } @else {
-        <h1 tabindex="-1">Select a dispensing event</h1>
+        <h2>Select a dispensing event</h2>
         <p>Open dispensing history and choose an event to reverse.</p>
       }
-    </section>
+    </app-card>
   } @else if (!shareId) {
-    <section class="panel">
-      <h1 tabindex="-1">Select a prescription share</h1>
+    <app-card class="panel" [padding]="'default'">
+      <h2>Select a prescription share</h2>
       <p>Open a patient-confirmed share to record dispensing.</p>
-    </section>
+    </app-card>
   } @else if (prescriptionState === 'loading') {
-    <section class="panel" role="status">
-      <h1 tabindex="-1">Loading prescription</h1>
-    </section>
+    <app-card class="panel" role="status" [padding]="'default'">
+      <h2>Loading prescription</h2>
+    </app-card>
   } @else if (prescriptionState === 'denied' || prescriptionState === 'error') {
-    <section class="panel">
+    <app-card class="panel" [padding]="'default'">
       @if (prescriptionState === 'denied') {
-        <h1 tabindex="-1">Prescription access unavailable</h1>
+        <h2>Prescription access unavailable</h2>
         <p>A current confirmed share for your pharmacy is required.</p>
       } @else {
-        <h1 tabindex="-1">Unable to load prescription</h1>
+        <h2>Unable to load prescription</h2>
       }
-      <button type="button" (click)="loadPrescription()" [disabled]="busy">
+      <app-button type="button" (clicked)="loadPrescription()" [disabled]="busy">
         Retry prescription
-      </button>
-    </section>
+      </app-button>
+    </app-card>
   } @else if (store.details; as details) {
-    <section class="panel form-panel">
-      <h1 tabindex="-1">
+    <app-card class="panel form-panel" [padding]="'default'">
+      <h2>
         {{
           page === 'prescription'
             ? 'Prescription details'
@@ -147,9 +159,9 @@
               ? 'Review dispensing'
               : 'Record dispensing'
         }}
-      </h1>
+      </h2>
       <div class="record">
-        <strong>Prescription</strong><span>{{ details.prescription.prescription_id }}</span>
+        <strong>Prescription</strong><span>{{ details.prescription.prescription_id | shortReference:'RX' }}</span>
       </div>
       <div class="record">
         <strong>Patient</strong><span>{{ details.prescription.patient.display_name }}</span>
@@ -198,9 +210,9 @@
       }
       @switch (page) {
         @case ('prescription') {
-          <button type="button" class="primary" (click)="go('dispense')" [disabled]="!!pending">
+          <app-button type="button"  (clicked)="go('dispense')" [disabled]="!!pending" [variant]="'primary'">
             Record dispensing
-          </button>
+          </app-button>
         }
         @case ('dispense') {
           <label>
@@ -212,24 +224,24 @@
               [disabled]="!!pending"
             ></textarea>
           </label>
-          <button type="button" class="primary" (click)="review()" [disabled]="!!pending">
+          <app-button type="button"  (clicked)="review()" [disabled]="!!pending" [variant]="'primary'">
             Review dispensing
-          </button>
+          </app-button>
         }
         @case ('confirm') {
           @if (store.notes.trim()) {
             <p>{{ store.notes }}</p>
           }
           <div class="actions">
-            <button type="button" (click)="go('dispense')" [disabled]="!!pending">
+            <app-button type="button" (clicked)="go('dispense')" [disabled]="!!pending">
               Edit quantities
-            </button>
-            <button type="button" class="primary" (click)="save()" [disabled]="!!pending">
+            </app-button>
+            <app-button type="button"  (clicked)="save()" [disabled]="!!pending" [variant]="'primary'">
               Confirm and record
-            </button>
+            </app-button>
           </div>
         }
       }
-    </section>
+    </app-card>
   }
-</main>
+</section>

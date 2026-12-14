@@ -13,6 +13,7 @@ export interface ClinicalEntry {
   recordedAt: string;
   source: ClinicalEntrySource;
   authorId: string;
+  authorName?: string;
   organizationId: string | null;
   status: ClinicalEntryStatus;
 }

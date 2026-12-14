@@ -1,4 +1,6 @@
-﻿import { Component, computed, inject, OnInit, signal } from '@angular/core';
+﻿import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../../../core/auth.service';
 import {
@@ -39,9 +41,15 @@ function getLocalDateString(): string {
   return `${year}-${month}-${day}`;
 }
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-doctor-vaccination-entry',
   standalone: true,
+  imports: [AppButton, AppCard, AppBadge, PageHeader, AppSelect],
   templateUrl: './doctor-vaccination-entry.html',
   styleUrl: './doctor-vaccination-entry.scss',
 })
@@ -49,10 +57,22 @@ export class DoctorVaccinationEntry implements OnInit {
   private readonly store = inject(VaccinationStore);
   private readonly queueApi = inject(DoctorPatientQueueApi);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly dialogData = inject<{ patientId: string }>(MAT_DIALOG_DATA, { optional: true });
+  readonly embedded = input(false);
+  readonly dialogRef = inject(MatDialogRef<DoctorVaccinationEntry>, { optional: true });
 
   readonly doctorUserId = signal<string | null>(null);
 
   readonly patients = signal<ConsultationPatient[]>([]);
+  readonly patientOptions = computed<SelectOption[]>(() => [
+    { value: '', label: this.patients().length ? 'Select a patient' : 'No patients available in your queue' },
+    ...this.patients().map((patient) => ({
+      value: patient.id,
+      label: patient.name,
+      description: `Patient reference ${patient.referenceNumber}`,
+    })),
+  ]);
   readonly selectedPatientId = signal('');
 
   readonly selectedPatient = computed(
@@ -199,17 +219,30 @@ export class DoctorVaccinationEntry implements OnInit {
 
     try {
       const entries = await this.loadAllQueueEntries();
-      const patients = await this.loadConsultationPatients(entries);
+      const dialogPatientId = this.dialogData?.patientId;
+      const patients = await this.loadConsultationPatients(
+        dialogPatientId
+          ? entries.filter((entry) => entry.patient.patient_user_id === dialogPatientId)
+          : entries,
+      );
 
       this.patients.set(patients);
 
+      const requestedPatientId =
+        dialogPatientId ?? this.route.snapshot.queryParamMap.get('patientId');
       const preferredPatient =
-        patients.find(
-          (patient) =>
-            patient.status === 'in-consultation' &&
-            patient.hasMeasurementAccess &&
-            patient.consultationPermission === 'granted',
-        ) ?? patients[0];
+        requestedPatientId === null
+          ? (patients.find(
+              (patient) =>
+                patient.status === 'in-consultation' &&
+                patient.hasMeasurementAccess &&
+                patient.consultationPermission === 'granted',
+            ) ?? patients[0])
+          : patients.find((patient) => patient.id === requestedPatientId);
+
+      if (requestedPatientId !== null && !preferredPatient) {
+        this.error.set('This patient is no longer available in your queue.');
+      }
 
       if (preferredPatient) {
         this.selectedPatientId.set(preferredPatient.id);

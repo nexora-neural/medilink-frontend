@@ -67,7 +67,7 @@ export class PatientLabRequestState {
 
     try {
       const [labs, requests] = await Promise.all([
-        this.api.listLaboratories(laboratoryPage),
+        this.listAllLaboratories(),
         this.api.listRequests(requestPage),
       ]);
 
@@ -93,6 +93,21 @@ export class PatientLabRequestState {
 
       this.state.set(accessDenied ? 'denied' : 'error');
     }
+  }
+
+  private async listAllLaboratories(): Promise<{
+    items: LaboratoryOption[];
+    page: number;
+    total: number;
+  }> {
+    const first = await this.api.listLaboratories(1);
+    const items = [...first.items];
+    const lastPage = Math.ceil(first.total / first.page_size);
+    for (let page = 2; page <= lastPage; page++) {
+      const result = await this.api.listLaboratories(page);
+      items.push(...result.items);
+    }
+    return { items, page: 1, total: first.total };
   }
 
   private isCurrent(generation: number, accountId: string | null): boolean {

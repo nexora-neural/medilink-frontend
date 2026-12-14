@@ -1,7 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ActiveRole, ActiveRoleService } from '../../core/context/active-role.service';
-import { AuthService } from '../../core/auth.service';
 import { WorkspaceHeader } from './components/workspace-header/workspace-header';
 import { WorkspaceSidebar } from './components/workspace-sidebar/workspace-sidebar';
 
@@ -35,112 +35,109 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
     { label: 'Professional applications', icon: 'fact_check', path: '/super-admin/applications' },
   ],
   Patient: [
-    { label: 'Overview', icon: 'dashboard', path: '/workspace' },
-    { label: 'My profile', icon: 'person', path: '/workspace/patient/profile' },
+    { label: 'Overview', icon: 'dashboard', path: '/workspace', section: 'Daily Care' },
     {
-      label: 'Notifications',
-      icon: 'notifications',
-      path: '/workspace/patient/notifications',
+      label: 'Medications',
+      icon: 'medication',
+      path: '/workspace/patient/medications',
+      section: 'Daily Care',
     },
-    { label: 'Settings', icon: 'settings', path: '/workspace/patient/settings' },
-    { label: 'Medications', icon: 'medication', path: '/workspace/patient/medications' },
     {
       label: 'Medication adherence',
       icon: 'monitoring',
       path: '/workspace/patient/medication-summary',
+      section: 'Daily Care',
     },
     {
-      label: 'Medicine schedule',
-      icon: 'schedule',
-      path: '/workspace/patient/medicine-schedule',
+      label: 'Notifications',
+      icon: 'notifications',
+      path: '/workspace/patient/notifications',
+      section: 'Daily Care',
     },
-    { label: 'Prescriptions', icon: 'prescriptions', path: '/workspace/patient/prescriptions' },
-    { label: 'FHIR exports', icon: 'data_object', path: '/workspace/fhir-exports' },
+    {
+      label: 'Prescriptions',
+      icon: 'prescriptions',
+      path: '/workspace/patient/prescriptions',
+      section: 'Prescriptions',
+    },
     {
       label: 'Prescription sharing',
       icon: 'share',
       path: '/workspace/patient/prescription-shares',
+      section: 'Prescriptions',
     },
-    { label: 'Medical history', icon: 'clinical_notes', path: '/workspace/patient/history' },
     {
-      label: 'Request a correction',
-      icon: 'edit_note',
-      path: '/workspace/patient/correction-request',
+      label: 'Medical history',
+      icon: 'clinical_notes',
+      path: '/workspace/patient/history',
+      section: 'Health Records',
     },
-    { label: 'Reports', icon: 'description', path: '/workspace/patient/reports' },
+    {
+      label: 'Reports',
+      icon: 'description',
+      path: '/workspace/patient/reports',
+      section: 'Health Records',
+    },
+    {
+      label: 'Measurements',
+      icon: 'monitor_heart',
+      path: '/workspace/patient/measurements',
+      section: 'Health Records',
+    },
+    {
+      label: 'Vaccinations',
+      icon: 'vaccines',
+      path: '/workspace/patient/vaccinations',
+      section: 'Health Records',
+    },
+    {
+      label: 'Doctor access',
+      icon: 'shield_person',
+      path: '/workspace/patient/access',
+      section: 'Access & Requests',
+    },
     {
       label: 'Lab upload requests',
       icon: 'upload_file',
       path: '/workspace/patient/lab-upload-requests',
+      section: 'Access & Requests',
     },
-    { label: 'Measurements', icon: 'monitor_heart', path: '/workspace/patient/measurements' },
-    { label: 'Vaccinations', icon: 'vaccines', path: '/workspace/patient/vaccinations' },
-    { label: 'Doctor access', icon: 'shield_person', path: '/workspace/patient/access' },
     {
       label: 'Access history',
       icon: 'history',
       path: '/workspace/patient/access-history',
-    },
-    {
-      label: 'Professional verification',
-      icon: 'verified_user',
-      path: '/workspace/professional-verification',
+      section: 'Access & Requests',
     },
   ],
 
   Doctor: [
-    { label: 'Overview', icon: 'dashboard', path: '/workspace/doctor/dashboard' },
-    { label: 'Medicine catalogue', icon: 'medication', path: '/workspace/doctor/medicines' },
-    { label: 'Patients', icon: 'group', path: '/workspace/doctor/patients' },
-    { label: 'FHIR exports', icon: 'data_object', path: '/workspace/fhir-exports' },
-    { label: 'My QR code', icon: 'qr_code_2', path: '/workspace/doctor/qr' },
-    { label: 'Verification', icon: 'verified_user', path: '/workspace/professional-verification' },
-    { label: 'Notifications', icon: 'notifications', path: '/workspace/doctor/notifications' },
-    { label: 'Patient records', icon: 'clinical_notes', path: '/workspace/doctor/records' },
-    {
-      label: 'Medication summary',
-      icon: 'monitoring',
-      path: '/workspace/doctor/medication-summary',
-    },
-    { label: 'Evidence review', icon: 'fact_check', path: '/workspace/doctor/prescription-review' },
-
-    {
-      label: 'Correction requests',
-      icon: 'edit_note',
-      path: '/workspace/doctor/correction-requests',
-    },
-    { label: 'Prescriptions', icon: 'prescriptions', path: '/workspace/doctor/prescriptions' },
-    {
-      label: 'Vaccinations',
-      icon: 'vaccines',
-      path: '/workspace/doctor/vaccinations',
-    },
-    {
-      label: 'Issue prescription (preview)',
-      icon: 'fact_check',
-      path: '/workspace/doctor/prescriptions/sample-order/issue',
-    },
+    { label: 'Overview', icon: 'dashboard', path: '/workspace/doctor/dashboard', section: 'Clinical Care' },
+    { label: 'Patients', icon: 'group', path: '/workspace/doctor/patients', section: 'Clinical Care' },
+    { label: 'Patient records', icon: 'clinical_notes', path: '/workspace/doctor/records', section: 'Clinical Care' },
+    { label: 'Medication summary', icon: 'monitoring', path: '/workspace/doctor/medication-summary', section: 'Clinical Care' },
+    { label: 'Prescriptions', icon: 'prescriptions', path: '/workspace/doctor/prescriptions', section: 'Prescriptions & Medicines' },
+    { label: 'Issue prescription (preview)', icon: 'fact_check', path: '/workspace/doctor/prescriptions/sample-order/issue', section: 'Prescriptions & Medicines' },
+    { label: 'Evidence review', icon: 'fact_check', path: '/workspace/doctor/prescription-review', section: 'Prescriptions & Medicines' },
+    { label: 'Medicine catalogue', icon: 'medication', path: '/workspace/doctor/medicines', section: 'Prescriptions & Medicines' },
+    { label: 'Correction requests', icon: 'edit_note', path: '/workspace/doctor/correction-requests', section: 'Records & Compliance' },
+    { label: 'Vaccinations', icon: 'vaccines', path: '/workspace/doctor/vaccinations', section: 'Records & Compliance' },
+    { label: 'FHIR exports', icon: 'data_object', path: '/workspace/fhir-exports', section: 'Records & Compliance' },
+    { label: 'My QR code', icon: 'qr_code_2', path: '/workspace/doctor/qr', section: 'Identity & Updates' },
+    { label: 'Verification', icon: 'verified_user', path: '/workspace/professional-verification', section: 'Identity & Updates' },
+    { label: 'Notifications', icon: 'notifications', path: '/workspace/doctor/notifications', section: 'Identity & Updates' },
   ],
 
   Pharmacist: [
-    { label: 'Overview', icon: 'dashboard', path: '/workspace/pharmacist/dashboard' },
-    { label: 'Dispensing', icon: 'medication', path: '/workspace/pharmacist/dispensing' },
-    { label: 'Claim prescription', icon: 'key', path: '/workspace/pharmacist/prescription-shares' },
-    { label: 'Verification', icon: 'verified_user', path: '/workspace/professional-verification' },
+    { label: 'Overview', icon: 'dashboard', path: '/workspace/pharmacist/dashboard', section: 'Pharmacy Workspace' },
+    { label: 'Dispensing', icon: 'medication', path: '/workspace/pharmacist/dispensing', section: 'Pharmacy Workspace' },
+    { label: 'Claim prescription', icon: 'key', path: '/workspace/pharmacist/prescription-shares', section: 'Pharmacy Workspace' },
+    { label: 'Verification', icon: 'verified_user', path: '/workspace/professional-verification', section: 'Pharmacy Workspace' },
   ],
   'Lab Staff': [
-    {
-      label: 'Overview',
-      icon: 'dashboard',
-      path: '/workspace/lab-staff/dashboard',
-    },
-    { label: 'Laboratory reports', icon: 'science', path: '/workspace/lab-staff/reports' },
-    {
-      label: 'Resolve upload request',
-      icon: 'find_in_page',
-      path: '/workspace/lab-staff/upload-requests',
-    },
-    { label: 'Verification', icon: 'verified_user', path: '/workspace/professional-verification' },
+    { label: 'Overview', icon: 'dashboard', path: '/workspace/lab-staff/dashboard', section: 'Lab Workspace' },
+    { label: 'Laboratory reports', icon: 'science', path: '/workspace/lab-staff/reports', section: 'Lab Workspace' },
+    { label: 'Find upload request', icon: 'find_in_page', path: '/workspace/lab-staff/upload-requests', section: 'Lab Workspace' },
+    { label: 'Verification', icon: 'verified_user', path: '/workspace/professional-verification', section: 'Lab Workspace' },
   ],
 };
 
@@ -153,24 +150,39 @@ const navigationByRole: Record<ActiveRole, NavigationItem[]> = {
 })
 export class AppShell {
   private readonly router = inject(Router);
-  private readonly auth = inject(AuthService);
   readonly roleContext = inject(ActiveRoleService);
   readonly activeRole = this.roleContext.activeRole;
   readonly roles = this.roleContext.roles;
   readonly navigation = computed(() => navigationByRole[this.activeRole()]);
+  private readonly workspaceContent = viewChild<ElementRef<HTMLElement>>('workspaceContent');
+  private routeAnimation?: Animation;
   menuOpen = false;
-  logoutFailed = false;
 
-  async logout(): Promise<void> {
-    this.logoutFailed = false;
+  constructor() {
+    let previousPath = this.router.url.split(/[?#]/)[0];
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (!(event instanceof NavigationEnd)) return;
 
-    try {
-      await this.auth.logout();
-      this.menuOpen = false;
-      await this.router.navigate(['/login']);
-    } catch {
-      this.logoutFailed = true;
-    }
+      const path = event.urlAfterRedirects.split(/[?#]/)[0];
+      if (path === previousPath) return;
+      previousPath = path;
+      if (this.activeRole() !== 'Doctor') return;
+
+      const content = this.workspaceContent()?.nativeElement;
+      if (!content) return;
+      content.scrollTop = 0;
+
+      this.routeAnimation?.cancel();
+      if (
+        content.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      ) {
+        return;
+      }
+      this.routeAnimation = content.animate?.([{ opacity: 0.55 }, { opacity: 1 }], {
+        duration: 180,
+        easing: 'ease-out',
+      });
+    });
   }
 
   selectRole(role: ActiveRole): void {

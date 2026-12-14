@@ -50,8 +50,8 @@ describe('PatientLabRequests preview', () => {
     ) as HTMLElement[];
 
     for (const card of cards) {
-      const status = card.querySelector('.status-badge')?.textContent?.trim();
-      expect(card.querySelector('button') !== null).toBe(status === 'Active');
+      const status = card.querySelector('.ml-badge')?.textContent?.includes('Active') ?? false;
+      expect(card.querySelector('button') !== null).toBe(status);
     }
   });
 

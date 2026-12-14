@@ -3,13 +3,40 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PreviewData } from './preview-data';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppCard } from '../../../shared/components/card/card';
+import { PageHeader } from '../../../shared/components/page-header/page-header';
 @Component({
   selector: 'app-super-admin-preview',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AppButton, AppBadge, AppCard, PageHeader],
   templateUrl: './super-admin-preview.html',
   styleUrl: './super-admin-preview.scss',
 })
 export class SuperAdminPreview {
+  get pageTitle(): string {
+    switch (this.page) {
+      case 'organization': return 'Organization details';
+      case 'integrations': return 'Integration clients';
+      case 'integration-detail': return 'Central Lab Client';
+      case 'security': return 'Security policies and incidents';
+      case 'audit': return 'Privileged audit and recovery';
+      default: return 'Notifications';
+    }
+  }
+
+  get pageSubtitle(): string {
+    switch (this.page) {
+      case 'organization': return 'Review this sample organization.';
+      case 'integrations': return 'Review external systems and their permissions.';
+      case 'integration-detail': return 'Central Laboratory · ' + this.data.integrationStatus();
+      case 'security': return 'Review system-wide policy settings and security activity.';
+      case 'audit': return 'Review privileged activity.';
+      default: return 'Recent workspace updates.';
+    }
+  }
+
   private readonly route = inject(ActivatedRoute);
   readonly page = this.route.snapshot.data['previewPage'] as string;
   readonly id = this.route.snapshot.paramMap.get('id');

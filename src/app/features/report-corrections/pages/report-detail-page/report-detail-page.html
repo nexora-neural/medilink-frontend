@@ -1,5 +1,15 @@
+<app-page-header eyebrow="Report details" [title]="s.selected?.type || 'Report details'" subtitle="Review this report and its version history.">
+  <app-button type="button" page-header-action (clicked)="s.reload()" [disabled]="s.loading || s.pending || s.dirty" variant="outline">
+    <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+    Refresh
+  </app-button>
+</app-page-header>
 <a class="back" [routerLink]="s.base">← Uploaded reports</a>
-@if (s.selected; as report) {
+@if (s.loading) {
+  <p role="status">Loading report…</p>
+} @else if (s.loadError) {
+  <p role="alert">{{ s.loadError }}</p>
+} @else if (s.selected; as report) {
   <app-report-details-card
     [report]="report"
     [base]="s.base"
@@ -15,7 +25,7 @@
 }
 
 @if (s.selected && !s.loadError) {
-  <section class="panel">
+  <app-card class="panel" [padding]="'default'">
     <h2>Version history</h2>
     @for (version of s.history; track version.id) {
       <p>
@@ -25,24 +35,16 @@
         — {{ version.status }}
       </p>
     }
-    <nav class="actions" aria-label="Version history pages">
-      <button
-        class="button secondary"
-        type="button"
-        (click)="s.loadHistory(s.historyPage - 1)"
-        [disabled]="s.loading || s.pending || s.historyPage <= 1"
-      >
-        Previous
-      </button>
-      <span>Page {{ s.historyPage }} | {{ s.historyTotal }} versions</span>
-      <button
-        class="button secondary"
-        type="button"
-        (click)="s.loadHistory(s.historyPage + 1)"
-        [disabled]="s.loading || s.pending || s.historyPage * 20 >= s.historyTotal"
-      >
-        Next
-      </button>
-    </nav>
-  </section>
+    @if (historyPages > 1) {
+      <app-pagination
+        [currentPage]="s.historyPage"
+        [totalPages]="historyPages"
+        [pageSize]="historyPageSize"
+        [pageSizeOptions]="[historyPageSize]"
+        [disabled]="s.loading || s.pending"
+        ariaLabel="Version history pages"
+        (pageChange)="s.loadHistory($event)"
+      />
+    }
+  </app-card>
 }

@@ -1,18 +1,12 @@
 
 <section class="reports-page">
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">MEDICAL RECORDS</p>
-      <h1>My Lab Reports</h1>
-      <p>Upload and manage your laboratory reports securely.</p>
-    </div>
-
+  <app-page-header eyebrow="Medical records" title="My Laboratory Reports" subtitle="Upload and manage your laboratory reports securely.">
     @if (canUpload()) {
-      <button type="button" class="primary-button" (click)="openForm()">
+      <app-button page-header-action type="button" variant="primary" (clicked)="openForm()">
         Upload a report
-      </button>
+      </app-button>
     }
-  </header>
+  </app-page-header>
 
   @if (message()) {
     <p class="feedback-message" role="status">{{ message() }}</p>
@@ -33,9 +27,9 @@
           </div>
 
           @if (uploadState() !== 'uploading') {
-            <button type="button" class="secondary-button" (click)="closeForm()">
+            <app-button type="button"  (clicked)="closeForm()" [variant]="'secondary'">
               Cancel
-            </button>
+            </app-button>
           }
         </div>
 
@@ -159,13 +153,13 @@
                 aria-label="Sample upload progress"
               ></progress>
               <p>Please wait while the local upload preview runs.</p>
-              <button
+              <app-button
                 type="button"
-                class="secondary-button"
-                (click)="cancelUpload()"
-              >
+
+                (clicked)="cancelUpload()"
+               [variant]="'secondary'">
                 Cancel upload
-              </button>
+              </app-button>
             </section>
           }
 
@@ -176,20 +170,20 @@
                 Your selected report details are preserved. You can retry the
                 sample upload or cancel.
               </p>
-              <button
+              <app-button
                 type="button"
-                class="primary-button"
-                (click)="retryUpload()"
-              >
+
+                (clicked)="retryUpload()"
+               [variant]="'primary'">
                 Retry upload
-              </button>
-              <button
+              </app-button>
+              <app-button
                 type="button"
-                class="secondary-button"
-                (click)="closeForm()"
-              >
+
+                (clicked)="closeForm()"
+               [variant]="'secondary'">
                 Cancel
-              </button>
+              </app-button>
             </section>
           }
 
@@ -201,12 +195,12 @@
 
           @if (uploadState() === 'idle') {
             <div class="form-actions">
-              <button type="button" class="secondary-button" (click)="closeForm()">
+              <app-button type="button"  (clicked)="closeForm()" [variant]="'secondary'">
                 Cancel
-              </button>
-              <button type="submit" class="primary-button">
+              </app-button>
+              <app-button type="submit"  [variant]="'primary'">
                 Start sample upload
-              </button>
+              </app-button>
             </div>
           }
         </form>
@@ -236,9 +230,9 @@
 
       @if (canUpload() && !formOpen()) {
         <div class="empty-action">
-          <button type="button" class="primary-button" (click)="openForm()">
+          <app-button type="button"  (clicked)="openForm()" [variant]="'primary'">
             Upload your first report
-          </button>
+          </app-button>
         </div>
       }
     } @else {
@@ -246,13 +240,13 @@
         <div class="section-heading">
           <div>
             <h2 id="reports-heading">Your reports</h2>
-            <p>{{ visibleReports().length }} report(s) available</p>
+            <p>{{ visibleReports().length }} {{ visibleReports().length === 1 ? 'report' : 'reports' }} available</p>
           </div>
         </div>
 
         <div class="reports-list">
           @for (report of visibleReports(); track report.id) {
-            <article class="report-card">
+            <app-card class="report-card" [padding]="'default'">
               <div class="report-icon" aria-hidden="true">
                 <span>PDF</span>
               </div>
@@ -269,7 +263,7 @@
                 }
 
                 <p>Report date: {{ report.reportDate | date: 'mediumDate' }}</p>
-                <p>Reference: {{ report.reference || 'Not provided' }}</p>
+                <p>Reference: {{ (report.reference || 'Not provided') | shortReference:'REP' }}</p>
                 <p>
                   Source:
                   {{ report.source === 'patient' ? 'Patient upload' : 'Laboratory' }}
@@ -279,30 +273,26 @@
                   <p class="report-notes">{{ report.notes }}</p>
                 }
 
-                <button
+                <app-button
                   type="button"
-                  class="secondary-button"
-                  (click)="viewReport(report)"
-                  [attr.aria-label]="'View details for ' + report.reportType"
-                  [attr.aria-expanded]="selectedReport()?.id === report.id"
-                >
+
+                  (clicked)="viewReport(report)"
+                  [ariaLabel]="'View details for ' + report.reportType"
+                  [ariaExpanded]="selectedReport()?.id === report.id"
+                 [variant]="'secondary'">
                   View details
-                </button>
+                </app-button>
               </div>
 
               <div class="report-status">
-                <span class="status-badge" [class]="'status-badge status-' + report.status">
-                  {{
-                    report.status === 'pending'
-                      ? 'Pending review'
-                      : report.status === 'accepted'
-                        ? 'Accepted'
-                        : 'Rejected'
-                  }}
-                </span>
+                <app-badge
+                  [variant]="report.status === 'accepted' ? 'success' : report.status === 'pending' ? 'warning' : 'danger'"
+                  [icon]="report.status === 'accepted' ? 'check_circle' : ''"
+                  [label]="report.status === 'pending' ? 'Pending Review' : report.status === 'accepted' ? 'Accepted' : 'Rejected'"
+                />
                 <p>Uploaded {{ report.uploadedAt | date: 'mediumDate' }}</p>
               </div>
-            </article>
+            </app-card>
           }
         </div>
       </section>
@@ -319,13 +309,13 @@
               <p>Complete information about your selected laboratory report.</p>
             </div>
 
-            <button
+            <app-button
               type="button"
-              class="secondary-button"
-              (click)="closeReportDetails()"
-            >
+
+              (clicked)="closeReportDetails()"
+             [variant]="'secondary'">
               Close details
-            </button>
+            </app-button>
           </div>
 
           <dl class="report-detail-grid">
@@ -336,7 +326,7 @@
 
             <div class="detail-item">
               <dt>Report reference</dt>
-              <dd>{{ report.reference || 'Not provided' }}</dd>
+              <dd>{{ (report.reference || 'Not provided') | shortReference:'REP' }}</dd>
             </div>
 
             <div class="detail-item">

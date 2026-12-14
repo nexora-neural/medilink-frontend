@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ActiveRoleService } from '../../../core/context/active-role.service';
 import { UiState } from '../../../shared/components/ui-state/ui-state';
 import {
@@ -30,9 +30,17 @@ import {
 import { IntegrationClientsApiService } from './integration-clients-api.service';
 import { INTEGRATION_CLIENTS } from './integration-clients.store';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppBadge } from '../../../shared/components/badge/badge';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../../shared/pipes/short-reference.pipe';
+import { AppTabs, TabOption } from '../../../shared/components/tabs/tabs';
+import { AppCard } from '../../../shared/components/card/card';
 @Component({
   selector: 'app-integration-clients',
-  imports: [A11yModule, DatePipe, ReactiveFormsModule, RouterLink, RouterLinkActive, UiState],
+  imports: [ShortReferencePipe, A11yModule, DatePipe, ReactiveFormsModule, UiState, AppButton, PageHeader, AppBadge, AppSelect, AppTabs, AppCard],
   providers: [
     IntegrationClientsApiService,
     { provide: INTEGRATION_CLIENTS, useExisting: IntegrationClientsApiService },
@@ -42,11 +50,20 @@ import { INTEGRATION_CLIENTS } from './integration-clients.store';
 })
 export class IntegrationClients implements OnInit, OnDestroy {
   private readonly port = inject(INTEGRATION_CLIENTS);
+  private readonly router = inject(Router);
   private readonly roles = inject(ActiveRoleService);
   private readonly fb = inject(FormBuilder);
   private destroyed = false;
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   readonly outcomesView = inject(ActivatedRoute).snapshot.data['view'] === 'outcomes';
+  readonly integrationTabs: readonly TabOption[] = [
+    { id: 'clients', label: 'Clients' },
+    { id: 'submissions', label: 'Submission outcomes' },
+  ];
+
+  selectTab(id: string): void {
+    void this.router.navigateByUrl(id === 'submissions' ? '/super-admin/integrations/submissions' : '/super-admin/integrations');
+  }
   readonly canManage = computed(() => this.roles.activeRole() === 'Super Admin');
   readonly clients = signal<IntegrationClient[]>([]);
   readonly labs = signal<ApprovedLab[]>([]);
@@ -68,6 +85,18 @@ export class IntegrationClients implements OnInit, OnDestroy {
   readonly explain = outcomeExplanation;
   readonly statuses: ClientStatus[] = ['pending', 'active', 'suspended', 'revoked', 'expired'];
   readonly outcomeStatuses = ['received', 'processing', 'accepted', 'rejected', 'failed'];
+  readonly clientStatusOptions: SelectOption[] = [
+    { value: '', label: 'All clients' },
+    ...this.statuses.map((status) => ({ value: status, label: status.replace(/\b\w/g, (letter) => letter.toUpperCase()) })),
+  ];
+  readonly outcomeOptions: SelectOption[] = [
+    { value: '', label: 'All outcomes' },
+    ...this.outcomeStatuses.map((status) => ({ value: status, label: status.replace(/\b\w/g, (letter) => letter.toUpperCase()) })),
+  ];
+  readonly labOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'Select an approved laboratory' },
+    ...this.labs().map((lab) => ({ value: lab.id, label: lab.name, description: `Reference #${lab.id.slice(0, 8)}` })),
+  ]);
   readonly filtered = computed(() =>
     this.clients().filter(
       (client) =>
@@ -77,6 +106,18 @@ export class IntegrationClients implements OnInit, OnDestroy {
           .includes(this.query().trim().toLowerCase()),
     ),
   );
+
+  setClientFilter(value: string): void {
+    if (value === '' || this.statuses.includes(value as ClientStatus)) {
+      this.filter.set(value as ClientStatus | '');
+    }
+  }
+
+  clearFilters(): void {
+    this.query.set('');
+    this.filter.set('');
+    this.outcomeFilter.set('');
+  }
   readonly visibleOutcomes = computed(() =>
     this.submissions().filter(
       (item) =>

@@ -13,7 +13,7 @@
           <strong>{{ label(record.reading.kind) }}</strong>
 
           <span class="record-date">
-            {{ record.recordedAt | date: 'yyyy-MM-dd · HH:mm' }}
+            {{ record.recordedAt | date: 'MMM d, y, h:mm a':'Asia/Colombo' }}
           </span>
 
           @if (record.correctsId) {
@@ -25,48 +25,27 @@
       </div>
 
       <div class="row-right">
-        <span class="source-badge">
-          @switch (record.source) {
-            @case ('patient') {
-              Patient-added
-            }
-            @case ('doctor') {
-              Doctor-recorded
-            }
-            @case ('pharmacist') {
-              Pharmacist-recorded
-            }
-            @case ('lab_staff') {
-              Lab staff-recorded
-            }
-            @case ('approved_external_system') {
-              External system
-            }
-            @case ('admin') {
-              Admin-recorded
-            }
-          }
-        </span>
+        <app-badge variant="info" [label]="sourceLabel(record.source)" />
 
         <strong class="reading">
           {{ reading(record.reading) }}
         </strong>
 
         @if (record.source === 'patient') {
-          <button
+          <app-button
             type="button"
             class="correct-btn"
-            (click)="correctionRequested.emit(record)"
-            [attr.aria-label]="'Correct ' + label(record.reading.kind)"
+            (clicked)="correctionRequested.emit(record)"
+            [ariaLabel]="'Correct ' + label(record.reading.kind)"
             title="Correct measurement"
-          >
+           [variant]="'primary'">
             <span
               class="material-symbols-outlined"
               aria-hidden="true"
             >
               edit
             </span>
-          </button>
+          </app-button>
         }
       </div>
     </article>

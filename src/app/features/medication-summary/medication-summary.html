@@ -1,21 +1,23 @@
 <section class="summary" aria-labelledby="summary-title">
-  <header class="heading">
-    <div>
-      <p class="eyebrow">{{ doctor ? 'DOCTOR WORKSPACE' : 'YOUR MEDICATION' }}</p>
-      <h1 id="summary-title">
-        {{ doctor ? 'Patient medication summary' : 'Medication adherence' }}
-      </h1>
-      <p>Review recorded dose responses for a selected period.</p>
-    </div>
+  <app-page-header
+    [eyebrow]="doctor ? 'Doctor workspace' : 'Your medication'"
+    [title]="doctor ? 'Patient medication summary' : 'Medication adherence'"
+    subtitle="Review recorded dose responses for a selected period."
+    headingId="summary-title"
+  >
+    <app-button type="button" page-header-action (clicked)="retry()" [variant]="'outline'">
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh
+    </app-button>
     <a
-      class="link-button"
+      class="ml-action-link"
+      page-header-action
       [routerLink]="doctor ? '/workspace/doctor/patients' : '/workspace/patient/medications'"
     >
       {{ doctor ? 'Patient queue' : 'Medication schedule' }}
     </a>
-  </header>
+  </app-page-header>
   @if (doctor) {
-    <section class="panel" aria-labelledby="patient-heading">
+    <app-card class="panel" aria-labelledby="patient-heading" [padding]="'default'">
       <h2 id="patient-heading">Choose a patient</h2>
       <p>Only patients with current medication-log or prescription grants appear here.</p>
       @if (queue().kind === 'loading') {
@@ -24,162 +26,195 @@
         <p role="alert">Session expired. <a routerLink="/login">Sign in again</a>.</p>
       } @else if (queue().kind === 'denied') {
         <p role="alert">Access unavailable. A verified doctor account is required.</p>
-        <button type="button" (click)="retry()">Check access again</button>
+        <app-button type="button" (clicked)="retry()" [variant]="'primary'">Check access again</app-button>
       } @else if (queue().kind === 'error') {
         <p role="alert">Unable to load authorized patients.</p>
-        <button type="button" (click)="retry()">Try again</button>
+        <app-button type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
       } @else if (!patients().length) {
         <p>No patients with current medication or prescription access.</p>
-        <button type="button" (click)="retry()">Check access again</button>
+        <app-button type="button" (clicked)="retry()" [variant]="'primary'">Check access again</app-button>
       } @else {
-        <label for="patient">Patient</label>
-        <select id="patient" [ngModel]="selected()" (ngModelChange)="selectPatient($event)">
-          <option value="">Select a patient</option>
-          @for (patient of patients(); track patient.id) {
-            <option [value]="patient.id">{{ patient.name }} ({{ patient.id }})</option>
-          }
-        </select>
+        <app-select
+          id="patient"
+          label="Patient"
+          [options]="patientOptions()"
+          [value]="selected()"
+          [searchable]="true"
+          searchPlaceholder="Search patients"
+          (valueChange)="selectPatient($event)"
+        />
         @if (selected() && adherence().kind === 'idle') {
           <p role="alert">
             Access unavailable for the selected patient. Choose an authorized patient.
           </p>
         }
       }
-    </section>
+    </app-card>
   }
-  <form class="panel filters" (ngSubmit)="apply()" novalidate>
-    <div>
-      <h2>Choose a period</h2>
-      <p>Choose dates up to today (local time, inclusive).</p>
-    </div>
-    <div class="fields">
-      <label for="start"
-        >Start date
-        <input
-          id="start"
-          name="start"
-          type="date"
-          [(ngModel)]="start"
-          [max]="today"
-          [attr.aria-invalid]="!!validation()"
-          [attr.aria-describedby]="validation() ? 'date-error' : null"
-        />
-      </label>
-      <label for="end"
-        >End date
-        <input
-          id="end"
-          name="end"
-          type="date"
-          [(ngModel)]="end"
-          [max]="today"
-          [attr.aria-invalid]="!!validation()"
-          [attr.aria-describedby]="validation() ? 'date-error' : null"
-        />
-      </label>
-      <button type="submit">Apply period</button>
-      <button type="button" (click)="retry()">Refresh summary</button>
-    </div>
-    @if (validation()) {
-      <p id="date-error" class="error" role="alert">{{ validation() }}</p>
-    }
-  </form>
   @let doseState = adherence();
   @if (doseState.kind === 'loading') {
-    <section class="panel" role="status">
+    <app-card class="panel" role="status" [padding]="'default'">
       <h2>Loading summary</h2>
       <p>Getting recorded medication responses.</p>
-    </section>
+    </app-card>
   } @else if (doseState.kind === 'denied') {
-    <section class="panel" role="alert">
+    <app-card class="panel" role="alert" [padding]="'default'">
       <h2>Medication summary access unavailable</h2>
       <p>Current medication-log access is required.</p>
-      <button type="button" (click)="retry()">Check access again</button>
-    </section>
+      <app-button type="button" (clicked)="retry()" [variant]="'primary'">Check access again</app-button>
+    </app-card>
   } @else if (doseState.kind === 'expired') {
-    <section class="panel" role="alert">
+    <app-card class="panel" role="alert" [padding]="'default'">
       <h2>Session expired</h2>
       <a routerLink="/login">Sign in again</a>
-    </section>
+    </app-card>
   } @else if (doseState.kind === 'error') {
-    <section class="panel" role="alert">
+    <app-card class="panel" role="alert" [padding]="'default'">
       <h2>Unable to load summary</h2>
       <p>Please try again.</p>
-      <button type="button" (click)="retry()">Try again</button>
-    </section>
+      <app-button type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
+    </app-card>
   } @else if (doseState.kind === 'ready') {
     @let data = doseState.data;
-    <section class="panel" aria-labelledby="dose-heading">
+    <app-card class="panel" aria-labelledby="dose-heading" [padding]="'default'">
       <h2 id="dose-heading">Dose summary</h2>
-      <p>{{ period().start }} to {{ period().end }} · Patient-reported adherence</p>
+      <p>
+        Loaded history: {{ period.start }} to {{ period.end }} · Patient-reported adherence
+      </p>
+      @if (data.doses && data.doses.length < data.eligible) {
+        <p>
+          The service returned the latest {{ data.doses.length }} of {{ data.eligible }} eligible
+          doses. Filters apply to these loaded records.
+        </p>
+      }
+      @if (filtersActive()) {
+        <p class="match-summary" role="status">
+          {{ filteredDoses().length }} matching loaded dose records.
+        </p>
+      }
       @if (data.eligible === 0) {
         <div class="empty">
           <h3>No eligible doses</h3>
-          <p>There are no eligible doses in this period.</p>
+          <p>There are no eligible doses in the loaded history.</p>
         </div>
       } @else {
+        @let counts = visibleCounts();
         <div class="stats">
           <div class="stat accent">
-            <span>Reported taken</span><strong>{{ data.percentage | number: '1.0-2' }}%</strong
-            ><small>{{ data.taken }} of {{ data.eligible }} eligible doses</small>
+            <span>Reported taken</span>
+            <strong>
+              @if (counts?.percentage !== null && counts?.percentage !== undefined) {
+                {{ counts?.percentage | number: '1.0-2' }}%
+              } @else { — }
+            </strong>
+            <small>{{ counts?.taken }} of {{ counts?.eligible }} {{ filtersActive() ? 'matching loaded records' : 'eligible doses' }}</small>
           </div>
           <div class="stat">
-            <span>Taken</span><strong>{{ data.taken }}</strong>
+            <span>Taken</span><strong>{{ counts?.taken }}</strong>
           </div>
           <div class="stat">
-            <span>Skipped</span><strong>{{ data.skipped }}</strong>
+            <span>Skipped</span><strong>{{ counts?.skipped }}</strong>
           </div>
           <div class="stat">
-            <span>Unreported</span><strong>{{ data.unreported }}</strong>
+            <span>Unreported</span><strong>{{ counts?.unreported }}</strong>
           </div>
         </div>
-        @if (data.doses; as doses) {
-          <h3>Dose log</h3>
-          @if (doses.length < data.eligible) {
-            <p>
-              Showing the latest {{ doses.length }} of {{ data.eligible }} eligible doses. Totals
-              cover the full period.
-            </p>
-          }
-          <ul class="records">
-            @for (dose of doses; track dose.id) {
-              <li>
-                <div>
-                  <strong>{{ dose.medicine }}</strong
-                  ><small
-                    >{{ dose.scheduled_for | date: 'medium' }} ·
-                    {{
-                      dose.response === 'unreported' ? 'No response reported' : 'Patient-reported'
-                    }}</small
-                  >
-                </div>
-                <span class="badge">{{ dose.response | titlecase }}</span>
-              </li>
-            }
-          </ul>
-        }
       }
       <p class="explanation">
         Taken means reported by the patient; it does not independently confirm ingestion. Eligible
         past doses include Taken, Skipped and Unreported. Future, cancelled and as-needed (PRN)
         doses are excluded.
       </p>
-    </section>
+    </app-card>
+
+    <app-card class="panel filters" [padding]="'default'">
+      <div class="filter-controls">
+        <div class="filter-heading">
+          <div>
+            <h2>Filter dose history</h2>
+            <p>
+              Records load when this page opens. Filters apply locally to the loaded 12-month history.
+            </p>
+          </div>
+        </div>
+        <div class="fields">
+          <app-date-picker id="start" name="start" label="From date" placeholder="Any date"
+            [ngModel]="filterStart" (ngModelChange)="setFilterStart($event)" [min]="period.start" [max]="today"
+            [ariaInvalid]="!!validation()" [ariaDescribedBy]="validation() ? 'date-error' : ''" />
+          <app-date-picker id="end" name="end" label="To date" placeholder="Any date"
+            [ngModel]="filterEnd" (ngModelChange)="setFilterEnd($event)" [min]="period.start" [max]="today"
+            [ariaInvalid]="!!validation()" [ariaDescribedBy]="validation() ? 'date-error' : ''" />
+          <app-select id="medication-filter" name="medication" label="Medication"
+            [options]="medicineOptions()" [ngModel]="filterMedicine"
+            (ngModelChange)="setFilterMedicine($event)" [searchable]="true"
+            searchPlaceholder="Search medications" />
+          <app-select id="response-filter" name="response" label="Response"
+            [options]="responseOptions" [ngModel]="filterResponse"
+            (ngModelChange)="setFilterResponse($event)" />
+          <app-button type="button" class="clear-filter-action"
+            [class.clear-filter-inactive]="!filtersActive()" variant="clear"
+            [disabled]="!filtersActive()" (clicked)="resetFilters()">Clear filters</app-button>
+        </div>
+        @if (validation()) {
+          <p id="date-error" class="error" role="alert">{{ validation() }}</p>
+        }
+      </div>
+    </app-card>
+
+    <app-card class="panel" aria-labelledby="dose-log-heading" [padding]="'default'">
+      <h2 id="dose-log-heading">Dose log ({{ filteredDoses().length }})</h2>
+      @if (data.doses === null) {
+        <p class="empty">Dose log records are unavailable for this response.</p>
+      } @else if (!filteredDoses().length) {
+        <div class="empty">
+          <h3>No matching dose records</h3>
+          <p>No loaded records match these filters. Change or reset the filters to see more.</p>
+        </div>
+      } @else {
+        <ul class="records">
+          @for (dose of pagedDoses(); track dose.id) {
+            <li>
+              <div>
+                <strong>{{ dose.medicine }}</strong>
+                <small>{{ dose.scheduled_for | date: 'medium' }}</small>
+              </div>
+              <app-badge
+                [variant]="dose.response === 'taken' ? 'success' : dose.response === 'skipped' ? 'warning' : 'neutral'"
+                [icon]="dose.response === 'taken' ? 'check_circle' : ''"
+                [label]="dose.response === 'unreported' ? 'Unreported' : (dose.response | titlecase)"
+              />
+            </li>
+          }
+        </ul>
+        @if (filteredDoses().length > dosePageSize()) {
+          <app-pagination
+            [currentPage]="dosePage()"
+            [totalPages]="doseTotalPages()"
+            [pageSize]="dosePageSize()"
+            [pageSizeOptions]="dosePageSizeOptions"
+            [totalItems]="filteredDoses().length"
+            ariaLabel="Dose history pages"
+            (pageChange)="setDosePage($event)"
+            (pageSizeChange)="setDosePageSize($event)"
+          />
+        }
+      }
+    </app-card>
   }
   @if (doctor && dispensing().kind !== 'idle') {
     @let supplyState = dispensing();
-    <section class="panel" aria-labelledby="dispense-heading">
+    <app-card class="panel" aria-labelledby="dispense-heading" [padding]="'default'">
       <h2 id="dispense-heading">Dispensing summary</h2>
       @if (supplyState.kind === 'loading') {
         <p role="status">Loading dispensing records…</p>
       } @else if (supplyState.kind === 'denied') {
         <p role="alert">Dispensing access unavailable. Current prescription access is required.</p>
-        <button type="button" (click)="retry()">Check access again</button>
+        <app-button type="button" (clicked)="retry()" [variant]="'primary'">Check access again</app-button>
       } @else if (supplyState.kind === 'expired') {
         <p role="alert">Session expired. <a routerLink="/login">Sign in again</a>.</p>
       } @else if (supplyState.kind === 'error') {
         <p role="alert">Unable to load dispensing records.</p>
-        <button type="button" (click)="retry()">Try again</button>
+        <app-button type="button" (clicked)="retry()" [variant]="'primary'">Try again</app-button>
       } @else if (supplyState.kind === 'ready') {
         <p>
           Recorded supplies in the selected period. Dispensing does not confirm ingestion. Reversals
@@ -207,6 +242,6 @@
           </ul>
         }
       }
-    </section>
+    </app-card>
   }
 </section>

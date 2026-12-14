@@ -7,10 +7,17 @@ import {
   MedicinePage,
 } from './medicine-catalogue-api.service';
 
+import { AppButton } from '../../../shared/components/button/button';
+
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { AppCard } from '../../../shared/components/card/card';
+import { AppPagination } from '../../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../../shared/components/select/app-select';
+import { AppBadge } from '../../../shared/components/badge/badge';
 @Component({
   selector: 'app-medicine-catalogue',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AppButton, AppBadge, AppSelect, PageHeader, AppCard, AppPagination],
   templateUrl: './medicine-catalogue.html',
   styleUrl: './medicine-catalogue.scss',
 })
@@ -18,6 +25,18 @@ export class MedicineCatalogue implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(MedicineCatalogueApi);
   private requestedPage = 1;
+  readonly dosageFormOptions: SelectOption[] = [
+    { value: '', label: 'Choose a common form' },
+    { value: 'tablet', label: 'Tablet' },
+    { value: 'capsule', label: 'Capsule' },
+    { value: 'oral solution', label: 'Oral solution' },
+    { value: 'injection', label: 'Injection' },
+    { value: 'topical cream', label: 'Topical cream' },
+  ];
+
+  pageCount(total: number, pageSize: number): number {
+    return Math.max(1, Math.ceil(total / pageSize));
+  }
 
   readonly form = this.fb.nonNullable.group({
     genericName: ['', [Validators.required, Validators.maxLength(200)]],

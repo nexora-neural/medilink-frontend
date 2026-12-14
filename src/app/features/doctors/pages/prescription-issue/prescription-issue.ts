@@ -17,10 +17,15 @@ import { IssueReview, issueProblems } from './prescription-issue.models';
 import { PrescriptionIssueLiveStore } from './prescription-issue-live.store';
 import { PRESCRIPTION_ISSUE } from './prescription-issue.store';
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { AppBadge } from '../../../../shared/components/badge/badge';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-prescription-issue',
   standalone: true,
-  imports: [A11yModule, RouterLink],
+  imports: [ShortReferencePipe, A11yModule, RouterLink, AppButton, AppCard, AppBadge, PageHeader],
   templateUrl: './prescription-issue.html',
   styleUrl: './prescription-issue.scss',
 })

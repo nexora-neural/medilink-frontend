@@ -1,3 +1,6 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -12,10 +15,11 @@ import {
   ResolvedUploadRequest,
 } from '../../services/lab-upload-request-api.service';
 
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-lab-request-resolution-live',
   standalone: true,
-  imports: [DatePipe, ReactiveFormsModule],
+  imports: [ShortReferencePipe, DatePipe, ReactiveFormsModule, AppButton, AppCard, PageHeader],
   templateUrl: './lab-request-resolution-live.html',
   styleUrl: './lab-request-resolution.scss',
 })

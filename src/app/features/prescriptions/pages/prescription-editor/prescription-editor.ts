@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PrescriptionLiveEditor } from './prescription-live-editor';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
 
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { SAMPLE_DOCTOR_ID } from '../../data/prescription-draft.samples';
@@ -56,14 +57,23 @@ function itemForm(item: PrescriptionItem) {
   });
 }
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-prescription-editor',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, PrescriptionLiveEditor],
+  imports: [ShortReferencePipe, ReactiveFormsModule, RouterLink, PrescriptionLiveEditor, AppButton, AppCard, PageHeader, AppSelect],
   templateUrl: './prescription-editor.html',
   styleUrls: ['../prescription-list/prescription-list.scss', './prescription-editor.scss'],
 })
 export class PrescriptionEditor {
+  readonly quantityUnitOptions: SelectOption[] = [
+    { value: 'tablet', label: 'Tablet' },
+    { value: 'capsule', label: 'Capsule' },
+    { value: 'mL', label: 'mL' },
+  ];
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly roles = inject(ActiveRoleService);

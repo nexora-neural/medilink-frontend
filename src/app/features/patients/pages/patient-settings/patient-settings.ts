@@ -1,9 +1,12 @@
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
 import { UiState } from '../../../../shared/components/ui-state/ui-state';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import {
   DEFAULT_PATIENT_NOTIFICATION_PREFERENCES,
   PatientNotificationPreferences,
@@ -16,7 +19,7 @@ type PreferenceKey = keyof PatientNotificationPreferences;
 @Component({
   selector: 'app-patient-settings',
   standalone: true,
-  imports: [RouterLink, UiState],
+  imports: [RouterLink, UiState, PageHeader, AppButton, AppCard],
   templateUrl: './patient-settings.html',
   styleUrl: './patient-settings.scss',
 })

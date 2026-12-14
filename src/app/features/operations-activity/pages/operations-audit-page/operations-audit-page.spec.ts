@@ -45,6 +45,40 @@ describe('OperationsAuditPage integration', () => {
     await page.refresh();
     expect(page.jobs()[0]).toMatchObject({ status: 'Succeeded', attempts: 2, retryable: false });
   });
+  it('filters audit dates inclusively across server pages using Colombo calendar days', async () => {
+    const row = (id: string, created_at: string) => ({
+      id,
+      action: 'account.updated',
+      actor_user_id: null,
+      actor_client_id: null,
+      target_type: 'account',
+      outcome: 'success',
+      request_id: `request-${id}`,
+      created_at,
+    });
+    api.audit
+      .mockResolvedValueOnce({
+        page: 1,
+        page_size: 20,
+        total: 21,
+        items: [row('outside', '2026-11-27T18:29:59.999Z')],
+      })
+      .mockResolvedValueOnce({
+        page: 2,
+        page_size: 20,
+        total: 21,
+        items: [row('inside', '2026-11-27T18:30:00.000Z')],
+      });
+    page.fromDate = '2026-11-28';
+    page.toDate = '2026-11-28';
+    page.applyFilter();
+    await vi.waitFor(() => expect(page.auditState()).toBe('ready'));
+
+    expect(page.events().map((event) => event.id)).toEqual(['inside']);
+    expect(page.auditTotal()).toBe(1);
+    expect(api.audit).toHaveBeenNthCalledWith(1, 1, '');
+    expect(api.audit).toHaveBeenNthCalledWith(2, 2, '');
+  });
   it('isolates a failed backup service from successful job loading', async () => {
     api.backups.mockRejectedValue({ status: 503 });
     await page.refresh();
@@ -141,7 +175,7 @@ describe('OperationsAuditPage integration', () => {
       await fixture.whenStable();
       fixture.detectChanges();
       const element: HTMLElement = fixture.nativeElement;
-      const section = element.querySelector(`section[aria-label="${label}"]`)!;
+      const section = element.querySelector(`[aria-label="${label}"]`)!;
       expect(section.querySelector('app-activity-page-controls')?.textContent).toContain(
         '44 results',
       );
@@ -169,15 +203,13 @@ describe('OperationsAuditPage integration', () => {
       expect(section.querySelector('app-activity-page-controls')).toBeNull();
       expect(section.textContent).not.toContain('44 results');
       expect(section.textContent).toContain('Try again');
-      expect(element.querySelectorAll('app-activity-page-controls')).toHaveLength(2);
+      expect(element.querySelectorAll('app-activity-page-controls')).toHaveLength(method === 'jobs' ? 0 : 1);
 
       api[method].mockResolvedValue(empty);
       await reload();
       fixture.detectChanges();
-      expect(section.querySelector('app-activity-page-controls')?.textContent).toContain(
-        '0 results',
-      );
-      expect(element.querySelectorAll('app-activity-page-controls')).toHaveLength(3);
+      expect(section.querySelector('app-activity-page-controls')).toBeNull();
+      expect(element.querySelectorAll('app-activity-page-controls')).toHaveLength(method === 'jobs' ? 0 : 1);
     },
   );
 

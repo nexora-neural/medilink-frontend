@@ -1,3 +1,5 @@
+import { AppButton } from '../../../../../../shared/components/button/button';
+import { AppCard } from '../../../../../../shared/components/card/card';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '../../../../../../core/auth.service';
@@ -9,7 +11,7 @@ export interface NotificationPreferences {
 
 @Component({
   selector: 'app-notification-preferences-card',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AppButton, AppCard],
   templateUrl: './notification-preferences-card.html',
   styleUrl: './notification-preferences-card.scss',
 })
@@ -18,6 +20,7 @@ export class NotificationPreferencesCard {
   private readonly fb = inject(FormBuilder);
 
   readonly preferences = input.required<NotificationPreferences>();
+  readonly showHeadingIcon = input(false);
 
   readonly saving = signal(false);
   readonly error = signal('');

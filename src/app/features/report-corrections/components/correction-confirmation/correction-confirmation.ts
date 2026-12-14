@@ -1,8 +1,9 @@
+import { AppButton } from '../../../../shared/components/button/button';
 import { Component, input, output } from '@angular/core';
 @Component({
   selector: 'app-report-correction-confirmation',
   standalone: true,
-  imports: [],
+  imports: [AppButton],
   templateUrl: './correction-confirmation.html',
 })
 export class CorrectionConfirmation {

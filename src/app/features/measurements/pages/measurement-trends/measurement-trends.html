@@ -1,65 +1,47 @@
 <section class="trends" aria-labelledby="page-title">
-  <header class="page-heading">
-    <div>
-      <h1 id="page-title">Measurement trends</h1>
-      <p>Review values, units and dates over time.</p>
-    </div>
-
-    <a class="back-link" [routerLink]="doctor ? '/workspace/doctor/patients' : '/workspace/patient/measurements'">
+  <app-page-header eyebrow="Health records" title="Measurement trends" subtitle="Review values, units and dates over time." headingId="page-title">
+    <a class="back-link" page-header-action [routerLink]="doctor ? '/workspace/doctor/patients' : '/workspace/patient/measurements'">
       ← {{ doctor ? 'Back to patient queue' : 'Back to measurements' }}
     </a>
-  </header>
+    <app-button type="button" page-header-action (clicked)="refresh()" [variant]="'outline'"><span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh</app-button>
+  </app-page-header>
 
-  <section class="panel" aria-labelledby="filter-title">
+  <app-card class="panel" aria-labelledby="filter-title" [padding]="'default'">
     <div class="panel-title">
       <h2 id="filter-title">Filter measurements</h2>
-      <p>Choose a measurement and an optional inclusive date range (UTC).</p>
+      <p>Choose a measurement and an optional inclusive date range in Asia/Colombo time.</p>
     </div>
 
     <div class="filters">
       <label>
         Measurement
 
-        <select [ngModel]="kind()" (ngModelChange)="kind.set($event)">
-          <option value="weight">Weight</option>
-          <option value="blood_pressure">Blood pressure</option>
-          <option value="glucose">Blood glucose</option>
-        </select>
+        <app-select label="Measurement" [options]="measurementOptions" [value]="kind()"
+          (valueChange)="setKind($event)" />
       </label>
 
       <label>
         From
 
-        <input
-          type="date"
-          [(ngModel)]="from"
-          [attr.aria-invalid]="validation ? 'true' : null"
-          [attr.aria-describedby]="validation ? 'date-error' : null"
-        />
+        <app-date-picker label="From" [(ngModel)]="from" [ariaInvalid]="!!validation"
+          [ariaDescribedBy]="validation ? 'date-error' : ''" />
       </label>
 
       <label>
         To
 
-        <input
-          type="date"
-          [(ngModel)]="to"
-          [attr.aria-invalid]="validation ? 'true' : null"
-          [attr.aria-describedby]="validation ? 'date-error' : null"
-        />
+        <app-date-picker label="To" [(ngModel)]="to" [ariaInvalid]="!!validation"
+          [ariaDescribedBy]="validation ? 'date-error' : ''" />
       </label>
 
-      <button type="button" (click)="applyDates()">
+      <app-button type="button" (clicked)="applyDates()" [variant]="'primary'">
         Apply dates
-      </button>
+      </app-button>
 
-      <button
-        class="secondary"
-        type="button"
-        (click)="clearDates()"
-      >
-        Clear
-      </button>
+      <app-button type="button" class="clear-filter-action"
+        [class.clear-filter-inactive]="kind() === 'weight' && !from && !to"
+        variant="clear" [disabled]="kind() === 'weight' && !from && !to"
+        (clicked)="resetFilters()">Clear filters</app-button>
     </div>
 
     @if (validation) {
@@ -68,10 +50,10 @@
       </p>
     }
 
-    <button class="secondary" type="button" (click)="refresh()">Refresh measurements</button>
-  </section>
 
-  <section class="panel" aria-labelledby="chart-title">
+  </app-card>
+
+  <app-card class="panel" aria-labelledby="chart-title" [padding]="'default'">
     <div class="panel-title">
       <h2 id="chart-title">Recorded measurements</h2>
       <p>Values, units and dates from the selected period.</p>
@@ -86,7 +68,7 @@
       <div class="state" role="alert">
         <h3>Access unavailable</h3>
         <p>These measurements are not available to this account or permission.</p>
-        <button type="button" (click)="refresh()">Try again</button>
+        <app-button type="button" (clicked)="refresh()" [variant]="'primary'">Try again</app-button>
       </div>
     } @else if (view().state === 'expired') {
       <div class="state" role="alert">
@@ -99,9 +81,9 @@
         <h3>Measurements unavailable</h3>
         <p>We could not load the measurements. Please try again.</p>
 
-        <button type="button" (click)="refresh()">
+        <app-button type="button" (clicked)="refresh()" [variant]="'primary'">
           Try again
-        </button>
+        </app-button>
       </div>
     } @else if (view().state === 'empty') {
       <div class="state">
@@ -112,7 +94,7 @@
       <p class="chart-help">
         Each chart has its own scale. Different units and blood pressure
         components are shown separately. Dots are recorded values; curves are visual guides,
-        not measured values between dates. Axis dates use UTC; exact recorded timestamps and values are listed below. No diagnosis is provided.
+        not measured values between dates. Times shown in your local timezone (Asia/Colombo). Exact recorded timestamps and values are listed below. No diagnosis is provided.
       </p>
 
       @for (chart of charts; track chart.label + chart.unit) {
@@ -166,7 +148,7 @@
           <tbody>
             @for (point of records; track $index) {
               <tr>
-                <td>{{ point.date }}</td>
+                <td>{{ formatTimestamp(point.date) }}</td>
                 <td>{{ point.component }}</td>
                 <td>{{ point.value }}</td>
                 <td>{{ point.unit }}</td>
@@ -176,5 +158,5 @@
         </table>
       </div>
     }
-  </section>
+  </app-card>
 </section>

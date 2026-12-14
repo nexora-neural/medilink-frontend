@@ -1,13 +1,15 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
 
 @Component({
   selector: 'app-doctor-placeholder',
   standalone: true,
-  imports: [RouterLink],
-  template: `<section class="placeholder" aria-labelledby="page-title">
+  imports: [RouterLink, AppCard, PageHeader],
+  template: `<app-card class="placeholder" [padding]="'default'" aria-labelledby="page-title">
     <a routerLink="/workspace/doctor/dashboard">← Doctor dashboard</a>
-    <h1 id="page-title">{{ title }}</h1>
+    <app-page-header eyebrow="Doctor workspace" [title]="title" headingId="page-title" />
     <p>{{ description }}</p>
     @if (patientId) {
       <p>Sample patient reference: {{ patientId }}</p>
@@ -17,15 +19,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
       <p>Demo only. This is not a valid identity or access credential.</p>
     }
     <p>Preview only. This feature is not connected yet.</p>
-  </section>`,
+  </app-card>`,
   styles: [
     `
-      .placeholder {
+      :host {
+        display: block;
         max-width: 760px;
-        padding: 24px;
-        border: 1px solid #e6eef5;
-        border-radius: 12px;
-        background: white;
         color: #17324d;
       }
       img {

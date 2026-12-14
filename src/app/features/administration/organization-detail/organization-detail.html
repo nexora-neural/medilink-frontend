@@ -1,121 +1,241 @@
+
 <section class="detail-page" aria-labelledby="organization-title">
-  <a routerLink="/super-admin/organizations" class="back">← Back to organizations</a>
+  <a routerLink="/super-admin/organizations" class="back">
+    ← Back to organizations
+  </a>
+
+  <app-page-header
+    eyebrow="Super Admin workspace"
+    [title]="organization()?.name || 'Organization details'"
+    [subtitle]="organization()?.type || 'Review organization information and memberships.'"
+    headingId="organization-title"
+  >
+    @if (organization(); as org) {
+      <app-badge page-header-action [variant]="org.status === 'active' ? 'success' : org.status === 'pending' ? 'warning' : org.status === 'rejected' || org.status === 'suspended' ? 'danger' : 'neutral'" [label]="organizationStatusLabel(org.status)" [icon]="org.status === 'active' ? 'check_circle' : ''" />
+    }
+  </app-page-header>
 
   @if (loading()) {
-    <div class="panel loading" role="status">Loading organization and membership records…</div>
+    <app-card class="panel loading" role="status" [padding]="'default'">
+      Loading organization and membership records…
+    </app-card>
   } @else if (loadError()) {
-    <div class="panel" role="alert">
-      <h1>Organization details unavailable</h1>
+    <app-card class="panel" role="alert" [padding]="'default'">
+      <h2>Organization details unavailable</h2>
       <p class="error">{{ loadError() }}</p>
-      <button type="button" (click)="loadOrganization()">Try again</button>
-    </div>
-  } @else if (organization(); as org) {
-    <header class="heading">
-      <div>
-        <h1 id="organization-title">{{ org.name }}</h1>
-        <p>{{ org.type }} · {{ organizationStatusLabel(org.status) }}</p>
-      </div>
-      <span
-        class="pill"
-        [class.pending]="org.status === 'pending'"
-        [class.rejected]="org.status === 'rejected'"
-        [class.suspended]="org.status === 'suspended'"
-        [class.approved]="org.status === 'active'"
-      >
-        {{ organizationStatusLabel(org.status) }}
-      </span>
-    </header>
 
-    <div class="panel">
+      <app-button type="button" (clicked)="loadOrganization()" [variant]="'primary'">
+        Try again
+      </app-button>
+    </app-card>
+  } @else if (organization(); as org) {
+    <app-card class="panel" [padding]="'default'">
+
+      <!-- Organization information -->
+
       <section aria-labelledby="organization-information-heading">
-        <h2 id="organization-information-heading">Organization information</h2>
+        <h2 id="organization-information-heading">
+          Organization information
+        </h2>
+
         <div class="info-grid">
-          <div><small>Organization</small><strong>{{ org.name }}</strong></div>
-          <div><small>Type</small><strong>{{ org.type }}</strong></div>
-          <div><small>Registration reference</small><strong>{{ org.registration_ref || 'Not provided' }}</strong></div>
-          <div><small>Organization ID</small><strong class="identifier">{{ org.id }}</strong></div>
-          <div><small>Submitted</small><strong>{{ org.created_at | date: 'mediumDate' }}</strong></div>
+          <div>
+            <small>Organization</small>
+            <strong>{{ org.name }}</strong>
+          </div>
+
+          <div>
+            <small>Type</small>
+            <strong>{{ org.type | titlecase }}</strong>
+          </div>
+
+          <div>
+            <small>Registration reference</small>
+            <strong>
+              {{ org.registration_ref || 'Not provided' }}
+            </strong>
+          </div>
+
+          <div>
+            <small>Organization ID</small>
+            <strong class="identifier">{{ org.id | shortReference:'ORG' }}</strong>
+          </div>
+
+          <div>
+            <small>Submitted</small>
+            <strong>
+              {{ org.created_at | date: 'mediumDate' }}
+            </strong>
+          </div>
         </div>
       </section>
 
+      <!-- Membership review -->
+
       <section aria-labelledby="membership-review-heading">
         <div class="section-head">
-          <h2 id="membership-review-heading">Membership review</h2>
-          <span class="count">{{ memberships().length }} records</span>
+          <h2 id="membership-review-heading">
+            Membership review
+          </h2>
+
+          <span class="count">
+            {{ memberships().length }} records
+          </span>
         </div>
 
         @for (member of memberships(); track member.id) {
           <article class="member-row">
             <div class="member-details">
-              <strong>{{ member.role.replace('_', ' ') | titlecase }}</strong>
-              <small>Account ID: <span class="identifier">{{ member.user_id }}</span></small>
-              <small>Membership ID: <span class="identifier">{{ member.id }}</span></small>
-              <small>Status: {{ membershipStatusLabel(member.status) }}</small>
+              <strong>
+                {{ member.role.replace('_', ' ') | titlecase }}
+              </strong>
+
+              <small>
+                Account ID:
+                <span class="identifier">
+                  {{ member.user_id | shortReference:'USR' }}
+                </span>
+              </small>
+
+              <small>
+                Membership ID:
+                <span class="identifier">
+                  {{ member.id | shortReference:'MEM' }}
+                </span>
+              </small>
+
+              <small>
+                Status: {{ membershipStatusLabel(member.status) }}
+              </small>
             </div>
+
             @if (canReviewMembership(member.status)) {
               <div class="member-actions">
+
                 @if (member.status !== 'approved') {
-                  <button type="button" (click)="prepareMembershipDecision(member.id, 'approved')">
+                  <app-button
+                    type="button"
+                    (clicked)="prepareMembershipDecision(member.id, 'approved')"
+                   [variant]="'primary'">
                     Approve
-                  </button>
+                  </app-button>
                 }
+
                 @if (member.status !== 'rejected') {
-                  <button type="button" class="outline" (click)="prepareMembershipDecision(member.id, 'rejected')">
+                  <app-button
+                    type="button"
+                    class="outline danger-button"
+                    (clicked)="prepareMembershipDecision(member.id, 'rejected')"
+                   [variant]="'danger'">
                     Reject
-                  </button>
+                  </app-button>
                 }
+
                 @if (member.status === 'pending') {
-                  <button
+                  <app-button
                     type="button"
                     class="outline"
-                    (click)="prepareMembershipDecision(member.id, 'more_info_requested')"
-                  >
+                    (clicked)="prepareMembershipDecision(member.id, 'more_info_requested')"
+                   [variant]="'outline'">
                     Request More Info
-                  </button>
+                  </app-button>
                 }
+
                 @if (member.status === 'approved') {
-                  <button
+                  <app-button
                     type="button"
-                    class="outline"
-                    (click)="prepareMembershipDecision(member.id, 'suspended')"
-                  >
+                    class="outline danger-button"
+                    (clicked)="prepareMembershipDecision(member.id, 'suspended')"
+                   [variant]="'danger'">
                     Suspend Membership
-                  </button>
+                  </app-button>
                 }
+
               </div>
             }
           </article>
         } @empty {
-          <p class="muted">No membership requests are recorded for this organization.</p>
+          <p class="muted">
+            No membership requests are recorded for this organization.
+          </p>
         }
       </section>
 
-      <section class="organization-decision" aria-labelledby="organization-decision-heading">
-        <h2 id="organization-decision-heading">Organization decision</h2>
+      <!-- Organization decision -->
+
+      <section
+        class="organization-decision"
+        aria-labelledby="organization-decision-heading"
+      >
+        <h2 id="organization-decision-heading">
+          Organization decision
+        </h2>
+
         <div class="actions">
           @if (canApproveOrganization(org.status)) {
-            <button type="button" (click)="prepareOrganizationDecision('active')">Approve</button>
+            <app-button
+              type="button"
+              (clicked)="prepareOrganizationDecision('active')"
+             [variant]="'primary'">
+              Approve
+            </app-button>
           }
+
           @if (canRejectOrganization(org.status)) {
-            <button type="button" class="outline" (click)="prepareOrganizationDecision('rejected')">Reject</button>
+            <app-button
+              type="button"
+              class="outline danger-button"
+              (clicked)="prepareOrganizationDecision('rejected')"
+             [variant]="'danger'">
+              Reject
+            </app-button>
           }
+
           @if (canSuspendOrganization(org.status)) {
-            <button type="button" class="outline" (click)="prepareOrganizationDecision('suspended')">Suspend</button>
+            <app-button
+              type="button"
+              class="outline danger-button"
+              (clicked)="prepareOrganizationDecision('suspended')"
+             [variant]="'danger'">
+              Suspend
+            </app-button>
           }
-          @if (!canApproveOrganization(org.status) && !canRejectOrganization(org.status) && !canSuspendOrganization(org.status)) {
-            <p class="muted">No further decision is available for this status.</p>
+
+          @if (
+            !canApproveOrganization(org.status) &&
+            !canRejectOrganization(org.status) &&
+            !canSuspendOrganization(org.status)
+            ) {
+            <p class="muted">
+              No further decision is available for this status.
+            </p>
           }
         </div>
       </section>
 
+      <!-- Decision confirmation -->
+
       @if (pendingDecision(); as decision) {
-        <section class="confirmation" aria-labelledby="confirm-decision-heading">
-          <h2 id="confirm-decision-heading">Confirm decision</h2>
+        <section
+          class="confirmation"
+          aria-labelledby="confirm-decision-heading"
+        >
+          <h2 id="confirm-decision-heading">
+            Confirm decision
+          </h2>
+
           <p>
-            {{ decision.target === 'organization' ? 'Organization' : 'Membership' }} will be marked
-            {{ decision.status.replace('_', ' ') | titlecase }}. A reason is required and the decision will be recorded.
+            {{ decision.target === 'organization' ? 'Organization' : 'Membership' }}
+            will be marked
+            {{ decision.status.replace('_', ' ') | titlecase }}.
+            A reason is required and the decision will be recorded.
           </p>
-          <label for="decision-reason">Decision reason <span aria-hidden="true">*</span></label>
+
+          <label for="decision-reason">
+            Decision reason
+            <span aria-hidden="true">*</span>
+          </label>
+
           <textarea
             id="decision-reason"
             [formControl]="reason"
@@ -124,24 +244,45 @@
             placeholder="Enter a reason for the decision"
             [attr.aria-invalid]="reason.invalid && reason.touched"
           ></textarea>
+
           @if (reason.invalid && reason.touched) {
-            <p class="error" role="alert">Enter a reason of up to 1000 characters.</p>
+            <p class="error" role="alert">
+              Enter a reason of up to 1000 characters.
+            </p>
           }
+
           @if (decisionError()) {
-            <p class="error" role="alert">{{ decisionError() }}</p>
+            <p class="error" role="alert">
+              {{ decisionError() }}
+            </p>
           }
+
           <div class="actions">
-            <button type="button" class="outline" (click)="cancelDecision()" [disabled]="saving()">Cancel</button>
-            <button type="button" (click)="confirmDecision()" [disabled]="saving()">
+            <app-button
+              type="button"
+              class="outline"
+              (clicked)="cancelDecision()"
+              [disabled]="saving()"
+             [variant]="'outline'">
+              Cancel
+            </app-button>
+
+            <app-button
+              type="button"
+              (clicked)="confirmDecision()"
+              [disabled]="saving()"
+             [variant]="'primary'">
               {{ saving() ? 'Saving…' : 'Confirm decision' }}
-            </button>
+            </app-button>
           </div>
         </section>
       }
 
       @if (feedback()) {
-        <p class="feedback" role="status">{{ feedback() }}</p>
+        <p class="feedback" role="status">
+          {{ feedback() }}
+        </p>
       }
-    </div>
+    </app-card>
   }
 </section>

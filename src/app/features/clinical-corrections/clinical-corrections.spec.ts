@@ -3,10 +3,45 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { AuthService } from '../../core/auth.service';
+import { ActiveRoleService } from '../../core/context/active-role.service';
 import { ClinicalCorrections } from './clinical-corrections';
 
 describe('ClinicalCorrections', () => {
   const auth = { getAuthorized: vi.fn(), postAuthorizedWithKey: vi.fn() };
+
+  function selectAvailableRecords(component: ClinicalCorrections): void {
+    component.availableRecords = [
+      {
+        id: 'record-1',
+        type: 'note',
+        title: 'First record',
+        description: null,
+        clinical_code: null,
+        consultation_id: null,
+        recorded_at: '2026-11-30T10:00:00Z',
+        source: 'doctor',
+        status: 'active',
+        recorded_by: 'doctor-1',
+        supersedes_id: null,
+        correction_reason: null,
+      },
+      {
+        id: 'record-2',
+        type: 'note',
+        title: 'Second record',
+        description: null,
+        clinical_code: null,
+        consultation_id: null,
+        recorded_at: '2026-11-30T10:00:00Z',
+        source: 'doctor',
+        status: 'active',
+        recorded_by: 'doctor-1',
+        supersedes_id: null,
+        correction_reason: null,
+      },
+    ];
+    component.recordsError = '';
+  }
 
   beforeEach(async () => {
     vi.resetAllMocks();
@@ -21,6 +56,41 @@ describe('ClinicalCorrections', () => {
     }).compileComponents();
   });
 
+  it('loads clinical records beyond the first page for the picker', async () => {
+    TestBed.inject(ActiveRoleService).setAccountRoles('patient-1', ['patient']);
+    const record = {
+      id: 'record-101',
+      type: 'note',
+      title: 'Later record',
+      description: null,
+      clinical_code: null,
+      consultation_id: null,
+      recorded_at: '2026-11-30T10:00:00Z',
+      source: 'doctor',
+      status: 'active',
+      recorded_by: 'doctor-1',
+      supersedes_id: null,
+      correction_reason: null,
+    };
+    auth.getAuthorized.mockImplementation(async (path: string) =>
+      path.includes('page=1&')
+        ? {
+            items: Array.from({ length: 100 }, (_, i) => ({ ...record, id: `record-${i}` })),
+            page: 1,
+            page_size: 100,
+            total: 101,
+          }
+        : { items: [record], page: 2, page_size: 100, total: 101 },
+    );
+    const fixture = TestBed.createComponent(ClinicalCorrections);
+    await fixture.whenStable();
+    expect(auth.getAuthorized).toHaveBeenCalledWith(
+      'patients/patient-1/clinical-records?page=2&page_size=100',
+    );
+    expect(fixture.componentInstance.availableRecords).toHaveLength(101);
+    expect(fixture.componentInstance.availableRecords[100].id).toBe('record-101');
+  });
+
   it('validates and submits the backend request contract', async () => {
     const component = TestBed.createComponent(ClinicalCorrections).componentInstance;
 
@@ -28,6 +98,7 @@ describe('ClinicalCorrections', () => {
 
     expect(component.isValid).toBe(false);
 
+    selectAvailableRecords(component);
     component.recordId = 'record-1';
     component.reason = 'Please review';
 
@@ -47,6 +118,7 @@ describe('ClinicalCorrections', () => {
   it('shows the existing open request after the backend rejects a duplicate', async () => {
     const fixture = TestBed.createComponent(ClinicalCorrections);
     const component = fixture.componentInstance;
+    selectAvailableRecords(component);
     component.recordId = 'record-1';
     component.reason = 'Please review again';
 
@@ -80,9 +152,14 @@ describe('ClinicalCorrections', () => {
     expect(fixture.nativeElement.textContent).toContain('Request ID: request-1');
     expect(component.success).toBe('');
 
-    const recordInput: HTMLInputElement = fixture.nativeElement.querySelector('#record');
-    recordInput.value = 'record-2';
-    recordInput.dispatchEvent(new Event('input'));
+    const recordPicker = fixture.nativeElement.querySelector('#record-picker') as HTMLElement;
+    recordPicker.querySelector<HTMLButtonElement>('.select-trigger')!.click();
+    fixture.detectChanges();
+    const recordTwo = component.recordOptions.find((option) => option.value === 'record-2')!;
+    const recordTwoOption = Array.from(
+      recordPicker.querySelectorAll<HTMLButtonElement>('[role="option"]'),
+    ).find((option) => option.textContent?.includes(recordTwo.label))!;
+    recordTwoOption.click();
     fixture.detectChanges();
 
     expect(component.recordId).toBe('record-2');
@@ -93,6 +170,7 @@ describe('ClinicalCorrections', () => {
 
   it('keeps the stale-record message for other conflicts', async () => {
     const component = TestBed.createComponent(ClinicalCorrections).componentInstance;
+    selectAvailableRecords(component);
     component.recordId = 'record-1';
     component.reason = 'Please review';
 
@@ -109,6 +187,7 @@ describe('ClinicalCorrections', () => {
   it('reuses the idempotency key after a service failure', async () => {
     const component = TestBed.createComponent(ClinicalCorrections).componentInstance;
 
+    selectAvailableRecords(component);
     component.recordId = 'record-1';
     component.reason = 'Please review';
 
@@ -130,6 +209,7 @@ describe('ClinicalCorrections', () => {
   it('reports denied access without claiming a save', async () => {
     const component = TestBed.createComponent(ClinicalCorrections).componentInstance;
 
+    selectAvailableRecords(component);
     component.recordId = 'record-1';
     component.reason = 'Please review';
 
@@ -189,6 +269,7 @@ describe('ClinicalCorrections', () => {
     expect(component.submitted).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('Complete all required fields');
 
+    selectAvailableRecords(component);
     component.recordId = 'record-1';
     component.reason = 'Please review';
 
@@ -224,6 +305,7 @@ describe('ClinicalCorrections', () => {
     const fixture = TestBed.createComponent(ClinicalCorrections);
     const component = fixture.componentInstance;
 
+    selectAvailableRecords(component);
     component.recordId = 'record-1';
 
     await component.load();

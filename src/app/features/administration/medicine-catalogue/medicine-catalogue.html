@@ -1,17 +1,14 @@
-<section class="catalogue-page" aria-labelledby="catalogue-title">
-  <header class="page-heading">
-    <div>
-      <h1 id="catalogue-title">Medicine catalogue</h1>
-      <p class="subtitle">Manage sample medicine entries.</p>
-    </div>
-  </header>
 
-  <section class="form-card" aria-labelledby="form-title">
+<section class="catalogue-page" aria-labelledby="catalogue-title">
+  <app-page-header eyebrow="SUPER ADMIN WORKSPACE" title="Medicine catalogue" subtitle="Manage sample medicine entries." headingId="catalogue-title" />
+
+  <app-card class="form-card" aria-labelledby="form-title" [padding]="'default'">
     <h2 id="form-title">Add a medicine</h2>
 
     @if (successMessage()) {
       <p class="success-message" role="status">{{ successMessage() }}</p>
     }
+
     @if (saveError()) {
       <p class="field-error" role="alert">{{ saveError() }}</p>
     }
@@ -21,38 +18,49 @@
         <div class="field">
           <label for="generic-name">Generic name *</label>
           <input id="generic-name" formControlName="genericName" maxlength="200" required />
+
           @if (form.controls.genericName.touched && form.controls.genericName.invalid) {
             <small class="field-error">Enter a generic name up to 200 characters.</small>
           }
         </div>
+
         <div class="field">
           <label for="brand-name">Brand name</label>
           <input id="brand-name" formControlName="brand" maxlength="200" />
         </div>
+
         <div class="field">
           <label for="strength">Strength</label>
           <input id="strength" formControlName="strength" maxlength="100" />
         </div>
+
         <div class="field">
-          <label for="dosage-form">Dosage form</label>
-          <input id="dosage-form" formControlName="dosageForm" maxlength="100" />
+          <app-select id="dosage-form" label="Dosage form" [options]="dosageFormOptions"
+            [value]="form.controls.dosageForm.value"
+            (valueChange)="form.controls.dosageForm.setValue($event)" />
         </div>
       </div>
 
       <div class="form-actions">
-        <button class="secondary-button" type="button" [disabled]="saving()" (click)="clearForm()">
+        <app-button
+          class="clear-form-button"
+          type="button"
+          [disabled]="saving()"
+          (clicked)="clearForm()"
+         [variant]="'secondary'">
           Clear form
-        </button>
-        <button
-          class="primary-button"
+        </app-button>
+
+        <app-button
+
           type="submit"
           [disabled]="saving() || loading() || denied()"
-        >
+         [variant]="'primary'">
           {{ saving() ? 'Saving…' : 'Add medicine' }}
-        </button>
+        </app-button>
       </div>
     </form>
-  </section>
+  </app-card>
 
   <section class="catalogue-section" aria-labelledby="list-title">
     <h2 id="list-title">Catalogue entries</h2>
@@ -62,8 +70,11 @@
     } @else if (loadError()) {
       <div class="state-panel" role="alert">
         <p>{{ loadError() }}</p>
+
         @if (!denied()) {
-          <button class="primary-button" type="button" (click)="load()">Try again</button>
+          <app-button  type="button" (clicked)="load()" [variant]="'primary'">
+            Try again
+          </app-button>
         }
       </div>
     } @else if (result(); as page) {
@@ -81,6 +92,7 @@
               <th scope="col">Data label</th>
             </tr>
             </thead>
+
             <tbody>
               @for (medicine of page.items; track medicine.id) {
                 <tr>
@@ -88,7 +100,8 @@
                   <td data-label="Brand">{{ medicine.brand ?? '—' }}</td>
                   <td data-label="Strength">{{ medicine.strength ?? '—' }}</td>
                   <td data-label="Dosage form">{{ medicine.form ?? '—' }}</td>
-                  <td data-label="Data label">{{ medicine.isSample ? 'Sample data' : '—' }}</td>
+                  <td data-label="Data label"><app-badge [variant]="medicine.isSample ? 'info' : 'neutral'"
+                    [label]="medicine.isSample ? 'Sample data' : '—'" /></td>
                 </tr>
               }
             </tbody>
@@ -96,19 +109,17 @@
         </div>
       }
 
-      <div class="form-actions">
-        <button type="button" [disabled]="saving() || page.page <= 1" (click)="load(page.page - 1)">
-          Previous
-        </button>
-        <span>Page {{ page.page }} · {{ page.total }} items</span>
-        <button
-          type="button"
-          [disabled]="saving() || page.page * page.pageSize >= page.total"
-          (click)="load(page.page + 1)"
-        >
-          Next
-        </button>
-      </div>
+      @if (page.total > page.pageSize) {
+        <app-pagination
+          [currentPage]="page.page"
+          [totalPages]="pageCount(page.total, page.pageSize)"
+          [pageSize]="page.pageSize"
+          [pageSizeOptions]="[page.pageSize]"
+          [disabled]="saving() || loading()"
+          ariaLabel="Medicine catalogue pages"
+          (pageChange)="load($event)"
+        />
+      }
     }
   </section>
 </section>

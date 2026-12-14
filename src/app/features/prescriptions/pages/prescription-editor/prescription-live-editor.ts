@@ -23,14 +23,26 @@ import {
 import { createPrescriptionItemForm } from './prescription-live-form';
 import { dailyDoseCount } from '../../../../shared/utils/daily-dose-frequency';
 
+import { AppButton } from '../../../../shared/components/button/button';
+import { AppCard } from '../../../../shared/components/card/card';
+import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { AppPagination } from '../../../../shared/components/pagination/app-pagination';
+import { AppSelect, SelectOption } from '../../../../shared/components/select/app-select';
+import { ShortReferencePipe } from '../../../../shared/pipes/short-reference.pipe';
 @Component({
   selector: 'app-prescription-live-editor',
   standalone: true,
   styleUrls: ['../prescription-list/prescription-list.scss', './prescription-editor.scss'],
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ShortReferencePipe, ReactiveFormsModule, RouterLink, AppButton, AppCard, PageHeader, AppPagination, AppSelect],
   templateUrl: './prescription-live-editor.html',
 })
 export class PrescriptionLiveEditor {
+  readonly quantityUnitOptions: SelectOption[] = [
+    { value: '', label: 'Not supplied' },
+    { value: 'tablet', label: 'Tablet' },
+    { value: 'capsule', label: 'Capsule' },
+    { value: 'mL', label: 'mL' },
+  ];
   private readonly api = inject(PrescriptionApiService);
   private readonly auth = inject(AuthService);
   private readonly roles = inject(ActiveRoleService);
@@ -42,6 +54,10 @@ export class PrescriptionLiveEditor {
   readonly library = signal<PrescriptionLibraryEntry[]>([]);
   readonly libraryPage = signal(1);
   readonly libraryTotal = signal<number | null>(null);
+  readonly libraryPageSize = 20;
+  get libraryPages(): number {
+    return Math.max(1, Math.ceil((this.libraryTotal() ?? 0) / this.libraryPageSize));
+  }
   readonly libraryBusy = signal(false);
   readonly libraryError = signal('');
   readonly libraryNotice = signal('');

@@ -33,11 +33,26 @@ describe('ClinicalRecordApiService', () => {
   });
 
   it('maps raw provenance and forwards only allowed creation fields', async () => {
-    getAuthorized.mockResolvedValue(page([record], 2, 20, 30));
+    getAuthorized.mockResolvedValue(
+      page(
+        [
+          {
+            ...record,
+            source: 'doctor',
+            recorded_by: 'doctor-id',
+            recorded_by_name: ' Dr. Synthetic Author ',
+          },
+        ],
+        2,
+        20,
+        30,
+      ),
+    );
     await expect(service.list('patient-id', 2)).resolves.toMatchObject({
       items: [
         {
-          authorId: 'patient-id',
+          authorId: 'doctor-id',
+          authorName: 'Dr. Synthetic Author',
           organizationId: null,
           kind: 'allergy',
           recordedAt: record.recorded_at,
