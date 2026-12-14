@@ -4,7 +4,12 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 interface NavigationItem {
   label: string;
   icon: string;
-  route?: string;
+  route: string;
+}
+
+interface NavigationSection {
+  title: string;
+  items: NavigationItem[];
 }
 
 @Component({
@@ -18,33 +23,30 @@ export class SuperAdminSidebar {
   readonly isOpen = input(false);
   readonly closeSidebar = output<void>();
 
-  readonly mainItems: NavigationItem[] = [
-    { label: 'Overview', icon: 'dashboard', route: '/super-admin/dashboard' },
+  readonly navigationSections: NavigationSection[] = [
     {
-      label: 'Admin accounts',
-      icon: 'manage_accounts',
-      route: '/super-admin/admin-accounts',
+      title: 'Platform',
+      items: [
+        { label: 'Overview', icon: 'dashboard', route: '/super-admin/dashboard' },
+        { label: 'Organizations', icon: 'corporate_fare', route: '/super-admin/organizations' },
+        { label: 'Applications', icon: 'fact_check', route: '/super-admin/applications' },
+      ],
     },
     {
-      label: 'Medicine catalogue',
-      icon: 'medication',
-      route: '/super-admin/medicine-catalogue',
+      title: 'Administration',
+      items: [
+        { label: 'Admin accounts', icon: 'manage_accounts', route: '/super-admin/admin-accounts' },
+        { label: 'Medicine catalogue', icon: 'medication', route: '/super-admin/medicine-catalogue' },
+        { label: 'Integrations', icon: 'hub', route: '/super-admin/integrations' },
+        { label: 'Account support', icon: 'support_agent', route: '/super-admin/account-support' },
+      ],
     },
-    { label: 'Organizations', icon: 'corporate_fare', route: '/super-admin/organizations' },
     {
-      label: 'Applications',
-      icon: 'fact_check',
-      route: '/super-admin/applications',
-    },
-    { label: 'Integrations', icon: 'hub', route: '/super-admin/integrations' },
-    { label: 'Security', icon: 'security', route: '/super-admin/security' },
-    { label: 'Privileged audit', icon: 'history', route: '/super-admin/audit' },
-
-    {
-      label: 'Account support',
-      icon: 'support_agent',
-      route: '/super-admin/account-support',
+      title: 'Security & audit',
+      items: [
+        { label: 'Security', icon: 'security', route: '/super-admin/security' },
+        { label: 'Privileged audit', icon: 'history', route: '/super-admin/audit' },
+      ],
     },
   ];
-
 }

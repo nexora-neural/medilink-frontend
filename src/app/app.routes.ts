@@ -737,6 +737,16 @@ export const routes: Routes = [
         title: 'Platform overview | MediLink',
       },
       {
+        path: 'profile',
+        component: WorkspaceAccountPage,
+        title: 'My profile | MediLink',
+      },
+      {
+        path: 'settings',
+        component: WorkspaceAccountPage,
+        title: 'Settings | MediLink',
+      },
+      {
         path: 'reminder-health',
         loadComponent: () =>
           import('./features/administration/reminder-health/reminder-health').then(

@@ -4,15 +4,31 @@
   </a>
 
   <nav class="nav" aria-label="Super Admin navigation">
-    <p class="nav-heading">SUPER ADMIN WORKSPACE</p>
-    @for (item of mainItems; track item.label) {
-      @if (item.route) {
-        <a class="nav-item" [routerLink]="item.route" routerLinkActive="active"
-           (click)="closeSidebar.emit()">
-          <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
-          <span>{{ item.label }}</span>
-        </a>
-      }
+    @for (section of navigationSections; track section.title) {
+      <section class="nav-section" [attr.aria-label]="section.title">
+        <p class="nav-heading">{{ section.title }}</p>
+        <div class="nav-section-items">
+          @for (item of section.items; track item.label) {
+            <a class="nav-item" [routerLink]="item.route" routerLinkActive="active"
+               [routerLinkActiveOptions]="{ exact: item.route === '/super-admin/dashboard' }"
+               (click)="closeSidebar.emit()">
+              <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </div>
+      </section>
     }
+  </nav>
+
+  <nav class="sidebar-bottom" aria-label="Account links">
+    <a routerLink="/super-admin/profile" routerLinkActive="active" (click)="closeSidebar.emit()">
+      <span class="material-symbols-outlined" aria-hidden="true">person</span>
+      <span>My profile</span>
+    </a>
+    <a routerLink="/super-admin/settings" routerLinkActive="active" (click)="closeSidebar.emit()">
+      <span class="material-symbols-outlined" aria-hidden="true">settings</span>
+      <span>Settings</span>
+    </a>
   </nav>
 </aside>
