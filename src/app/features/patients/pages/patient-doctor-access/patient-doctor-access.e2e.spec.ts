@@ -74,11 +74,20 @@ describe.skipIf(!apiBaseUrl || !doctorReference)('PatientDoctorAccess local full
     );
     expect(component.grantSuccess()).toContain('successfully');
 
+    // Revocation is available in the grants tab after the list has reloaded.
+    await vi.waitFor(() => expect(component.grantsView()).toBe('ready'));
+    const grantsTab = fixture.nativeElement.querySelector(
+      '[role="tab"][data-tab-id="grants"]',
+    ) as HTMLButtonElement;
+    expect(grantsTab).not.toBeNull();
+    grantsTab.click();
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('grants');
     component.requestRevoke(grant.grant.id);
     component.revokeReason.set('Synthetic E2E revocation');
     fixture.detectChanges();
     const revokeButton = fixture.nativeElement.querySelector(
-      '.revoke-confirmation button.primary-button',
+      '.revoke-confirmation button.ml-btn-primary',
     ) as HTMLButtonElement;
     revokeButton.click();
 
