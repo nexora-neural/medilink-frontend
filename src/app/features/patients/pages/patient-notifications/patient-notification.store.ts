@@ -1,4 +1,6 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { DestroyRef, Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { exhaustMap, filter, fromEvent, merge, timer } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../core/auth.service';
 import { ActiveRoleService } from '../../../../core/context/active-role.service';
@@ -38,6 +40,8 @@ interface NotificationPage {
 
 @Injectable({ providedIn: 'root' })
 export class PatientNotificationStore {
+  private readonly document = inject(DOCUMENT);
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly auth = inject(AuthService);
   private readonly roles = inject(ActiveRoleService);
   private readonly destroyRef = inject(DestroyRef);
@@ -59,10 +63,22 @@ export class PatientNotificationStore {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.syncActiveAccount());
     this.syncActiveAccount();
+    if (isPlatformBrowser(this.platformId)) {
+      merge(timer(15_000, 15_000), fromEvent(this.document, 'visibilitychange'))
+        .pipe(
+          filter(() => this.document.visibilityState === 'visible' && this.supportsActiveRole()),
+          exhaustMap(async () => {
+            const accountId = this.roles.activeAccountId();
+            if (accountId) await this.refreshUnreadFor(accountId);
+          }),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe();
+    }
   }
 
   async listFor(accountId: string | null): Promise<PatientNotification[]> {
-    const ownerId = this.requirePatientAccount(accountId);
+    const ownerId = this.requireNotificationAccount(accountId);
     this.activeAccountId = ownerId;
     const version = ++this.listRequestVersion;
     const records = await this.fetchAllNotifications();
@@ -76,12 +92,13 @@ export class PatientNotificationStore {
       return confirmedReadIds?.has(item.id) && !item.read ? { ...item, read: true } : item;
     });
     this.notifications.set(items);
+    this.unreadRequestVersion += 1;
     this.unreadCount.set(items.filter((item) => !item.read).length);
     return items;
   }
 
   async markRead(accountId: string | null, notificationId: string): Promise<void> {
-    const ownerId = this.requirePatientAccount(accountId);
+    const ownerId = this.requireNotificationAccount(accountId);
     const inFlightKey = ownerId + ':' + notificationId;
     if (this.readsInFlight.has(inFlightKey)) return;
     if (this.notifications().some((item) => item.id === notificationId && item.read)) return;
@@ -173,7 +190,7 @@ export class PatientNotificationStore {
 
   private syncActiveAccount(): void {
     const accountId = this.roles.activeAccountId();
-    if (accountId && this.roles.activeRole() === 'Patient') {
+    if (accountId && this.supportsActiveRole()) {
       this.activeAccountId = accountId;
       void this.refreshUnreadFor(accountId);
       return;
@@ -191,11 +208,15 @@ export class PatientNotificationStore {
     this.markingIds.set(new Set());
   }
 
-  private requirePatientAccount(accountId: string | null): string {
+  private supportsActiveRole(): boolean {
+    return this.roles.activeRole() === 'Patient' || this.roles.activeRole() === 'Doctor';
+  }
+
+  private requireNotificationAccount(accountId: string | null): string {
     if (
       !accountId?.trim() ||
       accountId !== this.roles.activeAccountId() ||
-      this.roles.activeRole() !== 'Patient'
+      !this.supportsActiveRole()
     ) {
       throw new Error('Please sign in to view your notifications.');
     }
@@ -206,7 +227,7 @@ export class PatientNotificationStore {
     return (
       this.activeAccountId === accountId &&
       this.roles.activeAccountId() === accountId &&
-      this.roles.activeRole() === 'Patient'
+      this.supportsActiveRole()
     );
   }
 
@@ -229,11 +250,14 @@ export class PatientNotificationStore {
       body: record.body,
       time,
       createdAt: record.created_at,
-      path: medication
-        ? '/workspace/patient/medications'
-        : report
-          ? '/workspace/patient/reports'
-          : null,
+      path:
+        this.roles.activeRole() !== 'Patient'
+          ? null
+          : medication
+            ? '/workspace/patient/medications'
+            : report
+              ? '/workspace/patient/reports'
+              : null,
       read: record.read_at !== null,
     };
   }

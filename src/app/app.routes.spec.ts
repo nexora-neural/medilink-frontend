@@ -12,6 +12,35 @@ import { AuthService } from './core/auth.service';
 import { OrganizationsService } from './features/administration/organizations/organizations.service';
 
 describe('workspace routing', () => {
+  it('opens the live doctor inbox and loads notifications from the API', async () => {
+    TestBed.inject(ActiveRoleService).setAccountRoles('doctor-notification-test', ['doctor']);
+    const auth = TestBed.inject(AuthService);
+    vi.mocked(auth.getAuthorized).mockResolvedValue({ items: [], page: 1, page_size: 100, total: 0 });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/workspace/doctor/notifications');
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/workspace/doctor/notifications');
+    expect(auth.getAuthorized).toHaveBeenCalledWith('me/notifications?page=1&page_size=100');
+    expect(harness.routeNativeElement?.textContent).toContain('No notifications yet');
+    expect(harness.routeNativeElement?.textContent).not.toContain('Preview only');
+    expect(serverRoutes.find((route) => route.path === 'workspace/doctor/notifications')?.renderMode).toBe(RenderMode.Client);
+  });
+
+  it('denies patient access to the doctor inbox', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/workspace/doctor/notifications');
+    expect(TestBed.inject(Router).url).toBe('/access-denied');
+  });
+
+  it('requires sign-in to open the doctor inbox', async () => {
+    TestBed.inject(ActiveRoleService).clear();
+    vi.mocked(TestBed.inject(AuthService).restoreSession).mockResolvedValue(false);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/workspace/doctor/notifications');
+    expect(TestBed.inject(Router).url).toBe('/login');
+  });
+
   it('redirects the obsolete app reset route to the Firebase reset request flow', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/reset');

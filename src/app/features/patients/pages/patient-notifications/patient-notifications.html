@@ -30,7 +30,7 @@
         @if (state() === 'ready') {
           <p>{{ unreadCount() ? unreadCount() + ' unread' : 'You’re all caught up' }}</p>
         } @else {
-          <p>Sample updates for your account</p>
+          <p>Updates for your account</p>
         }
       </div>
       @if (state() === 'ready') {
@@ -119,7 +119,7 @@
         description="Try another search or clear the filters to see more notifications."
       />
     } @else {
-      <ul class="notification-list" aria-label="Patient notifications">
+      <ul class="notification-list" aria-label="Account notifications">
         @for (notification of pagedNotifications(); track notification.id) {
           <li>
             <article class="notification-row" [class.unread]="!notification.read">

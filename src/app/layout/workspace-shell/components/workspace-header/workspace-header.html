@@ -32,15 +32,15 @@
           aria-haspopup="dialog"
           [attr.aria-expanded]="notificationsOpen()"
           [attr.aria-label]="
-            patientUnreadCount ? 'Notifications, ' + patientUnreadCount + ' unread' : 'Notifications'
+            notificationUnreadCount ? 'Notifications, ' + notificationUnreadCount + ' unread' : 'Notifications'
           "
           title="Notifications"
           (click)="toggleNotifications($event)"
         >
           <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-          @if (patientUnreadCount > 0) {
+          @if (notificationUnreadCount > 0) {
             <span class="notification-count" aria-hidden="true">
-              {{ patientUnreadCount > 99 ? '99+' : patientUnreadCount }}
+              {{ notificationUnreadCount > 99 ? '99+' : notificationUnreadCount }}
             </span>
           }
         </button>
@@ -49,8 +49,8 @@
           <section class="notifications-popover" role="dialog" aria-label="Recent notifications">
             <header class="notifications-popover-header">
               <strong>Notifications</strong>
-              @if (patientUnreadCount > 0) {
-                <span class="popover-unread-badge">{{ patientUnreadCount }} unread</span>
+              @if (notificationUnreadCount > 0) {
+                <span class="popover-unread-badge">{{ notificationUnreadCount }} unread</span>
               }
             </header>
 
@@ -92,8 +92,15 @@
         }
       </div>
     } @else if (activeRole === 'Doctor' || activeRole === 'Pharmacist' || activeRole === 'Lab Staff') {
-      <a class="notification-icon notification-link" [routerLink]="notificationsPath" aria-label="Notifications" title="Notifications">
+      <a class="notification-icon notification-link" [routerLink]="notificationsPath"
+        [attr.aria-label]="notificationUnreadCount ? 'Notifications, ' + notificationUnreadCount + ' unread' : 'Notifications'"
+        title="Notifications">
         <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+        @if (notificationUnreadCount > 0) {
+          <span class="notification-count" aria-hidden="true">
+            {{ notificationUnreadCount > 99 ? '99+' : notificationUnreadCount }}
+          </span>
+        }
       </a>
     }
 
