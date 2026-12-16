@@ -457,6 +457,14 @@ button.claim-status-refresh:hover:not(:disabled) {
   min-width: 0;
 }
 
+.claim-form-field > label {
+  margin: 0 0 6px;
+  color: #40596c;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 .claim-status-description {
   margin: 0.35rem 0 0;
   color: #526b7c;
