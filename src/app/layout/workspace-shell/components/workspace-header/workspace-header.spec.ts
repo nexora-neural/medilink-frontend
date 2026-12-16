@@ -32,6 +32,35 @@ describe('WorkspaceHeader', () => {
     },
   );
 
+  it('shows the doctor unread badge, caps large counts and hides it when all are read', async () => {
+    const unreadCount = signal<number | null>(2);
+    await TestBed.configureTestingModule({
+      imports: [WorkspaceHeader],
+      providers: [
+        provideRouter([]),
+        { provide: PatientNotificationStore, useValue: { unreadCount } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(WorkspaceHeader);
+    fixture.componentRef.setInput('activeRole', 'Doctor');
+    fixture.detectChanges();
+    const bell = fixture.nativeElement.querySelector('.notification-link') as HTMLAnchorElement;
+    expect(bell.getAttribute('href')).toBe('/workspace/doctor/notifications');
+    expect(bell.getAttribute('aria-label')).toBe('Notifications, 2 unread');
+    expect(elementCount(bell)).toBe('2');
+    unreadCount.set(120);
+    fixture.detectChanges();
+    expect(elementCount(bell)).toBe('99+');
+    expect(bell.getAttribute('aria-label')).toBe('Notifications, 120 unread');
+    unreadCount.set(0);
+    fixture.detectChanges();
+    expect(bell.querySelector('.notification-count')).toBeNull();
+    expect(bell.getAttribute('aria-label')).toBe('Notifications');
+    unreadCount.set(null);
+    fixture.detectChanges();
+    expect(bell.querySelector('.notification-count')).toBeNull();
+  });
+
   it('opens a recent notifications popover with a View all link when clicking the patient bell', async () => {
     const notifications = signal([
       {

@@ -1,6 +1,7 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
 
 export const serverRoutes: ServerRoute[] = [
+  { path: 'workspace/doctor/notifications', renderMode: RenderMode.Client },
   { path: 'workspace/profile', renderMode: RenderMode.Client },
   { path: 'workspace/settings', renderMode: RenderMode.Client },
   { path: 'workspace/pharmacist/dashboard', renderMode: RenderMode.Client },

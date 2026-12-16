@@ -112,8 +112,10 @@ export class WorkspaceHeader {
     }
   }
 
-  get patientUnreadCount(): number {
-    return this.activeRole === 'Patient' ? (this.notificationStore.unreadCount() ?? 0) : 0;
+  get notificationUnreadCount(): number {
+    return this.activeRole === 'Patient' || this.activeRole === 'Doctor'
+      ? (this.notificationStore.unreadCount() ?? 0)
+      : 0;
   }
 
   get recentNotifications(): PatientNotification[] {

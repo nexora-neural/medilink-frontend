@@ -60,6 +60,68 @@ describe('PatientNotificationStore', () => {
     store = TestBed.inject(PatientNotificationStore);
   });
 
+  it('refreshes the doctor bell count outside the inbox and pauses while hidden or signed out', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    try {
+      // Recreate the store after fake timers are enabled so its polling timer is controlled.
+      TestBed.resetTestingModule();
+      getAuthorized = vi.fn().mockResolvedValue({ items: [], page: 1, page_size: 1, total: 2 });
+      TestBed.configureTestingModule({
+        providers: [{ provide: AuthService, useValue: { getAuthorized } }],
+      });
+      roles = TestBed.inject(ActiveRoleService);
+      roles.setAccountRoles('doctor-badge', ['doctor']);
+      store = TestBed.inject(PatientNotificationStore);
+      await Promise.resolve();
+      expect(store.unreadCount()).toBe(2);
+      getAuthorized.mockResolvedValue({ items: [], page: 1, page_size: 1, total: 3 });
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(store.unreadCount()).toBe(3);
+      expect(getAuthorized).toHaveBeenLastCalledWith('me/notifications?page=1&page_size=1&unread=true');
+      const calls = getAuthorized.mock.calls.length;
+      visibility.mockReturnValue('hidden');
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(getAuthorized).toHaveBeenCalledTimes(calls);
+      visibility.mockReturnValue('visible');
+      getAuthorized.mockResolvedValue({ items: [], page: 1, page_size: 1, total: 0 });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await Promise.resolve();
+      expect(store.unreadCount()).toBe(0);
+      roles.clear();
+      const signedOutCalls = getAuthorized.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(getAuthorized).toHaveBeenCalledTimes(signedOutCalls);
+      expect(store.unreadCount()).toBeNull();
+      TestBed.resetTestingModule();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(getAuthorized).toHaveBeenCalledTimes(signedOutCalls);
+    } finally {
+      TestBed.resetTestingModule();
+      visibility.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('loads and marks the doctor own inbox without linking to patient-only pages', async () => {
+    roles.setAccountRoles('doctor-a', ['doctor']);
+    getAuthorized.mockResolvedValue({ items: records, page: 1, page_size: 100, total: 2 });
+    const items = await store.listFor('doctor-a');
+    expect(items).toHaveLength(2);
+    expect(items.every((item) => item.path === null)).toBe(true);
+    expect(store.unreadCount()).toBe(1);
+    await store.markRead('doctor-a', items[0].id);
+    expect(postAuthorizedWithoutBody).toHaveBeenCalledWith('notifications/notice-dose-1/read');
+    expect(store.notifications()[0].read).toBe(true);
+    await expect(store.listFor('patient-a')).rejects.toThrow('Please sign in');
+  });
+
+  it('continues to reject unsupported workspaces', async () => {
+    roles.setAccountRoles('pharmacist-a', ['pharmacist']);
+    await expect(store.listFor('pharmacist-a')).rejects.toThrow('Please sign in');
+    expect(store.notifications()).toEqual([]);
+  });
+
   it('loads every page from the authenticated API and maps contract records to the patient list', async () => {
     getAuthorized.mockImplementation(async (path: string) => {
       if (path.includes('unread=true')) {

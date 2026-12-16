@@ -162,7 +162,7 @@ export class PatientNotifications implements OnInit {
         if (
           this.document.visibilityState === 'visible' &&
           !this.refreshing() &&
-          this.roles.activeRole() === 'Patient' &&
+          (this.roles.activeRole() === 'Patient' || this.roles.activeRole() === 'Doctor') &&
           (this.state() === 'ready' || this.state() === 'error')
         ) {
           void this.refresh(true);

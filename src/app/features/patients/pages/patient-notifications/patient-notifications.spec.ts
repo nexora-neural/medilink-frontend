@@ -55,6 +55,7 @@ describe('PatientNotifications', () => {
   async function setup(
     list = vi.fn().mockResolvedValue([doseNotification, accountNotification]),
     fakeTimers = false,
+    role = 'patient',
   ) {
     listFor = list;
     store = {
@@ -79,7 +80,7 @@ describe('PatientNotifications', () => {
       ],
     }).compileComponents();
     roles = TestBed.inject(ActiveRoleService);
-    roles.setAccountRoles('patient-test-a', ['patient']);
+    roles.setAccountRoles('patient-test-a', [role]);
     const fixture = TestBed.createComponent(PatientNotifications);
     if (fakeTimers) vi.useFakeTimers();
     fixture.detectChanges();
@@ -91,6 +92,21 @@ describe('PatientNotifications', () => {
 
   beforeEach(() => {
     TestBed.resetTestingModule();
+  });
+
+  it('automatically refreshes the doctor inbox while visible', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const fixture = await setup(vi.fn().mockResolvedValue([accountNotification]), true, 'doctor');
+    try {
+      expect(fixture.componentInstance.state()).toBe('ready');
+      expect(listFor).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(listFor).toHaveBeenCalledTimes(2);
+    } finally {
+      fixture.destroy();
+      visibility.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it('loads account notifications and presents unread state and refresh controls', async () => {

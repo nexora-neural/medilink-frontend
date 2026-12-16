@@ -483,11 +483,16 @@ export const routes: Routes = [
         pathMatch: 'full',
         redirectTo: '/workspace/professional-verification',
       },
-      doctorPreview(
-        'doctor/notifications',
-        'Notifications',
-        'Your notifications will appear here.',
-      ),
+      {
+        path: 'doctor/notifications',
+        loadComponent: () =>
+          import('./features/patients/pages/patient-notifications/patient-notifications').then(
+            (module) => module.PatientNotifications,
+          ),
+        canActivate: [roleGuard],
+        title: 'Notifications | MediLink',
+        data: { allowedRoles: ['Doctor'] },
+      },
       ...(['doctor', 'pharmacist', 'lab-staff'] as const).flatMap((prefix) => {
         const allowedRoles: ActiveRole[] = prefix === 'doctor' ? ['Doctor'] : prefix === 'pharmacist' ? ['Pharmacist'] : ['Lab Staff'];
         return (['profile', 'settings'] as const).map((page) => ({
