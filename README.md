@@ -19,18 +19,41 @@ Role-based digital healthcare web application frontend built with **Angular 21**
 
 ## Project Folder Structure
 ```text
-src/
-├── app/
-│   ├── core/               # Auth, guards, interceptors, runtime config, role/org context
-│   ├── layout/             # Shared workspace shell, sidebar, header, navigation
-│   ├── shared/             # Reusable UI primitives (button, badge, card, page-header, pagination, select, tabs, date-picker)
-│   ├── features/           # Role & domain modules (patients, doctors, pharmacists, lab-staff, administration, prescriptions, reports, etc.)
-│   ├── pages/              # Error & status pages (403, 404)
-│   ├── app.routes.ts       # Lazy-loaded role-guarded routes
-│   └── app.config.ts       # Application providers
-└── styles.scss             # Global design tokens and base styles
-public/
-└── medilink-config.example.js
+medilink-frontend/
+├── public/                             # Static assets & runtime config template
+│   └── medilink-config.example.js      # Example Firebase + backend API URL config
+├── src/
+│   ├── styles.scss                     # Global design tokens, typography & theme styles
+│   └── app/
+│       ├── core/                       # Auth service, HTTP interceptors, route guards, role/org context
+│       ├── layout/
+│       │   └── workspace-shell/        # Shared responsive shell, sidebar & header
+│       ├── shared/
+│       │   ├── components/             # Reusable UI primitives (button, badge, card, page-header, pagination, select, tabs, date-picker, ui-state)
+│       │   ├── pipes/                  # Formatting pipes (short-reference, etc.)
+│       │   └── utils/                  # Shared timezone & formatting helpers
+│       ├── features/                   # Role & domain feature modules
+│       │   ├── public/                 # Landing, about, help, login, register, password recovery
+│       │   ├── patients/               # Patient dashboard, medication responses, notifications, profile
+│       │   ├── doctors/                # Doctor dashboard, patient queue, consultations, QR identity
+│       │   ├── pharmacists/            # Pharmacist dashboard & dispensing workflows
+│       │   ├── lab-staff/              # Lab staff dashboard & upload request workflows
+│       │   ├── administration/         # Admin & Super Admin dashboards, orgs, applications, audit, support
+│       │   ├── prescriptions/          # Prescription editor, list, detail & PDF export
+│       │   ├── prescription-sharing/   # Token-gated pharmacy prescription sharing
+│       │   ├── medical-records/        # Clinical records & history
+│       │   ├── clinical-corrections/   # Record correction requests & version history
+│       │   ├── measurements/           # Health measurements & trends
+│       │   ├── vaccinations/           # Vaccination records & doctor entry
+│       │   ├── reports/                # Lab & patient medical reports
+│       │   ├── report-corrections/     # Report correction & withdrawal workflows
+│       │   ├── lab-upload-requests/    # Patient-to-lab upload request tokens
+│       │   └── fhir-exports/           # Limited FHIR R4 Patient & MedicationRequest exports
+│       ├── pages/errors/               # 403 Access Denied & 404 Not Found pages
+│       ├── app.routes.ts               # Lazy-loaded, role-guarded route definitions
+│       └── app.config.ts               # Application-level Angular providers
+├── angular.json                        # Angular CLI build & test configuration
+└── package.json                        # Dependencies & npm scripts
 ```
 
 ---
