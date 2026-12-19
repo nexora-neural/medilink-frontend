@@ -378,7 +378,6 @@ export class MedicationResponses implements OnInit {
     return (
       item.scheduleStatus === 'active' &&
       (item.status === 'due' || item.status === 'unreported') &&
-      Date.parse(item.scheduledFor) <= now &&
       !!item.startsAt &&
       Date.parse(item.startsAt) <= Date.parse(item.scheduledFor) &&
       (!item.endsAt || Date.parse(item.endsAt) > now)
