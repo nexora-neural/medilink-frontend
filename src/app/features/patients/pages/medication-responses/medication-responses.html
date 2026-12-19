@@ -368,11 +368,25 @@
                 <legend>Response <span aria-hidden="true">*</span></legend>
                 <div class="choices">
                   <label>
-                    <input type="radio" name="choice" [(ngModel)]="choice" value="taken" />
+                    <input
+                      type="radio"
+                      name="choice"
+                      [(ngModel)]="choice"
+                      [checked]="choice === 'taken'"
+                      (change)="choice = 'taken'"
+                      value="taken"
+                    />
                     Taken
                   </label>
                   <label>
-                    <input type="radio" name="choice" [(ngModel)]="choice" value="skipped" />
+                    <input
+                      type="radio"
+                      name="choice"
+                      [(ngModel)]="choice"
+                      [checked]="choice === 'skipped'"
+                      (change)="choice = 'skipped'"
+                      value="skipped"
+                    />
                     Skipped
                   </label>
                 </div>
@@ -428,7 +442,12 @@
               }
 
               <div class="drawer-actions">
-                <app-button type="submit" [disabled]="saving || mustRefresh" [variant]="'primary'">
+                <app-button
+                  type="button"
+                  [disabled]="saving || mustRefresh"
+                  [variant]="'primary'"
+                  (clicked)="save()"
+                >
                   {{ saving ? 'Saving…' : current ? 'Save correction' : 'Save response' }}
                 </app-button>
                 <app-button
