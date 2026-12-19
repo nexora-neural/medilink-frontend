@@ -234,6 +234,24 @@
                           >
                           Consultation completed
                         </span>
+                        @if (!startRestriction(patient)) {
+                          <app-button
+                            type="button"
+                            (clicked)="startConsultation(patient.id)"
+                            [disabled]="actionInProgress() !== null"
+                            [ariaLabel]="'Start new consultation with ' + patient.name"
+                            [variant]="'primary'"
+                          >
+                            {{
+                              actionInProgress() === patient.id
+                                ? 'Starting…'
+                                : 'Start new consultation'
+                            }}
+                            <span class="material-symbols-outlined" aria-hidden="true"
+                              >arrow_forward</span
+                            >
+                          </app-button>
+                        }
                       }
                     </div>
 
