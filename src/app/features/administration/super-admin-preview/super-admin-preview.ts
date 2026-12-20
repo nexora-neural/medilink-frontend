@@ -2,7 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { API_BASE_URL } from '../../../core/config/api.config';
 import { PreviewData } from './preview-data';
 
 import { AppButton } from '../../../shared/components/button/button';
@@ -40,7 +39,7 @@ export class SuperAdminPreview implements OnInit {
   }
 
   private readonly http = inject(HttpClient);
-  private readonly apiBaseUrl = inject(API_BASE_URL);
+  private readonly apiBaseUrl = 'http://127.0.0.1:8000';
   private readonly route = inject(ActivatedRoute);
   readonly page = this.route.snapshot.data['previewPage'] as string;
   readonly id = this.route.snapshot.paramMap.get('id');
