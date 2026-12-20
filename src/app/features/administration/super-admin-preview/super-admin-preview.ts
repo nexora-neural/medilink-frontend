@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { getAuth } from 'firebase/auth';
 import { PreviewData } from './preview-data';
 
 import { AppButton } from '../../../shared/components/button/button';
@@ -39,7 +40,7 @@ export class SuperAdminPreview implements OnInit {
   }
 
   private readonly http = inject(HttpClient);
-  private readonly apiBaseUrl = '';
+  private readonly apiBaseUrl = 'http://127.0.0.1:8000';
   private readonly route = inject(ActivatedRoute);
   readonly page = this.route.snapshot.data['previewPage'] as string;
   readonly id = this.route.snapshot.paramMap.get('id');
@@ -58,11 +59,14 @@ export class SuperAdminPreview implements OnInit {
       ? 'Enter a reason to confirm this preview action.'
       : '',
   );
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     if (this.page === 'security') {
+      const token = await getAuth().currentUser?.getIdToken();
+      const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
       this.http
         .get<{ review_required: boolean; security_alerts: boolean }>(
           `${this.apiBaseUrl}/api/v1/admin/security-policy`,
+          { headers },
         )
         .subscribe({
           next: (policy) => {
@@ -102,29 +106,35 @@ export class SuperAdminPreview implements OnInit {
     if (action === 'Resolve incident') this.data.incidentResolved.set(true);
     if (action === 'Resolve membership') this.data.membershipResolved.set(true);
     if (action === 'Save policy') {
-      this.http
-        .patch<{ review_required: boolean; security_alerts: boolean }>(
-          `${this.apiBaseUrl}/api/v1/admin/security-policy`,
-          {
-            review_required: this.reviewRequired(),
-            security_alerts: this.securityAlerts(),
-            reason,
-          },
-        )
-        .subscribe({
-          next: (policy) => {
-            this.reviewRequired.set(policy.review_required);
-            this.securityAlerts.set(policy.security_alerts);
-            this.data.reviewRequired.set(policy.review_required);
-            this.data.securityAlerts.set(policy.security_alerts);
-            this.data.log(action, reason);
-            this.message.set('Security policy saved.');
-            this.pendingAction.set('');
-            this.reason.set('');
-          },
-          error: () => {
-            this.message.set('Unable to save security policy.');
-          },
+      void getAuth()
+        .currentUser?.getIdToken()
+        .then((token) => {
+          const headers = token ? { Authorization: `Bearer ${token}` } : undefined;
+          this.http
+            .patch<{ review_required: boolean; security_alerts: boolean }>(
+              `${this.apiBaseUrl}/api/v1/admin/security-policy`,
+              {
+                review_required: this.reviewRequired(),
+                security_alerts: this.securityAlerts(),
+                reason,
+              },
+              { headers },
+            )
+            .subscribe({
+              next: (policy) => {
+                this.reviewRequired.set(policy.review_required);
+                this.securityAlerts.set(policy.security_alerts);
+                this.data.reviewRequired.set(policy.review_required);
+                this.data.securityAlerts.set(policy.security_alerts);
+                this.data.log(action, reason);
+                this.message.set('Security policy saved.');
+                this.pendingAction.set('');
+                this.reason.set('');
+              },
+              error: () => {
+                this.message.set('Unable to save security policy.');
+              },
+            });
         });
       return;
     }
