@@ -187,6 +187,15 @@ export class AuthService {
     body?: unknown,
     headers: Record<string, string> = {},
   ): Promise<T> {
+    return this.authorizedRequest<T>(method, path, body, headers);
+  }
+
+  private async authorizedRequest<T>(
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH',
+    path: string,
+    body?: unknown,
+    headers: Record<string, string> = {},
+  ): Promise<T> {
     const { auth, config } = await this.firebase();
 
     await auth.authStateReady();
