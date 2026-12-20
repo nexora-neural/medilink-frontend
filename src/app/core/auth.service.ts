@@ -181,8 +181,8 @@ export class AuthService {
     this.notifyAuthSessionChanged();
   }
 
-  private async authorizedRequest<T>(
-    method: 'GET' | 'POST' | 'PUT',
+  async request<T>(
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH',
     path: string,
     body?: unknown,
     headers: Record<string, string> = {},
@@ -207,7 +207,9 @@ export class AuthService {
         ? this.http.get<T>(url, options)
         : method === 'PUT'
           ? this.http.put<T>(url, body ?? {}, options)
-          : this.http.post<T>(url, body === undefined ? {} : body, options);
+          : method === 'PATCH'
+            ? this.http.patch<T>(url, body ?? {}, options)
+            : this.http.post<T>(url, body === undefined ? {} : body, options);
 
     return firstValueFrom(request.pipe(timeout(10000)));
   }
