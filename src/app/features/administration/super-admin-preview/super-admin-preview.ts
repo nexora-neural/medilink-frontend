@@ -39,7 +39,7 @@ export class SuperAdminPreview implements OnInit {
   }
 
   private readonly http = inject(HttpClient);
-  private readonly apiBaseUrl = 'http://127.0.0.1:8000';
+  private readonly apiBaseUrl = '';
   private readonly route = inject(ActivatedRoute);
   readonly page = this.route.snapshot.data['previewPage'] as string;
   readonly id = this.route.snapshot.paramMap.get('id');
