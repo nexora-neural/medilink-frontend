@@ -64,7 +64,7 @@ export class SuperAdminPreview implements OnInit {
         const policy = await this.auth.request<{
           review_required: boolean;
           security_alerts: boolean;
-        }>('GET', '/api/v1/admin/security-policy');
+        }>('GET', '/admin/security-policy');
         this.reviewRequired.set(policy.review_required);
         this.securityAlerts.set(policy.security_alerts);
         this.data.reviewRequired.set(policy.review_required);
@@ -105,7 +105,7 @@ export class SuperAdminPreview implements OnInit {
       void this.auth
         .request<{ review_required: boolean; security_alerts: boolean }>(
           'PATCH',
-          '/api/v1/admin/security-policy',
+          '/admin/security-policy',
           {
             review_required: this.reviewRequired(),
             security_alerts: this.securityAlerts(),
