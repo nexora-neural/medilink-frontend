@@ -1,7 +1,7 @@
 @if (page === 'organization') { <a class="back" routerLink="/super-admin/dashboard">← Platform overview</a> }
 @if (page === 'integration-detail') { <a class="back" routerLink="/super-admin/integrations">← Integration clients</a> }
 <app-page-header eyebrow="SUPER ADMIN WORKSPACE" [title]="pageTitle" [subtitle]="pageSubtitle" />
-<p class="preview">Sample preview only. Actions are not saved or connected.</p>
+@if (page !== 'security') { <p class="preview">Sample preview only. Actions are not saved or connected.</p> }
 @if (message()) { <p class="notice" role="status">{{ message() }}</p> }
 @switch (page) {
   @case ('organization') {

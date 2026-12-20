@@ -1,6 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth.service';
 import { PreviewData } from './preview-data';
 
 import { AppButton } from '../../../shared/components/button/button';
@@ -14,7 +16,7 @@ import { PageHeader } from '../../../shared/components/page-header/page-header';
   templateUrl: './super-admin-preview.html',
   styleUrl: './super-admin-preview.scss',
 })
-export class SuperAdminPreview {
+export class SuperAdminPreview implements OnInit {
   get pageTitle(): string {
     switch (this.page) {
       case 'organization': return 'Organization details';
@@ -37,6 +39,7 @@ export class SuperAdminPreview {
     }
   }
 
+  private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   readonly page = this.route.snapshot.data['previewPage'] as string;
   readonly id = this.route.snapshot.paramMap.get('id');
@@ -55,6 +58,22 @@ export class SuperAdminPreview {
       ? 'Enter a reason to confirm this preview action.'
       : '',
   );
+  async ngOnInit(): Promise<void> {
+    if (this.page === 'security') {
+      try {
+        const policy = await this.auth.request<{
+          review_required: boolean;
+          security_alerts: boolean;
+        }>('GET', '/admin/security-policy');
+        this.reviewRequired.set(policy.review_required);
+        this.securityAlerts.set(policy.security_alerts);
+        this.data.reviewRequired.set(policy.review_required);
+        this.data.securityAlerts.set(policy.security_alerts);
+      } catch {
+        // Keep defaults if initial load fails.
+      }
+    }
+  }
   prepare(action: string): void {
     this.pendingAction.set(action);
     this.message.set('');
@@ -83,8 +102,30 @@ export class SuperAdminPreview {
     if (action === 'Resolve incident') this.data.incidentResolved.set(true);
     if (action === 'Resolve membership') this.data.membershipResolved.set(true);
     if (action === 'Save policy') {
-      this.data.reviewRequired.set(this.reviewRequired());
-      this.data.securityAlerts.set(this.securityAlerts());
+      void this.auth
+        .request<{ review_required: boolean; security_alerts: boolean }>(
+          'PATCH',
+          '/admin/security-policy',
+          {
+            review_required: this.reviewRequired(),
+            security_alerts: this.securityAlerts(),
+            reason,
+          },
+        )
+        .then((policy) => {
+          this.reviewRequired.set(policy.review_required);
+          this.securityAlerts.set(policy.security_alerts);
+          this.data.reviewRequired.set(policy.review_required);
+          this.data.securityAlerts.set(policy.security_alerts);
+          this.data.log(action, reason);
+          this.message.set('Security policy saved.');
+          this.pendingAction.set('');
+          this.reason.set('');
+        })
+        .catch(() => {
+          this.message.set('Unable to save security policy.');
+        });
+      return;
     }
     this.data.log(action, reason);
     this.message.set(`${this.pendingAction()} confirmed for this preview only.`);
