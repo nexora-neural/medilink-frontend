@@ -5,6 +5,9 @@
     subtitle="Review recorded dose responses for a selected period."
     headingId="summary-title"
   >
+    <app-button type="button" page-header-action (clicked)="exportPdf()" [variant]="'outline'">
+      <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span> Export PDF
+    </app-button>
     <app-button type="button" page-header-action (clicked)="retry()" [variant]="'outline'">
       <span class="material-symbols-outlined" aria-hidden="true">refresh</span> Refresh
     </app-button>

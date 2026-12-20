@@ -425,6 +425,9 @@ export class MedicationSummary {
       });
     }
   }
+  exportPdf(): void {
+    window.print();
+  }
   retry(): void {
     this.revision.update((value) => value + 1);
     if (this.doctor) this.queueRevision.update((value) => value + 1);
